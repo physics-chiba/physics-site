@@ -616,6 +616,13 @@ button.lift{animation:liftPop .4s ease-out}
 /* 第14回：図の上のスイッチ */
 .cvchk{position:absolute;z-index:3;display:flex;gap:.3em;flex-wrap:wrap;justify-content:flex-end;max-width:70%}
 .cvchk button.b.chkb{font-size:.7rem;padding:.22em .7em .22em .45em;background:rgba(255,255,255,.94);box-shadow:0 1px 5px -2px rgba(20,23,28,.3)}
+/* 第15回：③-3 */
+#s3c .pnote{flex-basis:100%;margin:.35em 0 0;padding:.35em .8em;border-radius:10px;background:#fdecea;color:#a03028;font-weight:700;font-size:.8rem;line-height:1.5}
+#s3c button.b.undo3{color:#c0392b;border-color:#e8a19a;background:#fff5f4}
+#s3c button.b.undo3:hover{background:#fde4e1}
+.rtabs{position:absolute;z-index:3;display:flex;gap:4px;border-bottom:2px solid #e07b18}
+.rtabs button{border:0;border-radius:10px 10px 0 0;padding:.35em 1em;font:700 .8rem/1.3 inherit;font-family:inherit;background:#ede9e1;color:#69717d;cursor:pointer}
+.rtabs button.on{background:#e07b18;color:#fff}
 </style>
 </head>
 <body id="top">
@@ -2790,7 +2797,7 @@ var S23 = {
     T(c, "温度 "+Math.round(this.T)+" K・分子 1 個の平均の運動エネルギー "+(1.5*KB*this.T*1e21).toFixed(1)+"×10⁻²¹ J（3 つとも同じ）", W/2, by+bh+16, {size:narrow? 10.5 : 12, bold:true, col:"#a03028", align:"center", halo:true});
     /* 速さの分布（参考） */
     var gx0=52, gy0=H-34, gx1=W-14, gy1=by+bh+80;
-    graphTitle(c, "速さの分布（参考）", 20, gy1-30);
+    graphTitle(c, "速さの分布", 20, gy1-30);
     var P=plotFrame(c, gx0, gy0, gx1, gy1, [0,4000], [0,1], {noYt:true, xl:"v〔m/s〕", yl:"分子の数の割合", xstep:1000});
     var fv=function(k,v){ return self.fv(k,v); };
     var mx=0; ["N2","CO2","Ne","He"].forEach(function(k){ for(var v=0; v<=4000; v+=20) mx=Math.max(mx, fv(k,v)); }); this.GP=P; this.fmx=mx;   /* 縦の目盛りは入れかえても変えない */
@@ -2815,12 +2822,12 @@ var S23 = {
 var S24 = {
   TMAX:600, init:function(sec){
     var self=this; this.sec=sec; this.cv=sec.querySelector("canvas.main"); this.msg=sec.querySelector(".msgbox");
-    this.T=300; this.n=1.0; this.V=2.5; this.gas=new Gas(20, 41); this.gasB=new Gas(20, 42);   /* 第12回：基準（300 K・1.0 mol）のシリンダー */
+    this.T=300; this.n=1.0; this.V=3.0; this.gas=new Gas(20, 41);   /* 第15回：体積は 1.0 きざみ */ this.gasB=new Gas(20, 42);   /* 第12回：基準（300 K・1.0 mol）のシリンダー */
     this.sT=wireSlider(sec,"T",function(v){ return v.toFixed(0)+" K"; },function(v){ self.T=v; self.draw(); });
     this.sn=wireSlider(sec,"n",function(v){ return v.toFixed(1)+" mol"; },function(v){ self.n=v; self.gas.setN(Math.round(v*20)); self.draw(); });
     this.sV=wireSlider(sec,"V",function(v){ return v.toFixed(1)+" ×10⁻² m³"; },function(v){ self.V=v; self.draw(); });
     var rs3=sec.querySelector(".rsrow"), p3=sec.querySelector(".pair3"); if(rs3 && p3){ p3.appendChild(rs3.querySelector(".resetall")); rs3.remove(); p3.classList.add("withrs3"); }   /* 第6回 */
-    sec.querySelector(".resetall").addEventListener("click", function(){ self.T=300; self.n=1.0; self.V=2.5; self.sT.set(300); self.sn.set(1); self.sV.set(2.5); self.gas.setN(20); self.draw(); });
+    sec.querySelector(".resetall").addEventListener("click", function(){ self.T=300; self.n=1.0; self.V=3.0; self.sT.set(300); self.sn.set(1); self.sV.set(3.0); self.gas.setN(20); self.draw(); });
     onResize(this.cv.parentElement, function(){ self.draw(); });
     idleLoop(sec, function(dt){ if(self.bx) self.gas.step(dt, self.bx.w, self.bx.h, 55*Math.sqrt(self.T/300), 4.2); if(self.bxB) self.gasB.step(dt, self.bxB.w, self.bxB.h, 55, 4.2); self.draw(); });
     this.draw();
@@ -2841,7 +2848,7 @@ var S24 = {
       var ux=R[2]-14-tw, uy=R[1]+18; SYM(c,"U",null,ux,uy,{size:15,bold:true,col:col}); T(c, " = "+Math.round(U)+" J", ux+12, uy, {size:15, bold:true, col:col});
       return {w:L, h:h}; };
     var U=1.5*this.n*RGAS*this.T, U0=1.5*1.0*RGAS*300;
-    this.bxB=cylAt(R1, 300, 2.5, this.gasB, "＜基準 300 K のとき＞", CB, U0);
+    this.bxB=cylAt(R1, 300, 3.0, this.gasB, "＜基準 300 K のとき＞", CB, U0);
     this.bx=cylAt(R3, this.T, this.V, this.gas, "＜現在の状態＞", CN, U);
     c.save(); c.strokeStyle="#9aa1ab"; c.lineWidth=1.4; c.beginPath();
     /* 第14回：基準（左上）だけを区切る。縦の線は上半分だけ、横の線は左の列だけ */
@@ -2970,8 +2977,15 @@ function H_focus(){ return '<div class="focus31"><span>注目</span><button type
 function wireFocus(sec, self){ var w=sec.querySelector(".cvwrap"); w.insertAdjacentHTML("beforeend", H_focus());
   w.querySelectorAll(".fbtn").forEach(function(b){ b.addEventListener("click", function(){ self.focus=b.dataset.f; w.querySelectorAll(".fbtn").forEach(function(x){ x.classList.toggle("on", x===b); }); self.draw(); }); }); }
 /* ピストンにはたらく力：気体の力 pS（内側の面から外向き）、外力（外側の面から内向き。ゆっくり動かすので大きさは pS） */
+/* 第15回：③-1 で「気体の仕事」に注目しているときは、①-2 と同じく中の気体を緑で囲んで光らせる */
+function gasGlow(c, F, L, h){ var pul=0.5+0.5*Math.sin(performance.now()/380), q=[F.to(1,-h/2+1),F.to(L-1,-h/2+1),F.to(L-1,h/2-1),F.to(1,h/2-1)];
+  c.save(); c.beginPath(); q.forEach(function(p2,i){ if(i) c.lineTo(p2[0],p2[1]); else c.moveTo(p2[0],p2[1]); }); c.closePath();
+  c.fillStyle="rgba(28,143,74,"+(0.06+0.08*pul)+")"; c.fill(); c.shadowColor="rgba(28,143,74,.9)"; c.shadowBlur=10+8*pul; c.strokeStyle="rgba(28,143,74,"+(0.5+0.4*pul)+")"; c.lineWidth=2.5; c.stroke(); c.restore(); }
 function pistonForce(c, F, L, pt, h, p, focus){
   var k=34, len=Math.max(14, p*k);
+  if(false){ var pul=0.5+0.5*Math.sin(performance.now()/380), q=[F.to(1,-h/2+1),F.to(L-1,-h/2+1),F.to(L-1,h/2-1),F.to(1,h/2-1)];
+    c.save(); c.beginPath(); q.forEach(function(p2,i){ if(i) c.lineTo(p2[0],p2[1]); else c.moveTo(p2[0],p2[1]); }); c.closePath();
+    c.fillStyle="rgba(28,143,74,"+(0.06+0.08*pul)+")"; c.fill(); c.shadowColor="rgba(28,143,74,.9)"; c.shadowBlur=10+8*pul; c.strokeStyle="rgba(28,143,74,"+(0.5+0.4*pul)+")"; c.lineWidth=2.5; c.stroke(); c.restore(); }
   if(focus==="gas"){ var a=F.to(L, -h*0.22), e=F.to(L+len, -h*0.22); fArrow(c, a[0], a[1], e[0], e[1], COLG.gasF, 3.2, 11); SYM(c,"pS",null,e[0]+6,e[1]-10,{size:14,bold:true,col:COLG.gasF,halo:true}); T(c,"気体が押す力",e[0]+6,e[1]+8,{size:10.5,bold:true,col:COLG.gasF,halo:true}); }
   else { var a2=F.to(L+pt, h*0.22), e2=F.to(L+pt+len, h*0.22); fArrow(c, a2[0], a2[1], a2[0]-(e2[0]-a2[0]), a2[1]-(e2[1]-a2[1]), "#7b3fd4", 3.2, 11);
     T(c,"外力（大きさ pS）",a2[0]+10,a2[1]+16,{size:10.5,bold:true,col:"#7b3fd4",halo:true}); }
@@ -3036,6 +3050,7 @@ var S31 = {
     if(cf.cont==="ins") T(c, "断熱材", ox-14, cy+h/2+30, {size:11, bold:true, col:"#7a5230"});
     if(sh && sh.a) moveDir(c, ox+Lmax*0.12, cy+h/2+32, sh.b[0]-sh.a[0]);
     T(c, this.NM[kk], ox+Lmax*0.45, cy+h/2+(sh && sh.a? 54 : 30), {size:13, bold:true, align:"center", col:this.CC[kk]});
+    if(this.focus==="gas") gasGlow(c, F, L, h);
     if(kk!=="V") pistonForce(c, F, L, 14, h, p, this.focus);
     /* p-V 図 */
     var gx0=narrow? 54 : aw+52, gy0=H-40, gx1=W-14, gy1=narrow? ah+44 : 44;
@@ -3190,7 +3205,7 @@ var S3C = {
     var mg=ctr.querySelector(".prepbox .pgrp:last-child");
     /* 第10回：「容器」と「おもり」の前で改行して、並びを見やすく */
     var pl=ctr.querySelectorAll(".prepbox .pgrp:first-child .pl2"); if(pl[1]) pl[1].insertAdjacentHTML("beforebegin", '<span class="segbr"></span>');
-    mg.insertAdjacentHTML("beforeend", '<span class="segbr"></span><span class="pl2">おもり</span><button type="button" class="b wbtn" data-w="1">'+ICON.wOn+'おもりを乗せる</button><button type="button" class="b wbtn" data-w="-1">'+ICON.wOff+'取り去る</button>');
+    mg.insertAdjacentHTML("beforeend", '<span class="segbr"></span><span class="pl2">おもり</span><button type="button" class="b wbtn" data-w="1">'+ICON.wOn+'おもりを乗せる</button><button type="button" class="b wbtn" data-w="-1">'+ICON.wOff+'取り去る</button><span class="pnote" hidden></span>');
     sec.querySelectorAll(".prepbox .hbtn").forEach(function(b){ b.addEventListener("click", function(){ self.op(self.kind, parseFloat(b.dataset.h)); }); });
     sec.querySelectorAll(".prepbox .mbtn").forEach(function(b){ b.addEventListener("click", function(){ self.op(self.kind, parseFloat(b.dataset.m)); }); });
     sec.querySelectorAll(".prepbox .wbtn").forEach(function(b){ b.addEventListener("click", function(){ self.weight(parseFloat(b.dataset.w)); }); });
@@ -3204,7 +3219,7 @@ var S3C = {
     idleLoop(sec, function(dt){ self.clk+=dt; self.tick(dt); self.draw(); });
     this.sync(); this.draw();
   },
-  reset0:function(){ this.V=this.V0; this.p=this.p0; this.wk=0; this.steps=[]; this.cur=null; this.done=null; this.note=""; this.saved=true; },
+  reset0:function(){ this.V=this.V0; this.p=this.p0; this.wk=0; this.steps=[]; this.cur=null; this.done=null; this.note=""; this.saved=true; this.showPw=false; },
   /* ===== 第12回：1 サイクル完了のポップ・保存（PDF）・記録しなおす前の確認 ===== */
   ui12:function(){ var self=this, w=this.cv.parentElement; if(getComputedStyle(w).position==="static") w.style.position="relative";
     var pop=document.createElement("div"); pop.className="cycpop"; pop.innerHTML='<span class="cf"></span><span class="cf"></span><span class="cf"></span><span class="cf"></span><span class="cf"></span><span class="cf"></span><span class="cf"></span><span class="cf"></span>'+
@@ -3290,7 +3305,15 @@ var S3C = {
   /* ボタンの押せる・押せない（理由はトーストで） */
   sync:function(){ var self=this, sec=this.sec, ws=sec.querySelectorAll(".prepbox .wbtn"), hb=sec.querySelectorAll(".prepbox .hbtn");
     ws.forEach(function(b){ b.disabled=(self.kind!=="V"); if(b.disabled) b.dataset.why="おもりの乗せ下ろしは、ピストンを固定しているとき（定積）にする。"; else delete b.dataset.why; });
-    if(this.kind==="P"){ var ok=this.eq(this.p, this.pw()); hb.forEach(function(b){ b.disabled=!ok; if(!ok) b.dataset.why=self.whyP(); else delete b.dataset.why; }); } },
+    if(this.kind==="P"){ var ok=this.eq(this.p, this.pw()); hb.forEach(function(b){ b.disabled=!ok; if(!ok) b.dataset.why=self.whyP(); else delete b.dataset.why; }); }
+    /* 第15回：定圧を選んでいて今はできないとき、おもりの右に「どうすればできるか」 */
+    var pn=sec.querySelector(".pnote"); if(pn){ var bad=(this.kind==="P" && !this.eq(this.p, this.pw()));
+      if(bad){ var kk=(this.p-1)/0.5, ki=Math.round(kk), how;
+        if(ki>=0 && Math.abs(kk-ki)<1e-6) how="「定積」にして、おもりを "+ki+" 個にすれば（いまは "+this.wk+" 個）";
+        else how="「定積」で加熱・冷却して、圧力を "+this.pw().toFixed(2)+"×10⁵ Pa（おもり "+this.wk+" 個とつり合う圧力）にすれば";
+        pn.innerHTML="⚠ 現在この変化はできません。"+how+"できるようになります。"; }
+      pn.hidden=!bad; }
+    if(this.kind==="P" || this.wk>0) this.showPw=true; },
   tick:function(dt){ var cu=this.cur; if(cu){ cu.u=Math.min(1, cu.u+dt/this.SD); var q=this.at(cu, cu.u); this.V=q[0]; this.p=q[1];
       if(cu.u>=1){ if(this.snapTo0){ cu.b=[this.V0,this.p0]; this.snapTo0=false; } this.V=cu.b[0]; this.p=cu.b[1]; this.steps.push(cu); this.cur=null; this.run.state="idle"; this.check(); this.sync(); } }
     if(this.gg) this.gas.step(dt, this.gg.L, this.gg.h, 50*Math.sqrt(this.Tof(this.V,this.p)/300), 4);
@@ -3327,13 +3350,13 @@ var S3C = {
     return {L:L, h:cw}; },
   draw:function(){
     var self=this, done=this.done, nF=done? done.length : 0;
-    var f=fitCanvas(this.cv, function(W){ var nar=W<700, main=nar? clamp(W*3.3, 1200, 1340) : clamp(W*0.53, 560, 640), extra=0;   /* 第13回：U のタイルのぶん高く */
+    var f=fitCanvas(this.cv, function(W){ var nar=W<700, main=nar? clamp(W*4.1, 1480, 1640) : clamp(W*0.53, 560, 640), extra=0;   /* 第13回：U のタイルのぶん高く */
       if(nF){ var cols=nar? 2 : nF, rows=Math.ceil(nF/cols); extra=rows*(nar? 210 : 230)+40+(nF+4)*24+120; } return main+extra; }), c=f.c, W=f.W, H=f.H;
     c.clearRect(0,0,W,H);
-    var narrow=W<700, mainH=narrow? clamp(W*3.3, 1200, 1340) : clamp(W*0.53, 560, 640), cu=this.cur, live=!!cu, kNow=cu? cu.k : this.kind, V=this.V, p=this.p, Tk=this.Tof(V,p);
+    var narrow=W<700, mainH=narrow? clamp(W*4.1, 1480, 1640) : clamp(W*0.53, 560, 640), cu=this.cur, live=!!cu, kNow=cu? cu.k : this.kind, V=this.V, p=this.p, Tk=this.Tof(V,p);
     var e=cu? this.en({k:cu.k, a:cu.a, b:this.at(cu,cu.u)}) : null, heat=e? (e[0]>1? 1 : e[0]<-1? -1 : 0) : 0;
     /* 区画：左＝初めと現在のシリンダー、まん中＝p-V 図、右＝熱力学第一法則の棒 */
-    var L1=narrow? [0,0,W,mainH*0.40] : [0,0,W*0.32,mainH], PVr=narrow? [0,mainH*0.40,W,mainH*0.82] : [W*0.32,0,W*0.70,mainH], Br=narrow? [0,mainH*0.82,W,mainH] : [W*0.71,mainH*0.04,W,mainH];
+    var L1=narrow? [0,0,W,mainH*0.33] : [0,0,W*0.32,mainH], PVr=narrow? [0,mainH*0.33,W,mainH*0.67] : [W*0.32,0,W*0.70,mainH], Br=narrow? [0,mainH*0.68,W,mainH] : [W*0.71,mainH*0.04,W,mainH];
     var hB=(L1[3]-L1[1]-40)/2, T0=this.Tof(this.V0,this.p0);
     /* 第11回：上の図は「変化前」…いまの変化（同じ操作を続けたまとまり）が始まる前の状態。静止図で、手などはかかない */
     var cc0=this.curChange(), Vb=cc0? cc0.a[0] : this.V0, pb=cc0? cc0.a[1] : this.p0, wb=cc0? (cc0.wk||0) : this.wk;
@@ -3359,7 +3382,7 @@ var S3C = {
       dot(c, X, Y, 4, "#3a414c"); if(self.showT) ptTemp(c, X, Y, Tq, {dy:dy}); if(txt) T(c, txt, X-8, Y+14, {size:12, bold:true, align:"right", halo:true}); };
     lab(this.V0, this.p0, T0, "初め");
     ch.forEach(function(c2,i){ if(i===ch.length-1 && self.eq(c2.b[0],self.V0) && self.eq(c2.b[1],self.p0)) return; lab(c2.b[0], c2.b[1], self.Tof(c2.b[0],c2.b[1]), self.done? self.NMS[i+1] : ""); });
-    if(cc0){ c.save(); c.strokeStyle="#14171c"; c.lineWidth=1.6; c.beginPath(); c.arc(P.X(Vb), P.Y(pb), 7.5, 0, 7); c.stroke(); c.restore(); T(c, "変化前", P.X(Vb)-11, P.Y(pb)-9, {size:11, bold:true, col:"#14171c", align:"right", halo:true}); }
+    if(cc0){ c.save(); c.strokeStyle="#14171c"; c.lineWidth=1.6; c.beginPath(); c.arc(P.X(Vb), P.Y(pb), 7.5, 0, 7); c.stroke(); c.restore(); T(c, "変化前", P.X(Vb)-12, P.Y(pb)+1, {size:11, bold:true, col:"#14171c", align:"right", halo:true}); }   /* 第15回：温度の文字と重ならないよう左に */
     dot(c, P.X(V), P.Y(p), 6.5, "#c0392b");   /* 第14回：いまの点の温度は書かない（頂点の温度と 2 か所になるため） */
     /* T-V 図（たためる） */
     tvButton(this.sec, this, PVr[0]+20, pvMid-4);
@@ -3369,17 +3392,57 @@ var S3C = {
       dot(c, Q.X(this.V0), Q.Y(T0), 4, "#3a414c"); T(c, "初め", Q.X(this.V0)-8, Q.Y(T0)+14, {size:11.5, bold:true, align:"right", halo:true});
       dot(c, Q.X(V), Q.Y(Math.min(Tk,1190)), 6, "#c0392b"); }
     /* つり合いの圧力（おもり） */
-    c.save(); c.setLineDash([2,4]); c.strokeStyle="rgba(181,137,0,.75)"; c.beginPath(); c.moveTo(P.X(0), P.Y(this.pw())); c.lineTo(P.X(6), P.Y(this.pw())); c.stroke(); c.restore();
+    /* 第15回：おもりを乗せたあと、または定圧を選んだあとから出す */
+    if(this.showPw){ c.save(); c.setLineDash([2,4]); c.strokeStyle="rgba(181,137,0,.75)"; c.beginPath(); c.moveTo(P.X(0), P.Y(this.pw())); c.lineTo(P.X(6), P.Y(this.pw())); c.stroke(); c.restore();
     /* 第13回：等温線の温度の文字と重ならないよう、左はしに短く */
     var lgx=P.X(0)+10, lgy=P.y1+10; c.save(); c.setLineDash([2,4]); c.strokeStyle="rgba(181,137,0,.9)"; c.lineWidth=1.6; c.beginPath(); c.moveTo(lgx, lgy); c.lineTo(lgx+22, lgy); c.stroke(); c.restore();
-    T(c, "つり合いの圧力（おもり "+this.wk+" 個）", lgx+27, lgy, {size:10, bold:true, col:"#8a6a00", halo:true});   /* 第13回：線の上ではなく、左上に凡例として */
+    T(c, "つり合いの圧力（おもり "+this.wk+" 個）", lgx+27, lgy, {size:10, bold:true, col:"#8a6a00", halo:true}); }   /* 第13回：線の上ではなく、左上に凡例として */
     if(!this.pop) this.ui12();
     if(done){ this.pop.style.left=Math.round((P.x0+P.x1)/2)+"px"; this.pop.style.top=Math.round(PVr[1]+44)+"px"; if(this.popShow){ this.pop.classList.remove("show"); void this.pop.offsetWidth; this.pop.classList.add("show"); this.popShow=false; } this.pop.hidden=false; }
     else { this.pop.hidden=true; this.pop.classList.remove("show"); }
     if(this.renote) this.renote.hidden=!done;
     /* 熱力学第一法則（いまの変化、なければ最後の変化） */
     var lastC=cc0;   /* 第11回：同じ操作を続けたものはひとまとめにして表示 */
-    var E=lastC? this.en(lastC) : [0,0,0]; barsQWU(c, Br[0]+8, Br[1]+8, Br[2]-8, Br[3]-8, [E[0], -E[1], E[2]], 7000, "今の変化 の\n熱力学第一法則の各要素の値", true);
+    /* 第15回：右の区画は「エネルギー」と「状態・速度分布」のタブ（shin-phys の熱力学のページにならう） */
+    if(!this.rt){ this.rtab="E"; var wrp=this.cv.parentElement, dv=document.createElement("div"); dv.className="rtabs"; dv.innerHTML='<button type="button" data-t="E" class="on">エネルギー</button><button type="button" data-t="S">状態・速度分布</button>'; wrp.appendChild(dv); this.rt=dv;
+      dv.querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ self.rtab=b.dataset.t; dv.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x===b); }); self.draw(); }); }); }
+    this.rt.style.left=Math.round(Br[0]+8)+"px"; this.rt.style.top=Math.round(Br[1]+2)+"px"; this.rt.style.width=Math.round(Br[2]-Br[0]-16)+"px";
+    var B0=[Br[0]+8, Br[1]+40, Br[2]-8, Br[3]-8], BH=B0[3]-B0[1];
+    if(this.rtab==="E"){
+      var E=lastC? this.en(lastC) : [0,0,0]; barsQWU(c, B0[0], B0[1], B0[2], B0[1]+BH*0.50, [E[0], -E[1], E[2]], 7000, "直近の変化 の\n熱力学第一法則の各要素の値", true);
+      /* これまでの履歴（④-1 の右上の表と同じ形） */
+      var hy=B0[1]+BH*0.54, HL=ch.slice(), cuC=cc0, cw3=(B0[2]-B0[0])/4.3; if(cu && cuC && (!HL.length || HL[HL.length-1].a!==cuC.a)) HL=HL.concat([cuC]);
+      if(cu && cuC && HL.length && ch.length && cuC.a===ch[ch.length-1].a) HL[HL.length-1]=cuC;
+      c.save(); c.strokeStyle="#d5cfc3"; c.beginPath(); c.moveTo(B0[0], hy-8); c.lineTo(B0[2], hy-8); c.stroke(); c.restore();
+      T(c, "これまでの変化の履歴〔J〕", B0[0], hy+6, {size:12.5, bold:true});
+      var hx=B0[0], yh=hy+28; SYM(c,"Q",null,hx+cw3*2.2,yh,{size:12,bold:true,col:COL.heat,align:"right"}); symW(c,"された",hx+cw3*3.25,yh,{size:12,bold:true,col:COL.work,align:"right"}); T(c,"ΔU",hx+cw3*4.25,yh,{size:12,bold:true,col:COL.dU,align:"right"});
+      var maxR=Math.max(1, Math.floor((B0[3]-yh-34)/21)), st0=Math.max(0, HL.length-maxR), sq=0, sw=0, su=0;
+      if(!HL.length) T(c, "（まだ変化していない）", hx, yh+24, {size:11.5, col:COL.sub});
+      HL.forEach(function(c2,i){ var r=self.en(c2); sq+=r[0]; sw-=r[1]; su+=r[2]; if(i<st0) return; var y=yh+21*(i-st0+1);
+        var nmA=self.NMS[i]||"?", nmB=self.NMS[i+1]||"?", ing=(cu && i===HL.length-1);
+        T(c, nmA+"→"+(ing? "（途中）" : nmB)+" "+self.NM[c2.k].replace("変化",""), hx, y, {size:11, bold:true, col:self.CC[c2.k]});
+        [r[0],-r[1],r[2]].forEach(function(v,k2){ T(c, sgn(v), hx+cw3*(2.2+k2*1.025), y, {size:11.5, col:[COL.heat,COL.work,COL.dU][k2], align:"right"}); }); });
+      if(HL.length){ var yt2=yh+21*(Math.min(HL.length,maxR)+1)+6; c.save(); c.strokeStyle="#d5cfc3"; c.beginPath(); c.moveTo(hx, yt2-13); c.lineTo(B0[2], yt2-13); c.stroke(); c.restore();
+        T(c, "合計", hx, yt2, {size:11.5, bold:true}); [sq,sw,su].forEach(function(v,k2){ T(c, sgn(v), hx+cw3*(2.2+k2*1.025), yt2, {size:11.5, bold:true, col:[COL.heat,COL.work,COL.dU][k2], align:"right"}); });
+        if(st0>0) T(c, "（はじめの "+st0+" 回分は省略）", B0[2], yh, {size:9.5, col:COL.sub, align:"right"}); }
+    } else {
+      /* 状態：p・V・T・U のタイル（2×2）と、速さの分布（ヘリウム、2-3 と同じ） */
+      var tw=(B0[2]-B0[0]-8)/2, th=54, Ttiles=[["圧力 p", p.toFixed(2), "×10⁵ Pa", "#ff6b9a", "#1b2230"],["体積 V", V.toFixed(2), "×10⁻² m³", "#6fc3ff", "#1b2230"],["温度 T", String(Math.round(Tk)), "K", "#ffc24b", "#1b2230"],["内部エネルギー U", String(Math.round(1.5*RGAS*Tk)), "J", "#5b2a9e", "#ece3fb"]];
+      Ttiles.forEach(function(r,i){ var x=B0[0]+(i%2)*(tw+8), y=B0[1]+Math.floor(i/2)*(th+8); c.save(); c.fillStyle=r[4]; rrect(c, x, y, tw, th, 10); c.fill(); c.restore();
+        var lt=(i===3); T(c, r[0], x+10, y+14, {size:10.5, bold:true, col:lt? "#6b4a9a" : "#c9d3e0"}); c.save(); c.font="800 21px "+FONT; var vw=c.measureText(r[1]).width; c.restore();
+        T(c, r[1], x+10, y+38, {size:21, bold:true, col:r[3]}); T(c, r[2], x+16+vw, y+40, {size:10, col:lt? "#8a72ad" : "#9fb0c4"}); });
+      T(c, "単原子分子の理想気体 1 mol（pV＝nRT、U＝3/2 nRT）", B0[0], B0[1]+2*(th+8)+8, {size:10.5, col:COL.sub});
+      var gy=B0[1]+2*(th+8)+30; graphTitle(c, "分子の速さの分布（ヘリウム）", B0[0]+4, gy);
+      var D=plotFrame(c, B0[0]+30, B0[3]-30, B0[2]-6, gy+34, [0,3500], [0,1], {noYt:true, xl:"v〔m/s〕", yl:"分子の数の割合", xstep:1000});
+      var fv2=function(Tq,v){ var a=0.004/(2*RGAS*Tq); return v*v*Math.exp(-a*v*v)*Math.pow(a,1.5); }, mx2=0; for(var vv=0; vv<=3500; vv+=20) mx2=Math.max(mx2, fv2(300,vv), fv2(Math.max(Tk,60),vv));
+      [[300,"#69717d",[5,4]],[Math.max(Tk,60),"#e0457b",null]].forEach(function(o){ c.save(); c.strokeStyle=o[1]; c.lineWidth=o[2]? 1.6 : 2.6; if(o[2]) c.setLineDash(o[2]); c.beginPath();
+        for(var v=0; v<=3500; v+=25){ var y=D.Y(fv2(o[0],v)/mx2*0.95); if(v) c.lineTo(D.X(v),y); else c.moveTo(D.X(v),y); } c.stroke();
+        if(!o[2]){ c.lineTo(D.X(3500),D.Y(0)); c.lineTo(D.X(0),D.Y(0)); c.closePath(); c.globalAlpha=0.16; c.fillStyle=o[1]; c.fill(); } c.restore(); });
+      var vr=function(Tq){ return Math.sqrt(3*RGAS*Tq/0.004); }, l2=[[vr(300),"#69717d",300],[vr(Math.max(Tk,60)),"#e0457b",Math.max(Tk,60)]], same2=Math.abs(D.X(l2[0][0])-D.X(l2[1][0]))<74;
+      l2.forEach(function(o,i){ if(o[0]>3490) return; var x=D.X(o[0]); c.save(); c.setLineDash([3,3]); c.strokeStyle=o[1]; c.lineWidth=1.3; c.beginPath(); c.moveTo(x, D.Y(0)); c.lineTo(x, D.Y(fv2(o[2],o[0])/mx2*0.95)); c.stroke(); c.restore();
+        T(c, "平均 "+Math.round(o[0]), x, D.Y(0)-9-(same2 && i? 15 : 0), {size:11, bold:true, col:o[1], align:"center", halo:true}); });
+      T(c, "点線＝300 K、実線＝いまの温度 "+Math.round(Tk)+" K", D.x1, gy+18, {size:10.5, col:COL.sub, align:"right", halo:true});
+    }
     /* 1 サイクル完了：④-1 と同じ模式図の流れと、表 */
     if(done){ var C=this.cyc(done), y0=mainH+14, cols=narrow? 2 : nF, rows=Math.ceil(nF/cols), ga=narrow? 18 : 22, fw=(W-16-(cols-1)*ga)/cols, fh=narrow? 200 : 220;
       c.save(); c.fillStyle="#fae4c8"; rrect(c, 6, y0-14, 196, 32, 10); c.fill(); c.restore(); T(c, "1 サイクルの流れ", 16, y0+2, {size:17, bold:true, col:"#9c4e06"});
@@ -4403,7 +4466,7 @@ var DEFS = {
       '<div class="qcard"><p class="qt">参考：分子の速さの分布</p><p>分子はいろいろな速さで飛び回っている。速さの分布は気体の種類と温度で決まり、温度が高いほど、山は低く、速い方へ広がる。</p></div>'; }},
   s24:{num:3, mode:1, title:"内部エネルギー", short:"内部エネルギー", sim:S24, noplay:true,
     desc:'単原子分子の理想気体の<b>内部エネルギー</b> '+tex("U")+' は、全ての分子の運動エネルギーの和。<span class="todo">温度・物質量・体積を変えてみよう。</span>下はヘリウム分子が書かれている。<br>注目点：体積を変えても '+tex("U")+' は変わらない。'+tex("U")+' は温度と物質量だけで決まる。',
-    sliders: '<div class="pair3">'+H_slider("T","温度 $T$",100,600,10,300)+H_slider("n","物質量 $n$",0.5,2.0,0.1,1.0)+H_slider("V","体積 $V$",1.0,5.0,0.1,2.5)+'</div>',
+    sliders: '<div class="pair3">'+H_slider("T","温度 $T$",100,600,100,300)+H_slider("n","物質量 $n$",0.5,2.0,0.5,1.0)+H_slider("V","体積 $V$",1.0,5.0,1.0,3.0)+'</div>',
     right:function(){ return '<div class="qcard"><p class="qt">単原子分子の理想気体の内部エネルギー</p><p>理想気体では分子間の力が無視できるので、内部エネルギーは分子の運動エネルギーの和。1 mol では '+tex("N_\\mathrm{A}\\times\\dfrac{1}{2}m"+V2B+"=\\dfrac{3}{2}RT")+'。</p>'+
       '<div class="qeq">'+tex("U=\\dfrac{3}{2}nRT",true)+'</div></div>'+
       '<div class="qcard"><p class="qt">内部エネルギーと二乗平均速度の変化の違い</p><p>温度を 2 倍（300 K → 600 K）にすると</p>'+
