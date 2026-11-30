@@ -154,6 +154,10 @@ button.v3btn.pglow{border-color:var(--brand);color:var(--brand-700);font-weight:
 .vl .lnote{font-size:.78em;font-weight:600;color:var(--ink-3,#69717d)}
 /* 第12回：図の欄外の注記 */
 .cvnote{margin:.3em 0 0;font-size:.8rem;color:#69717d;text-align:left}
+/* 第18回：①-1 の表示の切りかえ（リセットの右）／空の時間の欄は出さない */
+.showgrp{display:inline-flex;align-items:center;gap:.3em;margin-left:.4em}
+.showgrp .segl{font-size:.82rem;font-weight:700;color:#3a414c;margin-right:.1em}
+.tinfo:empty{display:none}
 </style>
 </head>
 <body id="top">
@@ -571,7 +575,7 @@ function watchTicks(root){
    へこみの深さは圧力 p＝F/S に比例させる（スポンジをばねのように考えたモデル）。
    世界座標［cm］：x 右、y 奥、z 上。スポンジの下の面 z＝0、上の面 z＝HS。左のスポンジの中心 x＝−XC、右は x＝＋XC。 */
 var S09 = {
-  HS:8, SW:24, SD:14, XC:15, A:8, B:20, H0:3.5, KD:0.0006, KP:0.0008, WR:2.6, T1:1.4, T2:0.9,
+  HS:8, SW:24, SD:14, XC:15, A:8, B:20, H0:3.5, KD:0.0011, KP:0.0008, WR:2.6, T1:1.4, T2:0.9,
   init:function(sec){
     var self=this; this.sec=sec;
     this.cv=sec.querySelector("canvas.main"); this.msg=sec.querySelector(".msgbox");
@@ -580,11 +584,15 @@ var S09 = {
       startText:"▶ スタート（おもりを置く）",
       step:function(){ return self.run.t>=self.T1+self.T2+0.3; },
       draw:function(){ self.draw(); },
-      info:function(r){ return '時間 <b>'+Math.min(r.t, self.T1+self.T2).toFixed(1)+'</b> s'; }
+      info:function(){ return ''; }   /* 第18回：時間の欄は出さない */
     });
     this.run.bind(sec);
-    this.sl=wireSlider(sec,"m",function(v){ return "どちらも "+v.toFixed(1)+" kg"; },function(v){ self.m=v; self.run.touch(); self.draw(); });
-    this.sg=wireSeg(sec,"show",function(v){ self.show=v; self.draw(); });
+    /* 第18回：質量は 2.0 kg に固定（スライダーなし）。表示の切りかえ「力 F｜圧力 p の矢印」はリセットの右。「圧力 p の矢印」は押すまで光らせる */
+    this.sg=wireSeg(sec,"show",function(v){ self.show=v; if(v==="p") pb.classList.remove("pglow"); self.draw(); });
+    var pb=sec.querySelector('button.seg[data-g="show"][data-v="p"]'); pb.classList.add("pglow");
+    var btns=sec.querySelector(".playbar .btns"), grp=document.createElement("span"); grp.className="showgrp";
+    var lab=[].slice.call(sec.querySelectorAll(".segl")).filter(function(e){ return /表示/.test(e.textContent); })[0]; if(lab) grp.appendChild(lab);
+    sec.querySelectorAll('button.seg[data-g="show"]').forEach(function(b){ grp.appendChild(b); }); btns.appendChild(grp);
     /* ３次元表示（はじめは２次元。「３次元表示」は押されるまで光る） */
     var b3=sec.querySelector(".v3btn"), vb=document.createElement("div"); vb.className="viewbtns3";
     vb.innerHTML='<button class="b tiny3" type="button" data-az="-30" data-el="24">斜め上から</button><button class="b tiny3" type="button" data-az="0" data-el="0">横から</button>';
@@ -598,7 +606,7 @@ var S09 = {
       self.cam.az=((self.cam.az - dx*0.32 + 540)%360)-180; self.cam.el=clamp(self.cam.el - dy*0.26, 0, 88); self.draw(); ev.preventDefault(); });
     var end=function(){ last=null; }; cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
     sec.querySelector(".resetall").addEventListener("click", function(){
-      self.m=2.0; self.sl.set(2.0); self.show="F"; self.sg.set("F"); self.cam={az:-30, el:24}; set3(false); b3.classList.add("pglow"); self.run.rate=1;
+      self.show="F"; self.sg.set("F"); pb.classList.add("pglow"); self.cam={az:-30, el:24}; set3(false); b3.classList.add("pglow"); self.run.rate=1;
       var sb=sec.querySelector(".slowb"); if(sb) sb.classList.remove("on"); self.run.reset(); });
     onResize(this.cv.parentElement, function(){ self.draw(); });
     set3(false);
@@ -618,14 +626,21 @@ var S09 = {
     var rx=Math.max(Math.abs(X)-o.a/2,0), ry=Math.max(Math.abs(Y)-o.b/2,0), r=Math.hypot(rx,ry);
     return r>=this.WR? 0 : d*(0.5+0.5*Math.cos(Math.PI*r/this.WR)); },
   draw:function(){ if(this.v3) this.draw3(); else this.draw2();
-    var ph=this.phase(), self=this, row=function(k){ var S=self.S(k), p=self.p(k);
-      return (k? '<b>寝かせる</b>' : '<b>立てる</b>')+'　底面積 '+tex("S")+' ＝ <b>'+S+'</b> cm²　圧力 '+tex("p")+' ＝ '+tex("\\dfrac{F}{S}")+' ≒ <b>'+sci(p,2)+'</b> Pa'+(ph.s>0? '　へこみ <b>'+(self.KD*p*ph.s*10).toFixed(0)+'</b> mm' : ''); };
-    var h='スポンジを押す力 '+tex("F")+' ＝ '+tex("mg")+' ＝ <b>'+this.F().toFixed(1)+'</b> N（どちらも同じ）<br>'+row(0)+'<br>'+row(1);
+    var h='おもりの質量 '+tex("m")+' ＝ <b>'+this.m.toFixed(1)+'</b> kg　スポンジを押す力 '+tex("F")+' ＝ '+tex("mg")+' ＝ <b>'+this.F().toFixed(1)+'</b> N（どちらも同じ）';
     if(this._mh!==h){ this._mh=h; this.msg.innerHTML=h; } },
+  /* 第18回：図の下に「底面積 S ＝ 64 cm²」「圧力 p ＝ F/S ≒ 3.1×10³ Pa」（それぞれの図の下） */
+  sup:function(n){ return String(n).replace(/-/g,"⁻").replace(/[0-9]/g,function(d){ return "⁰¹²³⁴⁵⁶⁷⁸⁹"[+d]; }); },
+  pstr:function(p){ var e=Math.floor(Math.log10(p)), m=p/Math.pow(10,e); if(m>=9.95){ m/=10; e++; } return m.toFixed(1)+"×10"+this.sup(e); },
+  eqs:function(c, k, x, y){ var col=k? "#1663b5":"#c0392b", o={size:12.5, bold:true, col:col}, oi={size:14, bold:true, col:col};
+    var put=function(parts, yy){   /* 1 回目は透明で幅をはかり、2 回目に中央そろえで描く */
+      var draw1=function(xx){ parts.forEach(function(q){ xx+= q[1]? SYM(c,q[0],null,xx,yy,oi) : T(c,q[0],xx,yy,o); }); return xx; };
+      c.save(); c.globalAlpha=0; var tw=draw1(0); c.restore(); draw1(x-tw/2); };
+    put([["底面積 "],["S",1],[" ＝ "+this.S(k)+" cm²"]], y);
+    put([["圧力 "],["p",1],[" ＝ "],["F",1],["/"],["S",1],[" ≒ "+this.pstr(this.p(k))+" Pa"]], y+18); },
   /* ---------- ２次元（真横から見た図） ---------- */
   draw2:function(){
-    var self=this, f=fitCanvas(this.cv, function(W){ return clamp(W*0.62, 300, 430); }), c=f.c, W=f.W, H=f.H;
-    var s=Math.min((W-24)/(2*this.XC+this.SW+6), (H-80)/(this.HS+this.H0+this.B+2)), X=function(x){ return W/2+x*s; }, Yb=H-48, Y=function(z){ return Yb-z*s; };
+    var self=this, f=fitCanvas(this.cv, function(W){ return clamp(W*0.62, 340, 470); }), c=f.c, W=f.W, H=f.H;
+    var s=Math.min((W-24)/(2*this.XC+this.SW+6), (H-116)/(this.HS+this.H0+this.B+2)), X=function(x){ return W/2+x*s; }, Yb=H-84, Y=function(z){ return Yb-z*s; };
     c.clearRect(0,0,W,H);
     var ph=this.phase(), HS=this.HS;
     for(var k=0;k<2;k++){
@@ -655,7 +670,7 @@ var S09 = {
           var lx=X(xc+o.a/2)+6, ly=Y(zc)+Math.max(10,La*0.6); if(lx+46>W){ lx=X(xc)-20; ly=Y(zc)+La+12; }   /* 右にはみ出すときは矢印の下に */
           var w2=T(c,"圧力 ",lx,ly,{size:12.5,bold:true,col:"#8a6a00",halo:true}); SYM(c,"p",null,lx+w2,ly,{size:14,bold:true,col:"#8a6a00",halo:true}); }
       }
-      this.lab2(c, k, X(xc), H-31);
+      this.lab2(c, k, X(xc), H-67); this.eqs(c, k, X(xc), H-30);
       T(c,"スポンジ", X(xc-L)+3, Y(HS)-8, {size:10.5, bold:true, col:"#7a5d12", halo:true});
     }
     T(c,"真横から見た断面", W-8, 12, {size:10.5, col:COL.sub, align:"right"});
@@ -666,12 +681,12 @@ var S09 = {
     T(c, k? "→ 圧力が小さい" : "→ 圧力が大きい", x, y+17, {size:12.5, bold:true, col:col, align:"center"}); },
   /* ---------- ３次元（斜め上から。ドラッグで回せる） ---------- */
   draw3:function(){
-    var self=this, f=fitCanvas(this.cv, function(W){ return clamp(W*0.56, 290, 430); }), c=f.c, W=f.W, H=f.H;
+    var self=this, f=fitCanvas(this.cv, function(W){ return clamp(W*0.6, 330, 470); }), c=f.c, W=f.W, H=f.H;
     var az=this.cam.az, el=this.cam.el, HS=this.HS, L=this.SW/2, D=this.SD/2, XC=this.XC, ph=this.phase();
     /* 縮尺の固定：2 つのスポンジとおもり（いちばん高い位置）がいつも入る */
     var pj0=mkProj3(az,el,1,0,0), x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
     [-XC-L,XC+L].forEach(function(x){ [-D,D].forEach(function(y){ [0,HS+self.H0+self.B].forEach(function(z){ var p=pj0.p([x,y,z]); x0=Math.min(x0,p.x); x1=Math.max(x1,p.x); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y); }); }); });
-    var mg=14, S=Math.min((W-2*mg)/(x1-x0), (H-2*mg-48)/(y1-y0)), cx=W/2-S*(x0+x1)/2, cy=(H-44)/2-S*(y0+y1)/2+10;
+    var mg=14, S=Math.min((W-2*mg)/(x1-x0), (H-2*mg-84)/(y1-y0)), cx=W/2-S*(x0+x1)/2, cy=(H-80)/2-S*(y0+y1)/2+10;
     var pj=mkProj3(az,el,S,cx,cy), P=function(q){ return pj.p(q); }, V=pj.view;
     c.clearRect(0,0,W,H);
     var Q=[];   /* 小さな面（4 点）を全部集めて、奥から順に塗る */
@@ -721,7 +736,7 @@ var S09 = {
           for(var ia=0;ia<na;ia++) for(var ib=0;ib<nb;ib++){ var xa2=o2.xc-o2.a/2+(ia+0.5)*o2.a/na, ya2=-o2.b/2+(ib+0.5)*o2.b/nb, p0=P([xa2,ya2,zb2]), p1=P([xa2,ya2,zb2-La]); arrow(c,p0.x,p0.y,p1.x,p1.y,COL.press,1.8,6); }
           var pp=P([o2.xc+o2.a/2,-o2.b/2,zb2]); var w2=T(c,"圧力 ",pp.x+6,pp.y+12,{size:12.5,bold:true,col:"#8a6a00",halo:true}); SYM(c,"p",null,pp.x+6+w2,pp.y+12,{size:14,bold:true,col:"#8a6a00",halo:true}); }
       }
-      var lb=P([o2.xc,-D,0]); this.lab2(c, k2, lb.x, H-31);
+      var lx=k2? W*0.74 : W*0.26; this.lab2(c, k2, lx, H-67); this.eqs(c, k2, lx, H-30);   /* ３次元は 2 つのスポンジが近いので、文字は図の幅の 1/4・3/4 に */
     }
     T(c,"ドラッグで回せる", W-8, 14, {size:10.5, col:COL.sub, align:"right", halo:true});
   }
@@ -842,7 +857,7 @@ var S10 = {
     fArrow(c, X(0), Y(0), X(0), Y(-Lf), COL.faceF, 6, 15);
     SYM(c,"F",null,X(0)-10,Y(-Lf*0.7),{size:15,bold:true,col:COL.faceF,halo:true,align:"right"}); T(c,"力 ",X(0)-24,Y(-Lf*0.7),{size:13,bold:true,col:COL.faceF,halo:true,align:"right"});
     var lS=T(c,"面積 ",X(R)+8,Y(0)-10,{size:12.5,bold:true,col:"#9c4e06",halo:true}); SYM(c,"S",null,X(R)+8+lS,Y(0)-10,{size:14,bold:true,col:"#9c4e06",halo:true});
-    T(c,"分子は大きく描いています（真横から見た断面）", W-8, 12, {size:10.5, col:COL.sub, align:"right", halo:true});
+    T(c,"真横から見た断面", W-8, 12, {size:10.5, col:COL.sub, align:"right", halo:true});
     notebook(c,W,H);
   },
   draw3:function(){
@@ -886,7 +901,7 @@ var S10 = {
     var lF=T(c,"力 ",f1.x+12,(f0.y+f1.y)/2+10,{size:13,bold:true,col:COL.faceF,halo:true}); SYM(c,"F",null,f1.x+12+lF,(f0.y+f1.y)/2+10,{size:15,bold:true,col:COL.faceF,halo:true});
     var pS=P([R*0.72,-R*0.72,0]); var lS=T(c,"面積 ",pS.x+14,pS.y+12,{size:12.5,bold:true,col:"#9c4e06",halo:true}); SYM(c,"S",null,pS.x+14+lS,pS.y+12,{size:14,bold:true,col:"#9c4e06",halo:true});
     var pa=P([-R,0,this.cupZ(0)+La+0.6]); var wp=T(c,"圧力 ",pa.x-36,pa.y,{size:13,bold:true,col:"#8a6a00",halo:true,align:"right"}); SYM(c,"p",null,pa.x-34,pa.y,{size:15,bold:true,col:"#8a6a00",halo:true});
-    T(c,"分子は大きく描いています　ドラッグで回せる", W-8, 14, {size:10.5, col:COL.sub, align:"right", halo:true});
+    T(c,"ドラッグで回せる", W-8, 14, {size:10.5, col:COL.sub, align:"right", halo:true});
   }
 };
 /* 有効数字 2 けた（a.b×10ⁿ）。10 未満と 100 未満はそのまま */
@@ -1683,7 +1698,6 @@ var S21 = {
     var hpa=pAir(this.z)/100;
     T(c, Math.round(hpa)+" hPa", xo-half-L-12, yc, {size:13,bold:true,col:COL.press,halo:true,align:"right"});
     if(!withHand) dragHint(c,"ドラッグ", xo+half+L+10, yc-bh/2-4, {size:11});
-    T(c,"物体は大きく描いています", x1-4, Y(0)-10, {size:10,col:COL.sub,align:"right",halo:true});
     notebook(c,W,H);
     var top=(ball? yc-r : yc-bh/2), bot=(ball? yc+r : yc+bh/2);
     this.msg.innerHTML='高さ <span class="num">'+(this.z/1000).toFixed(1)+'</span> km の大気圧：<span class="num">'+sci(pAir(this.z),3)+'</span> Pa（<span class="num">'+Math.round(hpa)+'</span> hPa）　地上の <span class="num">'+Math.round(pAir(this.z)/P0*100)+'</span> %<br>'+
@@ -1818,7 +1832,7 @@ var S22 = {
       SYM(c,"F",null,xo-9,yc-fo.F*k+4,{size:14,col:COL.buoy,bold:true,halo:true,align:"right"});
       if(bal) eqTicks(c, xo-5, yc, xo-5, yc-fo.F*k, 1, COL.buoy); }
     if(this.view!=="a" && fo.N>1e-4){ var xn=xo+r*0.9; fArrow(c, xn, Y(0), xn, Y(0)-fo.N*k, COL.norm, 3, 11); SYM(c,"N",null,xn+4,Y(0)-fo.N*k,{size:14,col:COL.norm,bold:true,halo:true}); }
-    T(c,"風船・人・家は大きく描いています　時間は 600 倍の早送り", x1-4, yT+10, {size:10,col:COL.sub,align:"right",halo:true});
+    T(c,"時間は 600 倍の早送り", x1-4, yT+10, {size:10,col:COL.sub,align:"right",halo:true});
     /* 第7回：空気を入れた風船は、スタートしても地面から動かない */
     if(this.gas==="air" && this.z<=0.5 && this.run.state!=="idle")
       T(c,"動かない", xo+r+46, yc-r*0.6, {size:22,bold:true,col:"#c0392b",halo:4});
@@ -2191,7 +2205,7 @@ function airKunSVG(){
    ページの骨組み：ヒーロー・タブ列・章の扉・節のカード・目次・アドレス（#1-2）
    ========================================================================= */
 var MODES = [
-  {id:"mode1", name:"水から受ける力", en:"Forces from Water",
+  {id:"mode1", name:"圧力とは何か、水から受ける力", en:"Forces from Water",
    lead:"面が受ける 1 m² あたりの力を<b>圧力</b>という。水の中の物体は、周りの水から押される。その 1 m² あたりの力が<b>水圧</b>。水圧は面に垂直にはたらき、深いほど大きい。物体の上の面と下の面の水圧の差が、<b>浮力</b>になる。",
    secs:["s09","s10","s11","s12","s13","s14"]},
   {id:"mode2", name:"気体から受ける力", en:"Forces from Air",
@@ -2204,9 +2218,8 @@ var MODES = [
 var DEFS = {
   s09:{num:1, mode:0, title:"圧力とは何か", short:"圧力とは", sim:S09,
     headBtn: '<button class="b v3btn pglow" type="button" aria-pressed="false">３次元表示</button>',
-    desc:'同じ重さのおもりを、底面積が小さい向き（立てる）と大きい向き（寝かせる）でスポンジに置く。<span class="todo">スタートを押して、へこみ方を比べよう。おもりの質量も変えてみよう。</span><br>注目点：スポンジを押す力 '+tex("F")+' は同じでも、底面積 '+tex("S")+' が小さいほど深くへこむ。へこみ方を決めるのは、面積 1 m² あたりの力（<b>圧力</b>）である。',
+    desc:'同じ重さのおもりを、底面積が小さい向き（立てる）と大きい向き（寝かせる）でスポンジに置く。<span class="todo">スタートを押して、へこみ方を比べよう。</span><br>注目点：へこみ方を決めるのは、面積 1 m² あたりの力（<b>圧力</b>）である。',
     opts: H_seg("show","表示",[["F","力 <i>F</i>"],["p","圧力 <i>p</i> の矢印"]],"F"),
-    sliders: H_slider("m","おもりの質量 $m$",1,4,0.5,2),
     right:function(){ return '<div class="qcard"><p class="qt">圧力と力の関係</p>'+
       '<p>面積 '+tex("S")+'［m²］の面が、面全体で大きさ '+tex("F")+'［N］の力を垂直に受けるとき、面が受ける<b>圧力</b> '+tex("p")+'［Pa］は</p>'+
       '<div class="qeq">'+tex("p=\\dfrac{F}{S}",true)+'</div>'+
@@ -2226,7 +2239,7 @@ var DEFS = {
       '<div class="qeq">'+tex("F=pS",true)+'</div></div>'+
 '<div class="qcard"><p class="qt">圧力と力を区別しよう</p>'+
       '<ol class="pts"><li><b>圧力</b>は面積によらない。吸盤が大きくても小さくても、大気圧は '+tex("1.0\\times10^5")+' Pa。</li><li><b>力</b>は面積に比例する。吸盤が大きいほど、大きな力でテーブルに押しつけられる。</li></ol>'+
-      '<p>直径 6 cm の吸盤（'+tex("S\\fallingdotseq 28")+' cm² ＝ '+tex("2.8\\times10^{-3}")+' m²）なら、'+tex("F=pS\\fallingdotseq 2.8\\times10^2")+' N。約 29 kg の物体にはたらく重力と同じくらいの大きさになる。実際に引っ張る実験では、約 19 kg 分の力まで耐えたという（中の空気を完全には追い出せないため）。</p>'+
+      '<p>直径 6 cm の吸盤（'+tex("S\\fallingdotseq 28")+' cm² ＝ '+tex("2.8\\times10^{-3}")+' m²）なら、'+tex("F=pS\\fallingdotseq 2.8\\times10^2")+' N。約 29 kg の物体にはたらく重力と同じくらいの大きさになる。実際に引っ張る実験では、約 19 kg 分の力まで耐えたという。</p>'+
       '<div class="stp"><p class="sh"><b>参考</b></p><ul class="links"><li><a href="https://www.jsme-fed.org/experiment/2015_10/002.html" target="_blank" rel="noopener">吸盤と大気圧（日本機械学会 流体工学部門）↗</a></li></ul></div></div>'; }},
   s11:{num:3, mode:0, title:"水圧と深さの関係", short:"水圧と深さ", sim:S11,
     desc:'水そうの側面に、深さの違う 3 つの穴がある。<span class="todo">スタートで栓を抜いて、3 つの穴からの水の噴き出し方を比べよう。</span>',
