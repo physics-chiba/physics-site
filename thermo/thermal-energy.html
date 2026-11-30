@@ -326,6 +326,9 @@ button.b.dtz{font-weight:700;color:#1f4e79;border-color:#7fb0d6;background:#eef6
 .ogbox .vrow:not([data-k="sub"]) .vhead{max-width:50%}
 .ogbox .vrow:not([data-k="sub"]) .vv{white-space:normal;line-height:1.15}
 .ogbox .vrow:not([data-k="sub"]) .vbar{min-width:90px}
+
+/* 第25回：①-2 の図の下の注意書き */
+.exnote{margin:4px 2px 0;font-size:12px;line-height:1.5;color:#69717d}
 </style>
 </head>
 <body id="top">
@@ -837,7 +840,7 @@ function liquidParticles(c, st, x, y, w, h, lv, clk, o){
     st.w=w; st.h=h; st.t=clk; }
   if(st.w!==w || st.h!==h){ var fx=w/st.w, fy=h/st.h; st.p.forEach(function(q){ q.x*=fx; q.y*=fy; }); st.w=w; st.h=h; }
   var dt=clk-st.t; st.t=clk; if(!(dt>0)) dt=0; dt=Math.min(dt,0.05);
-  var L=st.p, sp=22+70*lv, m=Math.max(1,Math.ceil(dt/0.01)), hh=dt/m;
+  var L=st.p, sp=(o.sp!==undefined? o.sp : 22+70*lv),   /* 第25回：o.sp で速さを直接決められる（①-2） */ m=Math.max(1,Math.ceil(dt/0.01)), hh=dt/m;
   for(var k=0;k<m;k++){
     L.forEach(function(q,i){ var p=PH[(i*7)%PH.length], tt=clk+k*hh;
       q.vx+=Math.sin(tt*9.1*p[2]+p[0]*5)*sp*4*hh; q.vy+=Math.cos(tt*8.3*p[2]+p[1]*5)*sp*4*hh;
@@ -1055,11 +1058,12 @@ function dragHint(c, label, x, y, o){
    第21回：横のスライダーはなくし、図の中の縦の温度の目盛り（左 ℃・右 K）を上下にドラッグして温度を変える。
    ボタン「温度を上げる（ΔT ＝ ＋50 ℃（K））」「温度を下げる（ΔT ＝ −50 ℃（K））」：50 ずつ変える。
    どちらの目盛りでも同じ長さの矢印が出て、温度の差はどちらの単位でも同じだとわかる。
-   震えの大きさ・動く速さは √(T/373) に比例（運動エネルギーが絶対温度に比例）。絶対零度で止まる（高校の考え。本当は ③-1）。 */
+   第25回：震えの大きさ・動く速さは (T/473)^1.5 に比例（本当は √T。違いが見えるよう大げさに。図の下に注意書き）。絶対零度で止まる（高校の考え。本当は ③-1）。 */
 var S16 = {
   TMIN:-273, TMAX:200, KM:473,   /* 第24回：200 ℃ まで。100 ℃ より上は気体（水蒸気） */
   init:function(sec){
-    var self=this; this.sec=sec; this.cv=sec.querySelector("canvas.main"); this.msg=sec.querySelector(".msgbox");
+    var self=this; this.sec=sec; this.cv=sec.querySelector("canvas.main");
+    this.cv.parentElement.insertAdjacentHTML("afterend", '<p class="exnote">※ 温度による違いが分かりやすいように、粒子の動きの速さと震えの大きさは、実際より大げさに描いています。</p>');   /* 第25回：千葉さんの指示で注意書き */ this.msg=sec.querySelector(".msgbox");
     this.t=0; this.tShow=0; this.prev=null; this.clk=0; this.anim=null; this.lq={}; this.drag=false;
     sec.querySelectorAll("button.dtb").forEach(function(b){ b.addEventListener("click", function(){ sec.querySelectorAll("button.dtb").forEach(function(x){ x.classList.remove("pglow"); }); self.setT(self.t+parseFloat(b.dataset.d), true); }); });
     sec.querySelector("button.dtz").addEventListener("click", function(){ sec.querySelectorAll("button.dtb").forEach(function(x){ x.classList.remove("pglow"); }); self.setT(self.TMIN, true); });   /* 第24回：絶対零度にする */
@@ -1094,7 +1098,7 @@ var S16 = {
       for(var i=0;i<n;i++){ var q=PH[(i*5+2)%PH.length], a=q[0]*6.283+i*2.4;
         g.p.push({x:r+(w-2*r)*((i%3)+0.2+0.6*((q[1]*7)%1))/3, y:r+(h-2*r)*(Math.floor(i/3)+0.2+0.6*((q[2]*5)%1))/3, ux:Math.cos(a), uy:Math.sin(a)}); } }
     var dt=this.clk-g.t; g.t=this.clk; if(!(dt>0)) dt=0; dt=Math.min(dt,0.05);
-    var sp=40+150*lv, m=Math.max(1,Math.ceil(dt*sp/(r*0.6))), hh=dt/m, L=g.p;
+    var sp=300*lv, m=Math.max(1,Math.ceil(dt*sp/(r*0.6))), hh=dt/m, L=g.p;
     for(var k=0;k<m;k++){
       L.forEach(function(q){ q.x+=q.ux*sp*hh; q.y+=q.uy*sp*hh;
         if(q.x<r){ q.x=r; q.ux=Math.abs(q.ux); } if(q.x>w-r){ q.x=w-r; q.ux=-Math.abs(q.ux); }
@@ -1111,7 +1115,7 @@ var S16 = {
     var f=fitCanvas(this.cv, function(W){ return wide? clamp(W*0.42, 320, 400) : clamp(W*1.45, 520, 640); }), c=f.c, W=f.W, H=f.H;
     this.cv._cw=W; this.cv._ch=H;
     c.clearRect(0,0,W,H);
-    var KM=this.KM, tS=this.tShow, K=tS+273, lv=Math.sqrt(Math.max(0,K)/KM), cl=Math.pow(Math.max(0,K)/KM,2), gas=(tS>100.5), liq=(!gas && tS>=0.5);   /* cl：粒子の色（0 K で青 → 200 ℃ で赤） */
+    var KM=this.KM, tS=this.tShow, K=tS+273, lv=Math.pow(Math.max(0,K)/KM,1.5), cl=Math.pow(Math.max(0,K)/KM,2), gas=(tS>100.5), liq=(!gas && tS>=0.5);   /* cl：粒子の色（0 K で青 → 200 ℃ で赤） */
     /* 水の粒子：0 ℃ 以下は氷（固体）、1〜100 ℃ は液体、101 ℃ 以上は気体（水蒸気） */
     var bx, by, bw, bh;
     if(wide){ bw=Math.min(W*0.44, 330); bh=Math.min(H-70, bw*0.82); bx=W*0.05; by=(H-bh)/2+8; }
@@ -1119,8 +1123,8 @@ var S16 = {
     c.save(); c.fillStyle=gas? "#f6fafd" : liq? "#d6eaf8" : "#e3f1fb"; c.strokeStyle=gas? "#8fb3cf" : liq? "#4f8fc0" : "#7fb0d6"; c.lineWidth=2; rrect(c,bx,by,bw,bh,6); c.fill(); c.stroke(); c.restore();
     var nx=6, ny=Math.max(3,Math.round(nx*bh/bw)), r=Math.min(10,(bw-16)/nx*0.26);
     if(gas){ this.lq={}; this.gasParticles(c, bx+4, by+4, bw-8, bh-8, lv, r, heatCol(cl)); }
-    else if(liq){ this.gs=null; liquidParticles(c, this.lq, bx+4, by+4, bw-8, bh-8, lv, this.clk, {n:nx*ny, r:r, col:heatCol(cl)}); }   /* 第22回：温度が高いほど赤っぽく */
-    else { this.lq={}; this.gs=null; latticeParticles(c, bx+8, by+8, bw-16, bh-16, lv, this.clk, {nx:nx, ny:ny, r:r, a0:0, a1:7, col:heatCol(cl)}); }
+    else if(liq){ this.gs=null; liquidParticles(c, this.lq, bx+4, by+4, bw-8, bh-8, lv, this.clk, {n:nx*ny, r:r, col:heatCol(cl), sp:130*lv}); }   /* 第22回：温度が高いほど赤っぽく */
+    else { this.lq={}; this.gs=null; latticeParticles(c, bx+8, by+8, bw-16, bh-16, lv, this.clk, {nx:nx, ny:ny, r:r, a0:0, a1:18, col:heatCol(cl)}); }
     T(c, gas? "水蒸気（気体）" : liq? "水（液体）" : "氷（固体）", bx, by-10, {size:12.5, bold:true, col:"#2f6f9f"});
     if(!liq && !gas) T(c,"＋：つりあいの位置", bx+bw, by+bh+16, {size:10.5, col:COL.sub, align:"right"});
     if(K<=0.5) T(c,"絶対零度：熱運動が止まる", bx+bw/2, by+bh/2, {size:14, bold:true, col:"#1f4e79", align:"center", halo:5});
