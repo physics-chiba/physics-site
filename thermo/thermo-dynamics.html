@@ -696,6 +696,21 @@ details.di26 .katex{font-size:1em}
 #s3c .row1b{margin-bottom:0}
 @media (min-width:1100px){#s3c .prepbox.one{flex-wrap:nowrap}#s3c .prepbox.one>.pgrp:last-child{flex-wrap:wrap}}
 #s3c .ctrls{margin-bottom:6px !important}
+
+/* 第26回：ヒーローのリード文のリンク（熱とエネルギーへ） */
+.hero .lead2 a{color:#9fd0ff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.hero .lead2 a:hover{color:#fff}
+
+/* 第27回：④-1・④-2 のエネルギーの流れ（SVG）とエアコンの図 */
+.flowbox{margin:.4em auto .2em;max-width:340px}
+.flowbox svg{width:100%;height:auto;display:block}
+.qt2{font-weight:800;margin:.8em 0 .2em;color:#3a414c}
+.accard .acsvg{width:100%;height:auto;display:block;border-radius:12px;margin:.3em 0 .6em}
+#s43 .sR{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+#s43 .sR>.qcard{margin:0}
+#s43 .sR>.qcard.accard{grid-column:1/-1}
+@media(min-width:900px){#s43 .accard{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);column-gap:18px;align-items:start}#s43 .accard>.qt{grid-column:1/-1}#s43 .accard>.acsvg{grid-row:2/span 4}}
+@media(max-width:700px){#s43 .sR{grid-template-columns:1fr}}
 </style>
 </head>
 <body id="top">
@@ -2363,9 +2378,14 @@ var S15 = {
   toFree:function(){ var p1=this.p(); if(Math.abs(p1-this.PF)<1e-3) return;
     var V2=(this.cont==="ins")? this.V*Math.pow(p1/this.PF,1/this.G) : this.V*p1/this.PF; V2=clamp(V2,0.8,this.VMAX*0.95);
     this.tgV=V2; this.tgT=(this.cont==="ins")? this.PF*1e5*V2*1e-2/(this.n*RGAS) : this.T; },
-  dragTo:function(V){ var V0=this.V; if(Math.abs(V-V0)>1e-5){ this.mvDir=Math.sign(V-V0); this.mvT=0.35; }
-    if(this.cont==="bath"){ this.V=V; }
-    else { this.T=clamp(this.T*Math.pow(V0/V, this.G-1), 80, 900); this.V=V; }
+  /* 第26回：押しこめる限界（p-V 図の上の端 3.45×10⁵ Pa をこえない体積）。等温なら pV＝一定、断熱なら pV^γ＝一定 */
+  vMinHand:function(){ var PM=3.45, p=this.p(); return Math.max(0.8, this.cont==="bath"? this.V*p/PM : this.V*Math.pow(p/PM, 1/this.G)); },
+  dragTo:function(V){ var V0=this.V, T0=this.T, vm=this.vMinHand(); if(V<vm){ V=Math.max(V0<vm? V0 : vm, Math.min(V0, vm)); this.mvTo=null; if(!this._lim){ this._lim=1; toast(this.sec, "これ以上は押しこめない（p-V 図の外に出てしまう）。"); } } else this._lim=0;
+    if(Math.abs(V-V0)>1e-5){ this.mvDir=Math.sign(V-V0); this.mvT=0.35; }
+    /* 第26回：大きく動かしたときも、途中の点を本当の曲線（等温線・断熱線）の上に細かく入れる（前は飛んだ 2 点を直線で結んでいたので、往復すると線がずれて見えた） */
+    var nS=Math.ceil(Math.abs(V-V0)/0.02), self=this;
+    for(var i=1;i<=nS;i++){ var Vi=V0+(V-V0)*i/nS, Ti=(this.cont==="bath")? T0 : T0*Math.pow(V0/Vi, this.G-1); this.V=Vi; this.T=Ti; this.addTrail(); }
+    this.V=V; this.T=(this.cont==="bath")? T0 : T0*Math.pow(V0/V, this.G-1);
     this.tgV=this.V; this.tgT=this.T; this.addTrail();
     this.note=(this.cont==="bath")? "恒温槽の中なので温度は一定（ボイルの法則：圧力は体積に反比例）。引くと恒温槽から熱が入り、その熱がそのまま気体の仕事になる（押すと恒温槽へ熱が出る）。" : "断熱材で囲んでいるので、圧縮すると温度が上がり、膨張させると下がる（断熱変化）。"; },
   heat:function(d){
@@ -2399,7 +2419,8 @@ var S15 = {
     var kk=this.n*RGAS/1e3;
     [300, 600].forEach(function(Tt){ curve(c, P, function(v){ return kk*Tt/v; }, 0.5, 5.9, "#d5cfc3", 1.2, [5,4], [0,3.5]); T(c, Tt+" K", P.X(5.75), P.Y(kk*Tt/5.75)-9, {size:10, col:COL.sub, align:"center", halo:true}); });
     curve(c, P, function(v){ return kk*self.T/v; }, 0.5, 5.9, "#e0457b", 1.4, [4,3], [0,3.5]);
-    c.save(); c.strokeStyle="#1f6fb2"; c.lineWidth=2.2; c.lineJoin="round"; c.beginPath(); this.trail.forEach(function(q,i){ var x=P.X(q[0]), y=P.Y(Math.min(q[1],3.48)); if(i) c.lineTo(x,y); else c.moveTo(x,y); }); c.stroke(); c.restore();
+    /* 第26回：図の外に出る部分は切り取る（前は上の端にはりつけていたので、V 軸に平行な線に見えた） */
+    c.save(); c.beginPath(); c.rect(P.x0, P.y1-2, P.x1-P.x0+4, P.y0-P.y1+2); c.clip(); c.strokeStyle="#1f6fb2"; c.lineWidth=2.2; c.lineJoin="round"; c.beginPath(); this.trail.forEach(function(q,i){ var x=P.X(q[0]), y=P.Y(q[1]); if(i) c.lineTo(x,y); else c.moveTo(x,y); }); c.stroke(); c.restore();
     dot(c, P.X(this.V), P.Y(Math.min(p,3.48)), 6.5, "#c0392b");
     T(c, "点線（赤）：いまの温度の等温線", P.x1, P.y1+4, {size:10.5, col:"#e0457b", align:"right", halo:true});
     notebook(c,W,H);
@@ -3093,6 +3114,18 @@ function pistonForce(c, F, L, pt, h, p, focus){
     T(c,"外力（大きさ pS）",a2[0]+10,a2[1]+16,{size:10.5,bold:true,col:"#7b3fd4",halo:true}); }
 }
 
+/* 第26回：ピストンのドラッグ（①-5 と同じ）。o.hit(x,y)→bool、o.start(x,y)→bool、o.move(x,y)、o.end()。座標は canvas の中（CSS px） */
+function pistonDrag(cv, o){ var drag=false, pos=function(ev){ var r=cv.getBoundingClientRect(), e=ev.touches? ev.touches[0] : (ev.changedTouches? ev.changedTouches[0] : ev); return [e.clientX-r.left, e.clientY-r.top]; };
+  var down=function(ev){ var q=pos(ev); if(!o.hit(q[0],q[1])) return; if(o.start(q[0],q[1])===false) return; drag=true; ev.preventDefault(); };
+  var move=function(ev){ var q=pos(ev); if(!drag){ if(!ev.touches) cv.style.cursor=o.hit(q[0],q[1])? o.cursor||"grab" : ""; return; } ev.preventDefault(); o.move(q[0],q[1]); };
+  var up=function(){ if(drag){ drag=false; o.end(); } };
+  cv.addEventListener("mousedown", down); window.addEventListener("mousemove", function(ev){ if(drag || ev.target===cv) move(ev); }); window.addEventListener("mouseup", up);
+  cv.addEventListener("touchstart", down, {passive:false}); window.addEventListener("touchmove", function(ev){ if(drag) move(ev); }, {passive:false}); window.addEventListener("touchend", up); }
+/* 等温（T）・断熱（A）で、a＝[V,p] から体積 V に動かしたときの圧力と、グラフの範囲に収まる体積の範囲 */
+function handP(k, a, V, g){ return k==="T"? a[0]*a[1]/V : a[1]*Math.pow(a[0]/V, g); }
+function handVrange(k, a, g, Vlo, Vhi, plo, phi){ var f=function(pp){ return k==="T"? a[0]*a[1]/pp : a[0]*Math.pow(a[1]/pp, 1/g); };
+  return [Math.max(Vlo, f(phi)), Math.min(Vhi, f(plo))]; }
+
 /* ---------------- ③-1 気体がする仕事と p-V 図 ----------------
    1 mol の単原子分子。同じ点 A（p＝1.0、V＝2.5）から始め、ボタンを押すたびに、いまの状態から続けて変化させる。
    定積：加熱・冷却で温度を ±60 K、定圧：加熱・冷却で ±60 K、等温・断熱：引く・押すで体積を ±0.5。
@@ -3111,6 +3144,13 @@ var S31 = {
     var rs=sec.querySelector(".rsrow"); if(rs){ ctr.querySelector(".row1b").appendChild(rs.querySelector(".resetall")); rs.remove(); }
     sec.querySelector(".resetall").addEventListener("click", function(){ self.path="P"; self.s1.set("P"); kindPrep(sec,"P"); self.reset0(); self.draw(); });
     wireFocus(sec, this);
+    /* 第26回：等温・断熱（手で動かす）のときは、ピストンをドラッグして動かせる */
+    pistonDrag(this.cv, {cursor:"ew-resize",
+      hit:function(x,y){ var g=self.geo; if(!g || !(self.path==="T" || self.path==="A") || (self.cur && !self.cur.drag)) return false; return Math.abs(y-g.cy)<g.h/2+24 && x>g.ox+g.L-16 && x<g.ox+g.L+14+36+44; },
+      start:function(x){ self.dx=x-(self.geo.ox+self.geo.L); var k=self.path; self.cur={k:k, d:0, a:[self.V,self.p], b:[self.V,self.p], u:1, drag:true}; self.note=""; self.run.state="run"; },
+      move:function(x){ var g=self.geo, cu=self.cur; if(!cu || !cu.drag) return; var V=(x-self.dx-g.ox)/g.Lmax*6.2, r=handVrange(cu.k, cu.a, self.g, 0.5, 5.8, 0.15, 3.4); V=clamp(V, r[0], r[1]);
+        cu.b=[V, handP(cu.k, cu.a, V, self.g)]; cu.d=Math.sign(V-cu.a[0]); self.V=cu.b[0]; self.p=cu.b[1]; },
+      end:function(){ var cu=self.cur; if(!cu || !cu.drag) return; cu.drag=false; if(Math.abs(cu.b[0]-cu.a[0])>1e-3){ self.segs.push(cu); self.last=cu; } self.cur=null; self.run.state="idle"; } });
     onResize(this.cv.parentElement, function(){ self.draw(); });
     idleLoop(sec, function(dt){ self.clk+=dt; self.tick(dt); self.draw(); });
     this.draw();
@@ -3137,7 +3177,7 @@ var S31 = {
         toast(this.sec, why+"に来たので、これ以上は"+(k==="V"? (d>0? "加熱" : "冷却") : (d>0? "膨張" : "圧縮"))+"できない。反対向きに動かすか、「全て最初の設定に戻す」で点 A に戻ろう。"); this.note=""; this.draw(); return; }
       b=self.at(tmp,lo); }
     this.cur={k:k, d:d, a:a, b:b, u:0}; this.note=""; this.run.state="run"; },
-  tick:function(dt){ var cu=this.cur; if(cu){ cu.u=Math.min(1, cu.u+dt/this.SD); var q=this.at(cu, cu.u); this.V=q[0]; this.p=q[1];
+  tick:function(dt){ var cu=this.cur; if(cu && !cu.drag){ cu.u=Math.min(1, cu.u+dt/this.SD); var q=this.at(cu, cu.u); this.V=q[0]; this.p=q[1];
       if(cu.u>=1){ this.segs.push(cu); this.last=cu; this.cur=null; this.run.state="idle"; } }
     if(this.g2) this.gas.step(dt, this.g2.L, this.g2.h, 55*Math.sqrt(this.T(this.V,this.p)/300), 4); },
   draw:function(){
@@ -3145,11 +3185,12 @@ var S31 = {
     c.clearRect(0,0,W,H);
     var narrow=W<620, aw=narrow? W : W*0.46, ah=narrow? H*0.46 : H, V=this.V, p=this.p, Tk=this.T(V,p), k=this.path, cfg=KINDCFG[k], cu=this.cur, sh=cu||this.last;
     var ox=46, h=narrow? 74 : 92, Lmax=aw-ox-110, L=Lmax*V/6.2, cy=narrow? 128+h/2 : ah*0.52;   /* 幅がせまいときは「注目」ボタンの下から描く */
-    this.g2={L:L, h:h};
-    var F=new CylFrame(ox, cy, "right"), act=!!cu, kk=cu? cu.k : k, cf=KINDCFG[kk];
+    this.g2={L:L, h:h}; this.geo={ox:ox, cy:cy, h:h, L:L, Lmax:Lmax};
+    var F=new CylFrame(ox, cy, "right"), act=!!cu && !cu.drag, kk=cu? cu.k : k, cf=KINDCFG[kk];
     drawCylinder(c, F, {L:L, Lmax:Lmax, h:h, T:Tk, gas:this.gas, r:4, pt:14, rod:36, hand:(cf.pis==="hand"), lock:(cf.pis==="lock"), cont:cf.cont, noInsLab:true, bathT:Tk,
-      heater:true, heat:(act && cf.heat? cu.d : 0), bathFlow:(act && kk==="T"? cu.d : 0), clk:this.clk, thermo:true, thLen:36});
+      heater:true, heat:(act && cf.heat? cu.d : 0), bathFlow:(cu && kk==="T"? cu.d : 0), clk:this.clk, thermo:true, thLen:36});
     if(cf.cont==="ins") T(c, "断熱材", ox-14, cy+h/2+30, {size:11, bold:true, col:"#7a5230"});
+    if(cf.pis==="hand") T(c, "↔ ドラッグ", ox+L+14+30, cy-h/2-14, {size:11.5, bold:true, col:"#9c4e06", halo:true});   /* 第26回 */
     if(sh && sh.a) moveDir(c, ox+Lmax*0.12, cy+h/2+32, sh.b[0]-sh.a[0]);
     T(c, this.NM[kk], ox+Lmax*0.45, cy+h/2+(sh && sh.a? 54 : 30), {size:13, bold:true, align:"center", col:this.CC[kk]});
     if(this.focus==="gas") gasGlow(c, F, L, h);
@@ -3325,6 +3366,21 @@ var S3C = {
     sec.querySelectorAll(".prepbox .wbtn").forEach(function(b){ b.addEventListener("click", function(){ self.weight(parseFloat(b.dataset.w)); }); });
     sec.querySelectorAll("button.dg").forEach(function(b){ b.addEventListener("click", function(){ self.diag(parseFloat(b.dataset.dv), parseFloat(b.dataset.dp)); }); });
     sec.querySelector("button.undo3").addEventListener("click", function(){ self.undo(); });
+    /* 第26回：等温・断熱（手で動かす）のときは、「現在」のピストンをドラッグして動かせる（①-5 と同じ）。
+       押す向きが変わったら、そこで 1 回の変化を区切る（同じ向きのあいだは 1 つの変化） */
+    pistonDrag(this.cv, {cursor:"ns-resize",
+      hit:function(x,y){ var g=self.gg; if(!g || g.cx===undefined || !(self.kind==="T" || self.kind==="A") || (self.cur && !self.cur.drag)) return false; y-=OYW; var yp=g.yB-g.L; return Math.abs(x-g.cx)<g.h/2+24 && y>yp-18-60 && y<yp+16; },
+      start:function(x,y){ if(self.done && !self.saved){ self.askSave(function(){}); return false; } if(self.done){ self.steps=[]; self.done=null; } self.overN=false;
+        self.dy=(y-OYW)-(self.gg.yB-self.gg.L); self.cur=null; self.run.state="run"; self._dr=true; },
+      move:function(x,y){ if(!self._dr) return; var g=self.gg, k=self.kind, V=(g.yB-((y-OYW)-self.dy))/g.Lmax*6.2, a=[self.V,self.p], cu=self.cur;
+        var base=cu? cu.a : a, r=handVrange(k, base, self.g, 0.5, 5.5, 0.25, 3.25); V=clamp(V, r[0], r[1]);
+        var dir=Math.sign(V-self.V); if(Math.abs(V-self.V)<1e-4) return;
+        if(!cu || String(dir)!==cu.d){ if(cu) self.endDrag(true); cu=self.cur={k:k, d:String(dir), a:[self.V,self.p], b:[self.V,self.p], u:1, wk:self.wk, drag:true}; r=handVrange(k, cu.a, self.g, 0.5, 5.5, 0.25, 3.25); V=clamp(V, r[0], r[1]); }
+        var b=[V, handP(k, cu.a, V, self.g)];
+        /* 初めの点 A のごく近くを通ったら、A にぴったり合わせる */
+        if(self.steps.length && Math.hypot((b[0]-self.V0)/5,(b[1]-self.p0)/3)<0.006) b=[self.V0, self.p0];
+        cu.b=b; self.V=b[0]; self.p=b[1]; },
+      end:function(){ if(!self._dr) return; self._dr=false; self.endDrag(false); } });
     wireShowW(sec, this);
     this.s1=wireSeg(sec,"kind3",function(v){ self.kind=v; kindPrep(sec, v); self.sync(); self.draw(); });
     kindPrep(sec, this.kind);
@@ -3454,10 +3510,13 @@ var S3C = {
     if(vI){ var offV=!(this.kind==="T" || this.kind==="A"); vI.disabled=offV; vI.parentElement.classList.toggle("off", offV);
       if(this.kind==="T"){ lo=Math.max(0.5, pn2*Vn/3.25); hi=Math.min(5.5, pn2*Vn/0.25); } else { lo=Math.max(0.5, Vn*Math.pow(pn2/3.25,1/g)); hi=Math.min(5.5, Vn*Math.pow(pn2/0.25,1/g)); }
       vI.min=(Math.ceil(lo*10-1e-6)/10).toFixed(1); vI.max=(Math.floor(hi*10+1e-6)/10).toFixed(1); } },
-  tick:function(dt){ var cu=this.cur; if(cu){ cu.u=Math.min(1, cu.u+dt/this.SD); var q=this.at(cu, cu.u); this.V=q[0]; this.p=q[1];
+  tick:function(dt){ var cu=this.cur; if(cu && !cu.drag){ cu.u=Math.min(1, cu.u+dt/this.SD); var q=this.at(cu, cu.u); this.V=q[0]; this.p=q[1];
       if(cu.u>=1){ if(this.snapTo0){ cu.b=[this.V0,this.p0]; this.snapTo0=false; } this.V=cu.b[0]; this.p=cu.b[1]; this.steps.push(cu); this.cur=null; this.run.state="idle"; this.check(); this.sync(); } }
     if(this.gg) this.gas.step(dt, this.gg.L, this.gg.h, 50*Math.sqrt(this.Tof(this.V,this.p)/300), 4);
     },   /* 第11回：「変化前」の図は止めておく */
+  /* 第26回：ドラッグでの 1 回の変化を記録する（mid＝向きが変わって区切るとき） */
+  endDrag:function(mid){ var cu=this.cur; if(cu && cu.drag){ cu.drag=false; if(Math.abs(cu.b[0]-cu.a[0])>1e-3){ this.steps.push(cu); } this.cur=null; if(!mid){ this.check(); } }
+    if(!mid){ this.run.state="idle"; this.sync(); } },
   /* 同じ変化を続けて押したものを 1 つにまとめる */
   changes:function(){ var out=[]; this.steps.forEach(function(s){ if(s.k==="W") return; var l=out[out.length-1];
       if(l && l.k===s.k && l.d===s.d && Math.abs(l.b[0]-s.a[0])<1e-9 && Math.abs(l.b[1]-s.a[1])<1e-9){ l.b=s.b; } else out.push({k:s.k, d:s.d, a:s.a.slice(), b:s.b.slice(), wk:s.wk}); });
@@ -3489,7 +3548,8 @@ var S3C = {
     var top=by-6-L-9; for(var i=0;i<wk;i++){ c.save(); c.fillStyle="#6d747d"; c.strokeStyle="#2b323c"; c.lineWidth=1; rrect(c, cx-cw*0.30, top-11*(i+1), cw*0.60, 10, 2); c.fill(); c.stroke(); c.restore(); }
     if(wk) T(c, "おもり ×"+wk, cx+cw/2+10, top-6, {size:10, bold:true, col:"#3a414c", halo:true});
     cvPanel(c, x0+6, yT+24, pw, p, V, Tk, {hc:29, lab:lab, labCol:labCol, U:true});
-    return {L:L, h:cw}; },
+    if((k==="T" || k==="A") && lab==="現在") T(c, "↕ ドラッグ", cx+cw/2+12, by-6-L-34, {size:11, bold:true, col:"#9c4e06", halo:true});   /* 第26回 */
+    return {L:L, h:cw, cx:cx, yB:by-6, Lmax:Lmax}; },
   draw:function(){
     var self=this, done=this.done, nF=done? done.length : 0;
     var f=fitCanvas(this.cv, function(W){ var nar=W<700, main=nar? clamp(W*4.1, 1480, 1640) : clamp(W*0.46, 500, 550), extra=0;   /* 第13回：U のタイルのぶん高く */
@@ -3759,14 +3819,15 @@ var S41 = {
     this.run.bind(sec);
     this.tb=wireTimeBar(sec, this.run, function(){ return self.TT(); }, function(){});
     var setDesc=function(){ var d=sec.querySelector(".cycdesc"); if(d){ d.innerHTML=CYCDESC[self.cyc]; } };
-    this.sc=wireSeg(sec,"cyc",function(v){ self.cyc=v; setDesc(); self.run.reset(); self.tb.sync(); self.marks(); });
+    this.sc=wireSeg(sec,"cyc",function(v){ self.cyc=v; setDesc(); self.run.reset(); self.tb.sync(); self.marks(); self.flow(); });
     /* 第12回：時間のバーに状態の名前（A・B・C…）。押すとその時刻へとぶ */
     var tbar=sec.querySelector(".tbar"); tbar.classList.add("withmk"); tbar.insertAdjacentHTML("beforeend", '<div class="tmarks"></div>');
     this.mkbox=tbar.querySelector(".tmarks");
     this.mkbox.addEventListener("click", function(ev){ var b=ev.target.closest && ev.target.closest("button[data-t]"); if(!b) return; var inp=tbar.querySelector("input");
       inp.value=Math.round(1000*parseFloat(b.dataset.t)/self.TT()); inp.dispatchEvent(new Event("input")); });
     onResize(tbar, function(){ self.marks(); }); setTimeout(function(){ self.marks(); }, 60);
-    sec.querySelector(".resetall").addEventListener("click", function(){ self.cyc="rect"; self.sc.set("rect"); var d=sec.querySelector(".cycdesc"); if(d) d.innerHTML=CYCDESC.rect; resetSlow(sec,self.run); self.run.reset(); self.tb.sync(); });
+    sec.querySelector(".resetall").addEventListener("click", function(){ self.cyc="rect"; self.sc.set("rect"); var d=sec.querySelector(".cycdesc"); if(d) d.innerHTML=CYCDESC.rect; resetSlow(sec,self.run); self.run.reset(); self.tb.sync(); self.flow(); });
+    this.flow();
     onResize(this.cv.parentElement, function(){ self.draw(); });
     idleLoop(sec, function(dt){ if(self.run.state!=="run"){ self.clk+=dt; self.draw(); } });
     this.draw();
@@ -3781,7 +3842,7 @@ var S41 = {
   TR:1.6,
   /* 第8回：時間の並び。区間（4 s）のほかに、おもりを手でおろす時間と、最後に A に戻る（おもりを乗せる）時間 */
   /* 第19回：こま j（区間 j。j＝区間の数のときは A に戻るこま）の前の準備の動作 */
-  contOf:function(C,s){ if(s.k==="A") return "断熱材で囲む"; var Qf=cycSt(C,s,1).Q; if(s.k==="T"){ var hot=s.Tc? s.Tc>400 : Qf>0; return hot? "高温の恒温槽に入れる" : "低温の恒温槽に入れる"; }
+  contOf:function(C,s){ if(s.k==="A") return "断熱材で囲む"; var Qf=cycSt(C,s,1).Q; if(s.k==="T"){ if(s.cn) return s.cn; var hot=s.Tc? (C.TH? s.Tc>=C.TH-1e-6 : s.Tc>400) : Qf>0; return hot? "高温の恒温槽に入れる" : "低温の恒温槽に入れる"; }
     return Qf>5e-3? "高温物体に接触" : Qf<-5e-3? "低温物体に接触" : "断熱材で囲む"; },
   prepList:function(C,j){ var n=C.seg.length, ret=(j===n), s=ret? C.seg[0] : C.seg[j], pv=(j>0)? C.seg[j-1] : null, L=[];
     if(pv && this.lockOf(C,j-1)!==this.lockOf(C,ret? 0 : j)) L.push(this.lockOf(C,ret? 0 : j)? "固定具をつける" : "固定具をはずす");
@@ -3812,19 +3873,20 @@ var S41 = {
     if(!this.gs) this.gs=[0,1,2,3,4].map(function(q){ return new Gas(12, 41+q); });
     var VV=st.V, ch=h-80, L=ch*0.62*VV/4.6, cyB=by-14, F=new CylFrame(cx, cyB, "up");
     ground(c, cx-cw/2-22, cx+cw/2+22, by-2);
-    var bathHot=iso? (s.Tc? s.Tc>400 : hot) : false;
+    var bathHot=iso? (s.Tc? (C.TH? s.Tc>=C.TH-1e-6 : s.Tc>400) : hot) : false, keep=(!live && !ret && o.u>=1);
     /* 第10回：④ 章のサイクルでは、熱は「高温物体・低温物体に接触させて」出し入れする（吸熱・放熱）。ヒーター（冷却器）は使わない */
     var Qf=cycSt(C,s,1).Q, hotS=(Qf>5e-3), coldS=(Qf<-5e-3), body=(!iso && !ad && (hotS||coldS));
     if(iso){ hotS=bathHot || (!s.Tc && Qf>0); }
     drawCylinder(c, F, {L:L, Lmax:ch*0.80, h:cw, T:Tk, gas:this.gs[j], r:2.6, pt:8, wall:6, lock:(s.k==="V" || !!o.forceLock), lockA:o.lockA, hand:(s.k==="T"||s.k==="A"||s.k==="L") && !o.noHand, rod:16,
-      cont:(iso? "bath" : body? (hotS? "hot" : "cold") : "ins"), bathT:Tk, noInsLab:true, heater:false, heat:0, bodyFlow:(live && body && Math.abs(Q)>5e-4? (hotS? 1 : -1) : 0),
-      bathFlow:(live && iso? (hot? 1 : cold? -1 : 0) : 0), clk:this.clk+j, thermo:true, thLen:18, p0:false, pvt:false});
+      /* 第27回：終わったこま（u≧1）も熱の矢印を残す（止めた絵で） */
+      cont:(iso? "bath" : body? (hotS? "hot" : "cold") : "ins"), bathT:Tk, noInsLab:true, heater:false, heat:0, bodyFlow:((live || keep) && body && Math.abs(Q)>5e-4? (hotS? 1 : -1) : 0),
+      bathFlow:((live || keep) && iso? (hot? 1 : cold? -1 : 0) : 0), clk:keep? 0.35 : this.clk+j, thermo:true, thLen:18, p0:false, pvt:false});
     /* 第13回：右上に、その状態の内部エネルギー U（単原子分子 1 mol、U＝3/2 pV）。変化の途中は「A→B の途中」、終わったら「状態 B」 */
     var Uu=o.u, Uv=1.5*(ret? C.pts[s.f][0]*C.pts[s.f][1] : st.p*st.V)*1e3, Ut=ret? "（状態 "+s.f+"）" : (Uu<=0? "（状態 "+s.f+"）" : Uu>=1? "（状態 "+s.t+"）" : "（"+s.f+"→"+s.t+" の途中）");
     var uy=y+46; c.save(); c.font="800 "+(big? 11 : 10)+"px "+FONT; var uw=c.measureText("U ＝ "+Math.round(Uv)+" J"+Ut).width; c.restore();
     var ux=x+w-8-uw; SYM(c,"U",null,ux,uy,{size:big? 11.5 : 10.5,bold:true,col:COL.dU,halo:true}); T(c, " ＝ "+Math.round(Uv)+" J"+Ut, ux+9, uy, {size:big? 11 : 10, bold:true, col:COL.dU, halo:true});
     /* 容器の名前は左上 */
-    T(c, iso? (hotS? "高温の恒温槽" : "低温の恒温槽") : body? (hotS? "高温物体（吸熱）" : "低温物体（放熱）") : "断熱材", x+8, y+30, {size:10, bold:true, col:iso? (hotS? "#9b2b21" : "#1f5f99") : body? (hotS? "#9b2b21" : "#1f5f99") : "#7a5230"});
+    T(c, iso? (s.bl || (hotS? "高温の恒温槽" : "低温の恒温槽")) : body? (hotS? "高温物体（吸熱）" : "低温物体（放熱）") : "断熱材", x+8, y+30, {size:10, bold:true, col:iso? (hotS? "#9b2b21" : "#1f5f99") : body? (hotS? "#9b2b21" : "#1f5f99") : "#7a5230"});
     /* 第19回：変化させる前の準備の動作を、シリンダーの上のあいているところに書く（準備中はオレンジ） */
     var pl=this.prepList(C,j);
     if(pl.length){ var lines=[], cur="準備："; pl.forEach(function(t2,i2){ var add=(i2? "・" : "")+t2; if(cur.length+add.length>(big? 17 : 12) && cur!=="準備："){ lines.push(cur); cur="　"+t2; } else cur+=add; }); lines.push(cur);
@@ -3872,12 +3934,13 @@ var S41 = {
     var cur=(q.k==="ret")? path(n,1) : path(k,u); c.save(); c.strokeStyle="#c0392b"; c.lineWidth=2.8; c.beginPath(); cur.forEach(function(p2,i){ if(i) c.lineTo(P.X(p2[0]),P.Y(p2[1])); else c.moveTo(P.X(p2[0]),P.Y(p2[1])); }); c.stroke(); c.restore();
     for(var i=0;i<n;i++){ var a=cycSt(C,C.seg[i],0.48), b=cycSt(C,C.seg[i],0.55); arrow(c, P.X(a.V), P.Y(a.p), P.X(b.V), P.Y(b.p), "#3a414c", 1.4, 9); }
     Object.keys(C.pts).forEach(function(nm){ var p2=C.pts[nm], dx=(nm==="A"||nm==="B")? -9 : 9, dy=(nm==="B"||nm==="C")? -10 : 12;
-      if(self.cyc==="carnot"){ dx=(nm==="A"||nm==="D")? -9 : 9; dy=(nm==="A"||nm==="B")? -8 : 12; }
+      if(self.cyc==="carnot" || self.cyc==="hp"){ dx=(nm==="A"||nm==="D")? -9 : 9; dy=(nm==="A"||nm==="B")? -8 : 12; }
       if(self.cyc==="tri"){ dx=(nm==="C")? 9 : -9; dy=(nm==="B")? -10 : 12; }
       if(self.cyc==="stir"){ dx=(nm==="A"||nm==="D")? -9 : 9; dy=(nm==="A"||nm==="B")? -8 : 12; }
       dot(c, P.X(p2[0]), P.Y(p2[1]), 4, "#3a414c"); T(c, nm, P.X(p2[0])+dx, P.Y(p2[1])+dy, {size:13, bold:true, serif:true, align:dx<0? "right" : "left", halo:true});
       /* 第9回：点のそばに温度（名前と反対の横に） */
-      if(!(narrow && self.tvOpen)) ptTemp(c, P.X(p2[0]), P.Y(p2[1]), p2[0]*p2[1]*1e3/RGAS, {dx:dx<0? 8 : -8, dy:dy, col:"#69717d"}); });   /* せまい画面で T-V 図を開いたら、温度は T-V 図で読む */
+      var tdx=dx<0? 8 : -8, tdy=dy; if(self.cyc==="hp" && (nm==="B" || nm==="D")){ tdx=-tdx; tdy=-tdy; }   /* 第27回：ヒートポンプは B と D の温度が重ならないよう反対側に */
+      if(!(narrow && self.tvOpen)) ptTemp(c, P.X(p2[0]), P.Y(p2[1]), p2[0]*p2[1]*1e3/RGAS, {dx:tdx, dy:tdy, col:"#69717d"}); });   /* せまい画面で T-V 図を開いたら、温度は T-V 図で読む */
     if(this.cyc==="carnot"){ T(c, "500 K の等温線", P.X(1.6), P.Y(C.pts.A[0]*C.pts.A[1]/1.6)-12, {size:10, col:"#c0392b", halo:true}); T(c, "300 K", P.X(3.6), P.Y(C.pts.D[0]*C.pts.D[1]/3.6)+14, {size:10, col:"#1f6fb2", halo:true}); }
     if(this.cyc==="tri"){ T(c, "等温線", P.X(3.0), P.Y(4/3.0)-12, {size:10, col:"#c0392b", halo:true}); }
     if(this.cyc==="stir"){ T(c, "500 K の等温線", P.X(2.25), P.Y(C.pts.A[0]*C.pts.A[1]/2.25)-12, {size:10, col:"#c0392b", halo:true}); T(c, "300 K", P.X(2.25), P.Y(C.pts.D[0]*C.pts.D[1]/2.25)+14, {size:10, col:"#1f6fb2", halo:true}); }
@@ -3891,7 +3954,7 @@ var S41 = {
       Object.keys(C.pts).forEach(function(nm){ var p3=C.pts[nm], T3=Math.min(p3[0]*p3[1]*1e3/RGAS,1190); dot(c, Q.X(p3[0]), Q.Y(T3), 4, "#3a414c"); T(c, nm, Q.X(p3[0])-7, Q.Y(T3)-9, {size:12.5, bold:true, serif:true, align:"right", halo:true}); });
       dot(c, Q.X(now.V), Q.Y(Math.min(now.p*now.V*1e3/RGAS,1190)), 6, "#c0392b"); }
     if(done){ var vs=Object.keys(C.pts).map(function(nm){ return C.pts[nm][0]; }), cxm=(Math.min.apply(null,vs)+Math.max.apply(null,vs))/2;
-      T(c, "囲まれた面積 ＝ 1 周で気体がした仕事", P.X(cxm), (this.cyc==="tri")? P.Y(0.55) : P.Y(this.cyc==="carnot"? 1.25 : 1.5), {size:11, bold:true, col:"#1c6b3a", align:"center", halo:true}); }
+      T(c, C.hp? "囲まれた面積 ＝ 1 周で外から気体にした仕事" : "囲まれた面積 ＝ 1 周で気体がした仕事", P.X(cxm), (this.cyc==="tri")? P.Y(0.55) : (this.cyc==="hp")? P.Y(0.45) : P.Y(this.cyc==="carnot"? 1.25 : 1.5), {size:11, bold:true, col:"#1c6b3a", align:"center", halo:true}); }
     /* 表 */
     var tot={qi:0, qo:0, w:0};
     var rows=C.seg.map(function(s,i){ var e=(i<kfull || done)? cycSt(C,s,1) : (i===k && q.k==="seg")? cycSt(C,s,u) : null; if(e){ if(e.Q>0) tot.qi+=e.Q; else tot.qo-=e.Q; tot.w+=e.W; } return [s,e]; });
@@ -3905,7 +3968,12 @@ var S41 = {
       if(done){ var sm=[0,0,0]; rows.forEach(function(r){ if(r[1]){ sm[0]+=r[1].Q; sm[1]+=r[1].W; sm[2]+=r[1].dU; } });
         T(c, "合計", tx, yt, {size:11.5, bold:true}); sm.forEach(function(v,j){ T(c, (v*1e3>=0.5? "+" : v*1e3<=-0.5? "−" : "")+Math.abs(v*1e3).toFixed(0), tx+90+(j+1)*64, yt, {size:11.5, bold:true, col:[COL.heat,COL.work,COL.dU][j], align:"right"}); });
         yt+=lh+6; c.save(); c.strokeStyle="#d5cfc3"; c.beginPath(); c.moveTo(tx,yt-14); c.lineTo(W-14,yt-14); c.stroke(); c.restore(); }
-      if(done){ SYM(c,"Q","in",tx,yt,{size:12,bold:true,col:COL.heat}); T(c," = "+(tot.qi*1e3).toFixed(0)+" J", tx+24, yt, {size:12, bold:true, col:COL.heat});
+      if(done && C.hp){ /* 第27回：ヒートポンプは Q_L（外気から）・Q_H（室内へ）・W（外から）・成績係数 */
+        SYM(c,"Q","L",tx,yt,{size:12,bold:true,col:COL.heat}); T(c," = "+(tot.qi*1e3).toFixed(0)+" J（外気から吸う）", tx+24, yt, {size:12, bold:true, col:COL.heat});
+        SYM(c,"Q","H",tx,yt+lh,{size:12,bold:true,col:COL.heat}); T(c," = "+(tot.qo*1e3).toFixed(0)+" J（室内へ出す）", tx+24, yt+lh, {size:12, bold:true, col:COL.heat});
+        var ww2=symW(c,"された",tx,yt+2*lh,{size:12,bold:true,col:COL.work}); T(c," = "+(-tot.w*1e3).toFixed(0)+" J（外から）", tx+ww2, yt+2*lh, {size:12, bold:true, col:COL.work});
+        T(c,"成績係数 "+(tot.qo/(-tot.w)).toFixed(2)+"（＝ "+C.TH+"/("+C.TH+"−"+Math.round(C.TL)+")）", tx, yt+3*lh, {size:12.5, bold:true}); }
+      else if(done){ SYM(c,"Q","in",tx,yt,{size:12,bold:true,col:COL.heat}); T(c," = "+(tot.qi*1e3).toFixed(0)+" J", tx+24, yt, {size:12, bold:true, col:COL.heat});
         SYM(c,"Q","out",tx,yt+lh,{size:12,bold:true,col:COL.heat}); T(c," = "+(tot.qo*1e3).toFixed(0)+" J", tx+30, yt+lh, {size:12, bold:true, col:COL.heat});
         var ww=symW(c,"した",tx,yt+2*lh,{size:12,bold:true,col:COL.work}); T(c," = "+(tot.w*1e3).toFixed(0)+" J", tx+ww, yt+2*lh, {size:12, bold:true, col:COL.work});
         SYM(c,"e",null,tx,yt+3*lh,{size:13,bold:true}); T(c," = "+(tot.w/tot.qi).toFixed(3)+(C.e||""), tx+10, yt+3*lh, {size:12.5, bold:true});
@@ -3936,7 +4004,8 @@ var S41 = {
     var nowTxt=(q.k==="off")? [lkTxt(q), q.w? '手でおもりをおろす' : ''].filter(Boolean).join('・')+'（このあと '+CIRC[q.i]+' '+C.seg[q.i].f+'→'+C.seg[q.i].t+'）' : (q.k==="ret")? ((lkTxt(q)? lkTxt(q)+'・' : '')+(C.wt? '手でおもりを乗せて、初めの状態 A に戻った' : '初めの状態 A に戻った')) :
       CIRC[k]+' '+C.seg[k].f+'→'+C.seg[k].t+'（'+C.seg[k].nm+'）';
     var mh='<b>'+C.name+'</b>：いまは '+nowTxt+(this.cyc==="carnot"? '（詳しくは <a href="#6-3">⑥-3</a>）' : '')+
-      (done? '<br>'+tex("Q_\\mathrm{in}")+' = '+(tot.qi*1e3).toFixed(0)+' J、'+tex("Q_\\mathrm{out}")+' = '+(tot.qo*1e3).toFixed(0)+' J、'+tex(WS+"=Q_\\mathrm{in}-Q_\\mathrm{out}")+' = '+(tot.w*1e3).toFixed(0)+' J、熱効率 '+tex("e")+' = <span class="num">'+(tot.w/tot.qi).toFixed(3)+'</span>' : '');
+      (done && C.hp? '<br>外気から吸う熱 '+tex("Q_\\mathrm{L}")+' = '+(tot.qi*1e3).toFixed(0)+' J、室内へ出す熱 '+tex("Q_\\mathrm{H}")+' = '+(tot.qo*1e3).toFixed(0)+' J、外からした仕事 '+tex("W")+' = '+(-tot.w*1e3).toFixed(0)+' J（'+tex("Q_\\mathrm{H}=Q_\\mathrm{L}+W")+'）。成績係数 '+tex("\\dfrac{Q_\\mathrm{H}}{W}")+' = <span class="num">'+(tot.qo/(-tot.w)).toFixed(2)+'</span>（加えた仕事の '+(tot.qo/(-tot.w)).toFixed(1)+' 倍の熱を室内へ運べる）' :
+       done? '<br>'+tex("Q_\\mathrm{in}")+' = '+(tot.qi*1e3).toFixed(0)+' J、'+tex("Q_\\mathrm{out}")+' = '+(tot.qo*1e3).toFixed(0)+' J、'+tex(WS+"=Q_\\mathrm{in}-Q_\\mathrm{out}")+' = '+(tot.w*1e3).toFixed(0)+' J、熱効率 '+tex("e")+' = <span class="num">'+(tot.w/tot.qi).toFixed(3)+'</span>' : '');
     if(this._mh!==mh){ this.msg.innerHTML=mh; this._mh=mh; }
   }
 };
@@ -4012,89 +4081,63 @@ var S42 = {
   }
 };
 
-/* ---------------- ④-3 ヒートポンプ（第3回で追加） ----------------
-   カルノーサイクルを逆向きに回す（A→D→C→B→A）。単原子分子 1 mol。
-   A→D 断熱膨張（温度が下がる）、D→C 低温（外気）の中で等温膨張：外から熱 Q_L を吸う、
-   C→B 断熱圧縮（温度が上がる）、B→A 高温（室内）の中で等温圧縮：室内へ熱 Q_H を出す。
-   外から仕事 W を加えて、低温から高温へ熱を運ぶ。Q_H＝Q_L＋W。成績係数 COP＝Q_H／W */
-var S43 = {
-  SD:2.5, TH:320,
-  init:function(sec){
-    var self=this; this.sec=sec; this.cv=sec.querySelector("canvas.main"); this.msg=sec.querySelector(".msgbox");
-    this.TL=260; this.clk=0; this.gas=new Gas(24, 43);
-    this.run=new Runner({ again:true, step:function(dt){ self.clk+=dt; self.mv(dt); self.tb.sync(); return self.run.t>=4*self.SD; }, draw:function(){ self.draw(); }, reset:function(){} });
-    this.run.bind(sec);
-    this.tb=wireTimeBar(sec, this.run, function(){ return 4*self.SD; }, function(){});
-    this.sL=wireSlider(sec,"TL",function(v){ return v.toFixed(0)+" K（"+Math.round(v-273)+" ℃）"; },function(v){ self.TL=v; self.run.reset(); self.tb.sync(); });
-    sec.querySelector(".resetall").addEventListener("click", function(){ self.TL=260; self.sL.set(260); resetSlow(sec,self.run); self.run.reset(); self.tb.sync(); });
-    /* 第18回：④-1 と同じく、時間のバーに状態の名前（A→D→C→B→A）。押すとその時刻へとぶ */
-    var tbar=sec.querySelector(".tbar"); tbar.classList.add("withmk"); tbar.insertAdjacentHTML("beforeend", '<div class="tmarks"></div>'); var mk=tbar.querySelector(".tmarks");
-    var place=function(){ var inp=tbar.querySelector("input"), br=tbar.getBoundingClientRect(), ir=inp.getBoundingClientRect(); if(!ir.width) return; var th=9, x0=ir.left-br.left+th, w=ir.width-2*th;
-      mk.style.left="0px"; mk.style.width=br.width+"px"; mk.innerHTML=["A","D","C","B","A"].map(function(nm,i){ return '<button type="button" data-t="'+(i*self.SD)+'" style="left:'+(x0+w*i/4).toFixed(1)+'px" aria-label="状態 '+nm+' へ">'+nm+'</button>'; }).join(""); };
-    mk.addEventListener("click", function(ev){ var b=ev.target.closest && ev.target.closest("button[data-t]"); if(!b) return; var inp=tbar.querySelector("input"); inp.value=Math.round(1000*parseFloat(b.dataset.t)/(4*self.SD)); inp.dispatchEvent(new Event("input")); });
-    onResize(tbar, place); setTimeout(place, 60);
-    onResize(this.cv.parentElement, function(){ self.draw(); });
-    idleLoop(sec, function(dt){ if(self.run.state!=="run"){ self.clk+=dt; self.mv(dt); self.draw(); } });
-    this.draw();
-  },
-  C:function(){ var g=5/3, VA=1.0, VB=2.0, r=Math.pow(this.TH/this.TL,1/(g-1)), k=RGAS/1e3;
-    return {pts:{A:[VA,k*this.TH/VA],B:[VB,k*this.TH/VB],C:[VB*r,k*this.TL/(VB*r)],D:[VA*r,k*this.TL/(VA*r)]},
-      seg:[{f:"A",t:"D",k:"A",nm:"断熱膨張（温度が下がる）",cont:"ins",dir:1},{f:"D",t:"C",k:"T",nm:"等温膨張（外から熱を吸う）",cont:"cold",dir:1},
-           {f:"C",t:"B",k:"A",nm:"断熱圧縮（温度が上がる）",cont:"ins",dir:-1},{f:"B",t:"A",k:"T",nm:"等温圧縮（室内へ熱を出す）",cont:"hot",dir:-1}]}; },
-  now:function(){ var C=this.C(), t=this.run.t, k=Math.min(3,Math.floor(t/this.SD)), u=clamp((t-k*this.SD)/this.SD,0,1); if(t>=4*this.SD-1e-6){ k=3; u=1; } return {C:C, k:k, u:u, q:cycSt(C, C.seg[k], u)}; },
-  mv:function(dt){ var n=this.now(), Tk=n.q.p*n.q.V*1e3/RGAS; if(this.g) this.gas.step(dt, this.g.L, this.g.h, 52*Math.sqrt(Tk/300), 4); },
-  draw:function(){
-    var self=this, f=fitCanvas(this.cv, function(W){ return W<640? clamp(W*1.75, 640, 780) : clamp(W*0.50, 380, 460); }), c=f.c, W=f.W, H=f.H;
-    c.clearRect(0,0,W,H);
-    var narrow=W<640, n=this.now(), C=n.C, k=n.k, u=n.u, q=n.q, t=this.run.t, done=t>=4*this.SD-1e-6, sg=C.seg[k], Tk=q.p*q.V*1e3/RGAS, running=this.run.state==="run";
-    var R1=narrow? [0,0,W,H*0.30] : [0,0,W*0.48,H*0.52], R2=narrow? [0,H*0.30,W,H*0.56] : [0,H*0.52,W*0.48,H], R3=narrow? [0,H*0.56,W,H] : [W*0.48,0,W,H];
-    /* シリンダー：区間ごとに装置を変える（断熱材／外気の槽／室内の槽）。手でピストンを動かす（外から仕事） */
-    var ox=R1[0]+44, h=Math.min(80,(R1[3]-R1[1])*0.40), Lmax=(R1[2]-R1[0])-ox-96, vmax=C.pts.C[0], L=Lmax*q.V/(vmax*1.05), cy=R1[1]+(R1[3]-R1[1])*0.56;
-    this.g={L:L, h:h};
-    var cont=(sg.cont==="ins")? "ins" : "bath";
-    drawCylinder(c, new CylFrame(ox, cy, "right"), {L:L, Lmax:Lmax, h:h, T:Tk, gas:this.gas, r:3.6, pt:13, rod:28, hand:true, cont:cont, bathT:(sg.cont==="hot"? this.TH : this.TL), noInsLab:false, thermo:true, thLen:22, clk:this.clk, p0:false});
-    T(c, CIRC[k]+" "+sg.f+"→"+sg.t+"　"+sg.nm, R1[2]-10, R1[1]+16, {size:12.5, bold:true, align:"right", col:["#7a5230","#1f6fb2","#7a5230","#c0392b"][k]});
-    /* 第18回：外気と室内の温度 */
-    T(c, "外気 "+Math.round(this.TL)+" K・室内 "+this.TH+" K", R1[2]-10, cy+h/2+(sg.cont==="ins"? 26 : 34), {size:11.5, bold:true, col:"#1f5f99", align:"right", halo:true});
-    if(sg.cont!=="ins") T(c, sg.cont==="hot"? "（室内の熱を受け取る物体）" : "（外気）", ox-10, cy+h/2+48, {size:10.5, col:COL.sub});
-    var rodX=ox+L+13+28+30; T(c, sg.dir>0? "← 引く" : "押す →", Math.min(rodX, R1[2]-40), cy-22, {size:11, bold:true, col:"#9c4e06", align:"center", halo:true});
-    /* 熱の流れ（等温の区間だけ） */
-    if(running && sg.k==="T"){ var ph=(this.clk*0.9)%1, hx=ox+Math.min(L*0.5, 60);
-      if(sg.cont==="cold") heatFlow(c, hx, cy+h/2+40, hx, cy+h/2-10, 10, ph, {k:0.6, cool:true}); else heatFlow(c, hx, cy+h/2-10, hx, cy+h/2+40, 10, ph, {k:0.85}); }
-    /* エネルギーの流れの図（横に並べる）：外気（低温）→ ヒートポンプ → 室内（高温）。上から仕事 W */
-    var QL=RGAS*this.TL*Math.log(2), QH=RGAS*this.TH*Math.log(2), Wn=QH-QL, cop=QH/Wn;
-    graphTitle(c, "エネルギーの流れ（1 サイクル）", R2[0]+16, R2[1]+18);
-    var x0b=R2[0]+12, x1b=R2[2]-12, my=R2[1]+(R2[3]-R2[1])*0.66, bwS=Math.min(96,(x1b-x0b)*0.27), bh2=46, ph2=(this.clk*0.9)%1, on=running || done;
-    var box=function(x,y,w,h2,fill,stroke,l1,l2,col){ c.save(); c.fillStyle=fill; c.strokeStyle=stroke; c.lineWidth=1.5; rrect(c,x-w/2,y-h2/2,w,h2,8); c.fill(); c.stroke(); c.restore();
-      T(c, l1, x, y-(l2? 8 : 0), {size:12, bold:true, col:col, align:"center"}); if(l2) T(c, l2, x, y+10, {size:11, col:col, align:"center"}); };
-    var xa=x0b+bwS/2, xc=(x0b+x1b)/2, xh=x1b-bwS/2;
-    heatFlow(c, xa+bwS/2+2, my, xc-bwS/2-2, my, 8+10*QL/QH, on? ph2 : 0, {k:0.55, cool:true});
-    heatFlow(c, xc+bwS/2+2, my, xh-bwS/2-2, my, 18, on? ph2 : 0, {k:0.9});
-    box(xa, my, bwS, bh2, "#dceefc", "#1f6fb2", "外気", "低温 "+Math.round(this.TL)+" K", "#1f5f99");
-    box(xc, my, bwS, bh2, "#eef0f3", "#5b636e", "ヒート", "ポンプ", "#14171c");
-    box(xh, my, bwS, bh2, "#fde3dc", "#c0392b", "室内", "高温 "+this.TH+" K", "#9b2b21");
-    blockArrow(c, xc, my-bh2/2-42, xc, my-bh2/2-3, 9, "#5cc47a");
-    var ww=SYM(c,"W",null,xc+12,my-bh2/2-28,{size:14,bold:true,col:COL.work,halo:true}); T(c, " = "+Math.round(Wn)+" J", xc+12+ww, my-bh2/2-28, {size:11.5, bold:true, col:COL.work, halo:true});
-    var lq=function(sub,val,x,col){ var w1=SYM(c,"Q",sub,x,my+bh2/2+18,{size:14,bold:true,col:col,halo:true,align:"center"}); T(c, Math.round(val)+" J", x, my+bh2/2+36, {size:11.5, bold:true, col:col, align:"center", halo:true}); };
-    lq("L", QL, (xa+xc)/2, "#1f6fb2"); lq("H", QH, (xc+xh)/2, "#c0392b");
-    /* p-V 図（反時計回り） */
-    var vm=C.pts.C[0]*1.1, pm=C.pts.A[1]*1.15;
-    graphTitle(c, "p-V 図（反時計回り）", R3[0]+(narrow? 16 : 24), R3[1]+20);
-    var P=plotFrame(c, R3[0]+56, R3[3]-38, R3[2]-14, R3[1]+44, [0,vm], [0,pm], {xl:"V〔×10⁻² m³〕", yl:"p〔×10⁵ Pa〕"});
-    var all=[]; C.seg.forEach(function(s2){ for(var j=0;j<=40;j++){ var q2=cycSt(C,s2,j/40); all.push([q2.V,q2.p]); } });
-    c.save(); c.fillStyle="rgba(92,196,122,"+(done? 0.32 : 0.12)+")"; c.beginPath(); all.forEach(function(p2,i){ if(i) c.lineTo(P.X(p2[0]),P.Y(p2[1])); else c.moveTo(P.X(p2[0]),P.Y(p2[1])); }); c.closePath(); c.fill(); c.restore();
-    var CC=["#7a6635","#1f6fb2","#7a6635","#c0392b"];
-    C.seg.forEach(function(s2,i){ c.save(); c.strokeStyle=CC[i]; c.lineWidth=2.6; c.globalAlpha=(i<=k || done)? 1 : 0.35; c.beginPath();
-      var top=(i===k && !done)? u : 1; for(var j=0;j<=40;j++){ var q2=cycSt(C,s2,(i>k && !done)? j/40 : top*j/40); if(j) c.lineTo(P.X(q2.V),P.Y(q2.p)); else c.moveTo(P.X(q2.V),P.Y(q2.p)); } c.stroke(); c.restore();
-      var mid=cycSt(C,s2,0.55), nx=cycSt(C,s2,0.6); arrow(c, P.X(mid.V), P.Y(mid.p), P.X(nx.V), P.Y(nx.p), CC[i], 2, 9); });
-    ["A","B","C","D"].forEach(function(nm){ var p2=C.pts[nm], dx=(nm==="A"||nm==="D")? -9 : 9, dy=(nm==="A"||nm==="B")? -9 : 13; dot(c, P.X(p2[0]), P.Y(p2[1]), 4, "#3a414c"); T(c, nm, P.X(p2[0])+dx, P.Y(p2[1])+dy, {size:13, bold:true, serif:true, align:dx<0? "right" : "left", halo:true});  ptTemp(c, P.X(p2[0]), P.Y(p2[1]), p2[0]*p2[1]*1e3/RGAS, {dx:dx, dy:dy<0? dy-15 : dy+15, col:"#69717d"}); });   /* 第13回：温度は名前と同じ側に、さらに外へ */
-    dot(c, P.X(q.V), P.Y(q.p), 6.5, CC[k]);
-    notebook(c,W,H);
-    var mh='いまは '+CIRC[k]+' '+sg.f+'→'+sg.t+'（'+sg.nm+'）<br>室内へ出す熱 '+tex("Q_\\mathrm{H}=Q_\\mathrm{L}+W")+' = '+Math.round(QL)+' + '+Math.round(Wn)+' = <span class="num">'+Math.round(QH)+'</span> J。'+
-      '加えた仕事の <span class="num">'+cop.toFixed(1)+'</span> 倍の熱を室内へ運べる（'+tex("\\dfrac{Q_\\mathrm{H}}{W}=\\dfrac{T_\\mathrm{H}}{T_\\mathrm{H}-T_\\mathrm{L}}")+'）。';
-    if(this._mh!==mh){ this.msg.innerHTML=mh; this._mh=mh; }
-  }
+/* ---------------- ④-2 ヒートポンプ（第27回：④-1 と同じ作りに） ----------------
+   カルノーサイクルを逆向きに回す（A→D 断熱膨張、D→C 外気で等温膨張、C→B 断熱圧縮、B→A 室内で等温圧縮）。
+   ④-1 の S41（p-V 図・T-V 図・熱と仕事の表・1 サイクルの連続図）をそのまま使う（Object.create）。室内 320 K、外気 TL はスライダー */
+function makeHP(TL){ var g=5/3, TH=320, VA=1.0, VB=2.0, r=Math.pow(TH/TL,1/(g-1)), k=RGAS/1e3;
+  return { name:"ヒートポンプ（逆向きのカルノーサイクル）", hp:true, TH:TH, TL:TL, pts:{A:[VA,k*TH/VA],B:[VB,k*TH/VB],C:[VB*r,k*TL/(VB*r)],D:[VA*r,k*TL/(VA*r)]},
+    seg:[{f:"A",t:"D",k:"A",nm:"断熱膨張"},{f:"D",t:"C",k:"T",nm:"等温膨張",Tc:TL,bl:"外気（低温）",cn:"外気に触れさせる"},
+         {f:"C",t:"B",k:"A",nm:"断熱圧縮"},{f:"B",t:"A",k:"T",nm:"等温圧縮",Tc:TH,bl:"室内（高温）",cn:"室内の空気に触れさせる"}] }; }
+CYC.hp=makeHP(260);
+var S43 = Object.create(S41);
+S43.init=function(sec){
+  var self=this; this.sec=sec; this.cv=sec.querySelector("canvas.main"); this.msg=sec.querySelector(".msgbox");
+  this.cyc="hp"; this.clk=0; this.gs=null; this.tvOpen=false; this.TL=260; CYC.hp=makeHP(260);
+  this.run=new Runner({ again:true, step:function(dt){ self.clk+=dt; self.tb.sync(); return self.run.t>=self.TT(); }, draw:function(){ self.draw(); }, reset:function(){} });
+  this.run.bind(sec);
+  this.tb=wireTimeBar(sec, this.run, function(){ return self.TT(); }, function(){});
+  this.sL=wireSlider(sec,"TL",function(v){ return v.toFixed(0)+" K（"+Math.round(v-273)+" ℃）"; },function(v){ self.TL=v; CYC.hp=makeHP(v); self.run.reset(); self.tb.sync(); self.marks(); self.flow(); });
+  var tbar=sec.querySelector(".tbar"); tbar.classList.add("withmk"); tbar.insertAdjacentHTML("beforeend", '<div class="tmarks"></div>');
+  this.mkbox=tbar.querySelector(".tmarks");
+  this.mkbox.addEventListener("click", function(ev){ var b=ev.target.closest && ev.target.closest("button[data-t]"); if(!b) return; var inp=tbar.querySelector("input");
+    inp.value=Math.round(1000*parseFloat(b.dataset.t)/self.TT()); inp.dispatchEvent(new Event("input")); });
+  onResize(tbar, function(){ self.marks(); }); setTimeout(function(){ self.marks(); }, 60);
+  sec.querySelector(".resetall").addEventListener("click", function(){ self.TL=260; self.sL.set(260); CYC.hp=makeHP(260); resetSlow(sec,self.run); self.run.reset(); self.tb.sync(); self.marks(); self.flow(); });
+  onResize(this.cv.parentElement, function(){ self.draw(); });
+  idleLoop(sec, function(dt){ if(self.run.state!=="run"){ self.clk+=dt; self.draw(); } });
+  this.flow(); this.draw();
 };
+/* 成績係数のカードの中の「エネルギーの流れ」 */
+S43.flow=function(){ var b=this.sec.querySelector(".flowbox.hp"); if(!b) return; var C=CYC.hp, s=cycSum(C);
+  b.innerHTML=flowSVG({pump:true, hot:"室内", cold:"外気", TH:C.TH, TL:Math.round(C.TL), qh:-s.qo, ql:s.qi, w:-s.w}); };
+/* 1 サイクルの熱と仕事の合計（×10³ J → J）。qi＝受け取った熱、qo＝放出した熱（負）、w＝気体がした仕事 */
+function cycSum(C){ var qi=0, qo=0, w=0; C.seg.forEach(function(sg){ var e=cycSt(C,sg,1); if(e.Q>0) qi+=e.Q; else qo+=e.Q; w+=e.W; }); return {qi:qi*1e3, qo:qo*1e3, w:w*1e3}; }
+/* 第27回：エネルギーの流れの図（SVG）。熱機関（④-1）とヒートポンプ（④-2）を同じ形で、向きだけ逆に描いて対にする。
+   o …{pump, hot, cold, TH, TL, qh（高温側の熱の大きさ）, ql（低温側）, w（仕事の大きさ）} */
+function flowSVG(o){ var W=300, H=270, bx=96, bw=108, bh=44, yT=10, yM=113, yB=216, mx=bx+bw/2, red="#c0392b", blue="#1f6fb2", grn="#1c8f4a", org="#e07b18";
+  var qmax=Math.max(o.qh, o.ql, 1), wd=function(q){ return 6+16*q/qmax; };
+  var arr=function(x,y1,y2,wq,col){ var up=y2<y1, hd=10, a=wq/2; var tip=y2, base=up? y2+hd : y2-hd;
+    return '<path d="M'+(x-a)+' '+y1+' L'+(x-a)+' '+base+' L'+(x-a-5)+' '+base+' L'+x+' '+tip+' L'+(x+a+5)+' '+base+' L'+(x+a)+' '+base+' L'+(x+a)+' '+y1+' Z" fill="'+col+'" opacity=".85"/>'; };
+  var box=function(y,fill,st,l1,l2,col){ return '<rect x="'+bx+'" y="'+y+'" width="'+bw+'" height="'+bh+'" rx="9" fill="'+fill+'" stroke="'+st+'" stroke-width="1.6"/>'+
+    '<text x="'+mx+'" y="'+(y+(l2? 19 : 27))+'" text-anchor="middle" font-size="13" font-weight="800" fill="'+col+'">'+l1+'</text>'+(l2? '<text x="'+mx+'" y="'+(y+35)+'" text-anchor="middle" font-size="11" fill="'+col+'">'+l2+'</text>' : ''); };
+  var lab=function(x,y,sym,sub,val,col,anc){ return '<text x="'+x+'" y="'+y+'" text-anchor="'+(anc||"start")+'" font-size="14" font-weight="800" fill="'+col+'" font-style="italic" font-family="KaTeX_Main,serif">'+sym+'<tspan font-size="10" font-style="normal" dy="3">'+sub+'</tspan></text>'+
+    (val!==null? '<text x="'+x+'" y="'+(y+16)+'" text-anchor="'+(anc||"start")+'" font-size="11" font-weight="700" fill="'+col+'">'+Math.round(val)+' J</text>' : ''); };
+  var g='<svg class="flowsvg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="エネルギーの流れの図">';
+  g+=box(yT,"#fde3dc",red,o.hot||"高温の物体",o.TH? "高温 "+o.TH+" K" : "", "#9b2b21");
+  g+=box(yM,"#eef0f3","#5b636e",o.pump? "ヒートポンプ" : "熱機関", "（中の気体）", "#14171c");
+  g+=box(yB,"#dceefc",blue,o.cold||"低温の物体",o.TL? "低温 "+o.TL+" K" : "", "#1f5f99");
+  var ax=mx-14;
+  if(!o.pump){ g+=arr(ax, yT+bh+2, yM-2, wd(o.qh), org)+arr(ax, yM+bh+2, yB-2, wd(o.ql), org);
+    g+=lab(ax+22, yT+bh+22, "Q", "in", o.qh, org)+lab(ax+22, yM+bh+22, "Q", "out", o.ql, org);
+    var wy=yM+bh/2; g+='<path d="M'+(bx+bw+2)+' '+(wy-6)+' L'+(bx+bw+44)+' '+(wy-6)+' L'+(bx+bw+44)+' '+(wy-12)+' L'+(bx+bw+60)+' '+wy+' L'+(bx+bw+44)+' '+(wy+12)+' L'+(bx+bw+44)+' '+(wy+6)+' L'+(bx+bw+2)+' '+(wy+6)+' Z" fill="'+grn+'" opacity=".85"/>';
+    g+=lab(bx+bw+8, wy-30, "W", "した", o.w, grn)+'<text x="'+(bx+bw+8)+'" y="'+(wy+26)+'" font-size="10.5" font-weight="700" fill="'+grn+'">外へ仕事</text>'; }
+  else { g+=arr(ax, yB-2, yM+bh+2, wd(o.ql), org)+arr(ax, yM-2, yT+bh+2, wd(o.qh), org);
+    g+=lab(ax+22, yT+bh+22, "Q", "H", o.qh, org)+lab(ax+22, yM+bh+22, "Q", "L", o.ql, org);
+    var wy2=yM+bh/2; g+='<path d="M'+(bx-60)+' '+(wy2-6)+' L'+(bx-18)+' '+(wy2-6)+' L'+(bx-18)+' '+(wy2-12)+' L'+(bx-2)+' '+wy2+' L'+(bx-18)+' '+(wy2+12)+' L'+(bx-18)+' '+(wy2+6)+' L'+(bx-60)+' '+(wy2+6)+' Z" fill="'+grn+'" opacity=".85"/>';
+    g+=lab(bx-58, wy2-30, "W", "", o.w, grn)+'<text x="'+(bx-58)+'" y="'+(wy2+26)+'" font-size="10.5" font-weight="700" fill="'+grn+'">外から仕事</text>'; }
+  return g+'</svg>'; }
+S41.flow=function(){ var b=this.sec && this.sec.querySelector(".flowbox.eng"); if(!b) return; var C=CYC[this.cyc], s=cycSum(C);
+  b.innerHTML=flowSVG({pump:false, TH:C.TH, TL:C.TL, qh:s.qi, ql:-s.qo, w:s.w}); };
 
 /* ---------------- ⑥-1 カルノーサイクル（第3回：⑤ から ⑥ へ） ----------------
    T_H・T_L をスライダーで。V_A＝1.0、V_B＝2.0（×10⁻² m³）、単原子分子 1 mol */
@@ -4476,10 +4519,15 @@ var S54 = {
     graphTitle(c, narrow? "ペットボトルの中の浮沈子" : "ペットボトルの中の浮沈子（P を大きくする ＝ ボトルを押す）", 16, y0+16);
     /* ボトル（押すと胴のまん中がへこむ） */
     var L=bx-bw/2, R=bx+bw/2, my=(neckY+bot)/2+10;
-    c.save(); c.fillStyle="rgba(84,156,224,.20)"; c.strokeStyle="#5b6f86"; c.lineWidth=2;
-    c.beginPath(); c.moveTo(bx-11, top+8); c.lineTo(bx-11, neckY-8); c.quadraticCurveTo(L, neckY, L, neckY+22);
-    c.quadraticCurveTo(L+ins*2.2, my, L, bot-12); c.quadraticCurveTo(L, bot, L+12, bot); c.lineTo(R-12, bot); c.quadraticCurveTo(R, bot, R, bot-12);
-    c.quadraticCurveTo(R-ins*2.2, my, R, neckY+22); c.quadraticCurveTo(R, neckY, bx+11, neckY-8); c.lineTo(bx+11, top+8); c.closePath(); c.fill(); c.stroke(); c.restore();
+    var bpath=function(){ c.beginPath(); c.moveTo(bx-11, top+8); c.lineTo(bx-11, neckY-8); c.quadraticCurveTo(L, neckY, L, neckY+22);
+      c.quadraticCurveTo(L+ins*2.2, my, L, bot-12); c.quadraticCurveTo(L, bot, L+12, bot); c.lineTo(R-12, bot); c.quadraticCurveTo(R, bot, R, bot-12);
+      c.quadraticCurveTo(R-ins*2.2, my, R, neckY+22); c.quadraticCurveTo(R, neckY, bx+11, neckY-8); c.lineTo(bx+11, top+8); c.closePath(); };
+    /* 第26回：上の 15 % くらいは空気（水面から上は水を描かない） */
+    var wsY=top+8+(bot-top-8)*0.15;
+    c.save(); bpath(); c.fillStyle="rgba(255,255,255,.85)"; c.fill(); c.clip(); c.fillStyle="rgba(84,156,224,.20)"; c.fillRect(L-20, wsY, bw+40, bot-wsY+4);
+    c.strokeStyle="#2f6fb0"; c.lineWidth=1.3; c.beginPath(); c.moveTo(L-20, wsY); c.lineTo(R+20, wsY); c.stroke(); c.restore();
+    c.save(); c.strokeStyle="#5b6f86"; c.lineWidth=2; bpath(); c.stroke(); c.restore();
+    T(c, "空気", bx+16, wsY-7, {size:9.5, bold:true, col:COL.sub, halo:true});
     c.save(); c.fillStyle="#3aa0e0"; c.strokeStyle="#1f5f99"; rrect(c, bx-13, top-4, 26, 13, 3); c.fill(); c.stroke(); c.restore();
     c.save(); c.strokeStyle="#2f6fb0"; c.lineWidth=1.2; c.beginPath(); c.moveTo(bx-11, top+16); c.lineTo(bx+11, top+16); c.stroke(); c.restore();
     /* 浮沈子（中の空気は、押すと縮む。見やすく大げさに描いている） */
@@ -4497,7 +4545,7 @@ var S54 = {
       c.restore(); }
     /* 説明 */
     var tx=R+(narrow? 58 : 60), tw=W-6-tx, lines=[
-      "ペットボトルに水を満たして浮沈子を入れ、ボトルを手で押していると考えよう。",
+      "ペットボトルに水と浮沈子を入れてふたをし（上の方には空気が少し残る）、ボトルを手で押していると考えよう。",
       "押すと、ボトルの中の水の圧力が大きくなる（水面を押す圧力 P を大きくするのと同じ）。",
       "この圧力は浮沈子の中の空気にも伝わる。空気は水よりずっと縮みやすいので空気が縮み、その分だけ浮沈子の中に水が入りこむ。",
       "→ 空気の体積 V が小さくなり、浮力 ρVg が小さくなって沈む。"];
@@ -4573,7 +4621,7 @@ var S54 = {
    ・体積の単位 ×10⁻⁴ m³、圧力の単位 ×10⁵ Pa（p×V×10 で J）
    ・下が熱いと時計回り、下が冷たい（氷の上）と反時計回りに回る */
 var S4S = {
-  V0:1.0, VS:0.06, TT:293, NC:4,
+  V0:1.0, VS:0.06, TT:293, NC:8,   /* 第26回：見せる時間を 2 倍（4 周 → 8 周） */
   SRC:{hot:{Tb:353, name:"熱湯の上", rps:0.55}, ice:{Tb:273, name:"氷の上", rps:0.32}},
   init:function(sec){
     var self=this; this.sec=sec; this.cv=sec.querySelector("canvas.main"); this.msg=sec.querySelector(".msgbox"); this.clk=0; this.src="hot";
@@ -4831,9 +4879,9 @@ var S6W = {
     c.restore();
     T(c, "水面", mx0+6, wy-8, {size:10, col:"#1f6fb2", halo:true});
     /* 右：ボルツマン分布（分子のエネルギーの分布） */
-    var gx0=R3[0]+50, gy0=R3[3]-44, gx1=R3[2]-14, gy1=R3[1]+52;
+    var gx0=R3[0]+50, gy0=R3[3]-54, gx1=R3[2]-14, gy1=R3[1]+52;
     graphTitle(c, "エネルギーの分布（ボルツマン分布）", R3[0]+14, R3[1]+20, {size:12});
-    var P=plotFrame(c, gx0, gy0, gx1, gy1, [0,8], [0,1], {xl:"E（運動エネルギー）", yl:"分子の数の割合", xstep:1, noYt:true, noXt:true});
+    var P=plotFrame(c, gx0, gy0, gx1, gy1, [0,8], [0,1], {xl:"E（運動エネルギー）", yl:"分子の数の割合", xstep:1, noYt:true, noXt:true, xlDy:42});
     var fE=function(E,k){ return 2*Math.sqrt(E/Math.PI)*Math.pow(k,-1.5)*Math.exp(-E/k); }, mx=fE(0.5*0.94,0.94)*1.08*1.25, k=this.kT()   /* 第17回：縦は 80 % に */, ES=this.ES;
     var Y=function(v){ return P.Y(v/mx); };
     /* すそ（E*より大きい部分）をぬる */
@@ -4843,14 +4891,17 @@ var S6W = {
     /* 第17回：文字がグラフと重ならないように。拡大の小窓は上、点線と「飛び出すのに必要なエネルギー」は小窓の下 */
     var ix0=P.X(4.1), ix1=P.x1-4, iy1=P.y1+52, iy0=P.Y(0)-50, big=iy0-iy1>50, dTop=big? iy0 : P.y1+30;
     c.save(); c.strokeStyle="#14171c"; c.lineWidth=1.4; c.setLineDash([3,3]); c.beginPath(); c.moveTo(P.X(ES), P.Y(0)); c.lineTo(P.X(ES), dTop); c.stroke(); c.restore();
-    T(c, "飛び出すのに", P.X(ES)+6, P.Y(0)-34, {size:10.5, bold:true, halo:true}); T(c, "必要なエネルギー", P.X(ES)+6, P.Y(0)-20, {size:10.5, bold:true, halo:true});
+    /* 第26回：「飛び出すのに必要なエネルギー」は縦線の下（E 軸の上の位置）に */
+    T(c, "飛び出すのに必要な", P.X(ES), P.Y(0)+12, {size:10, bold:true, align:"center", halo:true}); T(c, "エネルギー E*", P.X(ES), P.Y(0)+25, {size:10, bold:true, align:"center", halo:true});
     if(big){ c.save(); c.fillStyle="rgba(255,255,255,.95)"; c.strokeStyle="#c9c3b8"; rrect(c, ix0, iy1, ix1-ix0, iy0-iy1, 8); c.fill(); c.stroke(); c.restore();
       T(c, "拡大図", ix0+2, iy1-8, {size:10, bold:true, col:"#3a414c", halo:true});
       var Ii={X:function(E){ return ix0+6+(ix1-ix0-12)*(E-4)/4; }, Y:function(v){ return iy0-6-(iy0-iy1-14)*v; }}, sc=11/mx;   /* 第25回：35 °C でも枠からはみ出さない倍率 */
       c.save(); c.beginPath(); c.moveTo(Ii.X(ES), Ii.Y(0)); for(var E2=ES; E2<=8; E2+=0.05) c.lineTo(Ii.X(E2), Ii.Y(Math.min(1,fE(E2,k)*sc))); c.lineTo(Ii.X(8), Ii.Y(0)); c.closePath(); c.fillStyle="rgba(224,96,58,.35)"; c.fill(); c.restore();
       curve(c, Ii, function(E){ return Math.min(1, fE(E,1)*sc); }, 4, 8, "#9aa1ab", 1.4, [5,4]); curve(c, Ii, function(E){ return Math.min(1, fE(E,k)*sc); }, 4, 8, "#c0392b", 2.2);
       c.save(); c.strokeStyle="#14171c"; c.setLineDash([3,3]); c.beginPath(); c.moveTo(Ii.X(ES), Ii.Y(0)); c.lineTo(Ii.X(ES), iy1+4); c.stroke(); c.restore();
-      T(c, "飛び出せる分子", Ii.X(ES)+5, iy1+13, {size:9.5, bold:true, col:"#c0392b", halo:true}); }
+      /* 第26回：「飛び出せる分子」は赤い部分のすぐ上 */
+      var lx=ES+0.9, ly=clamp(Ii.Y(Math.min(1, fE(lx,k)*sc))-9, iy1+12, Ii.Y(0)-14); T(c, "飛び出せる分子", Ii.X(lx), ly, {size:10, bold:true, col:"#c0392b", halo:true}); }
+    else T(c, "飛び出せる分子", P.X(ES)+8, P.Y(0)-14, {size:10, bold:true, col:"#c0392b", halo:true});
     T(c, "点線＝25 °C、実線＝いま "+Math.round(this.Tc)+" °C", P.x1, P.y1+2, {size:10.5, col:COL.sub, align:"right", halo:true});
     T(c, "（図は見やすく誇張。温度の差も大きく描いている）", P.x1, P.y1+17, {size:10, col:COL.sub, align:"right", halo:true});
     notebook(c,W,H);
@@ -5283,7 +5334,7 @@ var DEFS = {
       '<tr><td>断熱膨張<br>（準静的断熱変化）</td><td>ピストンをゆっくり動かす。気体はピストンを押して仕事をする（'+tex(WS+">0")+'）。'+tex("Q=0")+' なので '+tex("\\Delta U=-"+WS+"<0")+'：温度が下がる（<a href="#3-2">③-2</a> の断熱変化、'+tex("pV^\\gamma=")+'一定）</td></tr></table>'+
       '<p>どちらも「断熱」で '+tex("Q=0")+' だが、仕事をするかどうかで結果がまったく違う。</p></div>'; }},
   s26:{num:5, mode:1, title:"熱力学第一法則（復習）", short:"熱力学第一法則", sim:S26, noplay:true, full:true,
-    desc:'物理基礎の<a href="../thermo/thermal-energy.html#2-1">熱とエネルギー ②-1</a> の復習。気体の分子の運動エネルギーの和が<b>内部エネルギー</b> '+tex("U")+'。<span class="todo">① 準備を選んでから、② 操作のボタンを押そう。</span><br>注目点：熱 '+tex("Q")+' でも、仕事 '+tex(WD)+' でも、内部エネルギーは変わる。いつでも '+tex("\\Delta U=Q+"+WD)+'。',
+    desc:'物理基礎（<a href="../thermo/thermal-energy.html#2-1">熱とエネルギー ②-1</a>）の復習だが、重要なので再掲する。気体の分子の運動エネルギーの和が<b>内部エネルギー</b> '+tex("U")+'。<span class="todo">① 準備を選んでから、② 操作のボタンを押そう。</span><br>注目点：熱 '+tex("Q")+' でも、仕事 '+tex(WD)+' でも、内部エネルギーは変わる。いつでも '+tex("\\Delta U=Q+"+WD)+'。',
     right:function(){ return ''; },
     leftBelow:function(){ return '<div class="qcard"><p class="qt">熱力学第一法則</p>'+
       '<p>気体が外から熱 '+tex("Q")+'〔J〕を受け取り、外から仕事 '+tex(WD)+'〔J〕をされると、内部エネルギーの変化 '+tex("\\Delta U")+'〔J〕は</p>'+
@@ -5331,9 +5382,10 @@ var DEFS = {
     right:function(){ return '<div class="qcard"><p class="qt">熱効率</p><p>1 サイクルで、高温の物体から受け取る熱を '+tex("Q_\\mathrm{in}")+'、低温の物体へ放出する熱を '+tex("Q_\\mathrm{out}")+' とする。1 周すると '+tex("\\Delta U=0")+' なので、気体がした仕事は</p>'+
       '<div class="qeq">'+tex(WS+"=Q_\\mathrm{in}-Q_\\mathrm{out}",true)+'</div>'+
       '<div class="qeq">'+tex("e=\\dfrac{"+WS+"}{Q_\\mathrm{in}}=\\dfrac{Q_\\mathrm{in}-Q_\\mathrm{out}}{Q_\\mathrm{in}}",true)+'</div>'+
-      '<p>熱機関は必ず '+tex("Q_\\mathrm{out}")+' を放出するので、'+tex("e<1")+'。</p></div>'+
+      '<p>熱機関は必ず '+tex("Q_\\mathrm{out}")+' を放出するので、'+tex("e<1")+'。</p>'+
+      '<p class="qt2">エネルギーの流れ（1 サイクル）</p><div class="flowbox eng"></div><p class="mini">高温の物体から熱を受け取り、その一部を外への仕事にして、残りを低温の物体へ捨てる。<a href="#4-2">④-2 ヒートポンプ</a>はこの向きを逆にしたもの。</p></div>'+
       '<div class="qcard cycdesc">'+CYCDESC.rect+'</div>'+CYCCMP; }},
-  s4s:{num:2, mode:5, title:"スターリングエンジン", short:"スターリングエンジン", sim:S4S, mid:H_timebar(), full:true,
+  s4s:{num:2, mode:5, title:"スターリングエンジン", short:"スターリングエンジン", sim:S4S, mid:H_timebar(),   /* 第26回：⑥-3 と同じく右は解説の欄（full をやめた） */
     opts: H_seg("src","置く場所",[["hot","熱湯の上"],["ice","氷の上"]],"hot"),
     desc:'<b>低温度差スターリングエンジン</b>は、上下 2 枚のアルミニウムの板に温度差があれば、空気を温めたり冷やしたりして回り続ける。<span class="todo">スタートを押して、ディスプレーサとピストンの動きと、p-V 図の点を見比べよう。「氷の上」も試そう。</span><br>注目点：空気を熱い側と冷たい側に行き来させるのは<b>ディスプレーサ</b>。仕事を取り出すのは<b>パワーピストン</b>。2 つは 90° ずれて動く。',
     right:function(){ return '<div class="qcard"><p class="qt">低温度差スターリングエンジンの 4 つの行程</p><table class="nstab">'+
@@ -5346,17 +5398,27 @@ var DEFS = {
       '<p class="secnote">参考：海上技術安全研究所「スターリングエンジンの仕組み」 <a href="https://www.nmri.go.jp/archives/eng/khirata/stirling/howtowork/howtowork.html" target="_blank" rel="noopener">howtowork</a>・<a href="https://www.nmri.go.jp/archives/eng/khirata/stirling/principle/principle_a.html" target="_blank" rel="noopener">principle</a></p>'; }},
 
 
-  s43:{num:2, mode:3, title:"ヒートポンプ", short:"ヒートポンプ", sim:S43, mid:H_timebar(),
-    desc:'熱機関を逆向きに回すと、外から仕事をして、低温の物体から高温の物体へ熱を運べる（エアコンの暖房・冷蔵庫）。<span class="todo">外気の温度を選んで、スタートを押そう。</span><br>注目点：室内へ出す熱 '+tex("Q_\\mathrm{H}")+' は、加えた仕事 '+tex("W")+' より大きい（'+tex("Q_\\mathrm{H}=Q_\\mathrm{L}+W")+'）。外気との温度差が小さいほど、少ない仕事ですむ。',
+  s43:{num:2, mode:3, title:"ヒートポンプ", short:"ヒートポンプ", sim:S43, mid:H_timebar(), full:true,   /* 第27回：④-1 と同じ作り（左右を合わせ、下に連続図と解説） */
+    desc:'④-1 の熱機関を逆向きに回すと、外から仕事をして、低温の物体から高温の物体へ熱を運べる（エアコンの暖房・冷蔵庫）。<span class="todo">外気の温度を選んで、スタートを押そう。時間のバーの A・D・C・B を押すと、その状態へとぶ。</span><br>注目点：室内へ出す熱 '+tex("Q_\\mathrm{H}")+' は、加えた仕事 '+tex("W")+' より大きい（'+tex("Q_\\mathrm{H}=Q_\\mathrm{L}+W")+'）。④-1 の熱機関と、エネルギーの流れが逆向きの対になっている。',
     sliders: '<div class="pair2">'+H_slider("TL","外気の温度 $T_\\mathrm{L}$",240,300,5,260)+'</div>',
-    right:function(){ return '<div class="qcard"><p class="qt">ヒートポンプのしくみ</p>'+
+    right:function(){ return '<div class="qcard"><p class="qt">成績係数（COP）</p><p>1 サイクルで、外気（低温）から吸う熱を '+tex("Q_\\mathrm{L}")+'、室内（高温）へ出す熱を '+tex("Q_\\mathrm{H}")+'、外から気体にする仕事を '+tex("W")+' とする。1 周すると '+tex("\\Delta U=0")+' なので</p>'+
+      '<div class="qeq">'+tex("Q_\\mathrm{H}=Q_\\mathrm{L}+W",true)+'</div>'+
+      '<p>運んだ熱と加えた仕事の比を<b>成績係数</b>という。理想的な（カルノーの）ヒートポンプでは</p>'+
+      '<div class="qeq">'+tex("\\dfrac{Q_\\mathrm{H}}{W}=\\dfrac{T_\\mathrm{H}}{T_\\mathrm{H}-T_\\mathrm{L}}",true)+'</div>'+
+      '<p class="qt2">エネルギーの流れ（1 サイクル）</p><div class="flowbox hp"></div><p class="mini">外から仕事をして、低温の外気から熱を吸い、高温の室内へ出す。<a href="#4-1">④-1 の熱機関</a>（高温 → 熱機関 → 低温、外へ仕事）と矢印の向きがすべて逆。</p></div>'+
+      '<div class="qcard"><p class="qt">ヒートポンプのしくみ</p>'+
       '<p>カルノーサイクルを逆向き（p-V 図で反時計回り）に回す。</p>'+
       '<table class="nstab"><tr><td>A→D</td><td>断熱膨張。温度が外気より低くなる</td></tr><tr><td>D→C</td><td>外気の中で等温膨張。外気から熱 '+tex("Q_\\mathrm{L}")+' を吸う</td></tr>'+
       '<tr><td>C→B</td><td>断熱圧縮。温度が室内より高くなる</td></tr><tr><td>B→A</td><td>室内で等温圧縮。室内へ熱 '+tex("Q_\\mathrm{H}")+' を出す</td></tr></table>'+
-      '<p>1 サイクルで '+tex("\\Delta U=0")+' なので、熱力学第一法則から</p><div class="qeq">'+tex("Q_\\mathrm{H}=Q_\\mathrm{L}+W",true)+'</div>'+
-      '<p>'+tex("W")+' は外から気体にした仕事（p-V 図で囲まれた面積）。</p></div>'+
-      '<div class="qcard"><p class="qt">成績係数（COP）</p><p>運んだ熱と加えた仕事の比。理想的な（カルノーの）ヒートポンプでは</p>'+
-      '<div class="qeq">'+tex("\\dfrac{Q_\\mathrm{H}}{W}=\\dfrac{T_\\mathrm{H}}{T_\\mathrm{H}-T_\\mathrm{L}}",true)+'</div><p>熱は自然には低温から高温へ移らない（熱力学第二法則）。仕事を加えることで、初めて運べる。</p></div>'; }},
+      '<p>'+tex("W")+' は外から気体にした仕事（p-V 図で囲まれた面積）。熱は自然には低温から高温へ移らない（熱力学第二法則）。仕事を加えることで、初めて運べる。</p></div>'+
+      '<div class="qcard accard"><p class="qt">エアコンの室外機と室内機（暖房のとき）</p>'+'<svg class="acsvg" viewBox="0 0 520 300" role="img" aria-label="エアコンの室外機と室内機の図（暖房のとき）"><defs><marker id="acA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f6fb2"/></marker><marker id="acB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e07b18"/></marker><marker id="acG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1c8f4a"/></marker></defs><rect x="0" y="0" width="520" height="300" fill="#eef6fc"/><rect x="0" y="268" width="520" height="32" fill="#cfe6b8"/><path d="M232 268 L232 122 L366 40 L500 122 L500 268 Z" fill="#fde9e1" stroke="#d9a08c" stroke-width="3"/><text x="366" y="104" font-size="13" font-weight="800" fill="#9b2b21" text-anchor="middle">室内（高温）</text><text x="70" y="40" font-size="13" font-weight="800" fill="#1f5f99" text-anchor="middle">外気（低温）</text><rect x="356" y="132" width="110" height="38" rx="8" fill="#fff" stroke="#5b636e" stroke-width="2"/><text x="411" y="156" font-size="13" font-weight="800" fill="#14171c" text-anchor="middle">室内機</text><rect x="96" y="196" width="112" height="70" rx="6" fill="#fff" stroke="#5b636e" stroke-width="2"/><circle cx="140" cy="231" r="24" fill="none" stroke="#9aa1ab" stroke-width="2"/><path d="M120 223 h40 M118 231 h44 M120 239 h40" stroke="#9aa1ab" stroke-width="2"/><text x="186" y="214" font-size="11.5" font-weight="800" fill="#14171c" text-anchor="middle">室外機</text><rect x="170" y="232" width="30" height="24" rx="4" fill="#ece3fb" stroke="#6b4a9a"/><text x="185" y="248" font-size="9" font-weight="800" fill="#5b2a9e" text-anchor="middle">圧縮機</text><path d="M208 244 L300 244 L300 160 L356 160" fill="none" stroke="#e07b5a" stroke-width="7" stroke-linejoin="round"/><path d="M356 145 L286 145 L286 230 L208 230" fill="none" stroke="#6fa8dc" stroke-width="7" stroke-linejoin="round"/><text x="318" y="210" font-size="10.5" font-weight="700" fill="#b5462e">熱い冷媒</text><text x="246" y="222" font-size="10.5" font-weight="700" fill="#1f5f99" text-anchor="middle">冷たい冷媒</text><path d="M14 190 L86 220" stroke="#1f6fb2" stroke-width="4" marker-end="url(#acA)"/><path d="M14 236 L86 236" stroke="#1f6fb2" stroke-width="4" marker-end="url(#acA)"/><path d="M14 280 L86 252" stroke="#1f6fb2" stroke-width="4" marker-end="url(#acA)"/><text x="10" y="168" font-size="12" font-weight="800" fill="#1f5f99">① 外気から熱を吸う</text><text x="10" y="184" font-size="12" font-weight="800" fill="#1f5f99" font-style="italic">Q<tspan font-size="9" dy="3" font-style="normal">L</tspan></text><path d="M384 176 Q370 196 384 214" fill="none" stroke="#e07b18" stroke-width="4" marker-end="url(#acB)"/><path d="M412 178 Q398 200 412 222" fill="none" stroke="#e07b18" stroke-width="4" marker-end="url(#acB)"/><path d="M440 176 Q426 196 440 214" fill="none" stroke="#e07b18" stroke-width="4" marker-end="url(#acB)"/><text x="412" y="246" font-size="12" font-weight="800" fill="#c9670c" text-anchor="middle">③ 室内へ熱を出す <tspan font-style="italic">Q</tspan><tspan font-size="9" dy="3">H</tspan></text><path d="M185 290 L185 262" stroke="#1c8f4a" stroke-width="4" marker-end="url(#acG)"/><text x="196" y="292" font-size="11.5" font-weight="800" fill="#1c6b3a">② 電気で圧縮（仕事 W）</text></svg>'+
+      '<table class="nstab"><tr><td>室外機の熱交換器</td><td>冷たくなった冷媒が、外気から熱を吸う（D→C にあたる）。外気が冷たくても、冷媒がもっと冷たければ熱は冷媒へ流れこむ</td></tr>'+
+      '<tr><td>圧縮機（室外機の中）</td><td>電気で動くモーターが冷媒を押し縮め、温度を上げる（C→B の断熱圧縮。ここで仕事 '+tex("W")+' を加える）</td></tr>'+
+      '<tr><td>室内機の熱交換器</td><td>熱くなった冷媒が、室内の空気に熱を出す（B→A にあたる）</td></tr>'+
+      '<tr><td>膨張弁</td><td>冷媒を一気に膨らませて冷やし、室外機へ戻す（A→D にあたる）</td></tr></table>'+
+      '<p>電気は、電気ストーブのように熱に変えて使うのではなく、<b>熱を運ぶための仕事</b>として使う。だから、使った電気のエネルギーより多くの熱を室内へ運べる（成績係数 ＞ 1）。冷房のときは冷媒の流れを逆にして、室内機で室内の熱を吸い、室外機で外へ出す。</p>'+
+      '<p class="mini">実際のエアコンの冷媒は、液体と気体の間を行き来する（蒸発・凝縮のときの熱を使う）。このページでは、理想気体のカルノーサイクルで考えている。</p>'+
+      '<p class="secnote">参考：パナソニック「ヒートポンプとは？」 <a href="https://solution.hvac.panasonic.com/blog/arch/what-is-a-heat-pump" target="_blank" rel="noopener">what-is-a-heat-pump</a></p></div>'; }},
 
   s51:{num:1, mode:4, title:"ばね付きピストン（東北学院大 2018）", short:"ばね付きピストン", sim:S51, mid:H_timebar(),
     desc:'水平な容器の中の気体（単原子分子 1 mol）を、温度調節器でゆっくり温める。ピストンはばねで右の壁とつながっている。<span class="todo">スタートを押して、ばねが 2'+tex("L")+' 縮むまで温めよう。</span><br>注目点：ばねの力が加わるので、圧力は体積の 1 次関数。p-V 図は右上がりの直線になり、仕事は台形の面積。',
@@ -5460,10 +5522,10 @@ function buildPage(){
   var EN = "Thermodynamics";
   var atom='<svg class="atom" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="16" rx="14" ry="5.6" fill="none" stroke="#3ea0e0" stroke-width="2"/><ellipse cx="16" cy="16" rx="14" ry="5.6" fill="none" stroke="#7b5bd6" stroke-width="2" transform="rotate(60 16 16)"/><ellipse cx="16" cy="16" rx="14" ry="5.6" fill="none" stroke="#e07b18" stroke-width="2" transform="rotate(120 16 16)"/><circle cx="16" cy="16" r="3.6" fill="#5aa7ff"/></svg>';
   document.getElementById("hero").innerHTML =
-    '<div class="hero-in"><div class="hero-top"><nav class="crumbs" aria-label="現在地"><a class="crumb-home" href="'+SITE_HOME+'" title="楽楽（らくらく）高校物理のトップページへ">'+atom+'<span>楽楽（らくらく）高校物理</span></a><span class="cs" aria-hidden="true">/</span><a class="crumb" href="'+SITE_HOME+'#sec-mechanics">力学</a><span class="cs" aria-hidden="true">/</span><span class="crumb now" aria-current="page">熱力学</span><span class="kdot"></span><span class="en">'+EN+'</span></nav>'+
+    '<div class="hero-in"><div class="hero-top"><nav class="crumbs" aria-label="現在地"><a class="crumb-home" href="'+SITE_HOME+'" title="楽楽（らくらく）高校物理のトップページへ">'+atom+'<span>楽楽（らくらく）高校物理</span></a><span class="cs" aria-hidden="true">/</span><span class="crumb now" aria-current="page">熱力学</span><span class="kdot"></span><span class="en">'+EN+'</span></nav>'+
     '<div class="topbtns" role="group" aria-label="ページ全体の表示"><button id="btnEq" type="button"></button></div></div>'+
     '<h1 class="hero-title"><span class="t1"><span class="nb">熱力学</span></span><span class="t2">〜 気体分子運動論と熱機関 〜</span></h1>'+
-    '<div class="introrow"><p class="lead2">気体の圧力や温度は、目に見えない無数の分子の運動から生まれる。分子の運動、熱と仕事、p-V 図を手がかりに、熱を仕事に変える熱機関のしくみまでをたどる。</p>'+
+    '<div class="introrow"><p class="lead2">気体の圧力や温度は、目に見えない無数の分子の運動から生まれる。分子の運動から出発し、熱を仕事に変える熱機関のしくみまでをたどる。物理基礎の熱の範囲が怪しければ<a href="thermal-energy.html">こちら（熱とエネルギー）</a>を見よう。</p>'+
     '<button id="bToc" class="tocbtn" type="button" aria-haspopup="true" aria-expanded="false"><span class="ti" aria-hidden="true"></span>コンテンツ一覧</button></div>'+
     '<div id="tocpanel" class="tocpanel" hidden></div>'+
     '<figure class="stage" aria-label="エンジンのピストンの動きと、p-V 図の上を回る状態の点"><canvas id="heroCv"></canvas>'+
