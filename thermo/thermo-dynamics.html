@@ -3271,7 +3271,8 @@ var S3C = {
     idleLoop(sec, function(dt){ self.clk+=dt; self.tick(dt); self.draw(); });
     this.sync(); this.draw();
   },
-  reset0:function(){ this.V=this.V0; this.p=this.p0; this.wk=0; this.steps=[]; this.cur=null; this.done=null; this.note=""; this.saved=true; this.showPw=false; this.overN=false; },
+  reset0:function(){ this.V=this.V0; this.p=this.p0; this.wk=0; this.steps=[]; this.cur=null; this.done=null; this.note=""; this.saved=true; this.showPw=false; this.overN=false;
+    if(this.sec) [].forEach.call(this.sec.querySelectorAll(".tgt"), function(inp){ inp.value=""; }); },   /* 第19回：全て戻すで「○○ K まで」「○○ ×10⁻² m³ まで」も空に */
   /* ===== 第12回：1 サイクル完了のポップ・保存（PDF）・記録し直す前の確認 ===== */
   ui12:function(){ var self=this, w=this.cv.parentElement; if(getComputedStyle(w).position==="static") w.style.position="relative";
     var pop=document.createElement("div"); pop.className="cycpop"; pop.innerHTML='<span class="cf"></span><span class="cf"></span><span class="cf"></span><span class="cf"></span><span class="cf"></span><span class="cf"></span><span class="cf"></span><span class="cf"></span>'+
@@ -3330,14 +3331,15 @@ var S3C = {
   eq:function(a,b){ return Math.abs(a-b)<1e-6; },
   near0:function(){ return Math.abs(this.V-this.V0)<0.005 && Math.abs(this.p-this.p0)<0.005; },   /* 第12回：表示の桁（小数 2 けた）で初めと同じ */
   /* 1 回の操作の終わりの状態 */
-  target:function(k, d){ var V=this.V, p=this.p;
+  target:function(k, d){ var V=this.V, p=this.p; this._used=null;
     /* 第16回：「○○ K まで」「○○ ×10⁻² m³ まで」に数が入っていれば、そこまで動かす */
     var tT=parseFloat((this.sec.querySelector('.tgt[data-t="T"]')||{}).value), tV=parseFloat((this.sec.querySelector('.tgt[data-t="V"]')||{}).value), Tn=this.Tof(V,p);
     if((k==="V" || k==="P") && isFinite(tT) && tT>0){ if((tT-Tn)*d<=0.4){ toast(this.sec, (d>0? "加熱" : "冷却")+"では "+Math.round(tT)+" K にできない（いまは "+Math.round(Tn)+" K）。"+(d>0? "今より高い" : "今より低い")+"温度を入れよう。"); return null; }
+      this._used="T";
       if(k==="V"){ var p2=NR3*tT/(V*1e3); if(Math.abs(p2-this.pw())<0.01) p2=this.pw();   /* 温度を整数にしたぶんのずれは、つり合いの圧力にそろえる */ return [V, p2]; }
       return [NR3*tT/(p*1e3), p]; }
     if((k==="T" || k==="A") && isFinite(tV) && tV>0){ if((tV-V)*d<=0.004){ toast(this.sec, (d>0? "引いて（膨張）" : "押して（圧縮）")+"では "+tV+"×10⁻² m³ にできない（いまは "+V.toFixed(2)+"）。"); return null; }
-      return k==="T"? [tV, p*V/tV] : [tV, p*Math.pow(V/tV, this.g)]; }
+      this._used="V"; return k==="T"? [tV, p*V/tV] : [tV, p*Math.pow(V/tV, this.g)]; }
     if(k==="V") return [V, p+this.DP*d]; if(k==="P") return [V+this.DV*d, p];
     var V2=V+this.DV*d; if(k==="T") return [V2, p*V/V2]; return [V2, p*Math.pow(V/V2, this.g)]; },
   at:function(sg, u){ var a=sg.a, b=sg.b, k=sg.k;
@@ -3357,7 +3359,8 @@ var S3C = {
       bu=(l2+h2)/2; if(dist(bu)<0.006 && bu>0.02){ b=this.at(pth,bu); this.snapTo0=true; } }
     if(this.done){ this.steps=[]; this.done=null; }   /* サイクルが完了したあとは、新しく記録し直す */
     this.cur={k:k, d:d, a:[this.V,this.p], b:b, u:0, wk:this.wk}; this.run.state="run"; return true; },
-  op:function(k, d){ if(k==="P" && !this.eq(this.p, this.pw())){ toast(this.sec, this.whyP()); return; } var b=this.target(k,d); if(!b) return; this.start(k, String(d), b); },
+  op:function(k, d){ if(k==="P" && !this.eq(this.p, this.pw())){ toast(this.sec, this.whyP()); return; } var b=this.target(k,d); if(!b) return; var used=this._used;
+    if(this.start(k, String(d), b)===true && used){ var inp=this.sec.querySelector('.tgt[data-t="'+used+'"]'); if(inp) inp.value=""; } },   /* 第19回：目標まで動かしはじめたら、欄は空に戻す */
   /* 第14回：斜めに動かすときは、どんな装置ならこう変化するかをトーストで 1 行（右上がり＝⑤-1 ばね付きピストン、右下がり＝⑤-2 ピストン上の水） */
   diag:function(dv, dp){ var ok=this.start("L", dv+","+dp, [this.V+this.DV*dv, this.p+this.DP*dp]);
     if(ok!==false) toast(this.sec, (dv*dp>0)? 'この直線は、<b>ばね付きピストン</b>のような変化（体積に比例して圧力が変わる）。詳しくは <a href="#5-1">⑤-1</a> へ。'
@@ -3714,6 +3717,16 @@ var S41 = {
     box.innerHTML=L.map(function(o){ return '<button type="button" data-t="'+o[1].toFixed(3)+'" style="left:'+(x0+w*o[1]/TTt).toFixed(1)+'px" aria-label="状態 '+o[0]+' へ">'+o[0]+'</button>'; }).join(""); },
   TR:1.6,
   /* 第8回：時間の並び。区間（4 s）のほかに、おもりを手でおろす時間と、最後に A に戻る（おもりを乗せる）時間 */
+  /* 第19回：こま j（区間 j。j＝区間の数のときは A に戻るこま）の前の準備の動作 */
+  contOf:function(C,s){ if(s.k==="A") return "断熱材で囲む"; var Qf=cycSt(C,s,1).Q; if(s.k==="T"){ var hot=s.Tc? s.Tc>400 : Qf>0; return hot? "高温の恒温槽に入れる" : "低温の恒温槽に入れる"; }
+    return Qf>5e-3? "高温物体に接触" : Qf<-5e-3? "低温物体に接触" : "断熱材で囲む"; },
+  prepList:function(C,j){ var n=C.seg.length, ret=(j===n), s=ret? C.seg[0] : C.seg[j], pv=(j>0)? C.seg[j-1] : null, L=[];
+    if(pv && this.lockOf(C,j-1)!==this.lockOf(C,ret? 0 : j)) L.push(this.lockOf(C,ret? 0 : j)? "固定具をつける" : "固定具をはずす");
+    if(C.wt && !ret && C.wt.off===j) L.push("おもりをおろす");
+    if(C.wt && ret) L.push("おもりを乗せる");
+    var cn=this.contOf(C,s); if(!pv || this.contOf(C,pv)!==cn) L.push(cn);
+    if(!ret && (s.k==="T" || s.k==="A" || s.k==="L")) L.push(C.pts[s.t][0]>C.pts[s.f][0]? "手を添えて引く" : "手で押す");
+    return L; },
   /* 第9回：区間と区間のあいだで、固定具をつける・はずす時間（とおもりをおろす時間）を入れる */
   lockOf:function(C,i){ return C.seg[i].k==="V"; },
   sched:function(){ var C=CYC[this.cyc], a=[], self=this, n=C.seg.length;
@@ -3740,7 +3753,7 @@ var S41 = {
     /* 第10回：④ 章のサイクルでは、熱は「高温物体・低温物体に接触させて」出し入れする（吸熱・放熱）。ヒーター（冷却器）は使わない */
     var Qf=cycSt(C,s,1).Q, hotS=(Qf>5e-3), coldS=(Qf<-5e-3), body=(!iso && !ad && (hotS||coldS));
     if(iso){ hotS=bathHot || (!s.Tc && Qf>0); }
-    drawCylinder(c, F, {L:L, Lmax:ch*0.80, h:cw, T:Tk, gas:this.gs[j], r:2.6, pt:8, wall:6, lock:(s.k==="V" || !!o.forceLock), lockA:o.lockA, lockMsg:o.lockMsg, hand:(s.k==="T"||s.k==="A"||s.k==="L"), rod:16,
+    drawCylinder(c, F, {L:L, Lmax:ch*0.80, h:cw, T:Tk, gas:this.gs[j], r:2.6, pt:8, wall:6, lock:(s.k==="V" || !!o.forceLock), lockA:o.lockA, hand:(s.k==="T"||s.k==="A"||s.k==="L") && !o.noHand, rod:16,
       cont:(iso? "bath" : body? (hotS? "hot" : "cold") : "ins"), bathT:Tk, noInsLab:true, heater:false, heat:0, bodyFlow:(live && body && Math.abs(Q)>5e-4? (hotS? 1 : -1) : 0),
       bathFlow:(live && iso? (hot? 1 : cold? -1 : 0) : 0), clk:this.clk+j, thermo:true, thLen:18, p0:false, pvt:false});
     /* 第13回：右上に、その状態の内部エネルギー U（単原子分子 1 mol、U＝3/2 pV）。変化の途中は「A→B の途中」、終わったら「状態 B」 */
@@ -3749,6 +3762,10 @@ var S41 = {
     var ux=x+w-8-uw; SYM(c,"U",null,ux,uy,{size:big? 11.5 : 10.5,bold:true,col:COL.dU,halo:true}); T(c, " ＝ "+Math.round(Uv)+" J"+Ut, ux+9, uy, {size:big? 11 : 10, bold:true, col:COL.dU, halo:true});
     /* 容器の名前は左上 */
     T(c, iso? (hotS? "高温の恒温槽" : "低温の恒温槽") : body? (hotS? "高温物体（吸熱）" : "低温物体（放熱）") : "断熱材", x+8, y+30, {size:10, bold:true, col:iso? (hotS? "#9b2b21" : "#1f5f99") : body? (hotS? "#9b2b21" : "#1f5f99") : "#7a5230"});
+    /* 第19回：変化させる前の準備の動作を、シリンダーの上のあいているところに書く（準備中はオレンジ） */
+    var pl=this.prepList(C,j);
+    if(pl.length){ var lines=[], cur="準備："; pl.forEach(function(t2,i2){ var add=(i2? "・" : "")+t2; if(cur.length+add.length>(big? 17 : 12) && cur!=="準備："){ lines.push(cur); cur="　"+t2; } else cur+=add; }); lines.push(cur);
+      lines.forEach(function(l2,i2){ T(c, l2, cx, y+64+i2*14, {size:big? 10.5 : 9.5, bold:true, col:o.prepNow? "#c9670c" : "#69717d", align:"center", halo:true}); }); }
     /* おもり（と、おもりを持つ手） */
     if(o.lift!==null && o.lift!==undefined){ var wy=cyB-L-8, dy=o.lift*Math.min(56, wy-(y+40)), ww2=cw*0.62, wx0=cx-ww2/2, wtop=wy-14-dy;
       c.save(); c.beginPath(); c.rect(x+1,y+18,w-2,h-19); c.clip();
@@ -3821,11 +3838,15 @@ var S41 = {
       rows.forEach(function(r,i){ var y=ty+8+lh*(i+1); T(c, r[0].f+"→"+r[0].t, tx, y, {size:11.5, bold:true}); if(!r[1]) return;
         [r[1].Q, r[1].W, r[1].dU].forEach(function(v,j){ T(c, (v*1e3>=0.5? "+" : v*1e3<=-0.5? "−" : "")+Math.abs(v*1e3).toFixed(0), tx+90+(j+1)*64, y, {size:11.5, col:[COL.heat,COL.work,COL.dU][j], align:"right"}); }); });
       var yt=ty+8+lh*(n+1)+6; c.save(); c.strokeStyle="#d5cfc3"; c.beginPath(); c.moveTo(tx,yt-14); c.lineTo(W-14,yt-14); c.stroke(); c.restore();
+      /* 第19回：1 サイクルが終わったら、③-3 の左下の表のように「合計」の行 */
+      if(done){ var sm=[0,0,0]; rows.forEach(function(r){ if(r[1]){ sm[0]+=r[1].Q; sm[1]+=r[1].W; sm[2]+=r[1].dU; } });
+        T(c, "合計", tx, yt, {size:11.5, bold:true}); sm.forEach(function(v,j){ T(c, (v*1e3>=0.5? "+" : v*1e3<=-0.5? "−" : "")+Math.abs(v*1e3).toFixed(0), tx+90+(j+1)*64, yt, {size:11.5, bold:true, col:[COL.heat,COL.work,COL.dU][j], align:"right"}); });
+        yt+=lh+6; c.save(); c.strokeStyle="#d5cfc3"; c.beginPath(); c.moveTo(tx,yt-14); c.lineTo(W-14,yt-14); c.stroke(); c.restore(); }
       if(done){ SYM(c,"Q","in",tx,yt,{size:12,bold:true,col:COL.heat}); T(c," = "+(tot.qi*1e3).toFixed(0)+" J", tx+24, yt, {size:12, bold:true, col:COL.heat});
         SYM(c,"Q","out",tx,yt+lh,{size:12,bold:true,col:COL.heat}); T(c," = "+(tot.qo*1e3).toFixed(0)+" J", tx+30, yt+lh, {size:12, bold:true, col:COL.heat});
         var ww=symW(c,"した",tx,yt+2*lh,{size:12,bold:true,col:COL.work}); T(c," = "+(tot.w*1e3).toFixed(0)+" J", tx+ww, yt+2*lh, {size:12, bold:true, col:COL.work});
         SYM(c,"e",null,tx,yt+3*lh,{size:13,bold:true}); T(c," = "+(tot.w/tot.qi).toFixed(3)+(C.e||""), tx+10, yt+3*lh, {size:12.5, bold:true});
-        T(c, "1 周で ΔU の和 ＝ 0", tx, yt+4*lh, {size:11.5, col:COL.dU}); }
+        }
     }
     /* 模式図：区間ごとに 1 こま＋最後に「① A→B（変化前）」。こまの間に右向きの太い矢印 */
     var ga=narrow? 22 : 24, cols=narrow? 2 : NF, rowsN=Math.ceil(NF/cols), fy=gh+8, fw=(W-16-(cols-1)*ga)/cols, fh=(H-fy-8)/rowsN-(rowsN>1? 8 : 0);
@@ -3840,10 +3861,11 @@ var S41 = {
     for(var j=0;j<NF;j++){ if(!vis(j)) break; var xy=pos(j), ws=wtState(j);
       var isNow=!done && ((q.k==="seg" && q.i===j) || (q.k==="off" && q.i===j) || (q.k==="ret" && j===n));
       /* 固定具をつける・はずすところ（いまの段だけ動かす） */
-      var lkA, lkM; if(isNow && (q.k==="off" || q.k==="ret") && q.lk && q.lk[0]!==q.lk[1]){ lkA=q.lk[1]? ph.u : 1-ph.u; lkM=q.lk[1]? "固定をつける" : "固定をはずす"; }
+      /* 第19回：固定具の出し入れは準備の時間の前の 65 %。手はそのあとで描く */
+      var lkA, lkM, pu2=Math.min(1, ph.u/0.65); if(isNow && (q.k==="off" || q.k==="ret") && q.lk && q.lk[0]!==q.lk[1]){ lkA=q.lk[1]? pu2 : 1-pu2; }
       var sj=(j===n)? C.seg[0] : C.seg[j];
       if(lkA!==undefined && sj.k!=="V"){ /* この区間は固定しない：はずす前の固定具を描くため、一時的に固定として描く */ }
-      this.frame(c, C, j, xy[0], xy[1], fw, fh, {u:(j===k && q.k==="seg" && !done)? u : (j===kfull && q.k==="off")? 0 : 1, live:(isNow && q.k==="seg" && t>0), lift:ws.lift, hand:ws.hand, lockA:lkA, lockMsg:lkM, forceLock:(lkA!==undefined)});
+      this.frame(c, C, j, xy[0], xy[1], fw, fh, {u:(j===k && q.k==="seg" && !done)? u : (j===kfull && q.k==="off")? 0 : 1, live:(isNow && q.k==="seg" && t>0), lift:ws.lift, hand:ws.hand, lockA:lkA, forceLock:(lkA!==undefined), noHand:(isNow && (q.k==="off" || q.k==="ret") && !done && ph.u<0.65), prepNow:(isNow && (q.k==="off" || q.k==="ret") && !done)});
       if(isNow){ c.save(); c.strokeStyle="#e07b18"; c.lineWidth=2; rrect(c,xy[0],xy[1],fw,fh,10); c.stroke(); c.restore(); }
       if(j+1<NF && vis(j+1) && (j%cols)<cols-1){ var ax0=xy[0]+fw+3, ay0=xy[1]+fh*0.5; blockArrow(c, ax0, ay0, ax0+ga-6, ay0, 9, "#b0806a"); } }
     notebook(c,W,H);
@@ -5273,7 +5295,7 @@ document.addEventListener("DOMContentLoaded", function(){ buildSiteDrawer(); });
   function initStage(){
     var cv=document.getElementById("heroCv"); if(!cv) return;
     var ctx=cv.getContext("2d");
-    var W=0,H=0,dpr=1,run=false,raf=0,last=0,paused=false,rate=1, u=0, clk=0, CT=7.0;
+    var W=0,H=0,dpr=1,run=false,raf=0,last=0,paused=false,rate=1, u=0, clk=0, CT=7.0, hold=0;
     function setup(){ var r=cv.getBoundingClientRect(); dpr=Math.min(2,window.devicePixelRatio||1);
       W=Math.max(280,r.width); H=Math.max(160,r.height); cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); ctx.setTransform(dpr,0,0,dpr,0,0); }
     function sym(x,y,b,sub,col,size){ ctx.save(); ctx.fillStyle=col; ctx.textBaseline="alphabetic"; ctx.font="italic "+size+"px "+MATH; ctx.fillText(b,x,y); var w=ctx.measureText(b).width;
@@ -5307,7 +5329,10 @@ document.addEventListener("DOMContentLoaded", function(){ buildSiteDrawer(); });
     function frame(ts){
       if(!run) return;
       var dt=last? Math.min(0.05,(ts-last)/1000) : 0; last=ts; dt*=rate;
-      u=(u+dt/CT)%1; clk+=dt; draw();
+      /* 第19回：1 周したら「W した ＝ 囲まれた面積」を 1.5 秒そのまま見せてから次の周へ */
+      if(hold>0){ hold-=dt; if(hold<=0){ hold=0; u=0; } }
+      else { u+=dt/CT; if(u>=1){ u=0.9999; hold=1.5; } }
+      clk+=dt; draw();
       raf=requestAnimationFrame(frame);
     }
     function start(){ if(run||RM||paused) return; run=true; last=0; raf=requestAnimationFrame(frame); }
