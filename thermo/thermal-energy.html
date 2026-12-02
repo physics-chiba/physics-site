@@ -325,7 +325,11 @@ button.b.dtz{font-weight:700;color:#1f4e79;border-color:#7fb0d6;background:#eef6
 .ogbox .vrow:not([data-k="sub"]) .vv .t0s{display:block;font-size:.72em;line-height:1}
 .ogbox .vrow:not([data-k="sub"]) .vhead{max-width:50%}
 .ogbox .vrow:not([data-k="sub"]) .vv{white-space:normal;line-height:1.15}
-.ogbox .vrow:not([data-k="sub"]) .vbar{min-width:90px}
+.ogbox .vrow:not([data-k="sub"]) .vbar{min-width:0}
+/* 第27回：箱がせまいとき（固体と液体・容器）、＋ボタンが箱からはみ出さないよう、スライダーの方を縮める */
+.ogbox .vrow{min-width:0}
+.ogbox .varbox{min-width:0}   /* site.css の .varbox{min-width:230px} で箱からはみ出していた */
+.ogbox .vrow:not([data-k="sub"]) .vbar input[type=range]{flex:1 1 40px;min-width:36px}
 
 /* 第25回：①-2 の図の下の注意書き */
 .exnote{margin:4px 2px 0;font-size:12px;line-height:1.5;color:#69717d}
@@ -1313,6 +1317,7 @@ var S12 = {
   init:function(sec){
     var self=this; this.sec=sec; this.cv=sec.querySelector("canvas.main"); this.msg=sec.querySelector(".msgbox");
     this.u=0.3; this.clk=0; this.liq=null; this.gas=null;
+    this.cv.parentElement.insertAdjacentHTML("afterend", '<p class="exnote">※ 温度による違いが分かりやすいように、粒子の動きの速さと震えの大きさは、実際より大げさに描いています。</p>');   /* 第27回：①-2 と同じ注意書き */
     this.run=new Runner({
       step:function(dt){ self.clk+=dt; self.step(dt); return false; },
       draw:function(){ self.draw(); },
@@ -1329,7 +1334,9 @@ var S12 = {
   },
   temp:function(i){ var r=this.RNG[i]; return r[0]+(r[1]-r[0])*this.u; },
   lvAbs:function(tc){ return clamp((tc+50)/250,0,1); },   /* 色は 3 つ共通の物差しで（氷が青、水蒸気が赤み） */
-  gasK:function(){ return Math.sqrt((this.temp(2)+273)/373); },
+  /* 第27回：①-2 と同じく大げさに。動きの速さ・震えの大きさ ∝ (T/473)^1.5（本当は √T） */
+  ex:function(tc){ return Math.pow(Math.max(0,tc+273)/473,1.5); },
+  gasK:function(){ return this.ex(this.temp(2)); },
   box:function(i,W,H){ var gap=14, bw=(W-24-2*gap)/3, x=12+i*(bw+gap); return {x:x, y:58, w:bw, h:H-58-14}; },
   initParts:function(W,H){
     /* 第5回：液体の粒子も、固体・気体と同じように箱全体に散らばせる（温度計の分だけ右をあける） */
@@ -1338,14 +1345,14 @@ var S12 = {
       a.push({x:b.x+10+r+(iw-2*r)*(ix+0.5+(Math.random()-0.5)*0.5)/nx, y:b.y+10+r+(ih-2*r)*(iy+0.5+(Math.random()-0.5)*0.5)/ny, vx:(Math.random()-0.5)*40, vy:(Math.random()-0.5)*40}); }
     this.liq=a;
     var bg=this.box(2,W,H), k=this.gasK(), q=[];
-    for(var j=0;j<7;j++){ var th=Math.random()*6.283, sp=110*k*(0.7+Math.random()*0.6);
+    for(var j=0;j<7;j++){ var th=Math.random()*6.283, sp=280*k*(0.7+Math.random()*0.6);
       q.push({x:bg.x+20+Math.random()*(bg.w-40), y:bg.y+20+Math.random()*(bg.h-40), vx:sp*Math.cos(th), vy:sp*Math.sin(th)}); }
     this.gas=q;
   },
   step:function(dt){
     if(!this.liq) return; var W=this._W, H=this._H, r=8.5;
     /* 液体：近くの粒子と押し合いながら動きまわる（箱全体に散らばる） */
-    var b=this.box(1,W,H), lv=this.u, sp=25+70*lv, L=this.liq, n=Math.max(1,Math.ceil(dt/0.01)), h=dt/n;
+    var b=this.box(1,W,H), lv=this.u, sp=130*this.ex(this.temp(1)), L=this.liq, n=Math.max(1,Math.ceil(dt/0.01)), h=dt/n;
     for(var s=0;s<n;s++){
       L.forEach(function(p){ p.vx+=(Math.random()-0.5)*sp*6*h; p.vy+=(Math.random()-0.5)*sp*6*h;
         var v=Math.hypot(p.vx,p.vy); if(v>sp){ p.vx*=sp/v; p.vy*=sp/v; } });
@@ -1371,12 +1378,12 @@ var S12 = {
       var b=this.box(i,W,H), tc=this.temp(i), lv=this.lvAbs(tc);
       c.save(); c.fillStyle="#fbfcfd"; c.strokeStyle="#3a414c"; c.lineWidth=1.8; c.fillRect(b.x,b.y,b.w,b.h); c.strokeRect(b.x,b.y,b.w,b.h); c.restore();
       T(c, this.NAMES[i], b.x+b.w/2, 16, {size:14, bold:true, align:"center"});
-      if(i===0) latticeParticles(c, b.x+10, b.y+10, b.w-44, b.h-20, this.u, this.clk, {nx:3, ny:4, r:8.5, a0:0.6, a1:5, col:heatCol(lv)});
+      if(i===0) latticeParticles(c, b.x+10, b.y+10, b.w-44, b.h-20, this.ex(tc), this.clk, {nx:3, ny:4, r:8.5, a0:0, a1:18, col:heatCol(lv)});
       if(i===1) this.liq.forEach(function(p){ ball(c,p.x,p.y,8.5,0,heatCol(lv)); });
       if(i===2){ this.gas.forEach(function(p){ ball(c,p.x,p.y,8.5,0,heatCol(lv)); });
         /* 速度の矢印（青）：粒子と重ならないよう、粒子のふちから出す */
         c.save(); c.beginPath(); c.rect(b.x+1,b.y+1,b.w-2,b.h-2); c.clip();
-        this.gas.forEach(function(p){ var v=Math.hypot(p.vx,p.vy)||1, ux=p.vx/v, uy=p.vy/v, L=v*0.22;
+        this.gas.forEach(function(p){ var v=Math.hypot(p.vx,p.vy)||1, ux=p.vx/v, uy=p.vy/v, L=v*0.16;
           arrow(c, p.x+ux*11, p.y+uy*11, p.x+ux*(11+L), p.y+uy*(11+L), COL.vel, 1.8, 7); }); c.restore(); }
       /* 温度計（上からさしこむ） */
       /* 3 本とも同じ目盛り（−60〜220 ℃）。氷の赤い液は低く、水蒸気は高い */
@@ -1735,7 +1742,7 @@ var S15 = {
     this.boxes=[].slice.call(sec.querySelectorAll(".ogbox"));
     var inp=sec.querySelector('.vrow[data-k="sub"] input'), tk=sec.querySelector('.cticks');
     this.sg=wireSlider(sec,"sub",function(v){ var d=self.list()[Math.round(v)]; return d? d.name+"　比熱 "+d.c+" J/(g·K)" : ""; },function(v){ self.si=Math.round(v); self.changed(); });
-    this.mg=wireSlider(sec,"mass",function(v){ return "質量　"+v.toFixed(1)+" kg"+(Math.abs(v-1)<1e-6? "（鉄と同じ）" : ""); },function(v){ self.m=v; self.changed(); });
+    this.mg=wireSlider(sec,"mass",function(v){ return "質量　"+v.toFixed(1)+" kg"+(Math.abs(v-1)<1e-6? '<span class="t0s">（鉄と同じ）</span>' : ""); },function(v){ self.m=v; self.changed(); });
     this.cm=wireSlider(sec,"mc",function(v){ return "質量　"+v.toFixed(1)+" kg"; },function(v){ self.mc=v; self.changed(); });
     this.wa=wireTemp(sec,"ta",function(v){ self.TA0=v; self.changed(); });
     this.wb=wireTemp(sec,"tb",function(v){ self.TB0=v; self.wc.set(v); self.changed(); });
