@@ -315,8 +315,9 @@ table.eqtab .katex{font-size:1.02em}
 .cvwrap button.b.v3d.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .cvwrap button.b.v3d.glow{position:absolute}
 .eqlive{margin:.3em 0;padding:.5em .7em;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px var(--rule);font-variant-numeric:tabular-nums;font-size:.9rem;line-height:1.9}
-.eqlive .eqrow{white-space:nowrap;overflow-x:auto}
+.eqlive .eqrow{white-space:normal;overflow-wrap:anywhere;overflow:visible}   /* 第29回：横スクロールは絶対にしない（入りきらなければ改行） */
 .eqlive .el{display:inline-block;min-width:2.6em}
+.eqlive .nw{white-space:nowrap}
 .eqlive .ev{color:#c0392b;font-size:1.05em}
 table.eqtab tr.hl td{background:#fdf4e8;box-shadow:inset 0 2px 0 #e07b18,inset 0 -2px 0 #e07b18}
 table.eqtab tr.hl td:first-child{box-shadow:inset 0 2px 0 #e07b18,inset 0 -2px 0 #e07b18,inset 2px 0 0 #e07b18}
@@ -2250,8 +2251,8 @@ var S11 = {
   /* 右の列のカード：状態方程式に、いまの値を入れて見せる */
   updCard:function(){ var el=this.sec.querySelector(".eqlive"); if(!el) return;
     var p=this.p(this.n,this.T,this.V), pv=p*1e5*this.V*1e-2, nrt=this.n*RGAS*this.T;
-    var h='<div class="eqrow"><span class="el">'+tex("pV")+'</span>＝ <b>'+p.toFixed(2)+'</b>×10⁵ Pa × <b>'+this.V.toFixed(2)+'</b>×10⁻² m³ ＝ <b class="ev">'+Math.round(pv)+'</b> J</div>'+
-          '<div class="eqrow"><span class="el">'+tex("nRT")+'</span>＝ <b>'+this.n.toFixed(2)+'</b> mol × 8.31 × <b>'+Math.round(this.T)+'</b> K ＝ <b class="ev">'+Math.round(nrt)+'</b> J</div>';
+    var h='<div class="eqrow"><span class="el">'+tex("pV")+'</span>＝ <span class="nw"><b>'+p.toFixed(2)+'</b>×10⁵ Pa</span> × <span class="nw"><b>'+this.V.toFixed(2)+'</b>×10⁻² m³</span> <span class="nw">＝ <b class="ev">'+Math.round(pv)+'</b> J</span></div>'+
+          '<div class="eqrow"><span class="el">'+tex("nRT")+'</span>＝ <span class="nw"><b>'+this.n.toFixed(2)+'</b> mol</span> × 8.31 × <span class="nw"><b>'+Math.round(this.T)+'</b> K</span> <span class="nw">＝ <b class="ev">'+Math.round(nrt)+'</b> J</span></div>';
     if(this._ch!==h){ el.innerHTML=h; this._ch=h; } },
   draw:function(){
     var self=this, f=fitCanvas(this.cv, function(W){ return clamp(W*0.62, 360, 440); }), c=f.c, W=f.W, H=f.H;
@@ -2403,7 +2404,12 @@ var S15 = {
     if(this.heatDir){ this.hT+=dt; if(this.hT>(this.bathEsc? 2.6 : 1.6) && Math.abs(dT)<0.5){ this.heatDir=0; this.bathEsc=0; } }
     if(this.mvT>0) this.mvT-=dt;
     this.clk+=dt; if(this.g) this.gas.step(dt, Math.max(1,this.g.L), this.g.hw*2, 52*Math.sqrt(this.T/300), 4); },
-  draw:function(){
+  /* 第28回：右上のカードに、いまの値で pV/T を計算して見せる（①-1 の状態方程式のカードと同じ形） */
+  updCard15:function(){ var el=this.sec.querySelector(".eqlive"); if(!el) return; var p=this.p(), pv=p*1e5*this.V*1e-2;
+    /* 第29回：横スクロールにしない。数と単位は切らずに、区切りのところで改行する */
+    var h='<div class="eqrow"><span class="el">'+tex("\\dfrac{pV}{T}")+'</span>＝ <span class="nw"><b>'+p.toFixed(2)+'</b>×10⁵ Pa</span> × <span class="nw"><b>'+this.V.toFixed(2)+'</b>×10⁻² m³</span> ÷ <span class="nw"><b>'+Math.round(this.T)+'</b> K</span> <span class="nw">＝ <b class="ev">'+(pv/this.T).toFixed(2)+'</b> J/K</span></div>';
+    if(this._ch!==h){ el.innerHTML=h; this._ch=h; } },
+  draw:function(){ this.updCard15();
     var self=this, f=fitCanvas(this.cv, function(W){ return W<620? clamp(W*1.25, 480, 580) : clamp(W*0.55, 360, 430); }), c=f.c, W=f.W, H=f.H;
     c.clearRect(0,0,W,H);
     var narrow=W<620, aw=narrow? W : W*0.42, ah=narrow? H*0.52 : H, h=narrow? 90 : 104, cx=aw*0.46, yB=ah-40, Lmax=ah-110, L=Lmax*this.V/this.VMAX, p=this.p(), rod=40;
@@ -2736,7 +2742,10 @@ var S22 = {
   },
   make:function(){ var R=rng(22), a=[]; for(var i=0;i<100;i++){ a.push({x0:R(), z0:R(), vx:gauss(R), vy:gauss(R), vz:gauss(R)}); }
     var Ry=rng(77); a.forEach(function(q){ q.y0=Ry(); });
-    var s=0; a.forEach(function(q){ s+=q.vx*q.vx+q.vy*q.vy+q.vz*q.vz; }); var k=Math.sqrt(3*a.length/s); a.forEach(function(q){ q.vx*=k; q.vy*=k; q.vz*=k; });
+    /* 第28回：20 個では x・y・z の 2 乗の平均がわざとそろわないように（1.18 : 0.80 : 1.02）、100 個ではそろう（1 : 1 : 1）ように速さを調整する */
+    var tg=[1.18, 0.80, 1.02], t100=[1.00, 1.02, 0.97], ks=["vx","vy","vz"];   /* 第29回：100 個でも完全な 1:1:1 にはしない */
+    ks.forEach(function(k2, d){ var s20=0, s80=0; a.forEach(function(q,i){ if(i<20) s20+=q[k2]*q[k2]; else s80+=q[k2]*q[k2]; });
+      var f20=Math.sqrt(tg[d]*20/s20), f80=Math.sqrt((100*t100[d]-20*tg[d])/s80); a.forEach(function(q,i){ q[k2]*=(i<20? f20 : f80); }); });
     this.all=a; },
   /* 第12回：1 個のときは、少し速い分子（|vₓ| が 1.5 に近いもの）を選ぶ */
   mols:function(){ if(this.N===1){ var b=this.all[0], bd=9; this.all.slice(0,40).forEach(function(q){ var d=Math.abs(Math.abs(q.vx)-1.5); if(d<bd){ bd=d; b=q; } }); return [b]; } return this.all.slice(0,this.N); },
@@ -2805,7 +2814,8 @@ var S22 = {
     for(var j=0;j<nn && j<nb;j++){ cum+=bins[j]; var tt=(j+1)*this.BIN; if(tt<0.4) continue; var av=cum/tt; if(!st){ c.moveTo(P.X(tt),P.Y(av)); st=true; } else c.lineTo(P.X(tt),P.Y(av)); }
     c.stroke();
     c.setLineDash([6,4]); c.strokeStyle="#1c8f4a"; c.lineWidth=1.6; c.beginPath(); c.moveTo(P.X(0),P.Y(Fth)); c.lineTo(P.X(this.DUR),P.Y(Fth)); c.stroke(); c.restore();
-    T(c,"時間で平均した力（赤）", P.X(this.DUR)-4, P.y1+4, {size:11, bold:true, col:"#c0392b", align:"right", halo:true});
+    /* 第28回：「時間で平均／した力（赤）」は緑の点線のすぐ上の右はし（赤い線が最後にたどり着くあたり） */
+    T(c,"時間で平均", P.X(this.DUR)-4, P.Y(Fth)-24, {size:11, bold:true, col:"#c0392b", align:"right", halo:true}); T(c,"した力（赤）", P.X(this.DUR)-4, P.Y(Fth)-11, {size:11, bold:true, col:"#c0392b", align:"right", halo:true});
     /* 第6回：Nm v̄ₓ²/L は F 軸の左に（右をそろえる。幅は見えない canvas で測る） */
     (function(){ var gc="#1c8f4a", y=P.Y(Fth), m=document.createElement("canvas").getContext("2d"), w=0;
       w+=SYM(m,"Nm",null,0,0,{size:13,bold:true}); w+=vbar2(m,"x",0,0,{size:13})+3; w+=SYM(m,"/L",null,0,0,{size:13,bold:true});
@@ -4164,10 +4174,11 @@ var S61 = {
   mv:function(dt){ var n=this.now(), Tk=n.q.p*n.q.V*1e3/RGAS; if(this.g) this.gas.step(dt, this.g.L, this.g.h, 52*Math.sqrt(Tk/300), 4); },
   /* 第17回：⑥-3 オットーサイクル・④-2 ヒートポンプと同じ並べ方。左上＝シリンダー、左下＝エネルギーの流れ、右＝p-V 図 */
   draw:function(){
-    var self=this, f=fitCanvas(this.cv, function(W){ return W<640? clamp(W*1.9, 720, 860) : clamp(W*0.50, 380, 460); }), c=f.c, W=f.W, H=f.H;
+    /* 第28回：p-V 図の縦を前の 6 割に（せまい画面は図の下の部分だけ短くする） */
+    var NK=0.56+0.44*0.6, self=this, f=fitCanvas(this.cv, function(W){ return W<640? clamp(W*1.9, 720, 860)*NK : clamp(W*0.50, 380, 460); }), c=f.c, W=f.W, H=f.H;
     c.clearRect(0,0,W,H);
-    var narrow=W<640, n=this.now(), C=n.C, k=n.k, u=n.u, q=n.q, t=this.run.t, done=t>=4*this.SD-1e-6, sg=C.seg[k], Tk=q.p*q.V*1e3/RGAS, running=this.run.state==="run";
-    var R1=narrow? [0,0,W,H*0.32] : [0,0,W*0.48,H*0.54], R2=narrow? [0,H*0.32,W,H*0.56] : [0,H*0.54,W*0.48,H], R3=narrow? [0,H*0.56,W,H] : [W*0.48,0,W,H];
+    var narrow=W<640, n=this.now(), C=n.C, k=n.k, u=n.u, q=n.q, t=this.run.t, done=t>=4*this.SD-1e-6, sg=C.seg[k], Tk=q.p*q.V*1e3/RGAS, running=this.run.state==="run", Hb=narrow? H/NK : H;
+    var R1=narrow? [0,0,W,Hb*0.32] : [0,0,W*0.48,H*0.54], R2=narrow? [0,Hb*0.32,W,Hb*0.56] : [0,H*0.54,W*0.48,H], R3=narrow? [0,Hb*0.56,W,H] : [W*0.48,(H-(44+0.6*(H-82)+38))/2-20,W,(H+(44+0.6*(H-82)+38))/2-20];
     var ox=R1[0]+44, h=Math.min(80,(R1[3]-R1[1])*0.40), Lmax=(R1[2]-R1[0])-ox-96, vmax0=C.pts.C[0], L=Lmax*q.V/(vmax0*1.05), cy=R1[1]+(R1[3]-R1[1])*0.58;
     this.g={L:L, h:h};
     var cont=(sg.cont==="ins")? "ins" : "bath";
@@ -4206,7 +4217,7 @@ var S61 = {
     ["A","B","C","D"].forEach(function(nm){ var p2=C.pts[nm], dx=(nm==="A"||nm==="D")? -9 : 9, dy=(nm==="A"||nm==="B")? -9 : 13; dot(c, P.X(p2[0]), P.Y(p2[1]), 4, "#3a414c"); T(c, nm, P.X(p2[0])+dx, P.Y(p2[1])+dy, {size:13, bold:true, serif:true, align:dx<0? "right" : "left", halo:true}); });
     var lab=function(sub, val, x, y, col){ var w=SYM(c,"T",sub,x,y,{size:13,bold:true,col:col,halo:true}); T(c," = "+val+" K", x+w, y, {size:11.5, bold:true, col:col, halo:true}); };
     lab("H", this.TH, P.X((C.pts.A[0]+C.pts.B[0])/2)+8, P.Y((C.pts.A[1]+C.pts.B[1])/2)-8, "#c0392b");
-    lab("L", this.TL, P.X((C.pts.C[0]+C.pts.D[0])/2)-30, P.Y((C.pts.C[1]+C.pts.D[1])/2)+20, "#1f6fb2");
+    lab("L", this.TL, P.X((C.pts.C[0]+C.pts.D[0])/2)-30, P.Y((C.pts.C[1]+C.pts.D[1])/2)+(narrow? -14 : 20), "#1f6fb2");   /* 第28回：せまい画面は V 軸の目盛りと重ならないよう線の上に */
     dot(c, P.X(q.V), P.Y(q.p), 6.5, CC[k]);
     notebook(c,W,H);
     var e1=Wn/Qin, e2=1-this.TL/this.TH;
@@ -4729,9 +4740,14 @@ var S4S = {
         R2=narrow? [0,H*0.53,W,H*0.74] : [0,H*0.52,W*0.40,H], R3=narrow? [0,H*0.74,W,H] : [W*0.40,H*0.52,W,H];
     graphTitle(c, "低温度差スターリングエンジン（"+this.SRC[this.src].name+"）", R0[0]+14, R0[1]+18);
     T(c, "いま："+this.phase(th), R0[0]+14, R0[1]+40, {size:12, bold:true, col:"#c0392b", halo:true});
-    var Re=Math.min((R0[2]-R0[0])*(narrow? 0.17 : 0.20), (R0[3]-R0[1]-96)/3.22, 120); this.drawEngine(c, R0[0]+(R0[2]-R0[0])*(narrow? 0.50 : 0.40), R0[3]-1.12*Re-16, Re, th, s, Tb);
-    graphTitle(c, "しくみ（断面）", R1[0]+14, R1[1]+18);
+    var Re=Math.min((R0[2]-R0[0])*(narrow? 0.17 : 0.20), (R0[3]-R0[1]-96)/3.22, 120); var ecx=R0[0]+(R0[2]-R0[0])*(narrow? 0.50 : 0.40), eby=R0[3]-1.12*Re-16; this.drawEngine(c, ecx, eby, Re, th, s, Tb);
+    graphTitle(c, "しくみ（拡大図）", R1[0]+14, R1[1]+18);
     this.drawSection(c, R1[0]+8, R1[1]+30, R1[2]-R1[0]-16, R1[3]-R1[1]-34, s, Tb, running);
+    /* 第28回：左のエンジンの本体を点線で囲み、右の「しくみ（拡大図）」へ点線を伸ばして、拡大図だと分かるように */
+    (function(){ var bx0=ecx-Re*1.06, bx1=ecx+Re*1.06, by0=eby-Re*0.22-10-Re*0.42-Re*0.12, by1=eby+8, sx0=R1[0]+8, sy0=R1[1]+30, sx1=R1[2]-8, sy1=R1[3]-4;
+      c.save(); c.setLineDash([5,4]); c.strokeStyle="#7a8696"; c.lineWidth=1.4; c.strokeRect(bx0, by0, bx1-bx0, by1-by0); c.beginPath();
+      if(narrow){ c.moveTo(bx0, by1); c.lineTo(sx0, sy0); c.moveTo(bx1, by1); c.lineTo(sx1, sy0); } else { c.moveTo(bx1, by0); c.lineTo(sx0, sy0); c.moveTo(bx1, by1); c.lineTo(sx0, sy1); }
+      c.stroke(); c.setLineDash([]); c.strokeRect(sx0, sy0, sx1-sx0, sy1-sy0); c.restore(); })();
     c.save(); c.strokeStyle="#d5cfc3"; c.beginPath(); c.moveTo(10, R2[1]-2); c.lineTo(W-10, R2[1]-2); c.stroke(); c.restore();
     /* エネルギーの流れ（1 サイクル）：熱湯のときは高温が下、低温が上。氷のときは逆 */
     var q=this.cyc(), hotB=Tb>this.TT, Qin=hotB? q.Qb : q.Qt, Qout=-(hotB? q.Qt : q.Qb), ph=(this.clk*0.9)%1, on=running || t>0;
@@ -5276,7 +5292,8 @@ var DEFS = {
     right:function(){ return '<div class="qcard"><p class="qt">ボイル・シャルルの法則</p><p>一定質量の気体の体積 '+tex("V")+' は、圧力 '+tex("p")+' に反比例し、絶対温度 '+tex("T")+' に比例する。</p>'+
       '<div class="qeq">'+tex("\\dfrac{pV}{T}=\\text{一定}",true)+'</div>'+
       '<p>温度一定なら '+tex("pV=\\text{一定}")+'（ボイルの法則、<a href="#1-3">①-3</a>）、圧力一定なら '+tex("\\dfrac{V}{T}=\\text{一定}")+'（シャルルの法則、<a href="#1-4">①-4</a>）。</p>'+
-      '<p>一定の値は '+tex("nR")+' に等しく、これが状態方程式 '+tex("pV=nRT")+'（<a href="#1-1">①-1</a>）。</p></div>'+
+      '<p>一定の値は '+tex("nR")+' に等しく、これが状態方程式 '+tex("pV=nRT")+'（<a href="#1-1">①-1</a>）。</p>'+
+      '<p>いまの値を入れると</p><div class="eqlive"></div><p>どんな操作をしても、いつも同じ値（'+tex("nR")+'）になる。</p></div>'+
       '<div class="qcard"><p class="qt">「自由に動かす」で断熱材のとき</p><p>熱の出入りがないので、ピストンを押しこむと温度が上がり、引き出すと温度が下がる（断熱変化、→ <a href="#3-2">③-2</a>）。それでも '+tex("\\dfrac{pV}{T}")+' は一定。</p></div>'; }},
 
   s21:{num:"1-1", mode:1, title:"p を導く① 〜分子 1 個が壁に与える力〜", short:"p を導く①（分子 1 個の力）", sim:S21, noplay:true,
@@ -5548,9 +5565,9 @@ function buildPage(){
   });
   h+='<div class="card purpose"><p class="lead">このページの目的</p><ol>'+
      '<li>ボイル・シャルルの法則と理想気体の状態方程式 '+tex("pV=nRT")+' を、ピストンと分子の動きで納得する。</li>'+
-     '<li>気体分子運動論で、圧力は分子の衝突、温度は分子の平均の運動エネルギーだと分かる（'+tex("\\frac{1}{2}m"+V2B+"=\\frac{3}{2}kT")+'）。そこから内部エネルギー '+tex("U=\\frac{3}{2}nRT")+' を導く。</li>'+
+     '<li>気体分子の運動に基づき、圧力と分子の衝突、温度と分子の平均の運動エネルギーの関係を理解する（'+tex("\\frac{1}{2}m"+V2B+"=\\frac{3}{2}kT")+'）。分子の運動に注目し、内部エネルギー '+tex("U=\\frac{3}{2}nRT")+' のイメージを掴む。</li>'+
      '<li>定積・定圧・等温・断熱の 4 つの変化を、p-V 図と '+tex("Q")+'・'+tex(WD)+'・'+tex("\\Delta U")+' の棒グラフで比べる（'+tex(WS)+'＝p-V 図の面積）。</li>'+
-     '<li>熱サイクルを p-V 図で 1 周し、熱効率 '+tex("e=\\frac{"+WS+"}{Q_\\mathrm{in}}")+' を求める。エンジンの動きと p-V 図を対応させる。</li></ol></div>';
+     '<li>p-V 図上での“1 サイクル”を自分で作れるようになり、1 サイクルの動き方の違いから、熱機関（エンジン）とヒートポンプの違いを理解する。</li></ol></div>';
   h+='<footer></footer>';
   document.getElementById("wrap").innerHTML=h;
 
