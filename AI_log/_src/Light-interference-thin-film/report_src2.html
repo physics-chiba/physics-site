@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>光の干渉（薄膜）のシミュレーション作成をAIと行ったレポート</title>
+<style>
+:root{
+  --ink:#1f2933; --sub:#5b6b78; --line:#d7dee5;
+  --blue:#1a5fb4; --blue-bg:#eaf2fd; --green:#1b6b34; --green-bg:#e8f5ec;
+  --red:#a12a1c; --red-bg:#fdecea; --amber:#8a6100; --amber-bg:#fff6e0; --orange:#c96c11;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);background:#f2f4f6;
+  font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",system-ui,sans-serif;font-size:9.8pt;line-height:1.6}
+.page{width:210mm;min-height:297mm;margin:6mm auto;padding:11mm 14mm 11mm;background:#fff;
+  box-shadow:0 1px 6px rgba(0,0,0,.15);position:relative}
+h1{font-size:21pt;line-height:1.35;margin:0 0 6px}
+h2{font-size:13pt;margin:12px 0 6px;padding:6px 10px;border-radius:6px;background:var(--blue-bg);color:var(--blue);border-left:5px solid var(--blue)}
+h2 .no{font-size:11pt;opacity:.8;margin-right:6px}
+h3{font-size:11.5pt;margin:14px 0 4px;color:var(--green)}
+p{margin:6px 0}
+ul,ol{margin:6px 0 6px 1.3em;padding:0}
+li{margin:3px 0}
+b{color:#0f2b46}
+.lead{color:var(--sub);font-size:11pt;margin:2px 0 12px}
+.cover{border:2px solid var(--blue);border-radius:12px;padding:16px 20px;background:linear-gradient(180deg,#f7fbff,#fff)}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:10pt;margin:12px 0 4px}
+.meta div{border-bottom:1px dotted var(--line);padding:3px 0}
+.meta b{display:inline-block;min-width:9em;color:var(--sub);font-weight:600}
+figure{margin:10px 0;text-align:center;page-break-inside:avoid;break-inside:avoid}
+figure img{max-width:100%;max-height:80mm;width:auto;border:1px solid var(--line);border-radius:8px}
+.two figure img{max-height:62mm}
+figure.h50 img{max-height:50mm} figure.h60 img{max-height:60mm} figure.h70 img{max-height:70mm} figure.h150 img{max-height:150mm}
+figcaption{font-size:9pt;color:var(--sub);margin-top:4px;text-align:left}
+figcaption b{color:var(--ink)}
+.say{border:1px dashed #b9c6d2;background:#fbfdff;border-radius:10px;padding:5px 11px;margin:6px 0;font-size:9.5pt}
+.say .who{font-size:8.5pt;color:var(--blue);font-weight:700;display:block;margin-bottom:1px}
+.say.ai{border-color:#cfe3d4;background:#f7fdf9}
+.say.ai .who{color:var(--green)}
+.tip,.warn{border-radius:10px;padding:6px 12px;margin:8px 0;font-size:9.5pt;page-break-inside:avoid;break-inside:avoid}
+.tip{background:var(--green-bg);border:1px solid #bfe2cd}
+.tip::before{content:"ポイント";display:block;font-weight:700;color:var(--green);font-size:9pt}
+.warn{background:var(--red-bg);border:1px solid #f2c2bb}
+.warn::before{content:"ここに注意";display:block;font-weight:700;color:var(--red);font-size:9pt}
+.two{display:flex;gap:12px;align-items:flex-start}
+.two > *{flex:1;min-width:0}
+.two.n32 > :first-child{flex:3} .two.n32 > :last-child{flex:2}
+table{border-collapse:collapse;width:100%;font-size:9.3pt;margin:8px 0;page-break-inside:avoid;break-inside:avoid}
+th,td{border:1px solid var(--line);padding:4px 7px;text-align:left;vertical-align:top}
+th{background:#f3f6f9}
+.pagenum{position:absolute;right:16mm;bottom:7mm;font-size:9pt;color:var(--sub)}
+.tag{display:inline-block;font-size:8.5pt;padding:1px 8px;border-radius:999px;background:var(--amber-bg);color:var(--amber);border:1px solid #ecd9a0;margin-right:4px;vertical-align:middle}
+.big{font-size:12.5pt;font-weight:700;color:var(--blue);margin:8px 0}
+.kw{background:#fff3d6;padding:0 4px;border-radius:4px}
+.prompt{font-size:8.6pt;line-height:1.5;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fbfcfd;column-count:2;column-gap:14px}
+.prompt b{color:var(--blue)}
+.prompt .hl{background:#fff3d6}
+.mk{display:inline-block;background:var(--blue);color:#fff;border-radius:50%;width:15px;height:15px;line-height:15px;text-align:center;font-size:8pt;margin-left:2px}
+.note{font-size:8.5pt;color:var(--sub);margin:4px 0 0}
+@media print{
+  body{background:#fff}
+  .page{margin:0;box-shadow:none;width:auto;min-height:auto;page-break-after:always;padding:10mm 13mm}
+  .page:last-child{page-break-after:auto}
+}
+@page{size:A4;margin:0}
+.attach{position:absolute;top:9mm;right:14mm;width:56mm;background:#fff;border:1.5px solid var(--orange);border-radius:8px;padding:6px 9px;font-size:8.6pt;line-height:1.45;box-shadow:0 1px 4px rgba(0,0,0,.12);z-index:2}
+.attach .attach-t{font-weight:700;color:var(--orange);margin-bottom:3px}
+.attach a{display:block;color:var(--blue);text-decoration:none;padding:2px 0;border-top:1px dashed var(--line)}
+.attach a:hover{text-decoration:underline}
+.attach a b{color:var(--blue)}
+.attach .sm{color:var(--sub);font-size:7.8pt}
+.cover h1,.cover>.lead,.cover>.lead+p{padding-right:60mm}
+
+/* ---- せまい画面では A4 の紙幅（210mm）をやめて、画面幅に合わせる ----
+       screen and … を付けないと、A4 の紙幅（794px）も 820px 以下なので
+       印刷にもこの指定が効いてしまい、紙の余白と添付資料の位置が変わる ---- */
+@media screen and (max-width:820px){
+  .page{width:auto;max-width:100%;min-height:auto;margin:0;padding:14px 12px;box-shadow:none}
+  .attach{position:static;width:auto;margin:0 0 10px}      /* 「添付資料」は浮かせず本文の上へ */
+  .cover h1,.cover>.lead,.cover>.lead+p{padding-right:0}   /* 添付資料のためにあけていた右余白を外す */
+}
+</style>
+<style>
+.ba{display:inline-block;font-size:8.5pt;font-weight:700;padding:0 7px;border-radius:999px;margin-right:4px;vertical-align:1px}
+.ba.b{background:#fdecea;color:#a12a1c;border:1px solid #f2c2bb}
+.ba.a{background:#e8f5ec;color:#1b6b34;border:1px solid #bfe2cd}
+.arrowdown{text-align:center;color:#1a5fb4;font-weight:700;margin:2px 0}
+.chart{border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:#fbfcfd}
+.three{display:flex;gap:10px;align-items:flex-start}.three > *{flex:1;min-width:0}
+td.n,th.n{text-align:right;white-space:nowrap}
+.small{font-size:8.8pt}
+.tl td{padding:3px 6px;font-size:8.6pt}
+.tl td:first-child{white-space:nowrap;color:var(--sub)}
+.tl td:nth-child(2){white-space:nowrap;font-weight:700;color:var(--blue)}
+.q{font-weight:700;color:var(--blue)}
+@media screen and (max-width:820px){ .three{flex-direction:column} }
+/* スマホ幅では表紙の表を 1 列にする（2 列だと見出しが幅を取り、値が細く折り返すため） */
+@media screen and (max-width:820px){ .meta{grid-template-columns:1fr} .meta b{min-width:7.5em} }
+</style>
+</head>
+<body>
+
+<!-- ===== 表紙 ===== -->
+<div class="page">
+  <div class="attach">
+    <div class="attach-t">添付資料（クリックで開きます）</div>
+    <a href="../wave/Light-interference-thin-film.html" target="_blank"><b>できたページ</b>（光の干渉　～薄膜の場合～）<br><span class="sm">実際に動かしながら読んでください。いまのページは、この冊子のあとも手を入れた版です</span></a>
+  </div>
+  <div class="cover">
+    <h1>光の干渉（薄膜）のシミュレーション作成をAIと行ったレポート</h1>
+    <p class="lead">高校物理「光の干渉　～薄膜の場合～」の教材ページができるまで ―― AI の上手な使い方・気をつけること</p>
+    <p>この冊子は、先生（人間）と AI（Claude）が <b>何十回ものやり取り</b>で、1 枚の物理の教材ページを作った記録です。
+    どんな言葉で頼むと、ページがどう変わったのかを、実際の画面で追いかけます。
+    <br><span class="big" style="display:inline">AI は「作る係」。物理として正しいか、生徒に伝わるかを決めるのは、いつも人間。</span></p>
+    <div class="meta">
+      <div><b>作成日</b>2026 年 8 月 14 日</div>
+      <div><b>かかった期間</b>2026 年 8 月（最後の版 v33 は 8 月 20 日）</div>
+      <div><b>作り直した版</b>v1〜v33（33 版）</div>
+      <div><b>使った AI</b>Claude Opus 5</div>
+      <div><b>できたもの</b>HTML 1 枚（約 700 KB・完全オフライン・12 個の部品から組み立て）</div>
+      <div><b>ページの中身</b>3 つのモード＋「実寸」＋練習問題</div>
+      <div><b>AI が読んだ図</b>赤丸・黄色の印を付けた画面、教科書の図、画面の録画</div>
+      <div><b>自動テスト</b>最後の版で 57 項目を 2 回ずつ（結果が一致・エラー 0・外部への通信 0）</div>
+    </div>
+  </div>
+  <figure>
+    <img src="{{fig1}}" alt="完成したページ" style="max-height:92mm">
+    <figcaption><span class="ba a">完成</span><b>図 1　完成したページ（8 月の版）。</b>左に自分で動かせるシミュレーション、右に教科書と同じ手順の説明。図の下には「経路差だけを取り出して、まっすぐ伸ばすと」の帯。</figcaption>
+  </figure>
+  <p class="lead" style="margin-top:6px">読み方 ―― 各ページに「<span class="tag">先生の言葉</span>」と、その結果どう変わったかの図をのせています。<span class="ba b">修正前</span><span class="ba a">修正後</span>の印にも注目してください。</p>
+  <div class="pagenum">1</div>
+</div>
+
+
+<!-- ===== 1 最初の版 ===== -->
+<div class="page">
+  <h2><span class="no">1</span>まずは「ざっくり」頼んで、たたき台を出させる</h2>
+  <p>最初の指示は、細かくありませんでした。だいたいこんな感じです。</p>
+  <div class="say"><span class="who">先生（最初の指示）</span>高校物理の「薄膜の干渉」を、生徒が自分で動かして理解できるページにしてほしい。インターネットにつながっていなくても動くように、HTML 1 枚で。</div>
+  <p>AI はすぐに“動くもの”を出してきます。ただし――<b>最初の版は、たいてい間違いだらけ</b>です。</p>
+  <figure class="h150"><img src="{{fig2}}" alt="最初の版" style="max-height:105mm"><figcaption><span class="ba b">初期</span><b>図 2　いちばん最初のころの版（v2）。</b>説明の箱どうしが重なって読めない。しかも左下の式が<b>まちがい</b>（経路差を 2d / cos r と書いている。正しくは 2d cos r）。「それっぽい」けれど正しくない、が最初はよく起こります。</figcaption></figure>
+  <div class="tip">最初から完ぺきを求めない。<b>「まず動くものを出して」→「見て直す」</b>のくり返しが速い。逆に、最初の一発でうまくいくと期待すると、まちがいを見のがします。</div>
+  <div class="warn">図 2 の式のまちがいは、AI が<b>自信たっぷりに</b>書いてきたものです。AI は「知らない」と言わずに、それらしい答えを書くことがあります。<b>教科書と見くらべる人間の目</b>が必ず要ります。</div>
+  <div class="pagenum">2</div>
+</div>
+
+
+<!-- ===== 2 自分の目で見る ===== -->
+<div class="page">
+  <h2><span class="no">2</span>自分の目で見て、見つけたことを具体的に伝える</h2>
+  <p>先生は、いろいろな数値を実際に動かして確かめました。すると、膜をうんと薄くしたときに表示がこわれることを見つけます。</p>
+  <figure class="h150"><img src="{{fig3}}" alt="見つけたバグ" style="max-height:92mm"><figcaption><span class="ba b">修正前</span><b>図 3　先生が見つけたバグ。</b>膜の厚さを 50 nm にすると、薄膜の水色の帯が消え、「薄膜 n₁」の文字が下の物質の場所へ落ちてしまっている。</figcaption></figure>
+  <div class="say"><span class="who">先生の言葉（v13）</span>膜の厚みｄを 100 nm くらいにすると、薄膜の屈折率が下の物質の位置に行ってしまうバグがあるから、直して。</div>
+  <p>この言い方には、まねしたいコツが 3 つあります。</p>
+  <table class="small">
+    <tr><th style="width:12em">コツ</th><th>この指示の中では</th></tr>
+    <tr><td><b>どうすると起きるか</b></td><td>ｄを 100 nm くらいにすると</td></tr>
+    <tr><td><b>何が起きるか</b></td><td>屈折率の表示が下の物質の位置に行く</td></tr>
+    <tr><td><b>どうしてほしいか</b></td><td>直して</td></tr>
+  </table>
+  <p>「なんか変」だけでは AI は直せません。<b>再現の仕方</b>を書くと、一発で直ります。</p>
+  <div class="tip">スクリーンショットを見せるのも強力です。この教材づくりでも、先生が<b>画面に赤丸や黄色のマーカーを引いた画像</b>を貼って「ここを直して」と伝えた場面が何度もありました。言葉で説明しにくいことは、絵で見せるのがいちばん速い。</div>
+  <div class="pagenum">3</div>
+</div>
+
+
+<!-- ===== 3 確認して ===== -->
+<div class="page">
+  <h2><span class="no">3</span>「それ、物理として正しい？」を AI と確かめる</h2>
+  <p>いちばん大きな“事件”は、見た目では気づきにくいまちがいでした。先生はアニメの波をじっと見て、こう質問します。</p>
+  <div class="say"><span class="who">先生の言葉（v22）</span>デフォルトの設定（薄膜が水、下の物質が空気）のとき、B₂C での反射で、波の位相が反転してないか？　確認して。</div>
+  <p>水（n = 1.33）から空気（n = 1.00）への反射では、位相は<b>ずれない</b>はずです。ところが画面では反転して見えました。AI が調べたところ、原因は <b>2 つの別々のバグ</b>でした。</p>
+  <table class="small">
+    <tr><th style="width:9em">バグ</th><th>中身</th><th style="width:13em">画面で起きていたこと</th></tr>
+    <tr><td>①　長さの取りちがえ</td><td>膜の中を実際に進む長さ（2d / cos r）と、経路差（2d cos r）を混同していた</td><td>斜めから見ると、波が C でつながらない。出ていく 2 つの波の位相差もずれる</td></tr>
+    <tr><td>②　波の向き</td><td>上向きに進む区間で、波の横ゆれの向きを、境界面で鏡に映したようにそろえていなかった</td><td>位相はずれていないのに、ずれて<b>見える</b></td></tr>
+  </table>
+  <p>どちらも「絵がなんとなく正しそう」では気づけません。<b>物理を知っている人が疑った</b>から見つかりました。直したあとは、7 通りの設定で自動的に検算するテストを追加しています。</p>
+  <div class="warn">AI は<b>もっともらしい絵</b>を作るのが得意です。だからこそ、「この場合は本当にこうなる？」と<b>具体的な条件を指定して確認させる</b>のが効きます。「合っている？」と聞くと「合っています」と返ってきがちですが、<b>「◯◯のとき、△△になっていないか確認して」</b>と聞くと、AI は本気で計算し直します。</div>
+  <div class="tip">まちがいが見つかったら、<b>同じまちがいが二度と起きない仕組み</b>を作らせること。この教材では、最後の版で 57 項目を自動でチェックするテストを走らせていました。</div>
+  <div class="pagenum">4</div>
+</div>
+
+
+<!-- ===== 4 もとに戻して／5 選択肢 ===== -->
+<div class="page">
+  <h2><span class="no">4</span>「前のほうが良かった」と言っていい</h2>
+  <p>AI の改善が、いつも改善とはかぎりません。文字の重なりを直させたとき、こうなりました。</p>
+  <div class="say"><span class="who">先生の言葉（v17）</span>光源のマークの重なりは、あなたの改善により、より悪くなってしまいました。もとに戻して。</div>
+  <div class="say ai"><span class="who">AI（要約）</span>元に戻しました。どう直すのがよいですか。</div>
+  <div class="say"><span class="who">先生の言葉（解決策そのものを指示）</span>単純に、光源の文字ボックスを「観測者には○○」の背景に描けばいいです。重なったら「観測者には○○」が上に見えていれば OK です。</div>
+  <p>AI は「重ならないように位置を計算でずらす」という難しい方法を選び、失敗していました。人間が出した<b>「重ね順を変えるだけ」</b>という単純な答えのほうが、ずっと良かったのです。</p>
+  <div class="tip">AI に任せきりにせず、<b>自分の中に「こうすればいい」がある時は、それを言う</b>。AI は、方法まで指定されたほうが正確に動きます。そして<b>戻す（もとに戻して）</b>は、いつでも使える魔法の言葉です。</div>
+
+  <h2><span class="no">5</span>迷うことは、AI に「案」を出させて、人間が決める</h2>
+  <p>途中で、決めごとが必要になる場面が何度もありました。たとえば――</p>
+  <ul>
+    <li>「強めあう／弱めあう」の判定を、どのくらいの<b>ずれまで</b>許すか</li>
+    <li>虹色モードで、何次（m）の明線まで考えるか</li>
+  </ul>
+  <p>そこで先生は、最初から AI にこう約束させていました。<b>「あいまいなときは、勝手に決めずに 2〜3 個の案を出して聞いて」</b>。実際に AI は「① λ の ±5 % で統一　② 明るさで判定　③ 現状のまま」のように案を並べ、先生が<b>①（つねに ±0.05λ）</b>を選びました。虹色モードは「m = 0 のまま、説明と明るさの % を足す」に決まりました。</p>
+  <div class="tip">AI に決めさせると、あとで「なぜこうなっているの？」と説明できなくなります。<b>決めるのは自分、案を出すのは AI</b>。これが役割分担のコツです。</div>
+  <div class="pagenum">5</div>
+</div>
+
+
+<!-- ===== 6 見た目の注文 ===== -->
+<div class="page">
+  <h2><span class="no">6</span>見た目の注文は、とことん具体的に</h2>
+  <p>ここからは「わかりやすさ」のための細かい注文です。実際に出た言葉を並べてみます。</p>
+  <table class="small">
+    <tr><th style="width:4em">版</th><th>先生の言葉</th></tr>
+    <tr><td>v20</td><td>「④の吹き出しは、できれば右上の方がいいな。角度を変えても他のとかぶらないようにしてほしい」</td></tr>
+    <tr><td>v21</td><td>「①の吹き出しが点線と重なって見づらい。文章をカットし、吹き出しの横幅を狭くして」「<b>フォントの種類が多すぎて、ごちゃごちゃして見える。</b>全体を整理して」</td></tr>
+    <tr><td>v21</td><td>「『観測者にはやや強めあう』は日本語が少し変なので、『観測者方向でやや強めあう』のようにして」</td></tr>
+    <tr><td>v25</td><td>「ボタンたちは<b>１行にまとめて</b>ほしい。空けるマスの数はあなたに任せるので、１行になる範囲で」</td></tr>
+  </table>
+  <figure><img src="{{fig4}}" alt="角度を変えた一覧" style="max-height:62mm"><figcaption><span class="ba a">修正後</span><b>図 4　角度を変えても吹き出しが重ならないか。</b>入射角を 0°〜60° まで変えて並べ、どの角度でも文字が読めることを 1 枚で確かめた。「たまたま今の角度では大丈夫」を防ぐ、大事な確かめ方です。</figcaption></figure>
+  <figure><img src="{{fig5}}" alt="干渉条件の文" style="max-height:60mm"><figcaption><span class="ba a">修正後</span><b>図 5　説明のしかたを作りかえた場面（v26）。</b>明るさのバーや数値の行を消し、「光線1 の反射での位相の π 変化 → 1 回、光線2 → 0 回、⇒ よって逆位相で振動する 2 波源の干渉条件を用いて…」という<b>考え方の順番</b>が読める形に。先生が文の型まで指定した。</figcaption></figure>
+  <div class="tip">「きれいにして」ではなく<b>「どこが・どうなっていて・どうしたいか」</b>。指示が具体的なほど、やり直しが減ります。</div>
+  <div class="pagenum">6</div>
+</div>
+
+
+<!-- ===== 7 物理として正しいか ===== -->
+<div class="page">
+  <h2><span class="no">7</span>「物理として正しいか」に、いちばん時間をかけた</h2>
+  <p>見た目より大事なのが中身です。終盤の指示は、ほとんどが物理の話でした。</p>
+  <div class="say"><span class="who">先生の言葉（v13）</span>右下らへんに、経路差（緑のハイライトの部分）だけを取り出して表示して。「現在 光路差＝3λ」のように具体的に書いて。</div>
+  <div class="say"><span class="who">先生の言葉（v27）</span>点 C の位置も書けますか？　だいたい赤丸のところに書けると思うのだけど。</div>
+  <div class="say"><span class="who">先生の言葉（v29）</span>ここに表示される一次元の波を、図の中の波と同じにできますか？　つまり、角度や時間に応じて波の形そのものが変わるように。</div>
+  <figure><img src="{{fig6}}" alt="経路差の帯" style="max-height:46mm"><figcaption><span class="ba a">完成</span><b>図 6　折れ曲がった光路を、まっすぐ伸ばして見せる帯。</b>B₂ から B₁ までが経路差。折り返し点 C の位置は 2d cos r − d/cos r で計算していて、真上から見ると 50 %、46° では 29 % の位置に来る。波もアニメの波とぴったり同じものを描いている。</figcaption></figure>
+  <p>最後の注文は、見た目だけ似せることもできました。でもそれでは<b>ウソの図</b>になります。そこで、上の図で実際に描いている波の式をそのまま使い、<b>7 通りの条件・21 点で「完全に一致（差 0）」を数値で確かめて</b>から採用しました。下の面で位相が π ずれる設定では、帯の波も C のところでとぶように描かれます。</p>
+  <div class="warn">教材やレポートで AI に図を描かせるときは、<b>「それっぽい絵」か「本当に計算された絵」か</b>を必ず区別してください。見た目が同じでも、中身はまったく違います。</div>
+  <div class="pagenum">7</div>
+</div>
+
+
+<!-- ===== 8 わかった気で終わらせない ===== -->
+<div class="page">
+  <h2><span class="no">8</span>「わかった気」で終わらせない工夫も注文した</h2>
+  <div class="two">
+    <figure><img src="{{fig7}}" alt="実寸ズームアウト" style="max-height:82mm"><figcaption><span class="ba a">完成</span><b>図 7　実寸（ズームアウト）。</b>薄膜の厚さ 620 nm は、人の身長の約 270 万分の 1。画面をどんどん引いていくアニメで実感させる。</figcaption></figure>
+    <figure><img src="{{fig8}}" alt="虹色モード" style="max-height:82mm"><figcaption><span class="ba a">完成</span><b>図 8　薄膜が虹色に見える原理。</b>見る角度ごとに強めあう波長（m = 0）が変わることを、色の帯のグラフで。</figcaption></figure>
+  </div>
+  <figure><img src="{{fig9}}" alt="原子までズームイン" style="max-height:46mm"><figcaption><span class="ba a">完成</span><b>図 9　原子の大きさまでズームイン（v25）。</b>「薄膜も光の波長も、原子とくらべればずっと大きい」ことを見せるために、先生が追加を指示した機能。数字だけでは伝わらない大きさの感覚を、アニメで体験させる。</figcaption></figure>
+  <div class="say"><span class="who">先生の言葉（v25）</span>最初から の右に、ズームインボタンをつけてください。…原子の大きさ（10⁻¹⁰ m、原子核の周りを電子がまわるアニメ）までズームインしていってください。目的は、生徒に、薄膜や光の波長が、原子のスケールよりもはるかに大きいことをイメージしてもらうことです。</div>
+  <div class="tip">先生は機能を頼むときに、<b>「目的は〜」と理由をそえて</b>いました。目的がわかっていると、AI は「比べる棒に原子を足す」「まとめの一文を出す」など、言われていない細部も同じ方向でそろえられます。</div>
+  <div class="pagenum">8</div>
+</div>
+
+
+<!-- ===== 9 確かめ ===== -->
+<div class="page">
+  <h2><span class="no">9</span>作りっぱなしにしない ―― 先に決めた「確かめ」の約束</h2>
+  <p>このページづくりでは、先生が最初に<b>守らせるルール</b>を決めていました。</p>
+  <table class="small">
+    <tr><th style="width:17em">ルール</th><th>なぜ必要か</th></tr>
+    <tr><td>完成と言う前に、必ずスクリーンショットを撮って自分で見る</td><td>AI は「できました」と言いがち。実際は崩れていることがある</td></tr>
+    <tr><td>自動テストを 2 回走らせ、結果が同じで、エラー 0 を確認する</td><td>たまたま動いた／たまたま壊れた、を見分けるため</td></tr>
+    <tr><td>小さな部品に分けて作り、1 枚にまとめる</td><td>巨大な 1 ファイルを直接いじると、どこを壊したか分からなくなる</td></tr>
+    <tr><td>まとめて置きかえる乱暴な直し方はしない</td><td>1 度それで全体が壊れた（実際にあった失敗）</td></tr>
+    <tr><td>あいまいな指示は、勝手に決めずに聞き返す</td><td>思っていたものと違うものができるのを防ぐ</td></tr>
+  </table>
+  <h3>AI が毎回やっていた「確かめ」（最後の版 v33）</h3>
+  <table class="small">
+    <tr><th style="width:11em">確かめたこと</th><th>やり方</th><th style="width:12em">結果</th></tr>
+    <tr><td>全部のモードが動くか</td><td>3 つのモードと実寸を開いて操作する自動テストを 2 回</td><td>57 項目が一致・エラー 0・外部への通信 0</td></tr>
+    <tr><td>波の位相（3 章）</td><td>7 通りの設定で、C での波のつながりと位相を計算と照合</td><td>全部一致</td></tr>
+    <tr><td>経路差の帯の波（7 章）</td><td>7 通りの条件・21 点で、図の中の波との差を計算</td><td>差 0</td></tr>
+    <tr><td>画面の幅</td><td>320・360・390・414・768・1024・1440 px で開く</td><td>横スクロール 0・縦長のボタン 0</td></tr>
+    <tr><td>スマホの指の操作</td><td>薄膜の下面を指でドラッグするタッチ操作を流す</td><td>厚さが変わり、ページは勝手にスクロールしない</td></tr>
+    <tr><td>見た目</td><td>直した場所の画面写真。角度を 0°〜60° に振った一覧（図 4）</td><td>（毎回）</td></tr>
+  </table>
+  <div class="warn">それでも、テストが確かめるのは「AI が思いついたこと」だけです。3 章の「位相が反転していないか」は、<b>テストを全部通ったあとに</b>先生が見つけました。テストに合格＝正しい、ではありません。</div>
+  <div class="pagenum">9</div>
+</div>
+
+
+<!-- ===== 10 変わり方 ===== -->
+<div class="page">
+  <h2><span class="no">10</span>版ごとに、ページはこう変わった</h2>
+  <table class="tl" style="font-size:8.4pt">
+    <tr><th>版</th><th>おもな中身</th><th>先生の主な指示</th></tr>
+    <tr><td>v1〜v11</td><td>土台づくり</td><td>3 つのモードと実寸の形を作る。式のまちがい（図 2）・説明の重なりを直す（このころの細かな記録は残っていない）</td></tr>
+    <tr><td>v12</td><td>虹色モード</td><td>m = 0 として作り直す（λ₀ = 4n₁d cos r）</td></tr>
+    <tr><td>v13</td><td>経路差の帯</td><td>膜が薄いとラベルが落ちるバグ（図 3）、既定の厚さ 620 nm、経路差だけを取り出した帯、46°へボタン、膜厚ボタン 4 つ</td></tr>
+    <tr><td>v14</td><td>判定の統一</td><td>強めあう・弱めあうの判定を ±0.05λ に、虹色モードに明るさ %、波長で光線の色も少し変える</td></tr>
+    <tr><td>v15・16</td><td>光源</td><td>全モードに光源のマーク、問 1 を 3 択に、本物の光源にはスペクトルの分布があることの注</td></tr>
+    <tr><td>v17・18</td><td>重なり</td><td>虹色モードの変数を分ける、光源の重なりは「もとに戻して」→ 重ね順で解決（4 章）</td></tr>
+    <tr><td>v19〜21</td><td>吹き出し</td><td>① の緑がときどき光る、③④ に番号、④ を右上に、書体の整理、「観測者方向で〜」</td></tr>
+    <tr><td>v22</td><td>位相のバグ</td><td>「B₂C での反射で位相が反転してないか？」→ バグ 2 つを修正（3 章）、スマホでの確認</td></tr>
+    <tr><td>v23・24</td><td>仕上げ</td><td>合成波の表示の切りかえ、30°へ、実寸で「見る方向」の目、目的の文を書きかえ</td></tr>
+    <tr><td>v25</td><td>原子まで</td><td>操作のボタンを 1 行に、目の絵を白く、原子の大きさまでズームイン（図 9）</td></tr>
+    <tr><td>v26</td><td>条件の文</td><td>位相の π 変化の回数 → 同位相／逆位相の 2 波源 → 条件式、の順に読める文（図 5）</td></tr>
+    <tr><td>v27〜30</td><td>点 C・波</td><td>帯に点 C、帯の波を図の波と同じに（図 6）、題を「光の干渉　～薄膜の場合～」・【目的】に、ほかのページと同じ字づかい</td></tr>
+    <tr><td>v31・32</td><td>言葉と細部</td><td>「位相の π 変化の回数」、波長に色の名前、光源に「λ = ○○ nm（□色）」、反射後の速度ベクトル、虹色モードの 0°</td></tr>
+    <tr><td>v33</td><td>スマホ</td><td>スマホで「⛶ 図だけを大きく表示」（横向きで画面いっぱい）</td></tr>
+  </table>
+  <div class="tip">前半は「足す」指示、後半は「直す・そろえる・言葉を変える」指示が中心でした。<b>機能を作るより、仕上げの方が時間がかかる</b>のは、人間の仕事と同じです。</div>
+  <div class="pagenum">10</div>
+</div>
+
+
+<!-- ===== 11 AI の側から ===== -->
+<div class="page">
+  <h2><span class="no">11</span>AI の側から見た記録 ―― うまくいったこと・できなかったこと</h2>
+  <h3>AI が毎回やっていたこと</h3>
+  <ul>
+    <li><b>1 か所ずつ直す</b>：まとめて置きかえる直し方はせず、直す文字列がちょうど 1 か所だけあることを確かめてから書きかえた。</li>
+    <li><b>設計メモを残す</b>：版ごとに「何を・なぜ・どう直したか」をプロジェクトの文書に残した。会話が長くなって前半の記録が消えても、メモを読んで続きから作業できた。</li>
+    <li><b>直したら必ず確かめる</b>：自動テストと画面写真（9 章）。</li>
+  </ul>
+  <h3>それでも起きた失敗</h3>
+  <table class="small">
+    <tr><th style="width:11em">失敗</th><th>何が起きたか</th><th style="width:12em">教訓</th></tr>
+    <tr><td>絵が物理とずれた</td><td>膜の中の長さと経路差を取りちがえ、波の向きもそろっていなかった（3 章）</td><td>「それらしく見える」図ほど疑う</td></tr>
+    <tr><td>改善のつもりが悪化</td><td>光源の名札を自動でずらす方法が、かえって見づらくした（4 章）</td><td>単純な方法を先に考える</td></tr>
+    <tr><td>直し残し</td><td>題まわりの書式の名前を変えたとき、実寸の画面で隠す一覧を直し忘れ、練習問題の一文が残った（先生が見つけた）</td><td>名前を変えたら、使っている所を全部さがす</td></tr>
+    <tr><td>指示が効いていなかった</td><td>スマホ用の指定を CSS の前の方に書いたため、後ろの指定に負けて 320 px で横スクロールが出た（テストで見つけた）</td><td>「書いた」ではなく「効いている」かを確かめる</td></tr>
+    <tr><td>選んだ角度とずれた</td><td>虹色モードの太い光線を、15 本の扇のうち近いものから選んでいたため、表示の角度と最大 2° ずれていた（スマホの点検中に見つけた）</td><td>表示している値と絵が同じ値から出ているか</td></tr>
+    <tr><td>ソースが残らなかった</td><td>最後の版のソースと 57 項目のテストを残しておらず、11 月に公開中の HTML から分けなおして復元した</td><td>HTML とソースはいつも一緒に保存する</td></tr>
+  </table>
+  <div class="tip">AI は<b>疲れずに何百回でも確かめる</b>のが得意で、<b>「物理として何が正しいか」「生徒がその図から何を読み取るか」</b>の判断が苦手です。テストと記録は AI に任せ、物理と授業の判断は人間が持つ。この分担でページができあがりました。</div>
+  <div class="pagenum">11</div>
+</div>
+
+
+<!-- ===== 12 まとめ ===== -->
+<div class="page">
+  <h2><span class="no">12</span>まとめ ―― AI と上手につきあう 7 か条</h2>
+  <ol>
+    <li><b>まず、ざっくり頼む。</b>完成品でなく「たたき台」を出させる。</li>
+    <li><b>できたものを自分の目で見る。</b>見ないで次に進まない。</li>
+    <li><b>直してほしいことは、具体的に。</b>「いつ・何が・どうなる」を書く。図に印をつけて見せるのも有効。</li>
+    <li><b>疑ったら「確認して」と言う。</b>条件を指定して検算させる。</li>
+    <li><b>悪くなったら「もとに戻して」。</b>そして自分の解決案を言う。</li>
+    <li><b>決めるのは自分。</b>迷うところは案を出させ、自分で選ぶ。</li>
+    <li><b>最後に責任を持つのは自分。</b>出す前にもう一度、自分で確かめる。</li>
+  </ol>
+  <h3>とくに気をつけてほしいこと</h3>
+  <div class="warn">
+  <b>①　AI は平気でまちがえる。</b>しかも自信たっぷりに。この教材でも、式のまちがい・波の位相のまちがいが実際に起きました。<b>教科書や先生に確認する</b>くせをつけてください。<br>
+  <b>②　丸投げした分だけ、自分は成長しない。</b>「宿題をやらせる」ために使うと、力はつきません。<b>自分が理解しているかを確かめる相手</b>として使うのが、いちばん賢い使い方です。<br>
+  <b>③　入れてはいけない情報がある。</b>自分や他人の個人情報（名前・住所・連絡先・写真など）、パスワード、まだ公開されていない情報は入力しない。<br>
+  <b>④　人の作品をそのまま使わない。</b>本や Web の文章・イラストをコピーして提出するのは、AI に作らせても同じことです。出典を書く、自分の言葉で書き直す、というルールは変わりません。
+  </div>
+  <h3>AI との作業は、こういう形をしている</h3>
+  <svg viewBox="0 0 720 190" style="width:100%;max-width:700px;display:block;margin:6px auto">
+    <defs>
+      <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto">
+        <path d="M0,0 L8,3.2 L0,6.4 z" fill="#1a5fb4"/>
+      </marker>
+    </defs>
+    <g font-family="sans-serif" font-size="13" text-anchor="middle">
+      <rect x="14" y="62" width="140" height="56" rx="10" fill="#eaf2fd" stroke="#1a5fb4"/>
+      <text x="84" y="86" fill="#1a5fb4" font-weight="700">① 人が指示する</text>
+      <text x="84" y="105" fill="#5b6b78" font-size="11">やりたいこと・直したい所</text>
+      <rect x="196" y="62" width="140" height="56" rx="10" fill="#e8f5ec" stroke="#1b6b34"/>
+      <text x="266" y="86" fill="#1b6b34" font-weight="700">② AI が作る</text>
+      <text x="266" y="105" fill="#5b6b78" font-size="11">速い・でも間違うことあり</text>
+      <rect x="378" y="62" width="140" height="56" rx="10" fill="#fff6e0" stroke="#8a6100"/>
+      <text x="448" y="86" fill="#8a6100" font-weight="700">③ 人が確かめる</text>
+      <text x="448" y="105" fill="#5b6b78" font-size="11">見る・試す・教科書と比べる</text>
+      <rect x="560" y="62" width="146" height="56" rx="10" fill="#fdecea" stroke="#a12a1c"/>
+      <text x="633" y="86" fill="#a12a1c" font-weight="700">④ 直す所を伝える</text>
+      <text x="633" y="105" fill="#5b6b78" font-size="11">具体的に・図で示す</text>
+      <line x1="156" y1="90" x2="192" y2="90" stroke="#1a5fb4" stroke-width="2" marker-end="url(#ah)"/>
+      <line x1="338" y1="90" x2="374" y2="90" stroke="#1a5fb4" stroke-width="2" marker-end="url(#ah)"/>
+      <line x1="520" y1="90" x2="556" y2="90" stroke="#1a5fb4" stroke-width="2" marker-end="url(#ah)"/>
+      <path d="M633,124 L633,158 L84,158 L84,124" fill="none" stroke="#1a5fb4" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+      <text x="360" y="176" fill="#1a5fb4" font-size="11.5">この 1 周をくり返す（今回は 33 版）</text>
+      <text x="360" y="30" fill="#1f2933" font-size="13" font-weight="700">AI は「作る係」、人は「決める係」と「確かめる係」</text>
+    </g>
+  </svg>
+  <p class="note">※ この冊子の図は、すべて実際の制作中に撮った画面です。教科書・他のサイトの図は載せていません。</p>
+  <p class="lead" style="margin-top:10px">できたページ：https://physics-chiba.github.io/physics-site/wave/Light-interference-thin-film.html</p>
+  <div class="pagenum">12</div>
+</div>
+
+
+<!-- ============ 公開用の共通フッター（全ページ同じ・ここから） ============ -->
+
+<!-- ① アクセス数のカウント（GoatCounter・Cookie を使わない）
+     file:// で開いたとき（オフライン利用・自動テスト）は読みこまない。
+     GitHub Pages（https）で開いたときだけ動く。 -->
+<script>
+(function () {
+  if (location.protocol.indexOf('http') !== 0) return;
+  var s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://gc.zgo.at/count.js';
+  s.setAttribute('data-goatcounter', 'https://physics-chiba.goatcounter.com/count');
+  document.head.appendChild(s);
+})();
+</script>
+
+<!-- ② ▶スタートを光らせて「ここを押す」と知らせる
+     ・光りはじめ … ページを開いたとき／タブ・プリセットを開いたとき
+     ・光り終わり … そのボタンを押したとき／動きはじめたとき
+     ページ本体のしくみにはさわらず、外から付け外しするだけ。 -->
+<style>
+@keyframes sgPulse{
+  0%{box-shadow:0 0 0 0 rgba(224,123,24,.85)}
+  60%{box-shadow:0 0 0 17px rgba(224,123,24,0)}
+  100%{box-shadow:0 0 0 0 rgba(224,123,24,0)}
+}
+@keyframes sgBlink{
+  0%,100%{background:#e07b18;border-color:#e07b18}
+  50%{background:#f7a13f;border-color:#f7a13f}
+}
+.sg-glow{color:#fff !important;font-weight:700 !important;
+  animation:sgPulse 1.35s ease-out infinite, sgBlink 1.35s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){
+  .sg-glow{animation:none !important;background:#e07b18 !important;border-color:#e07b18 !important;
+    box-shadow:0 0 0 4px rgba(224,123,24,.55) !important}
+}
+</style>
+<script>
+(function () {
+  'use strict';
+  /* 主役の再生ボタンは id="bPlay"。古いページのための予備もいくつか見る */
+  var SEL  = '#bPlay, #playBtn, #btn-play, #btn-convert, #btn-convert2, button.b.play';
+  var TABS = '.tabs button, .presets button, .tab, .pbtn, [role="tab"]';
+  var RUN  = /一時停止|❚❚|⏸|停止中/;          /* この文字が出ていたら「動いている」 */
+
+  function btns()    { return [].slice.call(document.querySelectorAll(SEL)); }
+  function shown(e)  { return e.offsetParent !== null && !e.disabled; }
+  function running(e){ return RUN.test(e.textContent || ''); }
+
+  function arm() {                              /* 光らせるのは、いつも1つだけ */
+    var all = btns(), first = null;
+    for (var i = 0; i < all.length; i++) {
+      var e = all[i];
+      if (!first && shown(e) && !running(e) && !e.__sgDone) first = e;
+      else e.classList.remove('sg-glow');
+    }
+    if (first) first.classList.add('sg-glow');
+  }
+  function disarm(e) {
+    if (e) e.classList.remove('sg-glow');
+    else btns().forEach(function (x) { x.classList.remove('sg-glow'); });
+  }
+
+  /* 押されたら消す／タブ・プリセットが押されたら光らせ直す */
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    var b = t.closest('button');
+    if (b && btns().indexOf(b) >= 0) {                     /* 押したら、もう光らせない */
+      btns().forEach(function (x) { x.__sgDone = 1; });    /* 同じ働きの予備ボタンもまとめて */
+      disarm(); return;
+    }
+    if (t.closest(TABS)) {                     /* タブ・プリセットを開いたら光らせ直す */
+      btns().forEach(function (x) { x.__sgDone = 0; });
+      setTimeout(arm, 90);
+    }
+  }, true);
+
+  /* 見張り役：ボタンが作り直された／隠れていたのが出てきたら光らせる。
+     動きはじめたら消す。（タブを切り替えるとボタンが作り直されるページがあるため） */
+  function tick() {
+    var need = false;
+    btns().forEach(function (e) {
+      var v = shown(e);
+      if (v && !e.__sgDone && (!e.__sgKnown || e.__sgVisible === false)) need = true;
+      e.__sgKnown = 1; e.__sgVisible = v;
+      if (running(e)) e.classList.remove('sg-glow');
+    });
+    if (need) arm();
+  }
+  setInterval(tick, 400);
+
+  function boot() { setTimeout(arm, 500); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+
+<!-- ============ 公開用の共通フッター（ここまで） ============ -->
+</body>
+</html>
