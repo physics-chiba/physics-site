@@ -722,6 +722,12 @@ details.di26 .katex{font-size:1em}
 #s3c .prepbox.one>.pgrp:first-child>.ph{grid-column:1}
 #s3c .prepbox.one>.pgrp:first-child>.pl2{grid-column:2}
 #s3c .prepbox.one>.pgrp:first-child>.seg2{grid-column:3}
+
+/* 第31回：タブ列をいつも画面の上に（sticky がはたらかないブラウザでも fixed で固定） */
+.tabs{position:-webkit-sticky;position:sticky;top:0}
+.tabs.pin{position:fixed;top:0;left:0;right:0;width:100%}
+.tabs-ph{height:0}
+@media print{.tabs-ph{display:none}}
 </style>
 </head>
 <body id="top">
@@ -5859,6 +5865,12 @@ document.addEventListener("DOMContentLoaded", function(){ buildSiteDrawer(); });
   function initStuck(){
     var hero=document.getElementById("hero"), nav=document.getElementById("tabs"); if(!hero||!nav||!("IntersectionObserver" in window)) return;
     new IntersectionObserver(function(es){ es.forEach(function(en){ nav.classList.toggle("stuck", !en.isIntersecting); }); },{threshold:0}).observe(hero);
+    /* 第31回：タブ列は、どのブラウザでも画面の上に必ず残す。position:sticky がはたらかないブラウザ（古い iPad の Safari など）もあるので、
+       タブ列の本来の位置（ph）が画面の上を過ぎたら position:fixed にして上に固定する。ph にタブ列と同じ高さを入れて、本文がずれないようにする */
+    var ph=document.createElement("div"); ph.className="tabs-ph"; nav.parentNode.insertBefore(ph, nav); var pend=false;
+    var upd=function(){ pend=false; var pin=ph.getBoundingClientRect().top<=0; if(pin!==nav.classList.contains("pin")){ nav.classList.toggle("pin", pin); } ph.style.height=pin? nav.offsetHeight+"px" : "0px"; };
+    var req=function(){ if(!pend){ pend=true; requestAnimationFrame(upd); } };
+    window.addEventListener("scroll", req, {passive:true}); window.addEventListener("resize", req); upd();
   }
   function initFooter(){
     var f=document.querySelector("#wrap footer"); if(!f) return;
