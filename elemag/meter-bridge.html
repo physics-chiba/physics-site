@@ -2821,7 +2821,7 @@ RH_KNOB.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIsAAABYCAYAAADFswR
    44_circuit2d.js … 回路図（ひし形のホイートストンブリッジの形）
    ・左上 R（A–D）、右上 X（D–B）、左下 金属線 AP、右下 金属線 PB、まん中 検流計（D–P）
    ・金属線の 2 つの部分は、長さ（L と 100−L）に比例した長さの箱でかく → 接点を動かすと箱の長さが変わる
-   ・導線の色＝電位の色（立体図と同じ）。緑の矢印＝電流の向き（電源の＋から出る向きが正）
+   ・導線の色＝電位の色（立体図と同じ）。電流は抵抗のわき（ひし形の内側）の緑の矢印（太さ＝電流の大きさ）。検流計の電流が 0 のときは左わきに「I = 0」
    仮の座標 640×430 で描く
    ========================================================================= */
 'use strict';
@@ -2885,18 +2885,38 @@ function drawCircuit2d(cv, o) {
   c.strokeStyle = '#2b3038'; c.lineWidth = 2.4; c.stroke();
   c.fillStyle = '#14171c'; c.font = 'italic ' + fz(19) + 'px ' + MATHF; c.fillText('G', gc[0], gc[1] + 1);
 
-  /* 電流の矢印（緑。電流 0 のところは出さない） */
-  var flowArrow = function (a, b, I, t) {
-    if (Math.abs(I) < 1e-5) return;
-    var p = lerp(a, b, t), ux = b[0] - a[0], uy = b[1] - a[1], l = Math.hypot(ux, uy); ux /= l; uy /= l;
-    if (I < 0) { ux = -ux; uy = -uy; }
-    c.fillStyle = '#1c8f4a'; arrowHead(c, p[0], p[1], ux, uy, 8);
+  /* 電流の矢印：抵抗のわき（ひし形の内側）に、抵抗と平行に。太さ＝電流の大きさ（電源を流れる電流のとき いちばん太い）。電流 0 のところは出さない */
+  var IW = function (I) { return 3 + 9 * Math.min(1, Math.abs(I) / Math.max(1e-9, Math.abs(s.Itot))); };
+  var bigArrow = function (p0, p1, w) {                       /* p0 → p1 の向きの、太さ w の矢印（白いふちどり） */
+    var ux = p1[0] - p0[0], uy = p1[1] - p0[1], l = Math.hypot(ux, uy); ux /= l; uy /= l;
+    var hl = 9 + w * 1.5, hw = 5 + w * 1.1, e = [p1[0] - ux * hl, p1[1] - uy * hl];
+    var path = function () {
+      c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(e[0], e[1]); c.stroke();
+      c.beginPath(); c.moveTo(p1[0], p1[1]); c.lineTo(e[0] - uy * hw, e[1] + ux * hw); c.lineTo(e[0] + uy * hw, e[1] - ux * hw); c.closePath();
+    };
+    c.lineCap = 'butt'; c.lineJoin = 'miter';
+    c.strokeStyle = '#fff'; c.lineWidth = w + 4; path(); c.stroke(); c.fillStyle = '#fff'; c.lineWidth = 4; c.stroke();
+    c.strokeStyle = '#1c8f4a'; c.lineWidth = w; path(); c.fillStyle = '#1c8f4a'; c.fill();
+    c.lineCap = 'round'; c.lineJoin = 'round';
   };
-  flowArrow(A, eR[0], s.I.R, 0.55); flowArrow(eX[1], B, s.I.X, 0.45);
-  flowArrow(A, eAP[0], s.I.AP, 0.6); flowArrow(ePB[1], B, s.I.PB, 0.4);
-  flowArrow(P, [gc[0], gc[1] + gr], s.I.G, 0.5);                 /* 正＝P→D（下から上） */
-  flowArrow([C2.LX, C2.BY], [C2.LX, A[1]], s.Itot, 0.5);
-  flowArrow([C2.RX, B[1]], [C2.RX, C2.BY], s.Itot, 0.5);
+  var sideArrow = function (a, b, I) {
+    var ux = b[0] - a[0], uy = b[1] - a[1], l = Math.hypot(ux, uy); ux /= l; uy /= l;
+    var m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], nx = -uy, ny = ux;
+    if (nx * (gc[0] - m[0]) + ny * (gc[1] - m[1]) < 0) { nx = -nx; ny = -ny; }   /* ひし形の内側へ */
+    var w = IW(I), off = 22 + w / 2, hl = 38, c0 = [m[0] + nx * off, m[1] + ny * off];
+    if (Math.abs(I) >= 5e-6) { var dx = I < 0 ? -ux : ux, dy = I < 0 ? -uy : uy; bigArrow([c0[0] - dx * hl, c0[1] - dy * hl], [c0[0] + dx * hl, c0[1] + dy * hl], w); }
+    return [c0[0] + nx * (w / 2 + 16), c0[1] + ny * (w / 2 + 16)];   /* 電流の名前（I₁・I₂）を書く位置：矢印のさらに内側 */
+  };
+  var qR = sideArrow(A, D, s.I.R), qX = sideArrow(D, B, s.I.X), qAP = sideArrow(A, P, s.I.AP), qPB = sideArrow(P, B, s.I.PB);
+  /* 検流計：電流が流れていれば左わきに矢印（正＝下から上）、流れていなければ「I = 0」 */
+  var gz = Math.abs(s.I.G) < 5e-6, gx = gc[0] - gr - 16;
+  if (!gz) { var gw = IW(s.I.G), sg = s.I.G > 0 ? -1 : 1; bigArrow([gx, gc[1] - sg * 26], [gx, gc[1] + sg * 26], gw); }
+  else {
+    c.textBaseline = 'middle'; c.textAlign = 'right';
+    c.font = '700 ' + fz(16) + 'px ' + FONT; var t0 = ' = 0', w0 = c.measureText(t0).width;
+    haloText(c, t0, gx + 8, gc[1], '#1c8f4a');
+    c.font = 'italic 700 ' + fz(18) + 'px ' + MATHF; haloText(c, 'I', gx + 8 - w0, gc[1], '#1c8f4a');
+  }
 
   /* 点 */
   c.fillStyle = '#14171c'; [A, B, D, P].forEach(function (q) { c.beginPath(); c.arc(q[0], q[1], 5, 0, 7); c.fill(); });
@@ -2924,10 +2944,10 @@ function drawCircuit2d(cv, o) {
     name2(eAP, 'R', 'AP', om(s.Rap), [-34, 36]);
     name2(ePB, 'R', 'PB', om(s.Rpb), [34, 36]);
   }
-  if (o.labels === 'sym') {
-    c.font = 'italic ' + fz(17) + 'px ' + MATHF;
-    symText(c, 178, 190, 'I', '1', '#1c8f4a', fz(17), 'center'); symText(c, 462, 190, 'I', '1', '#1c8f4a', fz(17), 'center');
-    symText(c, 178, 236, 'I', '2', '#1c8f4a', fz(17), 'center'); symText(c, 462, 236, 'I', '2', '#1c8f4a', fz(17), 'center');
+  if (o.labels === 'sym') {                             /* ③-2：電流の名前を矢印の内側に */
+    c.textBaseline = 'middle';
+    symText(c, qR[0], qR[1] + 6, 'I', '1', '#1c8f4a', fz(17), 'center'); symText(c, qX[0], qX[1] + 6, 'I', '1', '#1c8f4a', fz(17), 'center');
+    symText(c, qAP[0], qAP[1] + 6, 'I', '2', '#1c8f4a', fz(17), 'center'); symText(c, qPB[0], qPB[1] + 6, 'I', '2', '#1c8f4a', fz(17), 'center');
   }
   /* 検流計の電流 */
   if (nar) { c.restore(); return; }
@@ -3573,7 +3593,7 @@ DEFS.s1 = {
     /* 左：装置 → 状態 → 回路図 */
     var bApp = mkBox(Lh, '実験装置'); var cvA = mkCanvas(bApp);
     var msg = el('div', 'msgbox mbmsg'); Lh.appendChild(msg);
-    var cb = circBox(Lh, '回路図　<small>導線の色＝電位の色（立体図と同じ）、緑の矢印＝電流の向き</small>');
+    var cb = circBox(Lh, '回路図　<small>導線の色＝電位の色</small>');
 
     /* 右：操作 → 立体図 → 電位のグラフ・表 */
     var ctr = el('div', 'ctrls mbctrls'); Rh.appendChild(ctr);
@@ -4114,7 +4134,7 @@ function wbCommon(Lh, Rh, st, opt) {
   if (zb) zb.addEventListener('click', function () { var b = wbBalR3(st); if (b >= WB.R3MIN && b <= WB.R3MAX) { st.R3 = b; hideTip(); changed(); } });
   var bApp = mkBox(Lh, '実験装置'); var cvA = mkCanvas(bApp);
   var msg = el('div', 'msgbox mbmsg'); Lh.appendChild(msg);
-  var cb = opt.full ? circBox(Lh, '回路図　<small>導線の色＝電位の色（立体図と同じ）、緑の矢印＝電流の向き</small>') : null;
+  var cb = opt.full ? circBox(Lh, '回路図　<small>導線の色＝電位の色</small>') : null;
   var ctr = el('div', 'ctrls mbctrls'); Rh.appendChild(ctr);
   var vb = el('div', 'varbox cols2 mbvars'); ctr.appendChild(vb);
   var sl = [];
