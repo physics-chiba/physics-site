@@ -743,6 +743,9 @@ details.di26 .katex{font-size:1em}
 @media print{.tabs-ph{display:none}}
 #s43 .accard .nstab td:first-child{width:7.2em}
 @media(max-width:560px){#s43 .accard .nstab td:first-child{width:5.6em;font-size:.86em}}
+
+/* 第34回：②-1-1 の「参考に作成しました」のカード */
+.secdesc .credit{margin:14px 0 2px; padding:12px 18px; background:#fff; border:1px solid #e6e1d7; border-radius:14px; color:#69717d; font-size:.86rem; line-height:1.75}
 </style>
 </head>
 <body id="top">
@@ -2507,7 +2510,7 @@ var S21 = {
     /* 第8回：式①のアニメと式②〜⑤のアニメを、それぞれ色のついた区画に入れて分ける */
     var mk=function(cls, tag, nodes){ var d=document.createElement("div"); d.className="blk21 "+cls; d.innerHTML='<span class="btag">'+tag+'</span>'; nodes[0].parentNode.insertBefore(d, nodes[0]); nodes.forEach(function(n){ d.appendChild(n); }); };
     mk("k1", "1 回の衝突", [g1.parentElement, this.cv.parentElement, this.msg]);
-    mk("k2", "複数の衝突", [g2.parentElement, this.cv2.parentElement, this.msg2]);
+    mk("k2", "複数回の衝突の平均", [g2.parentElement, this.cv2.parentElement, this.msg2]);
     onResize(this.cv.parentElement, function(){ self.draw(); });
     this.steps(); this.draw();
   },
@@ -2685,12 +2688,12 @@ var S21 = {
     if(narrow){ T(c, "一定の速さ vₓ で往復し、", X(0), sy0+19, {size:11, bold:true, col:"#c0157a"}); T(c, "2L/vₓ ごとに壁 S に衝突する", X(0), sy0+32, {size:11, bold:true, col:"#c0157a"}); }
     else T(c, "一定の速さ vₓ で往復し、2L/vₓ ごとに壁 S に衝突する", X(0)-20, sy0+24, {size:11.5, bold:true, col:"#c0157a"});
     /* 力の時間変化：縦の長さは左の箱と同じ。横軸は残りの幅の 90% */
-    var gx0=narrow? 50 : bx+bw+100, gx1=narrow? W-14 : W-14, gy1=narrow? sy0+64 : 40, gy0=narrow? H-62 : H-64;
-    graphTitle(c, "壁 S が分子から受ける力 f の時間変化", gx0-30, gy1-14);
+    var gx0=narrow? 96 : bx+bw+176,   /* 第35回：軸の左に「山 1 つの面積」の札を置くので右へ */ gx1=narrow? W-14 : W-14, gy1=narrow? sy0+64 : 40, gy0=narrow? H-62 : H-64;
+    graphTitle(c, "壁 S が分子から受ける力 f の時間変化", narrow? 14 : gx0-30, gy1-14);
     /* 第8回：教科書の図（壁 S が受ける力積と平均の力）に近づける。山は釣鐘の形、山の下はうすい緑、
        最後まで見たら 0〜t の長方形（面積 f̄t）、上に「時間 t の間の衝突回数」の中かっこ、下に「衝突の周期」。
        右のあいたところに「山 1 つの面積 2mvₓ」「面積 f̄t」の札 */
-    var TX=this.DUR2*1.36, P2=plotFrame(c, gx0, gy0, gx1, gy1+16, [0,TX], [0,1.62], {noYt:true, noXt:true, xl:"時間", yl:"力の大きさ"});
+    var TX=this.DUR2*1.12,   /* 第35回：右の札をなくしたぶん右につめる（もとは 1.36） */ P2=plotFrame(c, gx0, gy0, gx1, gy1+16, [0,TX], [0,narrow? 2.15 : 1.62], {noYt:true, noXt:true, xl:"時間", yl:"力の大きさ"});
     var per=2/this.vx, sg=per*0.10, hp=1.0, fb=hp*sg*Math.sqrt(Math.PI)/per, hs=this.hits(t3), tE=this.DUR2;
     var fk=function(t){ var v=0; hs.forEach(function(h0){ var d=(t-h0)/sg; if(d>-5 && d<5) v+=hp*Math.exp(-d*d); }); return v; };
     /* 長方形（面積 f̄t） */
@@ -2710,27 +2713,30 @@ var S21 = {
     var lab=function(x,y,lines,col,bg){ c.save(); c.font="700 11px "+FONT; var w=0; lines.forEach(function(l){ w=Math.max(w, c.measureText(l.replace(/[ₓ]/g,"x")).width); }); c.restore();
       var bw2=w+14, bh2=lines.length*15+8; c.save(); c.fillStyle=bg; c.strokeStyle="#9a5a40"; c.lineWidth=1; c.shadowColor="rgba(20,23,28,.18)"; c.shadowBlur=6; c.shadowOffsetY=2; rrect(c,x,y,bw2,bh2,6); c.fill(); c.shadowColor="transparent"; c.stroke(); c.restore();
       lines.forEach(function(l,i){ T(c, l, x+7, y+11+i*15, {size:11, bold:true, col:col}); }); return [bw2,bh2]; };
-    var rx=P2.X(tE)+10;
-    /* 札「山 1 つの面積 2mvₓ」：最後の山へ線を引く */
-    if(hs.length){ var hl=hs[hs.length-1], ty=P2.Y(hp*0.62), sz=lab(rx, ty-14, ["山 1 つの","面積 2mvₓ"], "#5a1d0e", "#f3d9cc");
-      c.save(); c.strokeStyle="#9a5a40"; c.lineWidth=1; c.beginPath(); c.moveTo(rx, ty); c.lineTo(P2.X(hl+sg*0.7), P2.Y(hp*0.55)); c.stroke(); c.restore(); }
-    /* 札「面積 f̄t」 */
-    if(done2){ var ty2=Math.min(P2.Y(fb)-8, P2.Y(0)-30), bwf=62, bhf=24;
-      c.save(); c.fillStyle="#f3d9cc"; c.strokeStyle="#9a5a40"; c.lineWidth=1; c.shadowColor="rgba(20,23,28,.18)"; c.shadowBlur=6; c.shadowOffsetY=2; rrect(c,rx,ty2,bwf,bhf,6); c.fill(); c.shadowColor="transparent"; c.stroke(); c.restore();
-      var xq=rx+7; xq+=T(c, "面積 ", xq, ty2+12, {size:11, bold:true, col:"#5a1d0e"}); var wq=SYM(c,"f",null,xq,ty2+13,{size:13,bold:true,col:"#5a1d0e"});
-      c.save(); c.strokeStyle="#5a1d0e"; c.lineWidth=1.1; c.beginPath(); c.moveTo(xq+1, ty2+4); c.lineTo(xq+wq+1, ty2+4); c.stroke(); c.restore(); SYM(c,"t",null,xq+wq+1,ty2+13,{size:13,bold:true,col:"#5a1d0e"});
-      c.save(); c.strokeStyle="#9a5a40"; c.lineWidth=1; c.beginPath(); c.moveTo(rx, ty2+bhf/2); c.lineTo(P2.X(tE)-6, P2.Y(fb*0.5)); c.stroke(); c.restore(); }
+    /* 札「山 1 つの面積 2mvₓ」：第35回…力の大きさの軸の左に置き、最初の山へ線を引く */
+    if(hs.length){ var hl=hs[0], ty=Math.min(P2.Y(hp*0.62), P2.Y(fb)-48);   /* 「平均の力」の札と重ならないように */ c.save(); c.font="700 11px "+FONT; var wl=Math.max(c.measureText("山 1 つの").width, c.measureText("面積 2mvx").width)+14; c.restore();
+      var rx=P2.X(0)-10-wl, sz=lab(rx, ty-14, ["山 1 つの","面積 2mvₓ"], "#5a1d0e", "#f3d9cc");
+      c.save(); c.strokeStyle="#9a5a40"; c.lineWidth=1; c.beginPath(); c.moveTo(rx+sz[0], ty); c.lineTo(P2.X(hl-sg*0.7), P2.Y(hp*0.55)); c.stroke(); c.restore(); }
     /* 上の中かっこ「時間 t の間の衝突回数 vₓt/2L」（最後まで見たら） */
     if(done2 && hs.length){ var x1b=P2.X(0)+4, x2b=P2.X(tE), yb0=P2.Y(hp)-10, hb=8, xm2=(x1b+x2b)/2;
       c.save(); c.strokeStyle="#3a414c"; c.lineWidth=1.3; c.beginPath(); c.moveTo(x1b, yb0); c.quadraticCurveTo(x1b, yb0-hb/2, x1b+hb, yb0-hb/2); c.lineTo(xm2-hb, yb0-hb/2); c.quadraticCurveTo(xm2, yb0-hb/2, xm2, yb0-hb);
       c.quadraticCurveTo(xm2, yb0-hb/2, xm2+hb, yb0-hb/2); c.lineTo(x2b-hb, yb0-hb/2); c.quadraticCurveTo(x2b, yb0-hb/2, x2b, yb0); c.stroke(); c.restore();
-      c.save(); c.font="700 11.5px "+FONT; var wt=c.measureText("時間 t の間の衝突回数 ").width; c.restore(); var xs0=xm2-(wt+28)/2, ytx=yb0-hb-12;
+      c.save(); c.font="700 11.5px "+FONT; var wt=c.measureText("時間 t の間の衝突回数 ").width; c.restore(); var xs0=xm2-(wt+28)/2, ytx=yb0-hb-12-34;   /* 第34回：下に「面積 f̄t」の札を入れるので上へ */
       T(c, "時間 t の間の衝突回数 ", xs0, ytx, {size:11.5, bold:true, col:"#14171c", halo:true});
       var fx=xs0+wt+14; T(c, "vₓt", fx, ytx-7, {size:11.5, bold:true, it:true, serif:true, col:"#14171c", align:"center", halo:true});
       c.save(); c.strokeStyle="#14171c"; c.lineWidth=1; c.beginPath(); c.moveTo(fx-11, ytx); c.lineTo(fx+11, ytx); c.stroke(); c.restore();
-      T(c, "2L", fx, ytx+8, {size:11.5, bold:true, it:true, serif:true, col:"#14171c", align:"center", halo:true}); }
+      T(c, "2L", fx, ytx+8, {size:11.5, bold:true, it:true, serif:true, col:"#14171c", align:"center", halo:true});
+      /* 第34回：札「面積 f̄t」を「衝突回数」の文字の下に。色は黄緑の長方形と同じ。矢印は山と山のあいだの黄緑の部分へ */
+      var bwf=62, bhf=24, tyf=ytx+12, txf=xm2-bwf/2, gi=0, gd=1e9;
+      for(var k=0;k+1<hs.length;k++){ var gm=P2.X((hs[k]+hs[k+1])/2); if(Math.abs(gm-xm2)<gd){ gd=Math.abs(gm-xm2); gi=k; } }
+      var gx=hs.length>1? P2.X((hs[gi]+hs[gi+1])/2) : xm2, gy=P2.Y(fb*0.45); txf=gx-bwf/2;   /* 札は山と山のあいだの真上に置き、矢印をまっすぐ下へ */
+      c.save(); c.strokeStyle="#6f7d1e"; c.lineWidth=1.6; c.beginPath(); c.moveTo(gx, tyf+bhf); c.lineTo(gx, gy-7); c.stroke();
+      var an=Math.PI/2; c.fillStyle="#6f7d1e"; c.beginPath(); c.moveTo(gx,gy); c.lineTo(gx-9*Math.cos(an-0.42), gy-9*Math.sin(an-0.42)); c.lineTo(gx-9*Math.cos(an+0.42), gy-9*Math.sin(an+0.42)); c.closePath(); c.fill(); c.restore();
+      c.save(); c.fillStyle="#dbea86"; c.strokeStyle="#8a9a2a"; c.lineWidth=1; c.shadowColor="rgba(20,23,28,.18)"; c.shadowBlur=6; c.shadowOffsetY=2; rrect(c,txf,tyf,bwf,bhf,6); c.fill(); c.shadowColor="transparent"; c.stroke(); c.restore();
+      var xq=txf+7; xq+=T(c, "面積 ", xq, tyf+12, {size:11, bold:true, col:"#3d4a0c"}); var wq=SYM(c,"f",null,xq,tyf+13,{size:13,bold:true,col:"#3d4a0c"});
+      c.save(); c.strokeStyle="#3d4a0c"; c.lineWidth=1.1; c.beginPath(); c.moveTo(xq+1, tyf+4); c.lineTo(xq+wq+1, tyf+4); c.stroke(); c.restore(); SYM(c,"t",null,xq+wq+1,tyf+13,{size:13,bold:true,col:"#3d4a0c"}); }
     /* 下の「衝突の周期 2L/vₓ」：2 つめと 3 つめの山から点線をおろす */
-    if(hs.length>=3){ var a1=P2.X(hs[1]), a2=P2.X(hs[2]), yd=P2.Y(0)+24;
+    if(hs.length>=2){ var a1=P2.X(hs[0]), a2=P2.X(hs[1]), yd=P2.Y(0)+24;   /* 第35回：最初の 2 つの山 */
       c.save(); c.setLineDash([3,3]); c.strokeStyle="#3a414c"; c.lineWidth=1; [a1,a2].forEach(function(x){ c.beginPath(); c.moveTo(x, P2.Y(hp*0.9)); c.lineTo(x, yd+8); c.stroke(); }); c.restore();
       dimArrow(c, a1, yd, a2, yd, "#3a414c");
       var xl=a2+10; c.save(); c.strokeStyle="#3a414c"; c.beginPath(); c.moveTo((a1+a2)/2, yd); c.lineTo((a1+a2)/2+6, yd+20); c.lineTo(xl+8, yd+20); c.stroke(); c.restore();
@@ -3166,6 +3172,20 @@ function pistonDrag(cv, o){ var drag=false, pos=function(ev){ var r=cv.getBoundi
   var up=function(){ if(drag){ drag=false; o.end(); } };
   cv.addEventListener("mousedown", down); window.addEventListener("mousemove", function(ev){ if(drag || ev.target===cv) move(ev); }); window.addEventListener("mouseup", up);
   cv.addEventListener("touchstart", down, {passive:false}); window.addEventListener("touchmove", function(ev){ if(drag) move(ev); }, {passive:false}); window.addEventListener("touchend", up); }
+/* 第33回：③ 章で操作（加熱・冷却・押す・引く・おもり）をした直後に、画面の上が「変化」の行（定積・定圧…）、
+   画面の下が変化後（現在）のシリンダーの左のパネルの下になるようにスクロールする。入りきらなければ下を優先する。sim._pb＝canvas の中のパネルの下 */
+function opScroll(sec, sim){ var row=sec.querySelector(".row1b") || sec.querySelector(".ctrls"), cv=sim.cv; if(!row || !cv) return;
+  var tabs=document.getElementById("tabs"), th=tabs? tabs.getBoundingClientRect().height : 0, vh=window.innerHeight;
+  var top=row.getBoundingClientRect().top-6, cr=cv.getBoundingClientRect(), bot=cr.top+(sim._pb? sim._pb : cr.height)+10;
+  var dy=(bot-top<=vh-th)? top-th : bot-vh;   /* 入るなら「変化」の行をタブ列のすぐ下に。入らなければパネルの下を画面の下に */
+  if(Math.abs(dy)>4) window.scrollTo({top:window.scrollY+dy, behavior:"smooth"}); }
+/* 第33回：横長の画面（幅 700 以上）では、「変化」の行から変化後のパネルの下までが画面に入るように、図の高さの上限を画面の高さから決める。
+   画面の高さは、幅が変わったときと向きが変わったときだけ取り直す（スマホでアドレスバーが出入りするたびに図の大きさが変わらないように） */
+var M3VH={w:0,h:0}; function m3vh(){ if(M3VH.w!==window.innerWidth){ M3VH.w=window.innerWidth; M3VH.h=window.innerHeight; } return M3VH.h; }
+function m3Cap(sim, full){ if(!sim._pr || !sim.sec) return full; var row=sim.sec.querySelector(".row1b") || sim.sec.querySelector(".ctrls"); if(!row || !sim.cv) return full;
+  var tabs=document.getElementById("tabs"), th=tabs? tabs.getBoundingClientRect().height : 58, gap=sim.cv.getBoundingClientRect().top-row.getBoundingClientRect().top;
+  var cap=(m3vh()-th-gap-16)/sim._pr; return Math.round(Math.max(full*0.82, Math.min(full, cap))); }   /* 小さくするのは 82 % まで */
+function wireOpScroll(sec, sim){ sec.querySelectorAll(".prepbox .hbtn, .prepbox .mbtn, .prepbox .wbtn").forEach(function(b){ b.addEventListener("click", function(){ setTimeout(function(){ opScroll(sec, sim); }, 40); }); }); }
 /* 等温（T）・断熱（A）で、a＝[V,p] から体積 V に動かしたときの圧力と、グラフの範囲に収まる体積の範囲 */
 function handP(k, a, V, g){ return k==="T"? a[0]*a[1]/V : a[1]*Math.pow(a[0]/V, g); }
 function handVrange(k, a, g, Vlo, Vhi, plo, phi){ var f=function(pp){ return k==="T"? a[0]*a[1]/pp : a[0]*Math.pow(a[1]/pp, 1/g); };
@@ -3196,6 +3216,7 @@ var S31 = {
       move:function(x){ var g=self.geo, cu=self.cur; if(!cu || !cu.drag) return; var V=(x-self.dx-g.ox)/g.Lmax*6.2, r=handVrange(cu.k, cu.a, self.g, 0.5, 5.8, 0.15, 3.4); V=clamp(V, r[0], r[1]);
         cu.b=[V, handP(cu.k, cu.a, V, self.g)]; cu.d=Math.sign(V-cu.a[0]); self.V=cu.b[0]; self.p=cu.b[1]; },
       end:function(){ var cu=self.cur; if(!cu || !cu.drag) return; cu.drag=false; if(Math.abs(cu.b[0]-cu.a[0])>1e-3){ self.segs.push(cu); self.last=cu; } self.cur=null; self.run.state="idle"; } });
+    wireOpScroll(sec, this);   /* 第33回：操作の直後に「変化」の行〜変化後のパネルが見えるようにスクロール */
     onResize(this.cv.parentElement, function(){ self.draw(); });
     idleLoop(sec, function(dt){ self.clk+=dt; self.tick(dt); self.draw(); });
     this.draw();
@@ -3230,7 +3251,7 @@ var S31 = {
     c.clearRect(0,0,W,H);
     var narrow=W<620, aw=narrow? W : W*0.46, ah=narrow? H*0.46 : H, V=this.V, p=this.p, Tk=this.T(V,p), k=this.path, cfg=KINDCFG[k], cu=this.cur, sh=cu||this.last;
     var ox=46, h=narrow? 74 : 92, Lmax=aw-ox-110, L=Lmax*V/6.2, cy=narrow? 128+h/2 : ah*0.52;   /* 幅がせまいときは「注目」ボタンの下から描く */
-    this.g2={L:L, h:h}; this.geo={ox:ox, cy:cy, h:h, L:L, Lmax:Lmax};
+    this.g2={L:L, h:h}; this.geo={ox:ox, cy:cy, h:h, L:L, Lmax:Lmax}; this._pb=cy+h/2+44;   /* 第33回：シリンダーと「断熱材」「定圧変化」の文字の下 */
     var F=new CylFrame(ox, cy, "right"), act=!!cu && !cu.drag, kk=cu? cu.k : k, cf=KINDCFG[kk];
     drawCylinder(c, F, {L:L, Lmax:Lmax, h:h, T:Tk, gas:this.gas, r:4, pt:14, rod:36, hand:(cf.pis==="hand"), lock:(cf.pis==="lock"), cont:cf.cont, noInsLab:true, bathT:Tk,
       heater:true, heat:(act && cf.heat? cu.d : 0), bathFlow:(cu && kk==="T"? cu.d : 0), clk:this.clk, thermo:true, thLen:36});
@@ -3296,6 +3317,7 @@ var S32 = {
     /* 第12回：操作のボタンを押したら「初め」は静止図のまま（押し直した瞬間に t＝0 でヒーターが出るのを防ぐ） */
     sec.querySelectorAll(".prepbox .hbtn, .prepbox .mbtn").forEach(function(b){ b.addEventListener("pointerdown", function(){ self.touched=true; }, true); b.addEventListener("click", function(){ self.touched=true; }, true); });
     this.focus="gas";   /* 第10回：③-2 では「注目」ボタンは使わない */
+    wireOpScroll(sec, this);   /* 第33回：操作の直後に「変化」の行〜変化後のパネルが見えるようにスクロール */
     onResize(this.cv.parentElement, function(){ self.draw(); });
     idleLoop(sec, function(dt){ if(self.run.state!=="run"){ self.clk+=dt; self.mv(dt); self.draw(); } });
     this.draw();
@@ -3313,7 +3335,7 @@ var S32 = {
   mv:function(dt){ var s=this.st(this.kind,this.ex,clamp(this.run.t/this.DUR,0,1)); if(this.gg) this.gas.step(dt, this.gg.L, this.gg.h, 52*Math.sqrt(this.Tof(s[0],s[1])/300), 4);
     if(this.gg0 && this.gas0 && !this.touched) this.gas0.step(dt, this.gg0.L, this.gg0.h, 52*Math.sqrt(this.Tof(this.VA,this.pA)/300), 4); },   /* 第11回：変化させたら「初め」は止める */
   draw:function(){
-    var self=this, f=fitCanvas(this.cv, function(W){ return OYW+(W<700? clamp(W*3.1, 1150, 1280) : clamp(W*0.46, 480, 560)); }), c=f.c, W=f.W, H=f.H;
+    var self=this, f=fitCanvas(this.cv, function(W){ return OYW+(W<700? clamp(W*3.1, 1150, 1280) : m3Cap(self, clamp(W*0.46, 480, 560)+OYW)-OYW); }), c=f.c, W=f.W, H=f.H;
     c.clearRect(0,0,W,H); c.translate(0,OYW); H-=OYW;   /* 第16回：上に「表示 気体の仕事」のぶんのすき間 */
     var narrow=W<700, t=this.run.t, u=clamp(t/this.DUR,0,1), kind=this.kind, ex=this.ex, s=this.st(kind,ex,u), V=s[0], p=s[1], Tk=this.Tof(V,p), E=this.en(kind,ex,u), running=this.run.state==="run";
     /* 区画 */
@@ -3341,7 +3363,7 @@ var S32 = {
     /* 変化後（いまの状態） */
     var L=Lof(V); this.gg={L:L, h:h};
     drawCylinder(c, new CylFrame(ox, cy1, "right"), opt(L, Tk, this.gas, true));
-    cvPanel(c, top[0]+10, cy1-62, pw, p, V, Tk, {hc:31, lab:"変化後", labCol:"#c0392b", U:true});
+    cvPanel(c, top[0]+10, cy1-62, pw, p, V, Tk, {hc:31, lab:"変化後", labCol:"#c0392b", U:true}); this._pb=cy1-62+4*35+OYW; this._pr=this._pb/(H+OYW);   /* 第33回：操作したあとのスクロールで、画面の下に合わせる所 */
     if(kind!=="V") pistonForce(c, new CylFrame(ox, cy1, "right"), L, 12, h, p, this.focus);
     if(u>0) moveDir(c, ox+Lmax*0.10, cy1+h/2+28, kind==="V"? 0 : (ex==="exp"? 1 : -1));
     /* p-V 図：900 K・600 K・300 K の等温線と、初めからの等温・断熱の曲線（点線） */
@@ -3431,6 +3453,7 @@ var S3C = {
     kindPrep(sec, this.kind);
     var rs=sec.querySelector(".rsrow"); if(rs){ ctr.querySelector(".row1b").appendChild(rs.querySelector(".resetall")); rs.remove(); }
     sec.querySelector(".resetall").addEventListener("click", function(){ self.kind="V"; self.s1.set("V"); kindPrep(sec,"V"); self.reset0(); self.sync(); self.draw(); });
+    wireOpScroll(sec, this);   /* 第33回：操作の直後に「変化」の行〜変化後のパネルが見えるようにスクロール */
     onResize(this.cv.parentElement, function(){ self.draw(); });
     idleLoop(sec, function(dt){ self.clk+=dt; self.tick(dt); self.draw(); });
     this.sync(); this.draw();
@@ -3594,15 +3617,15 @@ var S3C = {
     /* おもり（ピストンの上に積む） */
     var top=by-6-L-9; for(var i=0;i<wk;i++){ c.save(); c.fillStyle="#6d747d"; c.strokeStyle="#2b323c"; c.lineWidth=1; rrect(c, cx-cw*0.30, top-11*(i+1), cw*0.60, 10, 2); c.fill(); c.stroke(); c.restore(); }
     if(wk) T(c, "おもり ×"+wk, cx+cw/2+10, top-6, {size:10, bold:true, col:"#3a414c", halo:true});
-    cvPanel(c, x0+6, yT+24, pw, p, V, Tk, {hc:29, lab:lab, labCol:labCol, U:true});
+    cvPanel(c, x0+6, yT+24, pw, p, V, Tk, {hc:29, lab:lab, labCol:labCol, U:true}); if(lab==="現在"){ this._pb=yT+24+4*33+OYW; if(!(this.done && this.done.length)) this._pr=this._pb/(this.cv._H||1); }   /* 第33回 */
     if((k==="T" || k==="A") && lab==="現在") T(c, "↕ ドラッグ", cx+cw/2+12, by-6-L-34, {size:11, bold:true, col:"#9c4e06", halo:true});   /* 第26回 */
     return {L:L, h:cw, cx:cx, yB:by-6, Lmax:Lmax}; },
   draw:function(){
     var self=this, done=this.done, nF=done? done.length : 0;
-    var f=fitCanvas(this.cv, function(W){ var nar=W<700, main=nar? clamp(W*4.1, 1480, 1640) : clamp(W*0.46, 500, 550), extra=0;   /* 第13回：U のタイルのぶん高く */
+    var f=fitCanvas(this.cv, function(W){ var nar=W<700, main=nar? clamp(W*4.1, 1480, 1640) : (nF? clamp(W*0.46, 500, 550) : m3Cap(self, OYW+clamp(W*0.46, 500, 550))-OYW), extra=0;   /* 第13回：U のタイルのぶん高く */
       if(nF){ var cols=nar? 2 : nF, rows=Math.ceil(nF/cols); extra=rows*(nar? 210 : 230)+70+(nF+5)*24+120; } return OYW+main+extra; }), c=f.c, W=f.W, H=f.H;
     c.clearRect(0,0,W,H); c.translate(0,OYW); H-=OYW;   /* 第16回：上に「表示 気体の仕事」のぶんのすき間 */
-    var narrow=W<700, mainH=narrow? clamp(W*4.1, 1480, 1640) : clamp(W*0.46, 500, 550), cu=this.cur, live=!!cu, kNow=cu? cu.k : this.kind, V=this.V, p=this.p, Tk=this.Tof(V,p);
+    var narrow=W<700, mainH=narrow? clamp(W*4.1, 1480, 1640) : (nF? clamp(W*0.46, 500, 550) : H), cu=this.cur, live=!!cu, kNow=cu? cu.k : this.kind, V=this.V, p=this.p, Tk=this.Tof(V,p);
     var e=cu? this.en({k:cu.k, a:cu.a, b:this.at(cu,cu.u)}) : null, heat=e? (e[0]>1? 1 : e[0]<-1? -1 : 0) : 0;
     /* 区画：左＝初めと現在のシリンダー、まん中＝p-V 図、右＝熱力学第一法則の棒 */
     var L1=narrow? [0,0,W,mainH*0.33] : [0,0,W*0.32,mainH], PVr=narrow? [0,mainH*0.33,W,mainH*0.67] : [W*0.32,0,W*0.70,mainH], Br=narrow? [0,mainH*0.68,W,mainH] : [W*0.71,mainH*0.04,W,mainH];
@@ -5339,7 +5362,7 @@ var DEFS = {
 
   s21:{num:"1-1", mode:1, title:"p を導く① 〜分子 1 個が壁に与える力〜", short:"p を導く①（分子 1 個の力）", sim:S21, noplay:true,
     above:'<div class="parts21"><div class="pt21" data-p="1"><span class="ptl">式①</span><button class="b play" type="button">▶ スタート</button><button class="b slowb" type="button">🐢 スロー</button>'+H_timebar()+'</div></div>',
-    desc:'一辺 '+tex("L")+' の立方体の容器の中を、質量 '+tex("m")+' の分子 1 個が、壁に弾性衝突しながら飛び回る。<span class="todo">「式①」と「式②〜⑤」を通して、1 分子の及ぼす力を求めよう。</span><br>注目点：'+tex("x")+' 方向だけを見ると、分子は速さ '+tex("v_x")+' のまま、壁 S と反対側の壁の間を一定の速さで往復している。',
+    desc:'一辺 '+tex("L")+' の立方体の容器の中を、質量 '+tex("m")+' の分子 1 個が、壁に弾性衝突しながら飛び回る。<span class="todo">「式①」と「式②〜⑤」を通して、1 分子の及ぼす力を求めよう。</span><br>注目点：'+tex("x")+' 方向だけを見ると、分子は速さ '+tex("v_x")+' のまま、壁 S と反対側の壁の間を一定の速さで往復している。<div class="credit">本教材の画面構成・機能は、数研出版様のシミュレーションを参考に作成しました。</div>',
     right:function(){ return '<div class="qcard"><p class="qt">式</p><div class="steps21"></div>'+
       '</div>'; }},
   s22:{num:"1-2", mode:1, title:"p を導く② 〜N 個の分子の圧力〜", short:"p を導く②（N 個の分子）", sim:S22, mid:H_timebar(),
