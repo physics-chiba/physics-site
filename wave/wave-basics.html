@@ -2465,6 +2465,9 @@ button.b.spdb.on,button.b.spdbq.on{background:#ffd678;border-color:#c9952a;color
 .voxkind .seglbl{flex:0 0 auto}
 .voxkind .seg{flex:0 1 auto;min-width:0;flex-wrap:wrap}
 .m4hcredit{border:1px solid var(--line);border-radius:14px;background:#fff;padding:.7em 1em;margin:.2em 0 .9em;font-size:.82rem;line-height:1.7;color:var(--sub)}
+.pxtog.oncv{position:absolute;left:10px;z-index:2;font-size:.82rem;padding:.35em .9em;font-weight:800}
+.pxtog .pxt{font-weight:500;font-size:.74rem;color:var(--sub);margin-left:.3em}
+.pxtog.on .pxt{color:inherit;opacity:.8}
 
 </style>
 </head>
@@ -2661,7 +2664,7 @@ var SURF = {
 /* ---------- ①-1 の検算用：波源と媒質の点の関係 ---------- */
 var M1 = {
   s1: { L: 8.0, A: [0.05, 0.10, 0.15, 0.20, 0.25, 0.30], A0: 0.20, f: [0.5, 1.0, 1.5, 2.0, 2.5, 3.0], f0: 0.5, v: [1.0, 2.0, 3.0, 4.0, 5.0, 6.0], v0: 2.0 },   /* 既定 v = 2 m/s・f = 0.5 Hz → λ = 4.0 m（2026-11-03 千葉さん 2 回目） */
-  s2: { A0: 0.10, lam0: 0.50, f: [0.25, 0.4, 0.5, 0.8, 1.0, 1.25, 2.0, 2.5, 4.0], f0: 2.0 },
+  s2: { A0: 0.20, lam0: 0.50, f: [0.25, 0.4, 0.5, 0.8, 1.0, 1.25, 2.0, 2.5, 4.0], f0: 2.0 },
   s3: { L: 2.4, A: [0.03, 0.06, 0.09, 0.12, 0.15], A0: 0.12, v: [0.4, 0.6, 0.8, 1.0, 1.2], v0: 0.6, f: [0.25, 0.5, 0.75, 1.0], f0: 0.5 }   /* 既定 λ = v/f = 1.2 m */
 };
 
@@ -5109,7 +5112,7 @@ DEFS.m1s2 = {
   title: '$y$-$x$ グラフと $y$-$t$ グラフ', short: 'y-x グラフと y-t グラフ',
   desc: '左は<b>ある時刻の波形</b>（$y$-$x$ グラフ）、右は ★ の点の<b>変位の時間変化</b>（$y$-$t$ グラフ）。<span class="todo">「スタート」を押して、2 つのグラフを比べよう。</span>',
   strobe: false, stepDiv: 8,
-  /* スライダーはなし（2026-11-03 千葉さん）。A = 0.10 m、λ = 0.50 m、f = 2.0 Hz で固定 */
+  /* スライダーはなし（2026-11-03 千葉さん）。A = 0.20 m（2026-12-11 千葉さん：縦軸はそのままで 0.10 → 0.20）、λ = 0.50 m、f = 2.0 Hz で固定 */
   init: function (s) { s.v.A = M1.s2.A0; s.v.lam = M1.s2.lam0; s.v.f = M1.s2.f0; s.dir = 1; s.pt = 5; s.ptX = null; s.x0i = 2; s.showDt = false; s.fromO = false; },
   onDefaults: function (s) { if (s.wg) { s.wg.sel = null; s.wgt.sel = null; s.wg.reset(); s.wgt.reset(); } m1s2Sync(s); },
   onReset: function (s) { m1s2Sync(s); },
@@ -5152,7 +5155,7 @@ DEFS.m1s2 = {
     var fr = el('div', 'forow'); fr.appendChild(s.extra.fo); s.row1b.appendChild(fr);
     /* 左：y-x グラフ（Sim の canvas の代わり）。原点の左に等速円運動 */
     s.cv.style.display = 'none';
-    var GH = function () { return Math.round(clamp((s.W || 600) * 0.42, 220, 300)); };   /* y-x グラフの高さ */
+    var GH = function () { return Math.round(clamp((s.W || 600) * 0.42, 260, 300)); };   /* y-x グラフの高さ（振幅 0.20 m にしたので、せまい画面でも λ の矢印と「波の進む向き」が重ならない 260 以上。2026-12-11） */
     var GHs = function () { return Math.round(GH() * 0.78); };       /* y-t グラフ 2 つは、ひと回り・ふた回り小さく、同じ大きさ（2026-11-03 千葉さん 3 回目） */
     s.wg = new WGraph({
       host: s.cw, key: 'yx', title: '$y$-$x$ グラフ', xKey: 'm1s2-x', xsym: 'x', xunit: 'm', ysym: 'y', yunit: 'm',
@@ -5363,11 +5366,12 @@ function m1s2Front(s, ctx, g) {
   if (narrowS && sx >= g.R.x0 - 2 && sx <= g.R.x1 + 2) {          /* せまい画面だけ。広い画面では ★ から右の y-t グラフへ吹き出し（m1s2Bubble）。吹き出し（2 行）。左はしを ★ の真上に（2026-11-03 千葉さん 5 回目）。引き出し線はまっすぐ下へ */
     var nm = m1s2PtName(s), narrow = window.innerWidth <= 880 || document.body.classList.contains('hideeq');
     var l1 = '点 ' + nm + ' の y-t', l2 = 'グラフは' + (narrow ? '下 ↓' : '右 →');
-    ctx.save(); ctx.font = '700 11.5px ' + FONT; var bw = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 20, bh = 38;
-    var bx = Math.min(sx - 6, g.W - bw - 3), by = g.R.y0 + 4, lx = clamp(sx, bx + 6, bx + bw - 6);
+    var l12 = l1 + ' ' + l2;                                         /* 1 行にして図のいちばん上へ（振幅 0.20 m の山・λ の矢印と重ならないように。2026-12-11） */
+    ctx.save(); ctx.font = '700 11px ' + FONT; var bw = ctx.measureText(l12).width + 18, bh = 21;
+    var bx = Math.min(sx - 6, g.W - bw - 3), by = 1, lx = clamp(sx, bx + 6, bx + bw - 6);
     ctx.strokeStyle = '#c9670c'; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(lx, by + bh); ctx.lineTo(sx, g.Y(0) - 10); ctx.stroke();   /* 線の先は y = 0 の位置で止めておく（22 回目） */ ctx.setLineDash([]);
     ctx.shadowColor = 'rgba(20,23,28,.16)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3; ctx.fillStyle = '#fff5d6'; rrect(ctx, bx, by, bw, bh, 10); ctx.fill(); ctx.shadowColor = 'transparent';
-    ctx.strokeStyle = '#d9a545'; ctx.lineWidth = 1.4; ctx.stroke(); ctx.fillStyle = '#8a5000'; ctx.textBaseline = 'middle'; ctx.fillText(l1, bx + 10, by + 11.5); ctx.fillText(l2, bx + 10, by + 27); ctx.restore();
+    ctx.strokeStyle = '#d9a545'; ctx.lineWidth = 1.4; ctx.stroke(); ctx.fillStyle = '#8a5000'; ctx.textBaseline = 'middle'; ctx.fillText(l12, bx + 9, by + 11); ctx.restore();
   }
   /* スタート前は図の上に「時刻 t = 0 の波形」。せまい画面では左に置き、右上の吹き出しと重なるときは吹き出しの下の段へ（21 回目） */
   if (!s.playing && s.t === 0) {
@@ -5393,7 +5397,7 @@ function m1s2Front(s, ctx, g) {
     });
   }
   /* 波の進む向き（右下。右上は吹き出しの場所） */
-  var ax = g.R.x1 - 64, ay = g.R.y1 - 10, d = q.dir;
+  var ax = g.R.x1 - 64, ay = g.R.y1 - 5, d = q.dir;   /* 振幅 0.20 m の谷の下の λ の矢印と重ならないように、少し下げた（2026-12-11） */
   label(ctx, '波の進む向き', ax - 8, ay, { size: 11, color: '#1663b5', align: 'right' });
   arrow(ctx, d > 0 ? ax : ax + 54, ay, d > 0 ? ax + 54 : ax, ay, 'vel', COL.vel);
 }
@@ -5470,7 +5474,7 @@ function m1s3Geo(W, H) {
   var top = 52, band = clamp(W * 0.13, 64, 104), yb = top + band / 2;     /* 上の 0〜44 px はステップの見出しと操作のために空けておく。上：媒質（帯の中心 yb） */
   var AM = 0.15 * SX;                                                      /* 振幅の最大（0.15 m）の長さ。横と縦は同じ縮尺 */
   var yR = top + band + 120 + AM;                                          /* 下：粒の列（湯浅氏の縦波のページと同じ図）。上に名前と「縦波に戻す」ボタンの場所 */
-  var yP = yR + AM + 6 + 92 + AM;                                         /* p-x グラフ（受験物理）の軸。上の図と同じ x0〜x1・同じ高さの幅（2026-11-07 千葉さん 15 回目） */
+  var yP = yR + AM + 6 + 118 + AM;                                        /* p-x グラフ（受験物理）の軸。上の図と同じ x0〜x1・同じ高さの幅（2026-11-07 千葉さん 15 回目） */
   return { x0: x0, x1: x1, SX: SX, top: top, band: band, yb: yb, yR: yR, ya: yR, AM: AM, yP: yP };
 }
 /* 空気の粒：均一に並べる（縦横に同じ間隔。2026-11-03 千葉さんの動画「音波の伝わり方」と同じ） */
@@ -5513,7 +5517,7 @@ DEFS.m1s3 = {
   tEnd: function (s) { var q = m1s3Q(s); return q.L / q.v + 3 * q.T; },
   tInfo: function (s) { return periodInfo(m1s3Q(s).T); },
   gT: function (s) { return m1s3Q(s).T; },
-  height: function (s, w) { var g = m1s3Geo(w, 400); return Math.round(g.yP + g.AM + 34); },
+  height: function (s, w) { var g = m1s3Geo(w, 400); return Math.round(s.pxOpen ? g.yP + g.AM + (w < 640 ? 48 : 34) : g.yR + g.AM + 6 + 96); },   /* p-x グラフは閉じているときは描かない（2026-12-11 千葉さん：クリックで開く・最初は閉じる） */
   afterBuild: function (s) {
     s.R.innerHTML = ''; var sw = el('div', 'row2 sliders inR'); sw.appendChild(s.varbox); s.R.appendChild(sw); s.varbox.classList.add('inR');
     s.Rdyn = el('div', 'rdyn'); s.R.appendChild(s.Rdyn);
@@ -5527,6 +5531,10 @@ DEFS.m1s3 = {
     bar.appendChild(bp); bar.appendChild(sn); bar.appendChild(bn); bar.appendChild(bx);
     s.stepBtns = { bp: bp, bn: bn, sn: sn, bx: bx };
     bar.classList.add('oncv'); s.cw.appendChild(bar);              /* 図の右上に重ねる（出たり消えたりで図が上下しない） */
+    /* p-x グラフ（受験物理）を開く・閉じるボタン（図の下に重ねる。最初は閉じている。2026-12-11 千葉さん） */
+    s.pxOpen = false; s.pxBtn = el('button', 'b pxtog oncv'); s.pxBtn.type = 'button'; s.cw.appendChild(s.pxBtn);
+    s.pxBtn.addEventListener('click', function () { s.pxOpen = !s.pxOpen; m1s3PxSync(s); s.resize(); s.draw(); });
+    m1s3PxSync(s);
     /* 「横波表示された縦波を縦波に戻す」ボタンは廃止（2026-11-03 千葉さん 5 回目） */
     /* 説明カード（ふだんは閉じている）の下に、縦波が 1 周期の間に進むようすの図（①-1 と同じ形） */
     s.perFig = periodFig(s.R, 'long'); setTimeout(function () { s.perFig.H = Math.round(s.H || 400); s.perFig.draw(); }, 60);
@@ -5535,6 +5543,11 @@ DEFS.m1s3 = {
   draw: function (s, ctx, W, H) { drawM1S3(s, ctx, W, H); },
   right: function (s, R) { rightM1S3(s, R); }
 };
+function m1s3PxSync(s) {
+  var b = s.pxBtn; if (!b) return;
+  b.innerHTML = (s.pxOpen ? '▼' : '▶') + ' p-x グラフ（受験物理）' + (s.pxOpen ? '<span class="pxt">（押すと閉じる）</span>' : '<span class="pxt">（押すと開く）</span>');
+  b.classList.toggle('on', !!s.pxOpen); b.setAttribute('aria-expanded', s.pxOpen ? 'true' : 'false');
+}
 function m1s3NSteps(s) { return s.smode === 'back' ? 2 : 4; }
 /* ステップ表示：mode＝'fwd'（縦波 → 横波表示の作図・4 段）／'back'（横波表示 → 縦波にもどす・2 段） */
 function m1s3StepGo(s, n, mode) {
@@ -5700,9 +5713,12 @@ function drawM1S3(s, ctx, W, H) {
   });
   if (!s.trans) label(ctx, '「横波表示」を ON にすると、変位を縦向きに回した点が出る', (g.x0 + g.x1) / 2, gb + 22, { size: W < 560 ? 10.5 : 11.5, color: COL.faint });
   /* ===== いちばん下：p-x グラフ（受験物理）。p は圧力（つりあいからの変化）。p ∝ −∂u/∂x なので、密で最大・疎で最小 ===== */
-  var yP = g.yP, pl = yP - AM - 6, pb = yP + AM + 6, kA = TAU / q.lam * q.A, du = function (x) { return t - x / q.v < 0 ? 0 : -kA * Math.cos(TAU * q.f * (t - x / q.v)); };   /* ∂u/∂x（u = A sin 2πf(t − x/v)） */
-  label(ctx, 'p-x グラフ（受験物理）', 12, pl - 22, { size: 12.5, bold: true, color: COL.ink, align: 'left' });
-  label(ctx, W >= 520 ? '（p：圧力の、つりあいからの変化。密で最大、疎で最小）' : '（密で最大、疎で最小）', W >= 520 ? 168 : 150, pl - 22, { size: 10.5, color: COL.sub, align: 'left' });
+  var yP = g.yP, pl = yP - AM - 6, pb = yP + AM + 6;
+  if (s.pxBtn) { var bt = Math.round(gb + 58) + 'px'; if (s.pxBtn.style.top !== bt) s.pxBtn.style.top = bt; }   /* 開く・閉じるボタンは、p-x グラフの題の位置 */
+  if (s.pxOpen) {
+  var kA = TAU / q.lam * q.A, du = function (x) { return t - x / q.v < 0 ? 0 : -kA * Math.cos(TAU * q.f * (t - x / q.v)); };   /* ∂u/∂x（u = A sin 2πf(t − x/v)） */
+  if (W >= 640) label(ctx, 'p：圧力の、つりあいからの変化。密で最大、疎で最小', g.x1, gb + 73, { size: 10.5, color: COL.sub, align: 'right' });   /* 広い画面：ボタンの右 */
+  else label(ctx, 'p：圧力の、つりあいからの変化（密で最大、疎で最小）', (g.x0 + g.x1) / 2, pb + 30, { size: 10.5, color: COL.sub });   /* せまい画面：グラフの下 */
   ctx.save(); ctx.strokeStyle = 'rgba(20,23,28,.22)'; ctx.lineWidth = 1;
   ROW.forEach(function (xe) { ctx.beginPath(); ctx.moveTo(X(xe), pl); ctx.lineTo(X(xe), pb); ctx.stroke(); });
   ctx.restore();
@@ -5721,6 +5737,7 @@ function drawM1S3(s, ctx, W, H) {
     ctx.beginPath(); ctx.arc(px, yy, 4.2, 0, TAU); ctx.fill(); ctx.stroke(); ctx.restore();
     label(ctx, mi ? '密' : '疎', px, mi ? yy - 13 : yy + 13, { size: 12, bold: true, color: mi ? '#9b2418' : '#123f73' });
   });
+  }
   /* ステップの見出し（左上）と、同じ丸数字の吹き出し（決め打ちの位置：図の下） */
   var cy0 = gb + 26;
   if (fwd) {
@@ -7692,7 +7709,7 @@ function drawM3S2(s, ctx, W, H, q, o) {
 }
 /* オシロスコープ（2026-11-06 千葉さん 12 回目に作り直し）
    (1)(2)(3) とも、まず「1 s 間」（同じ横はば。横 1 目盛り 0.1 s）に おんさ 1・おんさ 2・合成した波 の 3 段。
-   (2)(3) は、その下に横軸を拡大した 3 段（(2) は 0.1 s 間、(3) は 0.01 s 間）。
+   (2)(3) は、その下に横軸を拡大した 3 段（(2) はまん中付近の 0.2 s 間＝0.4〜0.6 s、(3) はまん中付近の 0.01 s 間＝0.495〜0.505 s）。
    言葉は波形と重ならないように、各段の上の帯に書く */
 function m3Cnt(x) { return Math.abs(x - Math.round(x)) < 1e-6 ? String(Math.round(x)) : sig(x, 3); }
 var M3S2_LBL = 15;
@@ -7715,30 +7732,34 @@ function m3s2Block(sc, ctx, y, W, q, o) {
   var yl1 = y - 3;
   /* 強め合う（同位相）・弱め合う（逆位相）の時刻の縦線。数が多いときは強め合う所だけ、言葉なし */
   if (q.fb && q.fb < 200) {
-    var half = 0.5 / q.fb, n0 = Math.ceil(t0 / half - 1e-9), n1 = Math.floor((t0 + span) / half + 1e-9), many = (n1 - n0) > 6;
+    var half = 0.5 / q.fb, n0 = Math.ceil(t0 / half - 1e-9), n1 = Math.floor((t0 + span) / half + 1e-9), many = (n1 - n0) > 6, tight = !many && half / span * w < 64;   /* tight：線の間がせまい → 弱め合うの言葉は 1 段下（2026-12-11） */
     for (var m = n0; m <= n1; m++) {
       var same = m % 2 === 0; if (many && !same) continue;
       var px = x0 + clamp((m * half - t0) / span * w, 1, w - 1);
       ctx.save(); ctx.strokeStyle = same ? 'rgba(255,214,120,.85)' : 'rgba(150,190,255,.85)'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.3;
       ctx.beginPath(); ctx.moveTo(px, yl0 + M3S2_LBL); ctx.lineTo(px, y - 3); ctx.stroke(); ctx.restore();
-      if (!many) label(ctx, same ? (o.words ? '同位相' : '強め合う') : (o.words ? '逆位相' : '弱め合う'), clamp(px, x0 + 24, x0 + w - 24), y + 7, { size: 10, bold: true, color: same ? '#ffd678' : '#9fc8ff', halo: false });
+      if (!many) { var eL = px < x0 + 24, eR = px > x0 + w - 24;   /* 両はしの線の言葉は、はしに寄せる（まん中付近を拡大したとき、となりの言葉と重ならないように。2026-12-11） */
+        label(ctx, same ? (o.words ? '同位相' : '強め合う') : (o.words ? '逆位相' : '弱め合う'), eL ? x0 + 2 : (eR ? x0 + w - 2 : px), (tight && !same ? y + 19 : y + 7), { size: 10, bold: true, color: same ? '#ffd678' : '#9fc8ff', halo: false, align: eL ? 'left' : (eR ? 'right' : 'center') }); }
     }
     if (many) label(ctx, '黄色の線：強め合う時刻（同位相）', x0 + 6, y + 7, { size: 10, bold: true, color: '#ffd678', align: 'left', halo: false });
-    y += 16;
+    y += tight ? 28 : 16;
   }
   return { y: y + 6, y0: yl0 + M3S2_LBL, y1: yl1 };
 }
 /* 拡大の吹き出し：上の段の [0, f×W] を黄色の枠で囲み、そこから下の吹き出しへ口を開けてつなぐ（2026-11-07 千葉さん 14 回目） */
-function m3s2BubbleDraw(ctx, W, top, bot, yb, ye, frac) {
-  var rx1 = Math.max(6, W * frac), bx0 = 2, bx1 = W - 2, r = 10, nk0 = Math.max(16, rx1 * 0.5 - 6), nk1 = Math.min(bx1 - 24, Math.max(rx1 + 70, W * 0.22));
-  ctx.save(); ctx.strokeStyle = '#ffd678'; ctx.lineWidth = 2; ctx.strokeRect(1, top - 2, rx1, bot - top + 4); ctx.restore();
+function m3s2BubbleDraw(ctx, W, top, bot, yb, ye, frac, f0) {
+  /* f0：枠の左はし（割合。省略すると 0）。(2) はまん中付近の 0.4〜0.6 s を囲む（2026-12-11 千葉さん） */
+  var rx0 = f0 ? W * f0 : 1, rx1 = Math.max(rx0 + 6, W * frac), bx0 = 2, bx1 = W - 2, r = 10, nk0, nk1;
+  if (f0) { var cm = (rx0 + rx1) / 2; nk0 = Math.max(16, Math.min(rx0 - 30, cm - 60)); nk1 = Math.min(bx1 - 24, Math.max(rx1 + 30, cm + 60)); }
+  else { nk0 = Math.max(16, rx1 * 0.5 - 6); nk1 = Math.min(bx1 - 24, Math.max(rx1 + 70, W * 0.22)); }
+  ctx.save(); ctx.strokeStyle = '#ffd678'; ctx.lineWidth = 2; ctx.strokeRect(rx0, top - 2, rx1 - rx0, bot - top + 4); ctx.restore();
   ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.strokeStyle = 'rgba(255,214,120,.9)'; ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.moveTo(nk1, yb); ctx.lineTo(bx1 - r, yb); ctx.arcTo(bx1, yb, bx1, yb + r, r); ctx.lineTo(bx1, ye - r); ctx.arcTo(bx1, ye, bx1 - r, ye, r);
   ctx.lineTo(bx0 + r, ye); ctx.arcTo(bx0, ye, bx0, ye - r, r); ctx.lineTo(bx0, yb + r); ctx.arcTo(bx0, yb, bx0 + r, yb, r); ctx.lineTo(nk0, yb);
   ctx.fill(); ctx.stroke();
   /* 口：枠の下の左右から、吹き出しの上の辺へ（口は開けておく） */
-  ctx.beginPath(); ctx.moveTo(1, bot + 2); ctx.lineTo(nk0, yb); ctx.moveTo(rx1 + 1, bot + 2); ctx.lineTo(nk1, yb); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(rx0, bot + 2); ctx.lineTo(nk0, yb); ctx.moveTo(rx1 + 1, bot + 2); ctx.lineTo(nk1, yb); ctx.stroke();
   ctx.restore();
 }
 /* 段 i（0：(1)、1：(2)、2：(3)）のオシロスコープ。
@@ -7747,7 +7768,7 @@ function m3s2RowQ(s, i) { return i === 1 ? m3s2Q(s) : m3s2Qr(i === 0 ? s.r1 : M3
 function m3s2ScopeRow(s, i) {
   var sc = i === 1 ? s.scope : (s.bRows && s.bRows[i] && s.bRows[i].sc); if (!sc || !sc.cv.offsetParent) return;
   var q = m3s2RowQ(s, i), W = Math.max(240, Math.floor(sc.cv.clientWidth || 300)), lh = Math.round(clamp(W * 0.085, 40, 54));
-  var blkH = 18 + 3 * (M3S2_LBL + lh + 3) + (q.fb && q.fb < 200 ? 16 : 0) + 6, zoom = i !== 0, H = zoom ? 2 * blkH + 26 : blkH;
+  var blkH = 18 + 3 * (M3S2_LBL + lh + 3) + (q.fb && q.fb < 200 ? 16 : 0) + 6, zoom = i !== 0, H = zoom ? 2 * blkH + 26 + (i === 1 && q.fb && q.fb < 200 && 0.5 / q.fb / 0.2 * (W - 16) < 64 ? 12 : 0) : blkH;   /* 拡大の言葉が 2 段になるときは 12 px 足す */
   var key = [W, q.f1, q.f2].join('|'), dpr = Math.min(2, window.devicePixelRatio || 1);
   if (sc._key !== key) {
     sc._key = key;
@@ -7761,10 +7782,10 @@ function m3s2ScopeRow(s, i) {
       n3: '合成した波' + (q.fb && q.fb < 200 ? '：1 s の間に ' + q.fb + ' 回大きくなる' : (q.fb ? (W < 400 ? '：大きさは変わらない' : '：大きさは変わらない（うなりの形にならない）') : '')) });
     sc._ly = [b1.y0, b1.y1];
     if (zoom) {
-      var zs = i === 1 ? 0.1 : 0.01, yb = b1.y + 16, pad = 8;
-      m3s2BubbleDraw(c, W, b1.y0, b1.y1, yb, H - 2, zs);
-      if (i === 1) m3s2Block(sc, c, yb + 4, W, q, { x: pad, w: W - 2 * pad, span: 0.1, lh: lh, title: '拡大：はじめの 0.1 s 間（横 1 目盛り 0.01 s）', n1: 'おんさ 1（' + fx(q.f1) + '）：0.1 s の間に ' + m3Cnt(q.f1 / 10) + ' 個', n2: 'おんさ 2（' + fx(q.f2) + '）：0.1 s の間に ' + m3Cnt(q.f2 / 10) + ' 個', n3: '合成した波' });
-      else m3s2Block(sc, c, yb + 4, W, q, { x: pad, w: W - 2 * pad, span: 0.01, lh: lh, title: '拡大：はじめの 0.01 s 間（横 1 目盛り 0.001 s）', n1: 'おんさ 1（400 Hz）：0.01 s の間に 4 個', n2: 'おんさ 2（4000 Hz）：0.01 s の間に 40 個', n3: W < 400 ? '合成した波：400 Hz の波に細かい波がのる' : '合成した波：400 Hz の波に 4000 Hz の細かい波がのった形' });
+      var zs = i === 1 ? 0.6 : 0.505, yb = b1.y + 16, pad = 8;         /* (3) もまん中付近の 0.01 s 間（0.495〜0.505 s）を拡大（2026-12-11 千葉さん） */          /* (2) はまん中付近の 0.2 s 間（0.4〜0.6 s）を拡大（2026-12-11 千葉さん。前ははじめの 0.1 s 間） */
+      m3s2BubbleDraw(c, W, b1.y0, b1.y1, yb, H - 2, zs, i === 1 ? 0.4 : 0.495);
+      if (i === 1) m3s2Block(sc, c, yb + 4, W, q, { x: pad, w: W - 2 * pad, t0: 0.4, span: 0.2, lh: lh, title: W < 400 ? '拡大：0.4〜0.6 s の 0.2 s 間（横 1 目盛り 0.02 s）' : '拡大：まん中付近の 0.2 s 間（0.4〜0.6 s。横 1 目盛り 0.02 s）', n1: 'おんさ 1（' + fx(q.f1) + '）：0.2 s の間に ' + m3Cnt(q.f1 / 5) + ' 個', n2: 'おんさ 2（' + fx(q.f2) + '）：0.2 s の間に ' + m3Cnt(q.f2 / 5) + ' 個', n3: '合成した波' });
+      else m3s2Block(sc, c, yb + 4, W, q, { x: pad, w: W - 2 * pad, t0: 0.495, span: 0.01, lh: lh, title: W < 400 ? '拡大：0.495〜0.505 s の 0.01 s 間（横 1 目盛り 0.001 s）' : '拡大：まん中付近の 0.01 s 間（0.495〜0.505 s。横 1 目盛り 0.001 s）', n1: 'おんさ 1（400 Hz）：0.01 s の間に 4 個', n2: 'おんさ 2（4000 Hz）：0.01 s の間に 40 個', n3: W < 400 ? '合成した波：400 Hz の波に細かい波がのる' : '合成した波：400 Hz の波に 4000 Hz の細かい波がのった形' });
     }
     var cap;
     if (i === 0) cap = '合成した波の振幅は、同位相で重なるとき最大、逆位相で重なるとき最小。1 s の間に振動の数が ' + q.fb + ' 個ずれる → うなりは 1 秒に ' + q.fb + ' 回（$f = |' + q.f1 + ' - ' + q.f2 + '| = ' + q.fb + '$ 回/秒）';
