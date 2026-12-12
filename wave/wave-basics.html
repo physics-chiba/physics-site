@@ -2468,6 +2468,22 @@ button.b.spdb.on,button.b.spdbq.on{background:#ffd678;border-color:#c9952a;color
 .pxtog.oncv{position:absolute;left:10px;z-index:2;font-size:.82rem;padding:.35em .9em;font-weight:800}
 .pxtog .pxt{font-weight:500;font-size:.74rem;color:var(--sub);margin-left:.3em}
 .pxtog.on .pxt{color:inherit;opacity:.8}
+/* ③-4 弦と気柱の共鳴（2026-12-13）：左に振動子・その下にオシロスコープ、右に振動の様子。🔊 と音量は「本当の速さ」の右 */
+.m3rgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.85fr);grid-template-areas:"d a" "o a";grid-template-rows:auto 1fr;gap:10px 14px;align-items:start;margin-top:.5em}
+.m3rgrid .scope{margin:0}
+.m3rD{grid-area:d}.m3rO{grid-area:o}.m3rA{grid-area:a;min-width:0}
+@media (max-width:820px){.m3rgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"d" "a" "o";grid-template-rows:auto}}
+.spkrow.inbtns{display:inline-flex;margin-top:0;gap:.35em;flex-wrap:nowrap;align-items:center}
+.spkrow.inbtns button.b.spk{font-size:.74rem;padding-left:.6em;padding-right:.6em}
+.spkrow.inbtns .spkvol input{width:64px}
+.spkrow.inbtns .spkmsg:not(.on){display:none}
+/* ④-1：🔊・音量・喜びの歌を聴く …… すべて最初の設定に戻す（行の右はし）。2026-12-13 */
+.spkrow.m4hsp{flex:1 1 100%}
+.spkrow.m4hsp .b.resetall.m4hdef{margin-left:auto}
+button.b.m4hjoy{font-weight:700;font-size:.8rem}
+button.b.m4hjoy.on{background:#1663b5;border-color:#1663b5;color:#fff}
+button.b.m4hjoy:disabled{opacity:.45;cursor:not-allowed}
+.spkrow.m4hsp .spkmsg:not(.on){display:none}
 
 </style>
 </head>
@@ -4519,7 +4535,7 @@ WGraph.prototype.draw = function () {
 /* ===== 48_scope.js ===== */
 /* =========================================================================
    オシロスコープの絵（本当の測定はしない。y-t グラフを描くだけ）
-   ・暗い画面・方眼（横 10 目盛り × 縦 8 目盛り）・光る線・つまみの飾り
+   ・暗い画面・方眼（横 10 目盛り × 縦 8 目盛り）・光る線
    ・「グラフは白い面」の例外（装置の絵だから）
    ・線は式から描く。高い振動数でも 1 画素に 4 点以上とる（それでも細かすぎる所は、画素ごとの最大・最小で塗る）
    ========================================================================= */
@@ -4527,7 +4543,7 @@ WGraph.prototype.draw = function () {
 function Scope(host, title) {
   var box = el('div', 'scope'), hd = el('div', 'scopehd');
   hd.appendChild(el('span', 'scopet', title || 'オシロスコープ'));
-  var kn = el('span', 'scopekn', '<i></i><i></i><i></i>'); kn.setAttribute('aria-hidden', 'true'); hd.appendChild(kn);
+  /* 右上のつまみの飾り（3 つ）は消した（2026-12-13 千葉さん） */
   this.cv = el('canvas', 'scopecv'); box.appendChild(hd); box.appendChild(this.cv);
   this.cap = el('div', 'scopecap', ''); box.appendChild(this.cap);
   host.appendChild(box); this.box = box;
@@ -7167,7 +7183,7 @@ function m2s4Info(s) {
 function rightM2S4(s, R) {
   R.innerHTML = mathify('<div class="qcard"><p class="qt">共振（共鳴）</p>' +
     '<p>振り子の<b>固有振動数</b>は糸の長さ $L$ で決まる。</p><div class="qeq">$$f_0 = \\dfrac{1}{2\\pi}\\sqrt{\\dfrac{g}{L}}$$</div>' +
-    '<p>外から与える振動の振動数 $f$ が $f_0$ に等しいとき、1 回揺れるごとにちょうどよいタイミングで押されるので、揺れがどんどん大きくなる（<b>共振</b>）。音で起こる共振を<b>共鳴</b>という（気柱・弦の共鳴は <a class="xlink" href="#3-3">③-3</a>）。</p>' +
+    '<p>外から与える振動の振動数 $f$ が $f_0$ に等しいとき、1 回揺れるごとにちょうどよいタイミングで押されるので、揺れがどんどん大きくなる（<b>共振</b>）。音で起こる共振を<b>共鳴</b>という（気柱・弦の共鳴は <a class="xlink" href="#3-4">③-4</a>）。</p>' +
     '<p class="qnote">図の手と糸の動きは 3 倍に拡大している。おんさの Q（どれだけ狭い振動数でしか共鳴しないか）は、見やすくするために実際より小さくした。</p></div>');
 }
 /* 札＋スライダーの操作（②-3 の drvctl と同じ形）。chips：[[名前, 値]]（名前が空なら値を書く） */
@@ -7194,7 +7210,7 @@ function m2s4Drv(s, host, k, lo, hi, step, chips, txt) {
 /* ===== 70_m3.js ===== */
 /* =========================================================================
    章 ③ 音波（物理基礎の範囲）
-   ③-1 音の三要素／③-2 うなり／③-3 弦と気柱の固有振動と共鳴
+   ③-1 音の三要素／③-2 うなり／③-3 弦と気柱の固有振動／③-4 弦と気柱の共鳴
    ★ 音と図は同じ値から作る：波形は「倍音の番号と大きさの表」(partials) を 1 つ持ち、
      図・オシロスコープは Σ aₙ sin(2π n f t)、音は AUDIO.play に同じ表を渡す
    ========================================================================= */
@@ -7811,7 +7827,7 @@ function rightM3S2(s, R) {
 }
 
 /* =====================================================================
-   ③-3 弦と気柱の固有振動と共鳴
+   ③-3 弦と気柱の固有振動・③-4 弦と気柱の共鳴（2026-12-13 に 2 つの節に分けた）
    ・楽器（共鳴体）：弦（モノコード）／開管／閉管（水柱の実験は ③-5）
    ・固有振動を聞く：4 段（基本・2 倍（閉管は 3 倍）・3 倍（閉管は 5 倍）・実際の振動）。右の列はなくして横長に
    ・共鳴を見る：弦は左はしが振動子（弦とつながったまま）、管はスピーカー。振動数は f₁ の 0.75〜3.25 倍
@@ -7829,6 +7845,13 @@ function m3s3Q(s) {
 }
 /* m 倍振動の形（変位の振幅の分布、0〜1）。x は 0（左はし）〜l。closed は左が開口・右が閉じた端。
    exact：開口端補正（腹を管口の外 Δ に）を入れて描く */
+/* m3s3Shape の中の角 θ（弦は sin θ、管は cos θ が形）。入射波・反射波を描くのに使う */
+function m3s3Phase(ins, m, l, x, exact) {
+  var d = exact ? 0.6 * M3S3.r : 0;
+  if (ins === 'string') return m * Math.PI * x / l;
+  if (ins === 'open') return m * Math.PI * (x + d) / (l + 2 * d);
+  return m * Math.PI * (x + d) / (2 * (l + d));
+}
 function m3s3Shape(ins, m, l, x, exact) {
   var d = exact ? 0.6 * M3S3.r : 0;
   if (ins === 'string') return Math.sin(m * Math.PI * x / l);
@@ -7847,10 +7870,14 @@ function m3s3Water(V, L) {
   for (var k = 1; k <= 7; k += 2) { var dlt = 4 * L / lam - k; best = Math.max(best, 1 / Math.sqrt(1 + Math.pow(M3S3.Qw * dlt, 2))); }
   return best;
 }
-DEFS.m3s3 = {
-  id: 'm3s3', mode: 'mode3', num: 3,
-  title: '弦と気柱の固有振動と共鳴', short: '弦と気柱',
-  desc: '弦や気柱は、両端の条件で決まる振動数（<b>固有振動数</b>）で振動する。<span class="todo">楽器を選び、固有振動の音と共鳴を確かめよう。</span>',
+/* 2026-12-13 千葉さん：③-3 は「固有振動を聞く」だけ（弦と気柱の固有振動）、「共鳴を見る」は ③-4 弦と気柱の共鳴（id m3r）に分けた。
+   同じ作り（m3s3Def）から 2 つの節を作る。res：共鳴の節か */
+function m3s3Def(res) {
+ return {
+  id: res ? 'm3r' : 'm3s3', mode: 'mode3', num: res ? 4 : 3,
+  title: res ? '弦と気柱の共鳴' : '弦と気柱の固有振動', short: res ? '弦と気柱の共鳴' : '弦と気柱の固有振動',
+  desc: res ? '弦や気柱を外から揺らすと、揺らす振動数が固有振動数と同じときだけ大きく振動する（<b>共鳴</b>）。<span class="todo">振動子・スピーカーの振動数を変えて、共鳴を確かめよう。</span>'
+            : '弦や気柱は、両端の条件で決まる振動数（<b>固有振動数</b>）で振動する。<span class="todo">楽器を選び、固有振動の音を聞いてみよう。</span>',
   strobe: false, stepDiv: 16,
   varCols: [['l', 'nw', 'tc'], ['vv', 'f1']],
   varColNote: { 1: '以下は、左の値で決まる（直接は変えられない）' },
@@ -7863,15 +7890,11 @@ DEFS.m3s3 = {
   ],
   disp: function (s, k) { var q = m3s3Q(s); if (k === 'vv') return q.v; if (k === 'f1') return q.f1; return s.v[k]; },
   /* 「管の口と腹を一致させる」は既定 OFF＝開口端補正を入れて、腹を管口の少し外に描く（2026-11-05 千葉さん 8 回目） */
-  init: function (s) { s.ins = 'string'; s.mode3 = 'listen'; s.mi = 0; s.di = 0; s.fdr = 1; s.dmode = 'both'; s.mouthAB = false; s.exact = true; },
-  onDefaults: function (s) { s.ins = 'string'; s.mode3 = 'listen'; s.mi = 0; s.di = 0; s.fdr = 1; s.dmode = 'both'; s.mouthAB = false; s.exact = true; m3s3Sync(s); },
+  init: function (s) { s.ins = 'string'; s.mode3 = res ? 'res' : 'listen'; s.mi = 0; s.di = 0; s.fdr = 1; s.dmode = 'both'; s.mouthAB = false; s.exact = true; },
+  onDefaults: function (s) { s.ins = 'string'; s.mode3 = res ? 'res' : 'listen'; s.mi = 0; s.di = 0; s.fdr = 1; s.dmode = 'both'; s.mouthAB = false; s.exact = true; m3s3Sync(s); },
   onChanged: function (s, k) { m3s3Sync(s); s.resound && s.resound(); return 'keepT'; },
   onReal: function (s) { m3s3Sync(s); },
   buttons: M3S3_INS.map(function (p) { return { k: 'n_' + p[0], label: p[1], seg: 'ins', segLabel: '楽器（共鳴体）', onClick: function (s) { m3s3SetIns(s, p[0]); } }; })
-    .concat([
-      { k: 'mL', label: '固有振動を聞く', seg: 'md', segLabel: 'モード', onClick: function (s) { s.mode3 = 'listen'; m3s3Sync(s); s.resound(); s.draw(); } },
-      { k: 'mR', label: '共鳴を見る', seg: 'md', onClick: function (s) { s.mode3 = 'res'; m3s3Sync(s); s.resound(); s.draw(); } }
-    ])
     .concat([0, 1, 2, 3].map(function (i) { return { k: 'm' + i, label: '基本振動', seg: 'mm', segLabel: '固有振動', onClick: function (s) { s.mi = i; m3s3Sync(s); s.resound(); s.draw(); } }; }))
     .concat(M3S3_DR.map(function (r, i) { return { k: 'd' + i, label: (r === 1 ? '' : r) + 'f₁', seg: 'dr', segLabel: '振動数', onClick: function (s) { s.di = i; m3s3Sync(s); s.resound(); s.draw(); } }; }))
     .concat([
@@ -7879,13 +7902,13 @@ DEFS.m3s3 = {
       { k: 'dt', label: '横波表示のみ', seg: 'dsp', onClick: function (s) { s.dmode = 'trans'; m3s3Sync(s); s.draw(); } },
       { k: 'db', label: '両方重ねる', seg: 'dsp', onClick: function (s) { s.dmode = 'both'; m3s3Sync(s); s.draw(); } },
       { k: 'ex', label: '管の口と腹を一致させる', cls: 'chkb', onClick: function (s) { s.mouthAB = !s.mouthAB; s.exact = !s.mouthAB; m3s3Sync(s); s.draw(); } },
-      /* 共鳴を見る（弦）：入射波・反射波を表示（本当の速さではないとき。2026-11-07 千葉さん 13 回目） */
-      { k: 'cw', label: '入射波・反射波を表示', cls: 'chkb', onClick: function (s) { s.showCw = !s.showCw; m3s3Sync(s); s.draw(); } }
+      /* 入射波・反射波を表示（本当の速さではないとき。共鳴（弦）は 2026-11-07 千葉さん 13 回目、固有振動は 2026-12-13） */
+      { k: 'cw', label: '入射波・反射波を表示', cls: 'chkb', onClick: function (s) { s.showCw = !s.showCw; m3s3Sync(s); if (m3s3Rows(s) && s.resize) s.resize(); s.draw(); } }
     ]),
   tEnd: function () { return M3_TEND; },
   tInfo: function (s) { var q = m3s3Q(s); return '<span class="tpl">基本振動数</span><b>' + tex('f_1 =') + ' ' + sig(q.f1, 3) + '</b> Hz'; },
   gT: function () { return 1; },
-  height: function (s, w) { return m3s3Rows(s) ? (w < 520 ? 4 * 200 + 32 : Math.round(clamp(w * 0.5, 470, 560))) : Math.round(clamp(w * 0.5, 270, 330)) + 80; },   /* 下にマイク（オシロスコープ）の画面 */   /* 固有振動を聞く（弦・管）は 4 段 */
+  height: function (s, w) { return m3s3Rows(s) ? (w < 520 ? 4 * 200 + 32 + (s.showCw ? 16 : 0) : Math.round(clamp(w * 0.5, 470, 560))) : Math.round(clamp(w * 0.62, 270, 340)); },   /* 固有振動（弦・管）は 4 段。共鳴の図は振動の様子だけ（オシロスコープは左下の別の画面） */
   afterBuild: function (s) {
     s.R.innerHTML = ''; var sw = el('div', 'row2 sliders inR'); sw.appendChild(s.varbox); s.R.appendChild(sw); s.varbox.classList.add('inR'); s._sw = sw;
     s.scope = new Scope(s.R, 'オシロスコープ');
@@ -7894,18 +7917,19 @@ DEFS.m3s3 = {
     s.cv.addEventListener('pointermove', function (ev) { if (m3s3Rows(s)) s.cv.style.cursor = nearS(ev) ? 'pointer' : 'default'; });
     s.cv.addEventListener('click', function (ev) { if (!m3s3Rows(s)) return; var o = nearS(ev); s._spSel3 = o && !(s._spSel3 && s._spSel3.r === o.r && s._spSel3.n === o.n) ? { r: o.r, n: o.n } : null; s.draw(); });
     s.Rdyn = el('div', 'rdyn'); s.R.appendChild(s.Rdyn);
-    var segs = s.row1b.querySelectorAll('.seg');
-    s.segEl = { md: segs[1], mm: segs[2], dr: segs[3] };
-    var lbD = el('span', 'seglbl', '管の中の表示'); segs[4].insertAdjacentElement('beforebegin', lbD); s.lblDSP = lblSeg(lbD, segs[4]);
+    var segs = s.row1b.querySelectorAll('.seg');                       /* 0：楽器、1：固有振動、2：振動数、3：管の中の表示 */
+    s.segEl = { mm: segs[1], dr: segs[2] };
+    var lbD = el('span', 'seglbl', '管の中の表示'); segs[3].insertAdjacentElement('beforebegin', lbD); s.lblDSP = lblSeg(lbD, segs[3]);
     /* 共鳴を見る：スピーカー（振動子）の振動数。スライダーで選び、上の f₁・1.5f₁ … を押すとその振動数（2026-11-05 千葉さん 7 回目） */
     var dv = el('div', 'drvctl'), chips = el('div', 'drvchips'), rg = el('input'), dvv = el('div', 'drvval');
     rg.type = 'range'; rg.min = '0.75'; rg.max = '3.25'; rg.step = '0.01'; rg.value = '1'; rg.setAttribute('aria-label', 'スピーカーの振動数');
     M3S3_DR.forEach(function (r) { var b = el('button', 'b drvchip', (r === 1 ? '' : r) + 'f₁'); b.type = 'button'; b.style.left = 'calc(9px + (100% - 18px) * ' + ((r - 0.75) / 2.5).toFixed(4) + ')'; b.addEventListener('click', function () { s.fdr = r; m3s3DrvSync(s); s.resound(); s.draw(); }); chips.appendChild(b); });
     rg.addEventListener('input', function () { s.fdr = +rg.value; m3s3DrvSync(s); s.resound(); s.draw(); });
     dv.appendChild(dvv); dv.appendChild(chips); dv.appendChild(rg); s.scope.cv.insertAdjacentElement('beforebegin', dv); s.drv = dv; s.drvRg = rg; s.drvVal = dvv; s.drvChips = chips;
-    [['楽器', 0], ['モード', 1], ['固有振動', 2], ['スピーカーの振動数', 3]].forEach(function (p) { var lb = el('span', 'seglbl', p[0]); segs[p[1]].insertAdjacentElement('beforebegin', lb); var g = lblSeg(lb, segs[p[1]]); if (p[1] === 2) s.lblMM = g; if (p[1] === 3) { s.lblDR = g; s.lblDRt = lb; } if (p[1] === 1) s.lblMD = g; });
+    [['楽器', 0], ['固有振動', 1], ['スピーカーの振動数', 2]].forEach(function (p) { var lb = el('span', 'seglbl', p[0]); segs[p[1]].insertAdjacentElement('beforebegin', lb); var g = lblSeg(lb, segs[p[1]]); if (p[1] === 1) s.lblMM = g; if (p[1] === 2) { s.lblDR = g; s.lblDRt = lb; } });
     var sp = el('span', 'spkrow'); s.row1b.appendChild(sp);
     m3SpkBtn(s, sp, function () { return m3s3Voices(s); }); s.spkRow = sp;
+    if (res) m3rLayout(s, sp);                                       /* 共鳴：左に振動子・その下にオシロスコープ、右に振動の様子（2026-12-13 千葉さん） */
     /* 4 段の図の左にならべる 🔊（基本振動・2 倍振動・3 倍振動・実際の振動） */
     s.rowSpk = [0, 1, 2, 3].map(function (i) {
       var b = el('button', 'b rowspk', '🔊<br>鳴らす'); b.type = 'button'; b.setAttribute('aria-label', '音を鳴らす');
@@ -7914,9 +7938,35 @@ DEFS.m3s3 = {
     AUDIO.onChange(function () { m3s3RowSync(s); });
     m3s3Sync(s);
   },
-  draw: function (s, ctx, W, H) { if (m3s3Rows(s)) drawM3S3Rows(s, ctx, W, H); else drawM3S3(s, ctx, W, H); m3s3Panel(s); },
+  draw: function (s, ctx, W, H) { if (m3s3Rows(s)) drawM3S3Rows(s, ctx, W, H); else drawM3S3(s, ctx, W, H); m3s3Panel(s); if (res) m3rOsc(s); },
   right: function (s, R) { rightM3S3(s, R); }
-};
+ };
+}
+DEFS.m3s3 = m3s3Def(false);
+DEFS.m3r = m3s3Def(true);
+/* ③-4 共鳴の並べ方：スライダーは図の上、その下に［左：振動子・オシロスコープ｜右：振動の様子］。
+   🔊 音を鳴らす と音量は「本当の速さ」の右（2026-12-13 千葉さん） */
+function m3rLayout(s, sp) {
+  var art = document.getElementById(s.def.id); if (art) art.classList.add('wide1');
+  var grid = el('div', 'm3rgrid'), colA = el('div', 'm3rA');
+  s.cw.insertAdjacentElement('beforebegin', grid);
+  grid.appendChild(s.scope.box); s.scope.box.classList.add('m3rD');
+  s.osc = new Scope(grid, 'オシロスコープ（マイクで受けた音）'); s.osc.box.classList.add('m3rO');
+  grid.appendChild(colA); colA.appendChild(s.cw);
+  grid.insertAdjacentElement('beforebegin', s._sw); s._sw.classList.add('inL');
+  if (s.bReal && s.bReal.parentNode) { s.bReal.insertAdjacentElement('afterend', sp); sp.classList.add('inbtns'); }
+}
+/* ③-4：マイクで受けた音のオシロスコープ（左下）。大きさは共鳴の強さ */
+function m3rOsc(s) {
+  var sc = s.osc; if (!sc || !sc.cv.offsetParent) return;
+  var q = m3s3Q(s), rmax = 0; m3s3Resp(q, q.fd).forEach(function (o) { rmax = Math.max(rmax, o.a); });
+  var big = s.ins === 'string' ? !!s._dsBig : rmax > 0.5, a = 0.1 + 0.8 * Math.min(1, rmax);
+  var W = Math.max(200, Math.floor(sc.cv.clientWidth || 260)), H = Math.round(clamp(W * 0.4, 90, 130)), ctx = prep(sc.cv, W, H);
+  ctx.clearRect(0, 0, W, H);
+  sc.screen(ctx, 0, 0, W, H, { t0: 0, span: 0.010, yMax: 1, traces: [{ f: function (tt) { return a * Math.sin(TAU * q.fd * tt); }, fmax: 3000 }], label: '横 1 目盛り 1 ms', labelR: sig(q.fd, 3) + ' Hz' });
+  var cap = big ? '<b>共鳴して大きな音</b>' : '小さな音（共鳴していない）';
+  if (sc.cap._h !== cap) { sc.cap._h = cap; sc.cap.innerHTML = cap; }
+}
 function m3s3SetIns(s, ins) {
   s.ins = ins; s.mi = 0; s.lowering = false;
   if (ins === 'string') s.v.l = 0.6; else if (ins === 'open') s.v.l = 0.8; else if (ins === 'closed') s.v.l = 0.6;
@@ -7930,18 +7980,17 @@ function m3s3Voices(s) {
 }
 function m3s3Sync(s) {
   var w = false, st = s.ins === 'string', q = m3s3Q(s);
-  var a = M3S3_INS.map(function (p) { return ['n_' + p[0], s.ins === p[0]]; }).concat([['mL', s.mode3 === 'listen'], ['mR', s.mode3 === 'res'], ['ex', s.mouthAB]],
+  var a = M3S3_INS.map(function (p) { return ['n_' + p[0], s.ins === p[0]]; }).concat([['ex', s.mouthAB]],
     [0, 1, 2, 3].map(function (i) { return ['m' + i, s.mi === i]; }), M3S3_DR.map(function (r, i) { return ['d' + i, s.di === i]; }), [['dl', s.dmode === 'long'], ['dt', s.dmode === 'trans'], ['db', s.dmode === 'both']]);
   m2Sync(s, a);
   var names = q.ms.map(function (m) { return m === 1 ? '基本振動' : m + ' 倍振動'; });
   [0, 1, 2, 3].forEach(function (i) { var b = s.extra['m' + i]; if (b && b.textContent !== names[i]) b.textContent = names[i]; });
   var show = function (e, on) { if (e) e.style.display = on ? '' : 'none'; };
-  show(s.segEl && s.segEl.md, !w); show(s.lblMD, !w);
   show(s.segEl && s.segEl.mm, false); show(s.lblMM, false);          /* 固有振動は 4 段で全部見せるので、選ぶボタンはいらない */
   var rows = m3s3Rows(s); show(s.spkRow, !rows); show(s.scope && s.scope.box, !rows); m3TimeBar(s, false);
   /* 固有振動を聞く：右の列をなくして横長に。スライダーは図の上へ（2026-11-05 千葉さん 8 回目） */
-  var art = document.getElementById('m3s3');
-  if (art && s._sw) {
+  var art = document.getElementById(s.def.id);
+  if (art && s._sw && s.def.id === 'm3s3') {                        /* ③-4（共鳴）は m3rLayout で並べたまま */
     art.classList.toggle('wide1', rows);
     if (rows && s._sw.parentNode !== s.L) { s.cw.insertAdjacentElement('beforebegin', s._sw); s._sw.classList.add('inL'); }
     if (!rows && s._sw.parentNode !== s.R) { s.R.insertBefore(s._sw, s.R.firstChild); s._sw.classList.remove('inL'); }
@@ -7954,7 +8003,7 @@ function m3s3Sync(s) {
   show(s.lblDSP, !w && !st && s.mode3 === 'listen');
   if (s.drv) { s.drv.style.display = !w && s.mode3 === 'res' ? '' : 'none'; m3s3DrvSync(s); }
   if (s.lblDRt) s.lblDRt.textContent = st ? '振動子の振動数' : 'スピーカーの振動数';
-  show(s.extra.ex, !st); show(s.extra.cw, st && s.mode3 === 'res' && !s.real); if (s.extra.cw) { s.extra.cw.classList.toggle('on', !!s.showCw); s.extra.cw.setAttribute('aria-pressed', s.showCw ? 'true' : 'false'); }
+  show(s.extra.ex, !st); show(s.extra.cw, !s.real && (rows ? (st || s.dmode !== 'long') : st));   /* 固有振動：弦と、管の横波表示があるとき */ if (s.extra.cw) { s.extra.cw.classList.toggle('on', !!s.showCw); s.extra.cw.setAttribute('aria-pressed', s.showCw ? 'true' : 'false'); }
   if (s.varbox) {
     var vis = { l: true, nw: st, tc: !st, vv: true, f1: true };
     Object.keys(vis).forEach(function (k) { var r = s.varbox.querySelector('.vrow[data-k="' + k + '"]'); if (r) r.style.display = vis[k] ? '' : 'none'; });
@@ -7965,14 +8014,7 @@ function m3s3Sync(s) {
 }
 function drawM3S3(s, ctx, W, H) {
   var q = m3s3Q(s), t = s.t, nar = W < 520;
-  /* 下の帯：マイク（オシロスコープ）で受けた音。大きさは共鳴の強さ */
-  var Hf = H; H = H - 80;
-  var rmax = 0; m3s3Resp(q, q.fd).forEach(function (o) { rmax = Math.max(rmax, o.a); });
-  var sw2 = Math.min(260, W * 0.5), sx2 = W - sw2 - 6, my2 = H + 40;
-  ctx.save(); ctx.strokeStyle = '#e6e2d8'; ctx.beginPath(); ctx.moveTo(6, H + 2); ctx.lineTo(W - 6, H + 2); ctx.stroke(); ctx.restore();
-  label(ctx, 'オシロスコープ', sx2 - 12, my2 - 22, { size: 10.5, bold: true, color: COL.ink2, align: 'right' });
-  label(ctx, rmax > 0.5 ? '共鳴して大きな音' : '小さな音', sx2 - 12, my2 - 4, { size: 10.5, color: rmax > 0.5 ? '#14653a' : COL.sub, align: 'right' });
-  m3MiniScope(ctx, sx2, H + 8, sw2, 66, function (tt) { return (0.1 + 0.8 * Math.min(1, rmax)) * Math.sin(TAU * q.fd * tt); }, '横 1 目盛り 1 ms');
+  /* マイク（オシロスコープ）の画面は、③-4 では左下の別の画面（m3rOsc。2026-12-13 千葉さん） */
   var x0 = nar ? 44 : 74, xMax = W - (nar ? 40 : 60), SX = (xMax - x0) / 1.0, x1 = x0 + q.l * SX, cy = Math.round(H * (q.ins === 'string' ? 0.38 : 0.46));
   var X = function (x) { return x0 + x * SX; };
   var listen = s.mode3 === 'listen', fS = m3FS(s, 0.7);              /* 図の振動は 0.7 Hz に遅くして描く（本当の速さでは約 8 Hz） */
@@ -8028,7 +8070,9 @@ function drawM3S3(s, ctx, W, H) {
     }
   } else {
     var big = s.ins === 'string' ? s._dsBig : tot > 0.5;
-    label(ctx, (s.ins === 'string' ? '振動子' : 'スピーカー') + 'の振動数 ' + m3s3Rt(s) + ' = ' + sig(q.fd, 3) + ' Hz：' + (big ? '固有振動数と同じ → 共鳴して大きく振動する' : '固有振動数と違う → ほとんど振動しない'), W / 2, 14, { size: 12, bold: true, color: big ? '#14653a' : '#6b3a0a' });
+    var hd1 = (s.ins === 'string' ? '振動子' : 'スピーカー') + 'の振動数 ' + m3s3Rt(s) + ' = ' + sig(q.fd, 3) + ' Hz', hd2 = big ? '固有振動数と同じ → 共鳴して大きく振動する' : '固有振動数と違う → ほとんど振動しない';
+    if (nar) { label(ctx, hd1, W / 2, 13, { size: 12, bold: true, color: big ? '#14653a' : '#6b3a0a' }); label(ctx, hd2, W / 2, 30, { size: 12, bold: true, color: big ? '#14653a' : '#6b3a0a' }); }   /* せまい画面は 2 行 */
+    else label(ctx, hd1 + '：' + hd2, W / 2, 14, { size: 12, bold: true, color: big ? '#14653a' : '#6b3a0a' });
   }
   /* 長さの寸法 */
   var dl = dimH(ctx, X(0), X(q.l), H - 18, '#3a414c', 'l', { ticks: false }); label(ctx, '= ' + fmt(q.l, 2) + ' m', (X(0) + X(q.l)) / 2 + 9, H - 29, { size: 12, color: '#3a414c', align: 'left' });
@@ -8037,7 +8081,7 @@ function drawM3S3(s, ctx, W, H) {
 /* 右の装置：聞く＝オシロスコープ／共鳴＝スピーカー（振動子）／水柱＝気柱の長さと音の大きさのグラフ */
 function m3s3Panel(s) {
   var sc = s.scope; if (!sc || !sc.cv.offsetParent) return;
-  var q = m3s3Q(s), W = Math.max(240, Math.floor(sc.cv.clientWidth || 300)), H = Math.round(clamp(W * 0.55, 150, 210)), ctx = prep(sc.cv, W, H);
+  var q = m3s3Q(s), W = Math.max(240, Math.floor(sc.cv.clientWidth || 300)), H = s.mode3 === 'res' ? Math.round(clamp(W * 0.36, 110, 140)) : Math.round(clamp(W * 0.55, 150, 210)), ctx = prep(sc.cv, W, H);
   var title = sc.box.querySelector('.scopet'), cap, mode = s.mode3;
   sc.box.classList.toggle('light', mode !== 'listen');
   ctx.clearRect(0, 0, W, H);
@@ -8084,7 +8128,8 @@ function m3s3DrivenString(s, ctx, q, X, cy, amp, t) {
   [1, -1].forEach(function (sg) { plotF(ctx, function (x) { return sg * yE(x); }, 0, q.l, X, function (y) { return cy - y * aPx; }, 'rgba(122,59,18,.35)', 1, [3, 3]); });
   if (s.showCw && !s.real) {                                          /* 入射波（右向き）と反射波（左向き）。2 つの和が弦の形 */
     [1, -1].forEach(function (dir) { plotF(ctx, function (x) { var c = m3s3DrivenY(q, x, dir); return c.re * Math.sin(th) + c.im * Math.cos(th); }, 0, q.l, X, function (y) { return cy - y * aPx; }, dir > 0 ? M2C.R : M2C.L, 1.8, [6, 4]); });
-    legendRow(ctx, [{ col: M2C.R, dash: [6, 4], txt: '入射波（右向き）' }, { col: M2C.L, dash: [6, 4], txt: '反射波（左向き）' }, { col: '#7a3b12', lw: 2.6, txt: '弦（2 つの和）' }], X(0), 36);
+    var nl = CVW < 520;                                               /* せまい画面は短い言い方で左はしから */
+    legendRow(ctx, [{ col: M2C.R, dash: [6, 4], txt: nl ? '入射波（右へ）' : '入射波（右向き）' }, { col: M2C.L, dash: [6, 4], txt: nl ? '反射波（左へ）' : '反射波（左向き）' }, { col: '#7a3b12', lw: 2.6, txt: nl ? '弦' : '弦（2 つの和）' }], nl ? 4 : X(0), nl ? 50 : 36);
   }
   plotF(ctx, yN, 0, q.l, X, function (y) { return cy - y * aPx; }, '#7a3b12', 2.6);
   vibBox(ctx, X(0), cy - yN(0) * aPx, cy + 30, { label: false });
@@ -8126,14 +8171,16 @@ function m3MiniScope(ctx, x, y, w, h, f, label1) {
 /* 固有振動を聞く：基本振動・2 倍振動・3 倍振動（閉管は 1・3・5 倍）と「実際の振動」（3 つの重ね合わせ）を縦に 4 段。
    各段：左に 🔊、まん中に弦・管の振動（ゆっくり）、右にマイク（オシロスコープ）の画面（横 1 目盛り 1 ms） */
 function drawM3S3Rows(s, ctx, W, H) {
-  var q = m3s3Q(s), t = s.t, nar = W < 520, ms = m3s3Three(q), top = 26, rh = (H - top - 6) / 4, tube = q.ins !== 'string';
+  var q = m3s3Q(s), t = s.t, nar = W < 520, ms = m3s3Three(q), top = 26 + (nar && s.showCw ? 16 : 0), rh = (H - top - 6) / 4, tube = q.ins !== 'string';
   /* 広い画面：1 段に［🔊｜振動｜マイク｜オシロスコープ｜スペクトル］。せまい画面：振動の下にオシロスコープとスペクトル */
   var spw = Math.round(W * 0.15), sw = Math.round(W * 0.26), px0 = W - spw - 6, sx0 = px0 - sw - 6;
   if (nar) { sw = Math.round((W - 22) * 0.64); sx0 = 8; spw = W - 22 - sw; px0 = sx0 + sw + 6; }
   var ax0 = nar ? 62 : 74, axMax = (nar ? W - 34 : sx0 - 42) - (tube ? 0 : 18), fS = s.real ? 2.2 : 0.5;   /* 本当の速さ：5 倍振動でも 1 秒に 11 回まで */
   var ax1 = ax0 + (axMax - ax0) * q.l / 1.0;                          /* 長さ l に比例（l = 1.0 m で図の幅いっぱい。2026-11-05 千葉さん 7 回目） */
   var X = function (x) { return ax0 + x / q.l * (ax1 - ax0); }, ex = s.exact ? 0.6 * M3S3.r : 0, arr = true;
-  var dm = s.dmode || 'both', showP = tube && dm !== 'trans', showC = !tube || dm !== 'long';
+  var dm = s.dmode || 'both', showP = tube && dm !== 'trans', showC = !tube || dm !== 'long', cwOn = s.showCw && !s.real && showC;
+  /* 入射波（右向き）と反射波（左向き）：定常波 sin θ cos ωt ＝ ½ sin(θ − ωt) ＋ ½ sin(θ + ωt)（管は cos）。2026-12-13 千葉さん */
+  if (cwOn) legendRow(ctx, [{ col: M2C.R, dash: [6, 4], txt: nar ? '入射波（右へ）' : '入射波（右向き）' }, { col: M2C.L, dash: [6, 4], txt: nar ? '反射波（左へ）' : '反射波（左向き）' }, { col: tube ? '#173a63' : '#7a3b12', lw: 2.4, txt: nar ? '和' : (tube ? '横波表示' : '弦') + '（2 つの和）' }], nar ? 8 : ax0, nar ? 27 : 11);
   label(ctx, s.real ? (nar ? '本当の速さに近づけた' : '本当の速さに近づけた（実際はもっと速い）') : (nar ? '図の振動はゆっくり' : '図の振動はゆっくり（実際はもっと速い）'), W - 6, 11, { size: 10.5, color: s.real ? '#c9670c' : COL.sub, bold: !!s.real, align: 'right' });
   for (var r = 0; r < 4; r++) {
     var y0 = top + r * rh, ah = nar ? rh * 0.5 : rh, cy = y0 + ah * 0.54, amp = ah * 0.24;
@@ -8169,6 +8216,9 @@ function drawM3S3Rows(s, ctx, W, H) {
     /* 振動のはば（点線。1 つの振動の段だけ）といまの形（横波表示） */
     if (showC) {
       if (r < 3) [1, -1].forEach(function (sg) { plotF(ctx, function (x) { return sg * m3s3Shape(q.ins, ms[r], q.l, x, s.exact); }, lo, hi, X, function (y) { return cy - y * amp; }, 'rgba(122,59,18,.35)', 1, [3, 3]); });
+      if (cwOn) [1, -1].forEach(function (dir) {
+        plotF(ctx, function (x) { var y = 0; terms.forEach(function (o) { var th = m3s3Phase(q.ins, o.m, q.l, x, s.exact) - dir * TAU * o.m * fS * t; y += o.a * 0.5 * (tube ? Math.cos(th) : Math.sin(th)); }); return y / norm; }, lo, hi, X, function (y) { return cy - y * amp; }, dir > 0 ? M2C.R : M2C.L, 1.6, [6, 4]);
+      });
       plotF(ctx, function (x) { return shapeT(x, t); }, lo, hi, X, function (y) { return cy - y * amp; }, r < 3 ? (tube ? '#173a63' : '#7a3b12') : '#b5482a', 2.4);
     }
     /* 腹・節（1 つの振動の段） */
@@ -8215,7 +8265,7 @@ function rightM3S3(s, R) { R.innerHTML = ''; }   /* 弦・開管・閉管では�
 
 /* ===== 71_m3s4.js ===== */
 /* =========================================================================
-   ③-4 モノコード — 2026-11-05 千葉さん 8 回目、2026-11-06 9 回目に作り直し
+   ③-5 モノコード（2026-12-13 に ③-4 から番号をずらした）— 2026-11-05 千葉さん 8 回目、2026-11-06 9 回目に作り直し
    ・参考：https://xn--sim-5t0h90w.jp/simulations/036.html（モノコード実験室）
        こま・おもりをドラッグ、弦のクリックではじく。設定は 弦の長さ・おもりの数（弦の張り）・弦の太さ〔mm〕、はじく強さ
    ・③-3 の基本振動と同じく、おんさのような単音（基本振動だけ）が出るとする
@@ -8244,7 +8294,7 @@ function m3s4Q(s) {
   return { l: l, S: S, S0: S0, rho: rho, v: v, f1: v / (2 * l), f0: Math.sqrt(S0 / rho) / (2 * l), cents: c };
 }
 DEFS.m3s4 = {
-  id: 'm3s4', mode: 'mode3', num: 4,
+  id: 'm3s4', mode: 'mode3', num: 5,
   title: 'モノコード', short: 'モノコード',
   desc: 'こまで弦の長さ $l$ を、おもりの数で弦の張りを変えると、音の高さが変わる。<span class="todo">こま・おもりをドラッグし、<b>Enter キー</b>（または弦をクリック）で弦をはじこう。</span>',
   noPlay: true,
@@ -8510,7 +8560,7 @@ function m3s4Finger(ctx, x, y) {
 
 /* ===== 72_m3s5.js ===== */
 /* =========================================================================
-   ③-5 気柱の共鳴（水柱の実験）— 2026-11-05 千葉さん 8 回目：③-3 から独立
+   ③-6 気柱の共鳴（水柱の実験。2026-12-13 に ③-5 から番号をずらした）— 2026-11-05 千葉さん 8 回目：③-3 から独立
    ・たてのガラス管の上で 800 Hz のおんさを鳴らす。管の下はゴム管で水だめにつながっていて、
      水だめを上下に動かすと管の中の水面も上下する（水面の高さは水だめと同じ）
    ・開口端補正 Δx（腹は管口の少し外）を必ず入れる：共鳴するのは L + Δx = λ/4, 3λ/4, 5λ/4 …
@@ -8528,7 +8578,7 @@ function m3s5Amp(q, L) {
   return best;
 }
 DEFS.m3s5 = {
-  id: 'm3s5', mode: 'mode3', num: 5,
+  id: 'm3s5', mode: 'mode3', num: 6,
   title: '気柱の共鳴（水柱の実験）', short: '気柱共鳴実験',
   desc: '管口でおんさを鳴らし、水面を下げていくと、決まった位置で<b>共鳴</b>して大きな音になる。<span class="todo">右の水だめを上下に動かして、共鳴する水面の位置 $L_1$・$L_2$ を見つけよう。</span>',
   strobe: false, stepDiv: 16,
@@ -10066,8 +10116,9 @@ DEFS.m4h = {
     m3SpecPick(s, s.specCv, function () { s._sk = null; s.draw(); });
     s.Rdyn = el('div', 'rdyn'); s.R.appendChild(s.Rdyn);
     /* 音を鳴らす（押している間ずっと鳴る。もう一度押すと止まる） */
-    var sp = el('span', 'spkrow'); s.row1b.appendChild(sp);
+    var sp = el('span', 'spkrow m4hsp'); s.row1b.appendChild(sp);
     m3SpkBtn(s, sp, function () { return m4hVoices(s); });
+    m4hJoyBuild(s, sp);                                              /* 🔊 の右に「喜びの歌を聴く」、行の右はしに「すべて最初の設定に戻す」（2026-12-13 千葉さん） */
     m3TimeBar(s, false); m4NoPlay(s);
     s.tabBox = el('div', 'm4htab'); s.cw.insertAdjacentElement('afterend', s.tabBox);   /* 鍵盤の下：いまの音の aₙ・fₙ の表と式 */
     /* 説明文（つまみを上下に動かして…自由に音を作ろう。）のすぐ下：参考にしたソフトのクレジット（2026-12-07 千葉さんの指定の文と位置） */
@@ -10106,7 +10157,48 @@ DEFS.m4h = {
   },
   right: function (s, R) { rightM4H(s, R); }
 };
+/* ---------------------------------------------------------------------
+   喜びの歌（ベートーヴェン 交響曲第 9 番 第 4 楽章。1824 年の作品で、著作権の保護期間は終わっている）
+   「ミ・ミ・ファ・ソ｜ソ・ファ・ミ・レ｜ド・ド・レ・ミ｜ミ・レ—レ」を、いまの倍音構成で鳴らす（2026-12-13 千葉さん）
+   ・ド＝いまの基本振動数 f₁（鍵盤で選んだ高さ）。平均律。[ドから半音いくつ上か, 拍]。1 拍 0.45 s
+   ・はじく音のプリセット（ギター・ピアノ・鉄琴・モノコード）は、1 音ずつはじいたように減らす
+   --------------------------------------------------------------------- */
+var M4H_JOY = { notes: [[4, 1], [4, 1], [5, 1], [7, 1], [7, 1], [5, 1], [4, 1], [2, 1], [0, 1], [0, 1], [2, 1], [4, 1], [4, 1.5], [2, 0.5], [2, 2]], beat: 0.45 };
+function m4hJoyBuild(s, sp) {
+  var b = el('button', 'b m4hjoy', ''); b.type = 'button';
+  var vol = sp.querySelector('.spkvol'); (vol || s.spk).insertAdjacentElement('afterend', b);
+  s.joyBtn = b; s.joyTok = null;
+  b.addEventListener('click', function () { if (s.joyTok) m4hJoyStop(s); else m4hJoyPlay(s); });
+  if (s.bDef) { s.bDef.classList.add('m4hdef'); sp.appendChild(s.bDef); }   /* 行の右はし */
+  AUDIO.onChange(function (o) { if (s.joyTok && !s._joySw && o !== 'm4hj') m4hJoyStop(s, true); });   /* ほかの音を鳴らしたら止める */
+  m4hJoySync(s);
+}
+function m4hJoySync(s) {
+  var b = s.joyBtn; if (!b) return;
+  var on = !!s.joyTok, h = on ? '■ 止める' : '🎵 喜びの歌を聴く', can = !s.noise && m4hParts(s).length > 0;
+  if (b._h !== h) { b._h = h; b.textContent = h; }
+  b.classList.toggle('on', on); b.disabled = !on && !can;
+  b.title = can ? 'いまの倍音構成（音色）で、ベートーヴェンの「喜びの歌」のフレーズを鳴らす（ド＝いまの基本振動数）' : (s.noise ? 'ホワイトノイズでは鳴らせない' : '倍音が 1 つもない（つまみを上げよう）');
+}
+function m4hJoyStop(s, keep) { s.joyTok = null; if (!keep && AUDIO.owner() === 'm4hj') AUDIO.stop(); m4hJoySync(s); }
+function m4hJoyPlay(s) {
+  var p = m4hParts(s); if (s.noise || !p.length) return;
+  if (AUDIO.owner() === 'm4h') AUDIO.stop();
+  AUDIO.userVol('m4hj', AUDIO.userVol('m4h'));                       /* 音量は 🔊 の音量スライダーと同じ */
+  var tok = {}, pl = M4H_PLUCK[s.pre], f0 = s.v.f, vol = m4hVol(s), bt = M4H_JOY.beat; s.joyTok = tok;
+  var step = function (i) {
+    if (s.joyTok !== tok) return;
+    if (i >= M4H_JOY.notes.length || document.hidden) { s.joyTok = null; if (AUDIO.owner() === 'm4hj') AUDIO.stop(); m4hJoySync(s); return; }
+    var nt = M4H_JOY.notes[i], d = nt[1] * bt, f = f0 * Math.pow(2, nt[0] / 12);
+    s._joySw = true;
+    if (pl) AUDIO.pluck('m4hj', { f: f, partials: p }, vol, d, Math.min(pl[1], d * 0.6)); else AUDIO.pluck('m4hj', { f: f, partials: p }, vol, d * 0.92);
+    s._joySw = false; m4hJoySync(s);
+    setTimeout(function () { step(i + 1); }, d * 1000);
+  };
+  step(0);
+}
 function m4hSync(s) {
+  m4hJoySync(s);
   if (!s.preBtns) return;
   Object.keys(s.preBtns).forEach(function (k) { var b = s.preBtns[k], on = s.pre === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   if (s.Rdyn) s.renderRight();
@@ -11391,12 +11483,12 @@ var MODES = [
   { id: 'mode2', name: '波の重なり合い', secs: ['m2s1', 'm2s2', 'm2s3', 'm2s4'], rotSwitch: false,
     en: 'Superposition of Waves',
     lead: '2 つの波が出会うと、変位は足し合わされる（重ね合わせの原理）。逆向きに進む同じ波が重なると、どちらにも進まない波（定在波）ができる。波が端で反射すると、入射波と反射波が重なって定在波ができ、両端が固定された糸では固有振動が起こる。' },
-  { id: 'mode3', name: '音波（物理基礎の範囲）', secs: ['m3s1', 'm3s2', 'm3s3', 'm3s4', 'm3s5'], rotSwitch: false,
+  { id: 'mode3', name: '音波（物理基礎の範囲）', secs: ['m3s1', 'm3s2', 'm3s3', 'm3r', 'm3s4', 'm3s5'], rotSwitch: false,
     en: 'Sound Waves',
     lead: '音は空気を伝わる縦波である。音の三要素・うなり・弦と気柱の固有振動と共鳴・モノコード・気柱共鳴実験を、音を聞きながら確かめよう。' },
   { id: 'mode4', name: '音波（芸術の範囲）', secs: ['m4h', 'm4ih', 'm4v', 'm4s1', 'm4p', 'm4s2', 'm4s3', 'm4s4', 'm4s5', 'm4ref'], rotSwitch: false,
     en: 'Sound and Music',
-    lead: 'このページは、あなたのより深い音楽への理解のために作りました。特に合唱・合奏で「長 3 度の音（ドに対するミの音）は下げ気味で」と聞いたことがある人は、その理由が理解できると思います。<br>これまで学んだように、弦と気柱は、基音の整数倍の振動数の音、倍音を発生させる（特に <a class="xlink" href="#3-3">③-3</a> と <a class="xlink" href="#3-4">③-4</a> から理解できる）。弦は弦楽器、気柱は管楽器と私たちの体から出る声の発音原理を理解できる。倍音の構成比の違いから、声や言葉、楽器は音色（y-t グラフの波形、オシロの波形）が違う。音色の原理、和音・平均律と純正律を、振動数の比から見てみよう。' },
+    lead: 'このページは、あなたのより深い音楽への理解のために作りました。特に合唱・合奏で「長 3 度の音（ドに対するミの音）は下げ気味で」と聞いたことがある人は、その理由が理解できると思います。<br>これまで学んだように、弦と気柱は、基音の整数倍の振動数の音、倍音を発生させる（特に <a class="xlink" href="#3-3">③-3</a> と <a class="xlink" href="#3-5">③-5</a> から理解できる）。弦は弦楽器、気柱は管楽器と私たちの体から出る声の発音原理を理解できる。倍音の構成比の違いから、声や言葉、楽器は音色（y-t グラフの波形、オシロの波形）が違う。音色の原理、和音・平均律と純正律を、振動数の比から見てみよう。' },
   { id: 'mode5', name: 'より知りたい人へ：フーリエ変換などの大学レベルの内容', secs: ['m5s1', 'm5s2', 'm5s3', 'm5s4', 'm5s5'], rotSwitch: false,
     en: 'Fourier Transform',
     lead: '①〜④では、波を「いろいろな振動数の正弦波の重ね合わせ」として見てきた。特に ④ では、音を振動数の成分（倍音）に分けて見ることで、音色の正体（<a class="xlink" href="#4-1">④-1</a>）や、和音がきれいに響く理由（<a class="xlink" href="#4-7">④-7</a>・<a class="xlink" href="#4-8">④-8</a>）まで説明できた。成分に分けて見ることが、とても役に立つと分かったはずだ。<br>どんな波でも、その振動数の成分を計算で求める方法が<b>フーリエ変換</b>である。音・電波・画像など、波として表せるものなら何でも扱えるので、身の回りの技術で広く使われている。ここは大学で学ぶ内容なので、興味がある人が読めばよい（詳しくは <a class="xlink" href="#5-5">⑤-5</a> の参考サイトで）。' }
@@ -11429,7 +11521,7 @@ function buildPage() {
       '<ol class="ideas">' +
         '<li><a href="#1-1"><span class="in" aria-label="①"><b>1</b></span><span class="ie">$v=f\\lambda$</span><span class="ij">1 周期で 1 波長進む</span><span class="ia" aria-hidden="true">→</span></a></li>' +
         '<li><a href="#2-1"><span class="in" aria-label="②"><b>2</b></span><span class="ie">$y=y_1+y_2$</span><span class="ij">重ね合わせで定在波ができる</span><span class="ia" aria-hidden="true">→</span></a></li>' +
-        '<li><a href="#3-5"><span class="in" aria-label="③"><b>3</b></span><span class="ie">$L_2-L_1=\\dfrac{\\lambda}{2}$</span><span class="ij">気柱の共鳴（水柱の実験）</span><span class="ia" aria-hidden="true">→</span></a></li>' +
+        '<li><a href="#3-6"><span class="in" aria-label="③"><b>3</b></span><span class="ie">$L_2-L_1=\\dfrac{\\lambda}{2}$</span><span class="ij">気柱の共鳴（水柱の実験）</span><span class="ia" aria-hidden="true">→</span></a></li>' +
       '</ol>' +
     '</div>';
   document.getElementById('tabs').innerHTML = '<div class="tabs-in"><div class="navsite"><a class="navhome" href="' + SITE_HOME + '" aria-label="ホーム（楽楽高校物理のトップページ）" title="ホーム（楽楽高校物理のトップページ）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.8 12 4l8.5 6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></a><button class="navpages" id="bPages" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="siteDrawer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor" opacity=".55"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor" opacity=".55"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor"/></svg><span>ページ一覧</span></button></div>' +

@@ -333,6 +333,11 @@ button.b.dtz{font-weight:700;color:#1f4e79;border-color:#7fb0d6;background:#eef6
 
 /* 第25回：①-2 の図の下の注意書き */
 .exnote{margin:4px 2px 0;font-size:12px;line-height:1.5;color:#69717d}
+
+/* 第30回：スクロールしても残す節の番号（86_secpin.js） */
+.secpin{position:fixed;z-index:35;opacity:0;pointer-events:none;transform:translateY(-4px);transition:opacity .15s,transform .15s;text-decoration:none;box-shadow:0 2px 8px rgba(20,23,28,.25)}
+.secpin.on{opacity:1;pointer-events:auto;transform:none;cursor:pointer}
+@media print{.secpin{display:none}}
 </style>
 </head>
 <body id="top">
@@ -1650,7 +1655,7 @@ var S14 = {
   Tat:function(i,t,C){ return this.T0+this.RATE*t/C[i]; },
   /* 物体の下の台：S14 はバーナーと三脚 */
   stand:function(c, cx, yDesk, bw0, on, i, B){
-    burner(c, cx, yDesk, on, this.clk+i*0.37, 0.85);
+    burner(c, cx, yDesk, (this.Q>0), this.clk+i*0.37, 0.85);   /* 第30回：スタートしたら炎を出し、終わっても残す（もどすと消える） */
     c.save(); c.fillStyle="#95a5a6"; c.fillRect(cx-bw0*0.7, yDesk-62, bw0*1.4, 6); c.restore();
     c.save(); c.strokeStyle="#7f8a8a"; c.lineWidth=3.5; c.beginPath(); c.moveTo(cx-bw0*0.62,yDesk-56); c.lineTo(cx-bw0*0.72,yDesk); c.moveTo(cx+bw0*0.62,yDesk-56); c.lineTo(cx+bw0*0.72,yDesk); c.stroke(); c.restore();
   },
@@ -1743,7 +1748,10 @@ var S17 = Object.assign({}, S14, {
     var s=clamp(bw0*0.17, 12, 21), R=B.R, nl=clamp(Math.floor((B.x-R.x-8)/(s*1.05)),1,2), nr=clamp(Math.floor((R.x+R.w-B.x-B.w-8)/(s*1.05)),1,2);
     var yb=B.y+B.h, xl=B.x-nl*s*1.05-5, xr=B.x+B.w+nr*s*1.05+5, ytop=B.y+B.h*0.3;   /* 横に並ぶ氷の数は、となりの物体の皿と重ならない数（1〜2 個） */
     /* 皿 */
-    c.save(); c.fillStyle="rgba(214,234,248,.55)"; c.fillRect(xl-3, ytop, xr-xl+6, yDesk-ytop); c.restore();
+    if(this.Q>0){ c.save(); c.fillStyle="rgba(214,234,248,.55)"; c.fillRect(xl-3, ytop, xr-xl+6, yDesk-ytop); c.restore(); }
+    /* 第30回：氷はスタートしてから出す（終わっても残す）。スタート前は、皿の中の台にのっているだけ */
+    c.save(); c.fillStyle="#9aa5b1"; c.fillRect(B.x+B.w*0.12, yb, 6, yDesk-yb); c.fillRect(B.x+B.w*0.88-6, yb, 6, yDesk-yb); c.restore();
+    if(!(this.Q>0)){ c.save(); c.strokeStyle="#7f8c99"; c.lineWidth=2; c.beginPath(); c.moveTo(xl-3,ytop); c.lineTo(xl-3,yDesk); c.lineTo(xr+3,yDesk); c.lineTo(xr+3,ytop); c.stroke(); c.restore(); return; }
     /* 下の氷（2 段） */
     for(var row=0; row<2; row++){ var y=yb+3+row*(s*1.02); if(y+s>yDesk-2) break;
       for(var x=xl+2+(row%2)*s*0.5; x+s<=xr-2; x+=s*1.05) iceCube(c, x, y, s); }
@@ -3000,6 +3008,42 @@ document.addEventListener("DOMContentLoaded", function(){ buildSiteDrawer(); });
     var tp=f.querySelector(".ft-top"); if(tp) tp.addEventListener("click", function(ev){ ev.preventDefault(); window.scrollTo({top:0, behavior:"auto"}); });
   }
   document.addEventListener("DOMContentLoaded", function(){ initFooter(); initDecorate(); initStage(); initRanges(); initProgress(); initIdeas(); initStuck(); });
+})();
+
+/* =========================================================================
+   第30回：節の番号（①-1 など）を、スクロールしても左上に残す（千葉さん）
+   ・節の見出しの番号が、上に固定したタブ列の下へ隠れたら、同じ番号を
+     タブ列のすぐ下に出す（カードの左に余白があればカードの外、なければカードの左上）。節が画面から出たら消す。
+   ・番号を押すと、その節の頭へもどる。
+   ========================================================================= */
+(function(){
+  var pin=document.createElement("a");
+  pin.className="secnum secpin"; pin.href="#"; pin.setAttribute("aria-hidden","true"); pin.tabIndex=-1;
+  document.body.appendChild(pin);
+  var cur=null;
+  function navH(){ var t=document.getElementById("tabs"); if(!t) return 0; var r=t.getBoundingClientRect(); return Math.max(0, r.bottom); }
+  function upd(){
+    var top=navH(), secs=document.querySelectorAll("article.sec"), hit=null, num=null;
+    for(var i=0;i<secs.length;i++){
+      var s=secs[i]; if(s.offsetParent===null) continue;
+      var r=s.getBoundingClientRect(); if(r.bottom<top+48 || r.top>top) continue;   /* 上のはしが、タブ列の下にかかっている節 */
+      num=s.querySelector(".sechead .secnum"); if(!num) continue;
+      if(num.getBoundingClientRect().bottom<top+2){ hit=s; }   /* 見出しの番号はもう見えない */
+      break;
+    }
+    if(!hit){ if(cur){ pin.classList.remove("on"); cur=null; } return; }
+    var nr=num.getBoundingClientRect();
+    if(cur!==hit){ cur=hit; pin.textContent=num.textContent; pin.href="#"+(typeof secAddr==="function" && DEFS[hit.id]? secAddr(hit.id) : ""); }
+    /* 節のカードの左に余白があれば、カードの外（左）に出す。なければカードの左上に重ねる */
+    var sl=hit.getBoundingClientRect().left, pw=pin.offsetWidth||nr.width;
+    pin.style.left=Math.round(sl>=pw+16? sl-pw-8 : nr.left)+"px"; pin.style.top=Math.round(top+8)+"px";
+    pin.classList.add("on");
+  }
+  pin.addEventListener("click", function(ev){ ev.preventDefault(); if(!cur) return;
+    var top=navH(); window.scrollTo({top:window.scrollY+cur.getBoundingClientRect().top-top-12, behavior:"auto"}); });
+  var q=false; function req(){ if(q) return; q=true; requestAnimationFrame(function(){ q=false; upd(); }); }
+  window.addEventListener("scroll", req, {passive:true}); window.addEventListener("resize", req);
+  setTimeout(upd, 300);
 })();
 </script>
 <!-- ============ 公開用の共通フッター（全ページ同じ・ここから） ============ -->
