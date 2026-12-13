@@ -977,6 +977,10 @@ table.result .empty{color:var(--ink-4)}
 .credit{margin:-14px 8px 30px;font-size:.8rem;line-height:1.75;color:var(--ink-3)}
 .credit a{color:var(--brand-700);overflow-wrap:anywhere;word-break:break-all}
 @media print{.credit a{color:inherit}}
+/* 長い数式（ディスプレイ数式）：スマホで画面からはみ出して横スクロールが出ていた（2026-12-13）。
+   85_design.js の fitMath で幅に収まるまで字を小さくする。それでも入らないときだけ、箱の中で指でずらせる（スクロールバー・矢印は出さない） */
+#wrap .katex-display{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:.15em 0;scrollbar-width:none}
+#wrap .katex-display::-webkit-scrollbar{display:none}
 
 </style>
 <style id="hero-css">
@@ -5230,6 +5234,9 @@ table.result .empty{color:var(--ink-4)}
     el['tab-ac'].setAttribute('aria-selected', mode === 'ac');
     buildPalette();
     if (global.Presets) global.Presets.buildButtons(el['presetbtns'], applyPresetFromButton);
+    // そのタブで選んでいたプリセット（手でいじっていなければ）を、ボタンの選択と解説にもどす（2026-12-13）
+    ST.activePreset = presetOf[mode] || null; highlightPresetButtons();
+    if (ST.activePreset) showPresetExplain(ST.activePreset); else if (el['preset-explain']) el['preset-explain'].hidden = true;
     renderEditor(); hideMsg(); updateTimeControls();
     draw2d(); Draw3D.render(el['view3d'], ST); renderTable();
   }
@@ -5542,7 +5549,7 @@ table.result .empty{color:var(--ink-4)}
     el['chk-slow'].addEventListener('change', function () { ST.anim.speed = el['chk-slow'].checked ? 0.25 : 1; });
     // タブをクリックしたらそのモードへ。そのモードがまだ空なら先頭プリセットを表示する（作った回路は各モードに保持）
     var firstPreset = { dc: 'basic', cl: 'rc_series', ac: 'ac_r' };
-    function gotoMode(m) { switchMode(m); if (!cur().parts.length && global.Presets) applyPreset(m, firstPreset[m]); syncPresetURL(); }
+    function gotoMode(m) { switchMode(m); if (!cur().parts.length && global.Presets) applyPreset(m, firstPreset[m]); syncTabURL(m); }
     el['tab-dc'].addEventListener('click', function () { gotoMode('dc'); });
     if (el['tab-cl']) el['tab-cl'].addEventListener('click', function () { gotoMode('cl'); });
     el['tab-ac'].addEventListener('click', function () { gotoMode('ac'); });
@@ -5672,9 +5679,19 @@ table.result .empty{color:var(--ink-4)}
   function syncPresetURL() {
     try {
       var nm = presetOf[ST.mode];               // いまのタブで最後に選んだプリセット（手でいじったら null）
-      var h = nm ? '#preset=' + nm : '';
+      var h = nm ? '#preset=' + nm : '#' + ST.mode;   // プリセットでなくなったら、タブのアドレス（#dc・#cl・#ac）にもどす（2026-12-13）
       if (location.hash === h) return;
-      if (!h && !/^#preset=/.test(location.hash || '')) return;
+      if (!nm && !/^#preset=/.test(location.hash || '')) return;
+      global.history.replaceState(null, '', location.pathname + location.search + h);
+    } catch (e) { /* file:// などで使えないときは何もしない */ }
+  }
+  // タブを押したら、アドレスを #dc・#cl・#ac にする（2026-12-13 千葉さん）。履歴は増やさない。
+  // 共有回路（#c=…）や検証用のアドレス（#…roundtrip など）のときは、そちらを優先してさわらない。
+  function syncTabURL(m) {
+    try {
+      var cur = location.hash || '', h = '#' + m;
+      if (cur === h) return;
+      if (cur && cur !== '#' && !/^#(dc|cl|ac|preset=[a-z_0-9]+)$/i.test(cur)) return;
       global.history.replaceState(null, '', location.pathname + location.search + h);
     } catch (e) { /* file:// などで使えないときは何もしない */ }
   }
@@ -6985,8 +7002,26 @@ document.addEventListener("DOMContentLoaded", ()=>{ buildSiteDrawer(); });
     const tp = f.querySelector(".ft-top"); if(tp) tp.addEventListener("click", (ev)=>{ ev.preventDefault(); window.scrollTo({top:0, behavior:"auto"}); });
   }
 
+  /* 長い数式（ポイント解説のコラムなど）を、箱の幅に収まるまで小さくする（2026-12-13：スマホで横スクロールが出ていた）。
+     いちばん小さくて 55%。解説はプリセットを選ぶたびに書きかわるので、そのたびと、画面の幅が変わったとき・コラムを開いたときに測り直す */
+  function fitMath(){
+    document.querySelectorAll("#wrap .katex-display").forEach(d=>{
+      const k = d.querySelector(".katex"); if(!k) return;
+      k.style.fontSize = "";
+      const have = d.clientWidth; if(!have) return;               // 閉じているコラムの中は測れない（開いたときに測る）
+      let f = 1;
+      for(let i=0; i<6 && d.scrollWidth > have + 1 && f > 0.55; i++){ f = Math.max(0.55, f * have / d.scrollWidth * 0.98); k.style.fontSize = (f*1.21).toFixed(3)+"em"; }
+    });
+  }
+  function initFitMath(){
+    let pend = false; const req = ()=>{ if(pend) return; pend = true; requestAnimationFrame(()=>{ pend = false; fitMath(); }); };
+    const pe = document.getElementById("preset-explain");
+    if(pe && "MutationObserver" in window) new MutationObserver(req).observe(pe, {childList:true, subtree:true});
+    document.addEventListener("toggle", req, true);
+    window.addEventListener("resize", req); window.addEventListener("load", req); req();
+  }
   document.addEventListener("DOMContentLoaded", ()=>{
-    initFooter(); initDecorate(); initRanges(); initProgress(); initIdeas(); initStuck(); initSeclinks();   // initStage はヒーローの hero-js へ
+    initFooter(); initDecorate(); initRanges(); initProgress(); initIdeas(); initStuck(); initSeclinks(); initFitMath();   // initStage はヒーローの hero-js へ
   });
 })();
 
@@ -7156,8 +7191,34 @@ window.MIZU_IMG='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAQDAwMD
       }
     }
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  // アドレス #dc・#cl・#ac で、そのタブを開いてシミュレーションの所へ（2026-12-13 千葉さん）。
+  // コンテンツ一覧でタブを押したときと同じ動き（CWM_NAV.gotoTab：タブを開く→空ならそのタブの初期プリセット→本文の頭へ）。
+  // #c=（共有回路）・#preset=（プリセット）はこの形に当てはまらないので、今までどおりそちらが優先される。
+  var TAB_HASH = /^#(dc|cl|ac)$/i;
+  function tabOfHash() { var t = TAB_HASH.exec(location.hash || ''); return t ? t[1].toLowerCase() : null; }
+  function routeTab() {
+    var id = tabOfHash(); if (!id) return false;
+    if (global.CWM_NAV) global.CWM_NAV.gotoTab(id);
+    else { var b = document.getElementById('tab-' + id); if (b && b.getAttribute('aria-selected') !== 'true') b.click(); }
+    return true;
+  }
+  function routeOnLoad() {
+    if (!tabOfHash()) return;
+    try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) { }
+    // ほかの起動処理（ヒーローなど DOMContentLoaded で動くもの）が終わってから
+    setTimeout(function () {
+      routeTab();
+      var y = global.pageYOffset;
+      // 画像・フォントの読みこみで高さが変わったら、もう一度本文の頭へ（その間にスクロールしていなければ）
+      global.addEventListener('load', function () {
+        if (Math.abs(global.pageYOffset - y) < 2 && global.CWM_NAV) global.scrollTo({ top: global.CWM_NAV.contentTop(), behavior: 'auto' });
+      }, { once: true });
+    }, 0);
+  }
+  global.addEventListener('hashchange', routeTab);
+  function start() { boot(); routeOnLoad(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
 })(typeof window !== 'undefined' ? window : this);
 
 ;
