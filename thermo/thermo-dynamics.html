@@ -5655,7 +5655,7 @@ function buildPage(){
   document.querySelectorAll("a[data-toc]").forEach(function(a){ a.addEventListener("click", function(ev){ ev.preventDefault(); closeToc(); gotoSec(a.dataset.toc); }); });
   /* 本文の中の「#1-2」のリンク */
   document.getElementById("wrap").addEventListener("click", function(ev){ var a=ev.target.closest && ev.target.closest('a[href^="#"]'); if(!a || a.dataset.toc || a.dataset.mode) return;
-    var hs=a.getAttribute("href").slice(1); if(/^\d-\d$/.test(hs)){ ev.preventDefault(); history.replaceState(null,"","#"+hs); gotoHash(); } });
+    var hs=a.getAttribute("href").slice(1); if(/^\d-\d(-\d)?$/.test(hs)){ ev.preventDefault(); history.replaceState(null,"","#"+hs); gotoHash(); } });
 
   /* タブ */
   document.querySelectorAll("#tabs .tab").forEach(function(b){
@@ -5681,12 +5681,25 @@ function activateMode(id){
 }
 function redrawAll(){ MODES.forEach(function(m){ if(BUILT[m.id]) m.secs.forEach(function(s){ DEFS[s].sim.draw(); }); }); }
 function contentTop(){ var h=document.getElementById("hero"); return h? h.offsetTop+h.offsetHeight : 0; }
-function tabbarH(){ var tb=document.getElementById("tabs"); return (tb && getComputedStyle(tb).position==="sticky")? tb.getBoundingClientRect().height : 0; }
+/* 第36回：タブ列の高さ。古い式は position が sticky のときだけ数えていたので、固定（.pin＝fixed）に切りかわったあとは 0 になり、
+   節の見出しが帯の裏に約 30px もぐっていた。決め打ちせず、いまの帯の実際の高さを使う */
+function tabbarH(){ var tb=document.getElementById("tabs"); if(!tb) return 0; var p=getComputedStyle(tb).position; return (p==="sticky" || p==="-webkit-sticky" || p==="fixed")? tb.getBoundingClientRect().height : 0; }
+/* 節へ飛ぶ：見出し（番号のピル＋題）の上端を「帯の下端＋24px」に。KaTeX・図・canvas の描画で上の節の高さがあとから変わってもずれないよう、
+   落ち着くまで何回か合わせ直す。生徒が自分でスクロールし始めたら（ホイール・タッチ・キー・マウス）合わせ直さない */
+var GOTO={id:0, user:false};
+["wheel","touchstart","keydown","mousedown","pointerdown","click"].forEach(function(ev){ window.addEventListener(ev, function(){ GOTO.user=true; }, {passive:true, capture:true}); });
+function secHeadTop(sid){ var el=document.getElementById(sid); if(!el) return null; var h=el.querySelector(".sechead") || el; return h.getBoundingClientRect().top; }
 function gotoSec(sid){
   var d=DEFS[sid]; if(!d) return;
   activateMode(MODES[d.mode].id); history.replaceState(null,"","#"+secAddr(sid));
-  var go=function(){ var el=document.getElementById(sid); if(!el) return; window.scrollTo({top: el.getBoundingClientRect().top + window.pageYOffset - tabbarH() - 10, behavior:"auto"}); };
-  requestAnimationFrame(function(){ requestAnimationFrame(go); }); setTimeout(go, 220);
+  var my=++GOTO.id; GOTO.user=false;
+  var go=function(){ if(my!==GOTO.id || GOTO.user) return; var t=secHeadTop(sid); if(t===null) return;
+    var dy=t-(tabbarH()+24); if(Math.abs(dy)>=1) window.scrollTo({top: window.pageYOffset+dy, behavior:"auto"});
+    /* はじめは帯がまだ流れの中（固定される前）のことがあるので、動かしたあとに帯の高さを測り直してもう一度 */
+    var t2=secHeadTop(sid), dy2=t2-(tabbarH()+24); if(Math.abs(dy2)>=1) window.scrollTo({top: window.pageYOffset+dy2, behavior:"auto"}); };
+  go(); requestAnimationFrame(function(){ requestAnimationFrame(go); });
+  [120, 300, 600, 1000, 1600, 2400, 3500].forEach(function(ms){ setTimeout(go, ms); });
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ requestAnimationFrame(go); });
 }
 function gotoHash(){
   var hs=(location.hash||"").slice(1);
@@ -5699,6 +5712,7 @@ function gotoHash(){
 function resetSlow(sec, run){ if(run) run.rate=1; var sb=sec.querySelector(".slowb"); if(sb) sb.classList.remove("on"); }
 /* 節が画面に見えているか（見えていないときは止めておく） */
 function secVisible(sec){ if(sec.offsetParent===null) return false; var r=sec.getBoundingClientRect(); return r.bottom>0 && r.top<innerHeight; }
+if("scrollRestoration" in history && /^#\d-\d/.test(location.hash||"")) history.scrollRestoration="manual";   /* 第36回：アドレスの節で開くとき、前の位置にもどされないように */
 document.addEventListener("DOMContentLoaded", function(){
   buildPage();
   if(!gotoHash()) activateMode("mode1");

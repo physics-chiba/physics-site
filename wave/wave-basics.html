@@ -7292,6 +7292,50 @@ function m3SungBuf(o) {
   if (!o.raw) for (k = 0; k < L; k++) out[k] = out[k] / mx * 0.9;
   _m3sung[key] = out; return out;
 }
+/* フレーズを歌った声のデータ（1 回だけ鳴らす。④-1「喜びの歌を聴く」で声のプリセットのとき。2026-12-13 千葉さん）
+   ・倍音の表を音ごとに鳴らし分けると、フォルマント（口の形の共鳴）まで音の高さといっしょに動いてしまい、声に聞こえない。
+     そこで、声帯の音の高さだけを音から音へなめらかに変え（レガート）、同じフォルマントの共鳴に通す
+   ・o：{ notes：[[振動数, 長さ〔s〕] …], tilt, vib：ビブラートの深さ, vr：速さ, set：フォルマント, noise：息の音, gl：音の移り変わりの時間〔s〕 } */
+var _m3ph = {}, _m3phN = 0;
+function m3SingPhrase(o) {
+  var key = JSON.stringify(o); if (_m3ph[key]) return _m3ph[key];
+  if (++_m3phN > 12) { _m3ph = {}; _m3phN = 1; }
+  var sr = M3_OPSR, ns = o.notes, bnd = [0], k, j, n, i;
+  ns.forEach(function (q) { bnd.push(bnd[bnd.length - 1] + q[1]); });
+  var Tn = bnd[ns.length], tail = 0.3, L = Math.ceil((Tn + tail) * sr), src = new Float32Array(L);
+  var gl = o.gl || 0.07, vib = o.vib || 0, vr = o.vr || 5.5, tl = o.tilt === undefined ? 0.6 : o.tilt, nzA = o.noise === undefined ? 0.04 : o.noise;
+  var lf = ns.map(function (q) { return Math.log(q[0]); }), ss = function (u) { return 0.5 - 0.5 * Math.cos(Math.PI * clamp(u, 0, 1)); };
+  var tot = 0, r = 13579, fmean = Math.exp(lf.reduce(function (a, b) { return a + b; }, 0) / lf.length);
+  for (k = 0, i = 0; k < L; k++) {
+    var t = k / sr; while (i < ns.length - 1 && t >= bnd[i + 1]) i++;
+    var tn = t - bnd[i], x = lf[i];
+    if (i + 1 < ns.length && t > bnd[i + 1] - gl / 2) x = x + (lf[i + 1] - x) * ss((t - bnd[i + 1] + gl / 2) / gl);       /* 次の音へなめらかに */
+    if (i > 0 && t < bnd[i] + gl / 2) x = lf[i - 1] + (x - lf[i - 1]) * ss((t - bnd[i] + gl / 2) / gl);                 /* 前の音から */
+    var vd = vib * Math.min(1, 0.4 + t / 0.5) * (0.65 + 0.35 * Math.min(1, tn / 0.25));                                 /* ビブラートは歌い出しと音の頭で少し浅い */
+    var fr = Math.exp(x) * (1 + vd * Math.sin(TAU * vr * t) + 0.003 * Math.sin(TAU * 1.3 * t + 1) + 0.002 * Math.sin(TAU * 3.1 * t + 2));
+    tot += fr / sr;
+    /* 大きさ：歌い出し・終わり、同じ高さが続く所は少し切って言い直す、違う高さへはほんの少しだけ弱まる */
+    var env = Math.min(1, t / 0.06) * (t > Tn ? Math.max(0, Math.cos(Math.PI / 2 * (t - Tn) / tail)) : 1) * (1 + 3 * vd * Math.sin(TAU * vr * t - 0.6));
+    for (j = 1; j < ns.length; j++) { var dt = t - bnd[j] + 0.012; if (Math.abs(dt) < 0.2) { var same = Math.abs(lf[j] - lf[j - 1]) < 0.01; env *= 1 - (same ? 0.7 : 0.15) * Math.exp(-Math.pow(dt / (same ? 0.045 : 0.05), 2)); } }
+    var th = TAU * tot, c2 = 2 * Math.cos(th), s1 = Math.sin(th), s0 = 0, y = 0;
+    for (n = 1; n * fr <= 9000 && n <= 80; n++) { y += Math.pow(n, -tl) * s1; var s2 = c2 * s1 - s0; s0 = s1; s1 = s2; }
+    r = (r * 1103515245 + 12345) & 0x7fffffff;
+    var nz = ((r / 0x7fffffff) * 2 - 1) * nzA * (0.6 + 0.4 * Math.cos(th));
+    src[k] = env * (y + nz);
+  }
+  var R = m3BankRes(fmean, o.set), out = new Float32Array(L), mx = 1e-9;
+  R.forEach(function (q, ii) { R[ii] = { A: q.A, B: q.B, C: q.C, y1: 0, y2: 0 }; });
+  for (k = 0; k < L; k++) { var xx = src[k], sum = 0; for (j = 0; j < R.length; j++) { var q = R[j], yy = q.A * xx + q.B * q.y1 + q.C * q.y2; q.y2 = q.y1; q.y1 = yy; sum += yy; } out[k] = sum; mx = Math.max(mx, Math.abs(sum)); }
+  for (k = 0; k < L; k++) out[k] = out[k] / mx * 0.9;
+  _m3ph[key] = out; return out;
+}
+/* 声の種類ごとの歌い方（m3SingPhrase の o の残り）。v：'a'・'i'・'u'・'U'（オペラ）・'C'（合唱）、fm：フレーズの平均の高さ */
+function m3SingSet(v, fm) {
+  if (v === 'U') return { tilt: 0.6, vib: 0.035, vr: 5.6, set: fm >= 300 ? M3_OPERA.hi : M3_OPERA.lo, noise: 0.04, gl: 0.09 };   /* 声帯の音が強く、歌手のフォルマント（3 kHz 付近）、深いビブラート、音をつなげる */
+  if (v === 'C') return { tilt: 1.3, vib: 0.006, vr: 5, set: fm >= 300 ? M3_CHOIR.hi : M3_CHOIR.lo, noise: 0.03, gl: 0.07 };     /* やわらかく、ビブラートはごく浅い */
+  var F = M3_FORMANT[v], W = M3_FW[v] || [1, 0.7, 0.35];
+  return { tilt: 1.0, vib: 0.012, vr: 5.2, set: F.map(function (p, ii) { return [p[0], p[1], W[ii]]; }), noise: 0.03, gl: 0.06 };
+}
 /* オペラ歌手の声の音のデータ */
 function m3OperaBuf(f0) { f0 = Math.round(f0); return m3SungBuf({ f0: f0, tilt: 0.6, vib: 0.035, vr: 5.5, set: f0 >= 300 ? M3_OPERA.hi : M3_OPERA.lo, noise: 0.04 }); }
 /* 声の音を鳴らすときの voices：オペラ歌手はデータの音、ほかは倍音の表 */
@@ -10170,7 +10214,7 @@ function m4hJoyBuild(s, sp) {
   s.joyBtn = b; s.joyTok = null;
   b.addEventListener('click', function () { if (s.joyTok) m4hJoyStop(s); else m4hJoyPlay(s); });
   if (s.bDef) { s.bDef.classList.add('m4hdef'); sp.appendChild(s.bDef); }   /* 行の右はし */
-  AUDIO.onChange(function (o) { if (s.joyTok && !s._joySw && o !== 'm4hj') m4hJoyStop(s, true); });   /* ほかの音を鳴らしたら止める */
+  AUDIO.onChange(function (o) { if (s.joyTok && !s._joySw && o !== 'm4hj' && o !== null) m4hJoyStop(s, true); });   /* ほかの音を鳴らしたら止める（null は音が終わっただけ。ノイズに切りかえたときなど） */   /* ほかの音を鳴らしたら止める */
   m4hJoySync(s);
 }
 function m4hJoySync(s) {
@@ -10181,18 +10225,36 @@ function m4hJoySync(s) {
   b.title = can ? 'いまの倍音構成（音色）で、ベートーヴェンの「喜びの歌」のフレーズを鳴らす（ド＝いまの基本振動数）' : (s.noise ? 'ホワイトノイズでは鳴らせない' : '倍音が 1 つもない（つまみを上げよう）');
 }
 function m4hJoyStop(s, keep) { s.joyTok = null; if (!keep && AUDIO.owner() === 'm4hj') AUDIO.stop(); m4hJoySync(s); }
+var M4H_VOW = { va: 'a', vi: 'i', vu: 'u', vUv: 'U', vC: 'C' };   /* 声のプリセット → 歌った声で鳴らす（2026-12-13） */
+/* 1 音ずつ進める。途中でプリセット・つまみ・f₁ を変えたら、次の音からその音色で鳴らす（2026-12-13 千葉さん）
+   ・声のプリセットのままなら、残りのフレーズをまとめて歌った声のデータ（m3SingPhrase）で鳴らす */
 function m4hJoyPlay(s) {
-  var p = m4hParts(s); if (s.noise || !p.length) return;
+  if (s.noise || !m4hParts(s).length) return;
   if (AUDIO.owner() === 'm4h') AUDIO.stop();
   AUDIO.userVol('m4hj', AUDIO.userVol('m4h'));                       /* 音量は 🔊 の音量スライダーと同じ */
-  var tok = {}, pl = M4H_PLUCK[s.pre], f0 = s.v.f, vol = m4hVol(s), bt = M4H_JOY.beat; s.joyTok = tok;
+  var tok = {}, bt = M4H_JOY.beat, NS = M4H_JOY.notes; s.joyTok = tok; s._joyKey = null;
   var step = function (i) {
     if (s.joyTok !== tok) return;
-    if (i >= M4H_JOY.notes.length || document.hidden) { s.joyTok = null; if (AUDIO.owner() === 'm4hj') AUDIO.stop(); m4hJoySync(s); return; }
-    var nt = M4H_JOY.notes[i], d = nt[1] * bt, f = f0 * Math.pow(2, nt[0] / 12);
+    if (i >= NS.length || document.hidden) { s.joyTok = null; if (AUDIO.owner() === 'm4hj') AUDIO.stop(); m4hJoySync(s); return; }
+    var nt = NS[i], d = nt[1] * bt, f0 = s.v.f, f = f0 * Math.pow(2, nt[0] / 12), vw = M4H_VOW[s.pre];
     s._joySw = true;
-    if (pl) AUDIO.pluck('m4hj', { f: f, partials: p }, vol, d, Math.min(pl[1], d * 0.6)); else AUDIO.pluck('m4hj', { f: f, partials: p }, vol, d * 0.92);
-    s._joySw = false; m4hJoySync(s);
+    if (vw) {
+      var key = vw + '|' + f0;
+      if (s._joyKey !== key || AUDIO.owner() !== 'm4hj') {            /* 声が変わった所から、残りを歌い直す */
+        s._joyKey = key;
+        var rest = NS.slice(i).map(function (q) { return [f0 * Math.pow(2, q[0] / 12), q[1] * bt]; }), fm = 0;
+        rest.forEach(function (q) { fm += q[0] / rest.length; });
+        var o = m3SingSet(vw, fm); o.notes = rest;
+        AUDIO.pluck('m4hj', { f: f, data: m3SingPhrase(o), sr: M3_OPSR }, 0.8, 1);
+      }
+    } else {
+      s._joyKey = null;
+      var p = m4hParts(s), pl = M4H_PLUCK[s.pre];
+      if (s.noise || !p.length) { if (AUDIO.owner() === 'm4hj') AUDIO.stop(); }
+      else if (pl) AUDIO.pluck('m4hj', { f: f, partials: p }, m4hVol(s), d, Math.min(pl[1], d * 0.6));
+      else AUDIO.pluck('m4hj', { f: f, partials: p }, m4hVol(s), d * 0.92);
+    }
+    s._joySw = false; s.joyI = i; m4hJoySync(s);
     setTimeout(function () { step(i + 1); }, d * 1000);
   };
   step(0);
