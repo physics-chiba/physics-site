@@ -2953,6 +2953,8 @@ var AUDIO = (function () {
     owner: function () { return cur ? cur.owner : null; },
     onChange: function (f) { listeners.push(f); },
     MAX_GAIN: MAX_GAIN, FADE: FADE,
+    /* 音が実際にスピーカーから出るまでの遅れ〔s〕（図を音に合わせるのに使う。2026-12-13） */
+    latency: function () { var c = ensure(); return c ? clamp((c.outputLatency || 0) + (c.baseLatency || 0), 0, 0.5) : 0; },
     /* テスト用：いま鳴らしている（はずの）音の中身 */
     _state: function () { return cur ? { owner: cur.owner, n: cur.oscs.length } : null; }
   };
@@ -10264,18 +10266,24 @@ function m4hJoyPlay(s) {
   if (s.noise || !m4hParts(s).length) return;
   if (AUDIO.owner() === 'm4h') AUDIO.stop();
   AUDIO.userVol('m4hj', AUDIO.userVol('m4h'));                       /* 音量は 🔊 の音量スライダーと同じ */
-  var tok = {}, bt = M4H_JOY.beat, NS = M4H_JOY.notes; s.joyTok = tok; s._joyKey = null;
+  var tok = {}, bt = M4H_JOY.beat, NS = M4H_JOY.notes, C = M4H_JOY.cum; s.joyTok = tok; s._joyKey = null;
+  /* 時刻のずれがたまらないように、音の頭の時刻は「基準の時刻＋拍」で決める（setTimeout の遅れや、声のデータを作る時間で、
+     図が音より遅れていった。2026-12-13 千葉さん）。歌った声は、データを鳴らし始めた時刻を基準にし直す */
+  var A = performance.now(), AC = 0, lat = AUDIO.latency() * 1000;
   var step = function (i) {
     if (s.joyTok !== tok) return;
     if (i >= NS.length || document.hidden) { s.joyTok = null; s.joyF = null; if (AUDIO.owner() === 'm4hj') AUDIO.stop(); m4hJoySync(s); s.draw(); return; }
     var nt = NS[i], d = nt[1] * bt, f0 = s.v.f, f = f0 * Math.pow(2, nt[0] / 12), vw = M4H_VOW[s.pre];
     s._joySw = true;
+    if (!vw) { if (s._joyKey) { A = performance.now(); AC = C[i]; } }   /* 声から楽器へ切りかえた所は、ここを基準に */
     if (vw) {
       /* 歌った声は 4 小節（16 拍）ずつ作る（どのフレーズも 2 拍の音で終わるので、そこが息つぎ）。次のフレーズは前のフレーズの最後の音の間に作っておく */
       var key = vw + '|' + f0, ph0 = M4H_JOY.cum[i] % 16 === 0;
       if (s._joyKey !== key || ph0 || AUDIO.owner() !== 'm4hj') {      /* 声が変わった所・フレーズの頭から歌う */
         s._joyKey = key;
-        AUDIO.pluck('m4hj', { f: f, data: m4hJoyPhrase(vw, f0, i), sr: M3_OPSR }, 0.8, 1);
+        var dat = m4hJoyPhrase(vw, f0, i);
+        AUDIO.pluck('m4hj', { f: f, data: dat, sr: M3_OPSR }, 0.8, 1);
+        A = performance.now(); AC = C[i];                              /* この声のデータの頭＝i 番目の音 */
       }
       var jn = m4hJoyPhEnd(i);
       if (jn === i + 1 && jn < NS.length) setTimeout(function () { if (s.joyTok === tok) m4hJoyPhrase(vw, f0, jn); }, 30);
@@ -10286,8 +10294,10 @@ function m4hJoyPlay(s) {
       else if (pl) AUDIO.pluck('m4hj', { f: f, partials: p }, m4hVol(s), d, Math.min(pl[1], d * 0.6));
       else AUDIO.pluck('m4hj', { f: f, partials: p }, m4hVol(s), d * 0.92);
     }
-    s._joySw = false; s.joyI = i; s.joyF = f; m4hJoySync(s); s.draw();   /* オシロスコープは、いま鳴っている音の高さの波形（2026-12-13） */
-    setTimeout(function () { step(i + 1); }, d * 1000);
+    s._joySw = false; s.joyI = i; m4hJoySync(s);                     /* ボタンはすぐ「■ 止める」に */
+    var show = function () { if (s.joyTok !== tok) return; s.joyF = f; m4hJoySync(s); s.draw(); };   /* オシロスコープは、いま鳴っている音の高さの波形 */
+    if (lat > 8) setTimeout(show, lat); else show();                  /* スピーカーから音が出るまでの遅れの分だけ待って描く */
+    setTimeout(function () { step(i + 1); }, Math.max(0, A + (C[i + 1] - AC) * bt * 1000 - performance.now()));
   };
   step(0);
 }
