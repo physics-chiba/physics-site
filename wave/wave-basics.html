@@ -2484,6 +2484,20 @@ button.b.m4hjoy{font-weight:700;font-size:.8rem}
 button.b.m4hjoy.on{background:#1663b5;border-color:#1663b5;color:#fff}
 button.b.m4hjoy:disabled{opacity:.45;cursor:not-allowed}
 .spkrow.m4hsp .spkmsg:not(.on){display:none}
+/* ③-3・③-4：スライダーの右に、リセットと入射波・反射波（2026-12-13） */
+.swrow{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-start}
+.swrow>.sliders{flex:0 1 auto;min-width:0;max-width:100%}
+.swside{display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding-top:6px}
+/* 楽器の選択を大きく（力学「慣性力」①-2 の観測者の立場と同じ見た目） */
+.lsgrp.insbig{flex:1 1 100%;display:flex;align-items:center;gap:.8em;flex-wrap:wrap;margin:.2em 0 .5em}
+.lsgrp.insbig .seglbl{font-size:.9rem;font-weight:800;color:var(--ink-2);margin:0}
+.lsgrp.insbig .seg{background:none;padding:0;gap:12px;flex-wrap:wrap}
+.lsgrp.insbig .seg button.b{font-size:1rem;font-weight:800;padding:.55em 1.6em;border:2px solid #1d6ab0;color:#1d6ab0;background:#fff;border-radius:999px;box-shadow:none}
+.lsgrp.insbig .seg button.b:hover{background:#eef5fc;color:#1d6ab0}
+.lsgrp.insbig .seg button.b.on{background:#1d6ab0;color:#fff;box-shadow:0 3px 8px -3px rgba(29,106,176,.6)}
+@media(max-width:520px){.lsgrp.insbig .seg{gap:8px}.lsgrp.insbig .seg button.b{font-size:.88rem;padding:.45em 1em}}
+.swside button.b.chkb{font-size:.76rem;padding:.32em .8em}
+@media(max-width:520px){.swside{flex-direction:row;flex-wrap:wrap;align-items:center;padding-top:0}}
 
 </style>
 </head>
@@ -7954,7 +7968,9 @@ function m3s3Def(res) {
   gT: function () { return 1; },
   height: function (s, w) { return m3s3Rows(s) ? (w < 520 ? 4 * 200 + 32 + (s.showCw ? 16 : 0) : Math.round(clamp(w * 0.5, 470, 560))) : Math.round(clamp(w * 0.62, 270, 340)); },   /* 固有振動（弦・管）は 4 段。共鳴の図は振動の様子だけ（オシロスコープは左下の別の画面） */
   afterBuild: function (s) {
-    s.R.innerHTML = ''; var sw = el('div', 'row2 sliders inR'); sw.appendChild(s.varbox); s.R.appendChild(sw); s.varbox.classList.add('inR'); s._sw = sw;
+    s.R.innerHTML = ''; var sw = el('div', 'row2 sliders inR'); sw.appendChild(s.varbox); s.varbox.classList.add('inR'); s._sw = sw;
+    /* スライダーの右に「すべて最初の設定に戻す」「入射波・反射波を表示」（2026-12-13 千葉さん）。s._swBox ごと動かす */
+    var swb = el('div', 'swrow'), sws = el('div', 'swside'); swb.appendChild(sw); swb.appendChild(sws); s.R.appendChild(swb); s._swBox = swb; s._swSide = sws;
     s.scope = new Scope(s.R, 'オシロスコープ');
     /* 4 段の図のスペクトル：線をクリックすると振動数を表示 */
     var nearS = function (ev) { var r = s.cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, best = null; (s._spHits3 || []).forEach(function (o) { if (Math.abs(o.x - x) < 10 && y > o.y0 && y < o.y1) best = o; }); return best; };
@@ -7973,6 +7989,8 @@ function m3s3Def(res) {
     [['楽器', 0], ['固有振動', 1], ['スピーカーの振動数', 2]].forEach(function (p) { var lb = el('span', 'seglbl', p[0]); segs[p[1]].insertAdjacentElement('beforebegin', lb); var g = lblSeg(lb, segs[p[1]]); if (p[1] === 1) s.lblMM = g; if (p[1] === 2) { s.lblDR = g; s.lblDRt = lb; } });
     var sp = el('span', 'spkrow'); s.row1b.appendChild(sp);
     m3SpkBtn(s, sp, function () { return m3s3Voices(s); }); s.spkRow = sp;
+    if (s.bDef) sws.appendChild(s.bDef); if (s.extra.cw) sws.appendChild(s.extra.cw);
+    var gI = segs[0].parentNode; if (gI && gI.classList.contains('lsgrp')) gI.classList.add('insbig');   /* 楽器の選択は大きく目立つ形（力学の慣性力のページ ①-2 と同じ。2026-12-13） */
     if (res) m3rLayout(s, sp);                                       /* 共鳴：左に振動子・その下にオシロスコープ、右に振動の様子（2026-12-13 千葉さん） */
     /* 4 段の図の左にならべる 🔊（基本振動・2 倍振動・3 倍振動・実際の振動） */
     s.rowSpk = [0, 1, 2, 3].map(function (i) {
@@ -7997,7 +8015,7 @@ function m3rLayout(s, sp) {
   grid.appendChild(s.scope.box); s.scope.box.classList.add('m3rD');
   s.osc = new Scope(grid, 'オシロスコープ（マイクで受けた音）'); s.osc.box.classList.add('m3rO');
   grid.appendChild(colA); colA.appendChild(s.cw);
-  grid.insertAdjacentElement('beforebegin', s._sw); s._sw.classList.add('inL');
+  grid.insertAdjacentElement('beforebegin', s._swBox); s._sw.classList.add('inL');
   if (s.bReal && s.bReal.parentNode) { s.bReal.insertAdjacentElement('afterend', sp); sp.classList.add('inbtns'); }
 }
 /* ③-4：マイクで受けた音のオシロスコープ（左下）。大きさは共鳴の強さ */
@@ -8036,8 +8054,8 @@ function m3s3Sync(s) {
   var art = document.getElementById(s.def.id);
   if (art && s._sw && s.def.id === 'm3s3') {                        /* ③-4（共鳴）は m3rLayout で並べたまま */
     art.classList.toggle('wide1', rows);
-    if (rows && s._sw.parentNode !== s.L) { s.cw.insertAdjacentElement('beforebegin', s._sw); s._sw.classList.add('inL'); }
-    if (!rows && s._sw.parentNode !== s.R) { s.R.insertBefore(s._sw, s.R.firstChild); s._sw.classList.remove('inL'); }
+    if (rows && s._swBox.parentNode !== s.L) { s.cw.insertAdjacentElement('beforebegin', s._swBox); s._sw.classList.add('inL'); }
+    if (!rows && s._swBox.parentNode !== s.R) { s.R.insertBefore(s._swBox, s.R.firstChild); s._sw.classList.remove('inL'); }
   }
   if (s.rowSpk) s.rowSpk.forEach(function (b) { b.style.display = rows ? '' : 'none'; });
   if (s._rowsWas !== undefined && s._rowsWas !== rows && s.resize) { s.resize(); }
@@ -10197,7 +10215,7 @@ DEFS.m4h = {
     if (s.noise) { m4hNoiseScope(s); return; }
     var p = m4hParts(s), FM = Math.ceil(M4H_N * s.v.f / 1000) * 1000;
     s._emptyMsg = '倍音が 1 つもない（つまみを上げよう）';
-    s._absK = 2 * m4hPeak(s) / m4hScale(s); m4Scope(s, p.length ? s.v.f : 0, p, p.length ? '波形の形（音色）は倍音の混ざり方で決まる。縦は強さそのまま（つまみの強さを変えると、波の大きさも変わる）' : 'つまみを上げると、ここに波形が映る', FM);
+    s._absK = 2 * m4hPeak(s) / m4hScale(s); m4Scope(s, p.length ? (s.joyTok && s.joyF ? s.joyF : s.v.f) : 0, p, p.length ? '波形の形（音色）は倍音の混ざり方で決まる。縦は強さそのまま（つまみの強さを変えると、波の大きさも変わる）' : 'つまみを上げると、ここに波形が映る', FM);
   },
   right: function (s, R) { rightM4H(s, R); }
 };
@@ -10207,7 +10225,21 @@ DEFS.m4h = {
    ・ド＝いまの基本振動数 f₁（鍵盤で選んだ高さ）。平均律。[ドから半音いくつ上か, 拍]。1 拍 0.45 s
    ・はじく音のプリセット（ギター・ピアノ・鉄琴・モノコード）は、1 音ずつはじいたように減らす
    --------------------------------------------------------------------- */
-var M4H_JOY = { notes: [[4, 1], [4, 1], [5, 1], [7, 1], [7, 1], [5, 1], [4, 1], [2, 1], [0, 1], [0, 1], [2, 1], [4, 1], [4, 1.5], [2, 0.5], [2, 2]], beat: 0.45 };
+/* 2026-12-13 千葉さん：4 小節 → 16 小節（主題の全体）。12 小節目の終わりの ソ は下のソ（ドから半音 5 つ下） */
+var M4H_JOY = (function () {
+  var A = [[4, 1], [4, 1], [5, 1], [7, 1], [7, 1], [5, 1], [4, 1], [2, 1], [0, 1], [0, 1], [2, 1], [4, 1]];   /* ミ・ミ・ファ・ソ｜ソ・ファ・ミ・レ｜ド・ド・レ・ミ｜ */
+  var e1 = [[4, 1.5], [2, 0.5], [2, 2]], e2 = [[2, 1.5], [0, 0.5], [0, 2]];                                 /* ミ・レ—レ｜／レ・ド—ド｜ */
+  var B = [[2, 1], [2, 1], [4, 1], [0, 1], [2, 1], [4, 0.5], [5, 0.5], [4, 1], [0, 1], [2, 1], [4, 0.5], [5, 0.5], [4, 1], [2, 1], [0, 1], [2, 1], [-5, 2]];   /* レ・レ・ミ・ド｜レ・ミファ・ミ・ド｜レ・ミファ・ミ・レ｜ド・レ・ソ—｜ */
+  var N = A.concat(e1, A, e2, B, A, e2), cum = [0];
+  N.forEach(function (q) { cum.push(cum[cum.length - 1] + q[1]); });
+  return { notes: N, cum: cum, beat: 0.45 };                       /* cum[i]：i 番目の音の頭まで何拍 */
+})();
+function m4hJoyPhEnd(i) { var c = M4H_JOY.cum, j = i + 1; while (j < M4H_JOY.notes.length && c[j] % 16 !== 0) j++; return j; }   /* i を含むフレーズの次の頭 */
+function m4hJoyPhrase(vw, f0, i) {                                 /* i 番目の音から、そのフレーズの終わりまでの歌った声 */
+  var bt = M4H_JOY.beat, rest = M4H_JOY.notes.slice(i, m4hJoyPhEnd(i)).map(function (q) { return [f0 * Math.pow(2, q[0] / 12), q[1] * bt]; }), fm = 0;
+  rest.forEach(function (q) { fm += q[0] / rest.length; });
+  var o = m3SingSet(vw, fm); o.notes = rest; return m3SingPhrase(o);
+}
 function m4hJoyBuild(s, sp) {
   var b = el('button', 'b m4hjoy', ''); b.type = 'button';
   var vol = sp.querySelector('.spkvol'); (vol || s.spk).insertAdjacentElement('afterend', b);
@@ -10219,12 +10251,12 @@ function m4hJoyBuild(s, sp) {
 }
 function m4hJoySync(s) {
   var b = s.joyBtn; if (!b) return;
-  var on = !!s.joyTok, h = on ? '■ 止める' : '🎵 喜びの歌を聴く', can = !s.noise && m4hParts(s).length > 0;
+  var on = !!s.joyTok, h = on ? '■ 止める' : '🎵「喜びの歌」を聴く', can = !s.noise && m4hParts(s).length > 0;
   if (b._h !== h) { b._h = h; b.textContent = h; }
   b.classList.toggle('on', on); b.disabled = !on && !can;
   b.title = can ? 'いまの倍音構成（音色）で、ベートーヴェンの「喜びの歌」のフレーズを鳴らす（ド＝いまの基本振動数）' : (s.noise ? 'ホワイトノイズでは鳴らせない' : '倍音が 1 つもない（つまみを上げよう）');
 }
-function m4hJoyStop(s, keep) { s.joyTok = null; if (!keep && AUDIO.owner() === 'm4hj') AUDIO.stop(); m4hJoySync(s); }
+function m4hJoyStop(s, keep) { s.joyTok = null; s.joyF = null; if (s.draw) s.draw(); if (!keep && AUDIO.owner() === 'm4hj') AUDIO.stop(); m4hJoySync(s); }
 var M4H_VOW = { va: 'a', vi: 'i', vu: 'u', vUv: 'U', vC: 'C' };   /* 声のプリセット → 歌った声で鳴らす（2026-12-13） */
 /* 1 音ずつ進める。途中でプリセット・つまみ・f₁ を変えたら、次の音からその音色で鳴らす（2026-12-13 千葉さん）
    ・声のプリセットのままなら、残りのフレーズをまとめて歌った声のデータ（m3SingPhrase）で鳴らす */
@@ -10235,18 +10267,18 @@ function m4hJoyPlay(s) {
   var tok = {}, bt = M4H_JOY.beat, NS = M4H_JOY.notes; s.joyTok = tok; s._joyKey = null;
   var step = function (i) {
     if (s.joyTok !== tok) return;
-    if (i >= NS.length || document.hidden) { s.joyTok = null; if (AUDIO.owner() === 'm4hj') AUDIO.stop(); m4hJoySync(s); return; }
+    if (i >= NS.length || document.hidden) { s.joyTok = null; s.joyF = null; if (AUDIO.owner() === 'm4hj') AUDIO.stop(); m4hJoySync(s); s.draw(); return; }
     var nt = NS[i], d = nt[1] * bt, f0 = s.v.f, f = f0 * Math.pow(2, nt[0] / 12), vw = M4H_VOW[s.pre];
     s._joySw = true;
     if (vw) {
-      var key = vw + '|' + f0;
-      if (s._joyKey !== key || AUDIO.owner() !== 'm4hj') {            /* 声が変わった所から、残りを歌い直す */
+      /* 歌った声は 4 小節（16 拍）ずつ作る（どのフレーズも 2 拍の音で終わるので、そこが息つぎ）。次のフレーズは前のフレーズの最後の音の間に作っておく */
+      var key = vw + '|' + f0, ph0 = M4H_JOY.cum[i] % 16 === 0;
+      if (s._joyKey !== key || ph0 || AUDIO.owner() !== 'm4hj') {      /* 声が変わった所・フレーズの頭から歌う */
         s._joyKey = key;
-        var rest = NS.slice(i).map(function (q) { return [f0 * Math.pow(2, q[0] / 12), q[1] * bt]; }), fm = 0;
-        rest.forEach(function (q) { fm += q[0] / rest.length; });
-        var o = m3SingSet(vw, fm); o.notes = rest;
-        AUDIO.pluck('m4hj', { f: f, data: m3SingPhrase(o), sr: M3_OPSR }, 0.8, 1);
+        AUDIO.pluck('m4hj', { f: f, data: m4hJoyPhrase(vw, f0, i), sr: M3_OPSR }, 0.8, 1);
       }
+      var jn = m4hJoyPhEnd(i);
+      if (jn === i + 1 && jn < NS.length) setTimeout(function () { if (s.joyTok === tok) m4hJoyPhrase(vw, f0, jn); }, 30);
     } else {
       s._joyKey = null;
       var p = m4hParts(s), pl = M4H_PLUCK[s.pre];
@@ -10254,7 +10286,7 @@ function m4hJoyPlay(s) {
       else if (pl) AUDIO.pluck('m4hj', { f: f, partials: p }, m4hVol(s), d, Math.min(pl[1], d * 0.6));
       else AUDIO.pluck('m4hj', { f: f, partials: p }, m4hVol(s), d * 0.92);
     }
-    s._joySw = false; s.joyI = i; m4hJoySync(s);
+    s._joySw = false; s.joyI = i; s.joyF = f; m4hJoySync(s); s.draw();   /* オシロスコープは、いま鳴っている音の高さの波形（2026-12-13） */
     setTimeout(function () { step(i + 1); }, d * 1000);
   };
   step(0);
