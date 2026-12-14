@@ -1300,6 +1300,14 @@ button.pulse::after,.simsec #bPlay.sg-glow::after{content:"";position:absolute;i
 /* スマホ：ヒーローのアニメは上下 2 段なので高く */
 @media(max-width:640px){ .stage canvas{height:420px} }
 .simsec #bPlay.sg-glow.offv::after{animation:none;opacity:0}
+/* 3-5 かご：「正解」の表 */
+.ansbox .anshead{margin:0 0 .5em}
+.ansbox .ansnote{display:block;font-size:.78rem;color:var(--ink-3)}
+.ansbox table.anstab{border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ansbox table.anstab td{padding:.2em 1em .2em 0;border-bottom:1px dashed var(--rule-2);vertical-align:top}
+/* 要点カードの式は、入りきらないときは「…」で切らずに折り返す */
+.hero .ideas .ie{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.5}
+.hero .ideas .ie .katex{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -5791,26 +5799,37 @@ DEFS['m2-3'] = {
 };
 
 /* ============ 2-4 かご入れゲーム ============ */
+/* かごの場所 6 通り（どれも v₀ ≦ 25 m/s・θ は 5° きざみで入る組み合わせがある） */
+var KAGO = [
+  { label: '地面・30 m 先', bx: 30, by: 0 },
+  { label: '地面・55 m 先（ぎりぎり）', bx: 55, by: 0 },
+  { label: 'バスケットゴール（25 m 先・高さ 5 m）', bx: 25, by: 5 },
+  { label: 'ベランダ（20 m 先・高さ 10 m）', bx: 20, by: 10 },
+  { label: '遠くの屋上（40 m 先・高さ 10 m）', bx: 40, by: 10 },
+  { label: '高い木の上（12 m 先・高さ 15 m）', bx: 12, by: 15 }
+];
 DEFS['m2-4'] = {
   id: 'm2-4', mode: 3, tab: '3-5 かご入れゲーム', game: true, startSfx: 'bang',
   title: '3-5　かごにボールを蹴り入れよう！',
   desc: 'ける速さと角度を変えて、ボールをかごに蹴り入れよう。',
-  sub: '<b>成功するのは、ボールが「上から」かごの口に落ちこんだときだけ</b>（横からぶつかっても入らない）。だから、かごの上まで届かせて、そこで<b>下向きに落ちてくる</b>ようにねらおう。かごはドラッグで動かせる。水平到達距離は v₀²sin2θ / g。同じ距離になる角度が2つあることにも注目。',
+  sub: '<b>成功するのは、ボールが「上から」かごの口に落ちこんだときだけ</b>（横からぶつかっても入らない）。だから、かごの上まで届かせて、そこで<b>下向きに落ちてくる</b>ようにねらおう。かごの場所は「条件の例」のボタンで 6 通りに変えられる。地面のかごなら、水平到達距離は v₀²sin2θ / g。同じ距離になる角度が2つあることにも注目。',
   cw: 520, ch: 280,
   vis: ['F', 'V', 'Vc'], visFlash: 'Vc',
   signLabels: ['上向きを正', '下向きを正'],
   mainVars: ['v0', 'th'],
   vars: [
-    { k: 'v0', label: 'ける速さ $v_0$', unit: ' m/s', min: 5, max: 30, step: 1, dec: 0, def: 15 },
-    { k: 'th', label: 'ける角 $\\theta$', unit: '°', min: 5, max: 85, step: 5, dec: 0, def: 30 },
-    { k: 'bx', label: 'かごの横位置', unit: ' m', min: 5, max: 80, step: 1, dec: 0, def: 30 },
-    { k: 'by', label: 'かごの高さ', unit: ' m', min: 0, max: 25, step: 1, dec: 0, def: 0 }
+    { k: 'v0', label: 'ける速さ $v_0$', unit: ' m/s', min: 5, max: 25, step: 1, dec: 0, def: 15 },
+    { k: 'th', label: 'ける角 $\\theta$', unit: '°', min: 5, max: 85, step: 5, dec: 0, def: 30 }
   ],
+  /* かごの場所は、ボタンで選ぶ 6 通りだけ（2026-12-13 千葉さん：ドラッグ・スライダーはやめた） */
+  consts: { bx: 30, by: 0 },
   toggles: [],
-  actions: [
-    { label: 'かごを地面にもどす', fn: function (s) { s.v.by = 0; }, is: function (v) { return v.by === 0; } },
-    { label: '背が高いバスケットゴールにする（5 m）', fn: function (s) { s.v.by = 5; }, is: function (v) { return v.by === 5; } }
-  ],
+  actions: KAGO.map(function (k) {
+    return { label: k.label, fn: function (s) { s.o.bx = k.bx; s.o.by = k.by; },
+      is: function (v) { return v.bx === k.bx && v.by === k.by; } };
+  }),
+  /* グラフの横軸（時間）はいつも同じ（いちばん長く飛ぶ v₀=25 m/s・θ=85° の滞空時間 5.1 s まで） */
+  tAxis: 5.1,
   tEnd: function (v) { return P.m24.tEnd(v); },
   sample: function (v, t) { return P.m24.sample(v, t); },
   win: function (s) { return P.m24.catchT(V(s)) !== null; },
@@ -5824,14 +5843,10 @@ DEFS['m2-4'] = {
     { key: 'a', short: '$a$–$t$ 図', title: '$a$–$t$ 図　※ a の運動方程式による導出', ylabel: 'ay [m/s²]', open: false, signed: true,
       series: [{ color: COL.acc, f: function (m) { return m.ay; } }], fml: function (v, sg) { return projFml(v, sg, 'a'); } }
   ],
-  drag: function (s, wx, wy) {
-    s.v.bx = clamp(Math.round(wx), 5, 80);
-    s.v.by = clamp(Math.round(wy), 0, 25);
-  },
   draw: function (ctx, s, t, W, H) {
     var v = V(s), T = P.m24.tEnd(v), hit = P.m24.catchT(v) !== null;
-    var box = trajBox(v, T, P.m24.sample, [{ x: 0, y: 0 }, { x: v.bx + 3, y: v.by + 3 }, { x: v.bx - 3, y: 0 }]);
-    box.y0 = Math.min(box.y0, -1.5);
+    /* 図の縮尺はいつも同じ（角度・速さ・かごの場所を変えても、横軸・縦軸の目盛りが動かない） */
+    var box = { x0: -3, x1: 66, y0: -1.5, y1: 33 };
     var vw = mkView(W, H, { l: 44, r: 22, t: 28, b: 34 }, box);
     s.view = vw;
     ground(ctx, vw.X(box.x0), vw.X(box.x1), vw.Y(0));
@@ -5846,7 +5861,6 @@ DEFS['m2-4'] = {
       ctx.restore();
     }
     if (t < 1e-9) {
-      label(ctx, 'かご（ドラッグで動かせる）', vw.X(v.bx), vw.Y(v.by) - 62, { size: 11, color: '#8a5a2a' });
       /* 判定のルールをヒントとして出す（横からぶつかってもダメ） */
       label(ctx, '上から落ちこむと成功', vw.X(v.bx), vw.Y(v.by) - 46, { size: 11.5, bold: true, color: '#1c8f4a' });
       /* かごの口に「上から入る」ことを示す小さな下向き矢印 */
@@ -5897,6 +5911,20 @@ DEFS['m2-4'] = {
   },
   eq: function (s) {
     return '\\text{水平到達距離}\\; R = \\dfrac{v_0^2 \\sin 2\\theta}{g} \\quad(\\theta = 45^\\circ \\text{で最大})';
+  },
+  /* 「正解」：いまのかごに入る v₀・θ の組み合わせ（スライダーで選べる値をぜんぶ調べる） */
+  answer: function (v) {
+    var rows = [], th, v0, n = 0;
+    for (th = 5; th <= 85; th += 5) {
+      var ok = [];
+      for (v0 = 5; v0 <= 25; v0++) if (P.m24.catchT({ v0: v0, th: th, bx: v.bx, by: v.by }) !== null) ok.push(v0);
+      if (ok.length) { rows.push('<tr><td>$\\theta=' + th + '^\\circ$</td><td>$v_0=' + ok.join(',\\ ') + '$ m/s</td></tr>'); n += ok.length; }
+    }
+    var name = '';
+    KAGO.forEach(function (k) { if (k.bx === v.bx && k.by === v.by) name = k.label; });
+    return '<p class="anshead"><b>正解</b>：いまのかご（' + name + '）に入る組み合わせは <b>' + n + ' 通り</b>' +
+      '<span class="ansnote">（$v_0$ は 1 m/s きざみ、$\\theta$ は 5° きざみで、スライダーで選べる値をぜんぶ調べた）</span></p>' +
+      '<table class="anstab">' + rows.join('') + '</table>';
   },
   note: '同じ距離に届く角度は<b>2通り</b>ある（例：30° と 60°）。かごを高いところに上げると、<b>下りぎわ</b>に入れるか<b>上りぎわ</b>に入れるかで必要な角度が変わる。'
 };
@@ -7742,7 +7770,7 @@ var ASK = {
   '3-2': '水平に投げた物体は、鉛直方向にはどんな運動をしている？',
   '3-3': '斜めに投げると、$v_x$–$t$ 図と $v_y$–$t$ 図はそれぞれどんな形になる？',
   '3-4': '原点を変えると、どの式が変わり、どの式が変わらない？',
-  '3-5': 'かごに入る角度は、何通りある？',
+  '3-5': 'かごに入る $v_0$、$\\theta$ の組み合わせを探そう',
   '4-1': 'A と B がぶつかる時刻は、何で決まる？',
   '4-2': '台車から真上に発射した小球は、台車にもどってくる？',
   '4-3': '猿に当てるには、どこをねらえばよい？',
@@ -7886,6 +7914,7 @@ function buildPanel() {
 
   /* --- 考える：選んだ 1 つだけを開く --- */
   var panes = [['note', '見るポイント'], ['exp', '式と解説'], ['num', '数値']];
+  if (d.answer) panes.push(['ans', '正解']);          /* 3-5 かご：いまのかごに入る v₀・θ の組み合わせ */
   if (s.pane && !panes.some(function (p) { return p[0] === s.pane; })) s.pane = null;
   h.push('<div class="think"><div class="thinkbar"><span class="thinklab">クリックしよう→</span>');
   panes.forEach(function (p) {
@@ -7898,6 +7927,7 @@ function buildPanel() {
   h.push(paneOpen('exp') + '<div class="eqwrap"><div class="eqttl" id="eqttl" style="display:none"></div>' +
     '<div class="eq" id="eqbox"></div></div>' + (d.sub ? '<p class="cvsub">' + mathHtml(d.sub) + '</p>' : '') + '</div>');
   h.push(paneOpen('num') + '<table class="read" id="readout"></table></div>');
+  if (d.answer) h.push(paneOpen('ans') + '<div class="note ansbox" id="ansbox"></div></div>');
   h.push('</div>');
   $('simhost').innerHTML = h.join('');
   /* 「考える」のタブ：押したものだけ開く（もう一度押すと閉じる） */
@@ -8690,7 +8720,7 @@ function renderGraphs(d, s, T, t) {
     plot(cv, {
       xlabel: 't [s]', ylabel: g.ylabel,
       note: g.signed ? DEFS[st.cur].signLabels[s.sign > 0 ? 0 : 1] : '',
-      xmin: 0, xmax: niceXMax(T), xstep: niceStep(Math.max(0.2, T), 6), ymin: r.lo, ymax: r.hi,
+      xmin: 0, xmax: niceXMax(d.tAxis || T), xstep: niceStep(Math.max(0.2, d.tAxis || T), 6), ymin: r.lo, ymax: r.hi,
       view: s.gview[g.key], hide: hide,
       series: g.series.map(function (se, j) { return { color: se.color, dash: se.dash, width: se.width, area: se.area, pts: pts[j] }; }),
       band: g.band ? { i: g.band.i, j: g.band.j, color: g.band.color } : null,
@@ -8936,6 +8966,11 @@ function renderActive() {
     $('tVal').textContent = fmt(s.t, 2) + ' s';
   }
   renderMath($('notebox'));
+  var ab = d.answer && $('ansbox');
+  if (ab) {
+    var vv = V(s), akey = vv.bx + ',' + vv.by;
+    if (ab._k !== akey) { ab._k = akey; ab.innerHTML = mathHtml(d.answer(vv)); renderMath(ab); }
+  }
   var tkN = $('tkNote');
   if (tkN) tkN.classList.toggle('cue', T > 0 && s.t >= T - 1e-9 && !s.pane);
   fitStageHeight();
@@ -9186,18 +9221,18 @@ function buildHero() {
         '<button id="bToc" class="tocbtn" type="button" aria-haspopup="true" aria-expanded="false"><span class="ti" aria-hidden="true"></span>コンテンツ一覧</button>' +
       '</div>' +
       '<div id="tocpanel" class="tocpanel" hidden></div>' +
-      '<figure class="stage" aria-label="左：斜面をすべり上がってもどってくる物体。右：斜めに投げた物体。運動を見せたあと、力と分解した力を表示してもう一度動かす">' +
+      '<figure class="stage" aria-label="左：斜面をすべり上がってもどってくる物体。右：斜めに投げた物体。運動を見せたあと、力を表示してもう一度動かす">' +
         '<canvas id="heroCv"></canvas>' +
-        '<figcaption class="stagecap"><span class="live" aria-hidden="true"></span><span class="sct">左は斜面をすべり上がってもどってくる物体、右は斜めに投げた物体。どちらも物体にはたらく力が一定なので、加速度も一定（等加速度運動）になる。2 回目は、力と分解した力を表示する。</span>' +
+        '<figcaption class="stagecap"><span class="live" aria-hidden="true"></span><span class="sct">左は斜面をすべり上がってもどってくる物体、右は斜めに投げた物体。どちらも物体にはたらく力が一定なので、加速度ベクトル $\\vec{a}$ も一定（等加速度運動）になる。</span>' +
         '<span class="stagectl" role="group" aria-label="アニメの操作"><button type="button" class="slow" aria-pressed="false" title="ゆっくり再生">🐢 スロー</button><button type="button" class="pp" aria-label="一時停止"><i></i></button></span></figcaption>' +
       '</figure>' +
       '<ol class="ideas">' +
         '<li><a href="#1"><span class="in" aria-label="1"><b>1</b></span><span class="ie">$v=v_0+at$</span><span class="ij">$v$–$t$ 図の傾きが加速度、面積が変位</span><span class="ia" aria-hidden="true">→</span></a></li>' +
         '<li><a href="#1-5"><span class="in" aria-label="2"><b>2</b></span><span class="ie">$ma=F$</span><span class="ij">加速度を生むのは力</span><span class="ia" aria-hidden="true">→</span></a></li>' +
-        '<li><a href="#3"><span class="in" aria-label="3"><b>3</b></span><span class="ie">$v_x$ 一定、$a_y=-g$</span><span class="ij">平面の運動は $x$ と $y$ に分けて考える</span><span class="ia" aria-hidden="true">→</span></a></li>' +
+        '<li><a href="#3"><span class="in" aria-label="3"><b>3</b></span><span class="ie">投射された運動では $a_x=0$、$a_y=-g$</span><span class="ij">平面の運動はこのように $x$ と $y$ に分けて考える</span><span class="ia" aria-hidden="true">→</span></a></li>' +
       '</ol>' +
     '</div>';
-  Array.prototype.forEach.call(hero.querySelectorAll('.ideas .ie, .ideas .ij'), function (e) { e.innerHTML = mathHtml(e.innerHTML); });
+  Array.prototype.forEach.call(hero.querySelectorAll('.ideas .ie, .ideas .ij, .stagecap .sct'), function (e) { e.innerHTML = mathHtml(e.innerHTML); });
   renderMath(hero);
   var q = document.getElementById('qswitch');
   if (q) q.addEventListener('click', function () { setQmode(!st.qmode); });
@@ -9359,7 +9394,7 @@ document.addEventListener("DOMContentLoaded", ()=>{ buildSiteDrawer(); });
 /* ===== 85_design.js ===== */
 /* ===== 85_design.js：デザインの動き（simple-harmonic-motion.html の 85_design.js をこのページ用に直した） =====
    ・ヒーローのステージ：左＝斜面をすべり上がってもどる物体、右＝斜方投射。
-     1 回目は運動の様子だけ、2 回目は力と分解した力を表示して、もう一度動かす（グラフは出さない）。
+     1 回目は運動の様子だけ、2 回目は力を表示して、もう一度動かす（グラフ・分解した力・「〇回目」の文字は出さない）。
    ・スライドバーの塗り（--p）、タブ列の下の読み進みの線（--prog）、要点カード、フッター。
    ・ボタンプレス・浮くボタン・トースト（スキル physics-sim-page §3.7）。
    ・画面に見えていないとき・タブが隠れているとき・ページの図の再生中・動きを減らす設定・一時停止のときは動かさない。 */
@@ -9465,20 +9500,15 @@ document.addEventListener("DOMContentLoaded", ()=>{ buildSiteDrawer(); });
       var gr = ctx.createLinearGradient(0, -b / 2, 0, b / 2); gr.addColorStop(0, C.acc2); gr.addColorStop(1, C.rim);
       ctx.fillStyle = gr; ctx.globalAlpha = ph.fa > 0 ? 1 - 0.45 * ph.fa : 1; ctx.fillRect(-b / 2, -b / 2, b, b);
       ctx.globalAlpha = 1; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1; ctx.strokeRect(-b / 2, -b / 2, b, b); ctx.restore();
-      /* 力と分解した力（重力＝中心から、垂直抗力＝接するところから） */
+      /* 力（重力＝中心から、垂直抗力＝接するところから）。分解した力は描かない（2026-12-13 千葉さん） */
       if (ph.fa > 0) {
         ctx.save(); ctx.globalAlpha = ph.fa;
-        var F = g.Fg, Fs = F * sn, Fc = F * cs;
-        arrow(Cx, Cy, Cx - cs * Fs, Cy + sn * Fs, C.forceD, true, 2);           /* mg sinθ（斜面にそって下向き） */
-        arrow(Cx, Cy, Cx + sn * Fc, Cy + cs * Fc, C.forceD, true, 2);           /* mg cosθ（斜面に垂直） */
+        var F = g.Fg, Fc = F * cs;
         arrow(Cx, Cy, Cx, Cy + F, C.force, false, 2.8);                          /* mg */
         arrow(Px, Py, Px + nx * Fc, Py + ny * Fc, C.force, false, 2.8);          /* N */
-        tick1(Cx, Cy, Cx + sn * Fc, Cy + cs * Fc, C.force); tick1(Px, Py, Px + nx * Fc, Py + ny * Fc, C.force);
         var fs = Math.max(11, 13 * g.sc);
         mtext('mg', '', Cx + 6, Cy + F + 2, C.force, fs + 1, 'left');
         mtext('N', '', Px + nx * Fc - 4, Py + ny * Fc - 7, C.force, fs + 1, 'right');
-        mtext('mg', ' sinθ', Cx - cs * Fs - 4, Cy + sn * Fs + 12, C.force, fs, 'right');
-        mtext('mg', ' cosθ', Cx + sn * Fc + 6, Cy + cs * Fc + 6, C.force, fs, 'left');
         ctx.restore();
       }
       text('斜面をすべり上がる物体', g.L.x + g.L.w / 2, g.L.y + g.L.h - 11, C.dim, 11);
@@ -9500,10 +9530,6 @@ document.addEventListener("DOMContentLoaded", ()=>{ buildSiteDrawer(); });
         var F = g.Fg * 0.8, fs = Math.max(11, 13 * g.sc);
         arrow(p.x, p.y, p.x, p.y + F, C.force, false, 2.8);
         mtext('mg', '', p.x + 7, p.y + F - 2, C.force, fs + 1, 'left');
-        /* 分解すると：水平方向の力は 0、鉛直方向は mg だけ */
-        var ls = Math.max(10, 11.5 * g.sc); ctx.font = '700 ' + ls + 'px ' + JP; var lw = ctx.measureText('水平方向の力 0').width;
-        var right = p.x + 12 + lw > Rg.x + Rg.w - 6;
-        text('水平方向の力 0', right ? p.x - 12 : p.x + 12, p.y - rb - 10, C.force, ls, right ? 'right' : 'left', true);
         ctx.restore();
       }
       text('斜めに投げた物体（斜方投射）', Rg.x + Rg.w / 2, Rg.y + Rg.h - 11, C.dim, 11);
@@ -9515,14 +9541,6 @@ document.addEventListener("DOMContentLoaded", ()=>{ buildSiteDrawer(); });
       /* まん中の仕切り */
       ctx.save(); ctx.strokeStyle = 'rgba(160,200,255,.12)'; ctx.setLineDash([4, 6]); ctx.beginPath(); if (g.vert) { ctx.moveTo(12, H / 2); ctx.lineTo(W - 12, H / 2); } else { ctx.moveTo(W / 2, 12); ctx.lineTo(W / 2, H - 26); } ctx.stroke(); ctx.restore();
       drawSlope(ph); drawProj(ph);
-      /* いまの場面 */
-      var lab = ph.p === 1 ? '1 回目：運動の様子' : '2 回目：力と分解した力';
-      ctx.save(); ctx.font = '700 11.5px ' + JP; var w = ctx.measureText(lab).width + 22; ctx.restore();
-      ctx.save(); ctx.fillStyle = ph.p === 1 ? 'rgba(79,168,255,.16)' : 'rgba(255,107,94,.16)';
-      ctx.strokeStyle = ph.p === 1 ? 'rgba(79,168,255,.5)' : 'rgba(255,107,94,.55)'; ctx.lineWidth = 1;
-      var lx = W / 2 - w / 2, ly = 10;
-      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(lx, ly, w, 22, 11); else ctx.rect(lx, ly, w, 22); ctx.fill(); ctx.stroke(); ctx.restore();
-      text(lab, W / 2, ly + 11.5, ph.p === 1 ? C.acc2 : '#ffb3ab', 11.5, 'center', true);
     }
     function pageBusy() {
       try { return (st.shown || []).some(function (id) { return st.sims[id] && st.sims[id].playing; }); } catch (e) { return false; }

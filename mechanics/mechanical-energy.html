@@ -2,8 +2,11 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>力学的エネルギーと非保存力の仕事の関係</title>
+<meta name="description" content="運動エネルギーと位置エネルギーの和（力学的エネルギー）が、保存力だけが仕事をするときは一定に保たれ、摩擦力などの非保存力が仕事をするとその分だけ変わることを、自分で動かして確かめる高校物理のシミュレーション教材。">
+<meta name="theme-color" content="#0e1115">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1115'/%3E%3Crect x='13' y='34' width='9' height='18' rx='2' fill='%2322a465'/%3E%3Crect x='27' y='24' width='9' height='28' rx='2' fill='%23c99a62'/%3E%3Crect x='41' y='14' width='9' height='38' rx='2' fill='%23f4f7fb'/%3E%3Cpath d='M10 12h44' stroke='%23e07b18' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
 
 <style>
 /* ===== KaTeX 0.16.45 (fonts embedded / offline) ===== */
@@ -897,29 +900,664 @@ details.hintcard[open] > summary{margin-bottom:8px}
 /* 1 つのモードのシミュレーションを縦に並べる */
 .simsec{margin:0 0 26px;scroll-margin-top:120px}
 .simsec > .card{margin:0}
+/* ★第32回★ 3 段の式が入りきらないときは、切らずに折り返す（fitFormula が .fwrap を付ける。basics と同じ） */
+.fv.fwrap{white-space:normal;overflow:visible}
+.fv.fwrap > span{display:inline;transform:none !important}
+.fv.fwrap .katex{white-space:normal}
+</style>
+<style>
+/* ===== 13_design.css：デザイン統一キット（simple-harmonic-motion.html の 10_style.css から、ページの骨組み・ヒーロー・タブ列・章の扉・フッター・ページ一覧の部分だけを写した） ===== */
+:root{
+  --paper:#f5f3ee; --paper-2:#ede9e1; --paper-3:#e4dfd5; --surface:#ffffff;
+  --ink:#14171c; --ink-2:#3a414c; --ink-3:#69717d; --ink-4:#9aa1ab;
+  --rule:#e6e1d7; --rule-2:#d5cfc3;
+  --brand:#e07b18; --brand-600:#c9670c; --brand-700:#9c4e06; --brand-50:#fdf4e8; --brand-100:#fae4c8;
+  --night:#0e1115; --night-2:#161a20; --night-rule:rgba(255,255,255,.09);
+  --r-s:10px; --r:14px; --r-l:20px; --r-xl:28px;
+  --sh-1:0 1px 2px rgba(20,23,28,.05);
+  --sh-2:0 1px 2px rgba(20,23,28,.04),0 12px 32px -12px rgba(20,23,28,.14);
+  --sh-3:0 30px 80px -20px rgba(14,17,21,.38),0 4px 14px rgba(14,17,21,.08);
+  --ease:cubic-bezier(.2,.75,.2,1);
+  --f-jp:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic Medium","Yu Gothic",YuGothic,"Noto Sans JP","Noto Sans CJK JP",Meiryo,system-ui,sans-serif;
+  --f-jph:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",YuGothic,"Noto Sans JP","Noto Sans CJK JP",Meiryo,system-ui,sans-serif;
+  --f-serif:"KaTeX_Main","Times New Roman",serif;
+  --f-mono:"KaTeX_Typewriter",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --navh:58px;
+  /* 古い変数も新しい色にそろえる */
+  --bg:var(--paper); --card:var(--surface); --sub:var(--ink-3); --line:var(--rule); --panel:#faf8f4;
+}
+html{scroll-padding-top:calc(var(--navh) + 12px)}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-jp);font-size:16px;line-height:1.8;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-feature-settings:"palt" 0;text-rendering:optimizeLegibility}
+::selection{background:var(--brand-100);color:var(--ink)}
+:focus-visible{outline:3px solid rgba(224,123,24,.55);outline-offset:2px;border-radius:8px}
+a{color:inherit}
+h1,h2,h3{font-family:var(--f-jph)}
 
+/* ---------- ヒーロー ---------- */
+.hero{position:relative;background:var(--night);color:#f3efe6;overflow:hidden;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0;z-index:-2;
+  background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+  background-size:40px 40px;background-position:-1px -1px;
+  -webkit-mask-image:radial-gradient(ellipse 85% 75% at 50% 40%,#000 30%,transparent 100%);mask-image:radial-gradient(ellipse 85% 75% at 50% 40%,#000 30%,transparent 100%)}
+.hero::after{content:"";position:absolute;z-index:-1;width:1100px;height:700px;left:50%;top:38%;transform:translate(-50%,-50%);
+  background:radial-gradient(closest-side,rgba(224,123,24,.20),rgba(224,123,24,.06) 55%,transparent 75%);filter:blur(10px);pointer-events:none}
+.hero-in{position:relative;max-width:1240px;margin:0 auto;padding:28px 24px 34px}
+.hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
+.kicker{margin:0;display:flex;align-items:center;gap:12px;font-size:.8rem;letter-spacing:.14em;color:rgba(243,239,230,.62);font-weight:600}
+.kicker .kdot{width:4px;height:4px;border-radius:50%;background:var(--brand)}
+.kicker .en{font-family:var(--f-serif);font-style:italic;letter-spacing:.04em;font-weight:400;font-size:.95rem;color:rgba(243,239,230,.55)}
+.hero-title{margin:clamp(26px,5vw,58px) 0 0;line-height:1.08;font-weight:800;letter-spacing:-.025em;color:#f6f2e9}
+.hero-title .t1{display:block;font-size:clamp(2.2rem,6.4vw,5.1rem)}
+.hero-title .t2{display:block;margin-top:.55em;font-size:clamp(1.05rem,2.1vw,1.55rem);font-weight:600;letter-spacing:.02em;color:var(--brand)}
+.hero .introrow{margin-top:22px;gap:22px;align-items:stretch;max-width:980px}
+.hero .lead2{margin:0;font-size:clamp(.95rem,1.25vw,1.06rem);line-height:1.9;color:rgba(243,239,230,.78);max-width:46em}
+.hero .tocbtn{min-height:3.2em;align-self:stretch;display:inline-flex;align-items:center;gap:.6em;padding:0 22px;border-radius:12px;
+  font-family:var(--f-jph);font-size:.92rem;font-weight:700;letter-spacing:.04em;
+  color:#1a1206;background:var(--brand);border:0;box-shadow:0 0 0 1px rgba(255,255,255,.08) inset,0 10px 30px -10px rgba(224,123,24,.65);
+  transition:transform .18s var(--ease),box-shadow .18s var(--ease),background .18s}
+.hero .tocbtn:hover{background:#f08c2a;transform:translateY(-1px);box-shadow:0 14px 34px -10px rgba(224,123,24,.8)}
+.hero .tocbtn:active{transform:translateY(0)}
+.tocbtn .ti{width:14px;height:11px;display:inline-block;background:
+  linear-gradient(currentColor,currentColor) 0 0/100% 2px no-repeat,
+  linear-gradient(currentColor,currentColor) 0 50%/72% 2px no-repeat,
+  linear-gradient(currentColor,currentColor) 0 100%/86% 2px no-repeat}
+
+/* 全体スイッチ（式・考え方／K–t 図） */
+.hero .topbtns{display:flex;gap:8px;flex-wrap:wrap;margin:0}
+.hero .topbtns button{display:inline-flex;align-items:center;gap:10px;font:inherit;font-family:var(--f-jph);font-size:.8rem;font-weight:600;
+  padding:7px 14px 7px 8px;border-radius:999px;cursor:pointer;color:#f3efe6;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.12);box-shadow:none;transition:background .18s,border-color .18s}
+.hero .topbtns button:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22)}
+.hero .topbtns button.off{background:rgba(255,255,255,.03);color:rgba(243,239,230,.7);border-color:rgba(255,255,255,.1)}
+.topbtns .sw{position:relative;width:32px;height:18px;border-radius:999px;background:rgba(255,255,255,.18);flex:0 0 auto;transition:background .2s}
+.topbtns .sw i{position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .22s var(--ease);box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.topbtns button[aria-pressed="true"] .sw{background:var(--brand)}
+.topbtns button[aria-pressed="true"] .sw i{transform:translateX(14px)}
+.topbtns .swv{font-family:var(--f-serif);font-size:.78rem;letter-spacing:.06em;opacity:.7;min-width:2.2em}
+
+/* ステージ（衝突のアニメーション） */
+.stage{margin:34px 0 0;position:relative;border-radius:var(--r-l);background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01));
+  border:1px solid var(--night-rule);overflow:hidden}
+.stage canvas{display:block;width:100%;height:clamp(200px,24vw,290px)}
+.stagecap{display:flex;align-items:center;gap:10px;margin:0;padding:12px 18px 14px;border-top:1px solid var(--night-rule);
+  font-size:.82rem;color:rgba(243,239,230,.62);line-height:1.6}
+.stagecap .katex{font-size:1.04em;color:rgba(243,239,230,.92)}
+.stagecap .live{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 0 rgba(61,220,132,.6);animation:livePulse 2s infinite}
+@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(61,220,132,.55)}70%{box-shadow:0 0 0 8px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
+
+/* 3 つの要点（各章へのリンク） */
+.ideas{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ideas a{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:14px;row-gap:4px;align-items:center;
+  padding:16px 18px;border-radius:var(--r);text-decoration:none;color:#f3efe6;background:rgba(255,255,255,.035);
+  border:1px solid var(--night-rule);transition:background .2s,border-color .2s,transform .2s var(--ease)}
+.ideas a:hover{background:rgba(255,255,255,.07);border-color:rgba(224,123,24,.45);transform:translateY(-2px)}
+.ideas .in{grid-row:1/span 2;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--brand);display:grid;place-items:center}
+.ideas .in b{font-family:var(--f-serif);font-weight:400;font-size:1.3rem;color:var(--brand);line-height:1;transform:translateY(1px)}
+.ideas a:hover .in{background:var(--brand)}
+.ideas a:hover .in b{color:var(--night)}
+.ideas .ie{font-size:1.02rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ideas .ie .katex{font-size:1.05em;color:#fff}
+.ideas .ij{font-size:.78rem;color:rgba(243,239,230,.6);letter-spacing:.02em}
+
+/* ---------- タブ（章のナビ）：画面の上に固定、すりガラス ---------- */
+.tabs{position:sticky;top:0;z-index:40;margin:0;padding:0;display:block;
+  background:rgba(245,243,238,.97);   /* すりガラス（backdrop-filter）は、下で図が動くたびに描き直しになって重いのでやめた */
+  border-bottom:1px solid var(--rule)}
+.tabs-in{max-width:1240px;margin:0 auto;padding:0 16px;display:flex;gap:2px;align-items:stretch;min-height:var(--navh);
+  overflow-x:auto;scrollbar-width:none}
+.tabs-in::-webkit-scrollbar{display:none}
+.tab{position:relative;flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;font:inherit;font-family:var(--f-jph);font-size:.88rem;font-weight:700;
+  line-height:1.3;padding:0 13px;border:0;border-radius:0;background:none;color:var(--ink-3);cursor:pointer;white-space:nowrap;
+  transition:color .18s}
+.tab .tn{font-size:1.02rem;color:var(--ink-4);transition:color .18s}
+.tab::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--brand);
+  transform:scaleX(0);transform-origin:center;transition:transform .28s var(--ease)}
+.tab:hover{color:var(--ink);background:none;border:0}
+.tab:hover .tn{color:var(--brand)}
+.tab.on{color:var(--ink);background:none;border:0}
+.tab.on .tn{color:var(--brand)}
+.tab.on::after{transform:scaleX(1)}
+.tab:focus-visible{outline-offset:-4px}
+.tprog{position:absolute;left:0;bottom:-1px;height:2px;width:100%;transform-origin:0 50%;transform:scaleX(var(--prog,0));
+  background:linear-gradient(90deg,rgba(224,123,24,.25),rgba(224,123,24,.9));pointer-events:none}
+@media(max-width:700px){.tabs{position:sticky}.tab{font-size:.82rem;padding:0 11px}}
+
+/* ---------- 本文 ---------- */
+.wrap{max-width:1240px;padding:8px 16px 40px}
+.mode.on{animation:modeIn .45s var(--ease) both}
+@keyframes modeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.mode.on{animation:none}}
+
+/* 章の扉 */
+.modehead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:26px;align-items:start;margin:46px 0 22px;padding:0;background:none;border:0;border-radius:0}
+.mh-num{width:84px;height:84px;border-radius:50%;border:1.5px solid var(--ink);display:grid;place-items:center;margin-top:4px;position:relative}
+.mh-num::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:1px dashed var(--rule-2)}
+.mh-num span{font-family:var(--f-serif);font-size:2.7rem;line-height:1;color:var(--ink);transform:translateY(1px)}
+.mh-en{margin:0 0 6px;font-family:var(--f-serif);font-style:italic;font-size:1rem;color:var(--brand-600);letter-spacing:.01em}
+.modehead h2{margin:0;font-size:clamp(1.6rem,3vw,2.35rem);font-weight:800;line-height:1.25;letter-spacing:-.02em;color:var(--ink)}
+.modehead h2 .mh-c{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.modehead .mh-lead{margin:12px 0 0;font-size:1.02rem;line-height:1.95;color:var(--ink-2);max-width:52em}
+.modehead .mh-lead .katex{font-size:1.06em}
+.modehead .quizlink{margin:14px 0 0;font-size:.9rem;color:var(--ink-3)}
+.quizlink a{display:inline-flex;align-items:center;gap:.35em;font-weight:700;color:#fff;background:var(--ink);border-radius:999px;padding:.15em .95em;text-decoration:none;margin:0 .2em;transition:background .18s}
+.quizlink a::after{content:"→";font-family:var(--f-serif)}
+.quizlink a:hover{background:var(--brand-700)}
+
+/* 章の中のセクション一覧 */
+.seclinks{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding:0 0 0 110px;font-size:.86rem}
+.seclinks a{display:inline-flex;align-items:center;padding:.38em .95em;border:1px solid var(--rule-2);border-radius:999px;text-decoration:none;
+  color:var(--ink-2);background:transparent;font-weight:600;transition:background .18s,border-color .18s,color .18s}
+.seclinks a:hover{background:var(--surface);border-color:var(--ink);color:var(--ink)}
+
+/* ---------- セクションのカード ---------- */
+.sec{scroll-margin-top:calc(var(--navh) + 12px);background:var(--surface);border:1px solid rgba(20,23,28,.06);border-radius:var(--r-xl);margin:0 0 30px;box-shadow:var(--sh-2)}
+.sec.high{border-color:rgba(122,90,168,.28);box-shadow:var(--sh-2),0 0 0 4px rgba(122,90,168,.06)}
+.sL{padding:24px 26px 26px;border-right:1px solid var(--rule)}
+.sR{padding:24px 22px 24px;background:var(--panel)}
+@media(max-width:880px){.sL{border-right:0;border-bottom:1px solid var(--rule)}}
+.sechead{gap:10px 12px;margin:0 0 10px;align-items:center}
+.secnum{display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:999px;background:var(--ink);color:#fff;font-weight:700;font-size:.84rem;letter-spacing:.04em}
+.sechead h2{font-size:clamp(1.12rem,1.55vw,1.32rem);font-weight:800;line-height:1.45;letter-spacing:-.01em;color:var(--ink)}
+.secdesc{margin:.2em 0 1em;font-size:.95rem;line-height:1.9;color:var(--ink-2)}
+.assume{font-size:.76rem;color:var(--ink-4);line-height:1.7}
+.deschint{color:var(--brand-700);background:var(--brand-50);border:0;border-radius:999px;padding:.3em 1em}
+
+/* ---------- ページの終わり ---------- */
+.gnote{margin:44px 0 18px;padding:22px 26px;font-size:.84rem;line-height:1.85;color:var(--ink-3);background:transparent;border:0;border-top:1px solid var(--rule-2);border-radius:0}
+.gnote .gh{font-size:.74rem;letter-spacing:.14em;color:var(--ink);margin:0 0 .3em}
+.gnote b{color:var(--ink)}
+.card.purpose{border:0;border-radius:var(--r-xl);background:var(--surface);box-shadow:var(--sh-2);padding:26px 30px;margin:0 0 18px}
+.purpose .lead{font-size:.78rem;letter-spacing:.14em;color:var(--brand-700)}
+.purpose ol{counter-reset:pp;list-style:none;padding:0;margin:.6em 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px}
+.purpose li{counter-increment:pp;position:relative;padding-left:2.6em;line-height:1.85;color:var(--ink-2)}
+.purpose li::before{content:counter(pp);position:absolute;left:0;top:.05em;width:1.8em;height:1.8em;border-radius:50%;border:1px solid var(--ink);display:grid;place-items:center;font-family:var(--f-serif);font-size:.95rem;color:var(--ink)}
+@media(max-width:760px){.purpose ol{grid-template-columns:1fr}}
+.pagenav{margin:28px 0 0;justify-content:center}
+.navtop{font-family:var(--f-jph);font-weight:600;color:var(--ink-2);background:var(--surface);border:1px solid var(--rule-2);padding:.6em 1.4em}
+.navtop:hover{background:var(--ink);border-color:var(--ink);color:#fff}
+footer{margin:56px 0 0;padding:38px 16px 44px;background:var(--night);color:rgba(243,239,230,.55);font-size:.8rem;letter-spacing:.04em;text-align:center}
+
+/* ---------- コンテンツ一覧のパネル ---------- */
+.hero .tocpanel{top:96px;color:var(--ink)}
+.tocpanel{border:0;border-radius:var(--r-l);box-shadow:var(--sh-3),0 0 0 1px rgba(20,23,28,.06);padding:18px 22px 22px;background:var(--surface)}
+.tochead{border-bottom:1px solid var(--rule);padding-bottom:10px;margin-bottom:6px;font-size:1.05rem;font-family:var(--f-jph)}
+.tocx{width:34px;height:34px;border-radius:50%;padding:0;display:grid;place-items:center;font-size:1.25rem;color:var(--ink-3);transition:background .16s}
+.tocx:hover{background:var(--paper)}
+.tocmode{font-family:var(--f-jph);font-size:.92rem;color:var(--ink);margin:16px 0 4px;padding-bottom:4px;border-bottom:1px dashed var(--rule)}
+.tocpanel ul{list-style:none;padding:0}
+.tocpanel li{margin:0;font-size:.88rem}
+.tocpanel a{display:block;padding:.38em .6em;border-radius:10px;color:var(--ink-2);transition:background .14s,color .14s}
+.tocpanel a:hover{background:var(--paper);color:var(--ink);text-decoration:none}
+
+/* ---------- 開いた瞬間の案内 ---------- */
+.notice{border:0;border-radius:var(--r-l);box-shadow:var(--sh-3);padding:1.4em 1.6em;font-size:.95rem;line-height:1.9}
+.notice b{color:var(--brand-700)}
+.notice .cls{border:0;background:var(--ink);color:#fff;border-radius:999px;padding:.55em 1.6em;font-family:var(--f-jph);font-weight:700}
+.notice-bg{background:rgba(14,17,21,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+
+/* ---------- 画面の幅ごとの調整 ---------- */
+@media(max-width:980px){
+  .ideas{grid-template-columns:1fr}
+  .seclinks{padding-left:0}
+}
+@media(max-width:640px){
+  :root{--navh:50px}
+  .hero-in{padding:18px 16px 22px}
+  .hero-top{align-items:flex-start}
+  .kicker .en{display:none}
+  .hero .introrow{flex-direction:column;gap:12px}
+  .hero .tocbtn{min-height:0;padding:.75em 1.2em;align-self:flex-start}
+  .hero .topbtns button{font-size:.72rem;padding:6px 11px 6px 6px}
+  .stage{margin-top:22px;border-radius:var(--r)}
+  .stage canvas{height:190px}
+  .modehead{grid-template-columns:1fr;gap:12px;margin:30px 0 16px}
+  .mh-num{width:58px;height:58px}
+  .mh-num span{font-size:1.9rem}
+  .sec{border-radius:var(--r-l)}
+  .sL{padding:18px 16px 20px}
+  .sR{padding:18px 14px 18px}
+  .gnote{padding:18px 4px}
+  .card.purpose{padding:20px 18px}
+}
+
+/* ---------- 第 2 弾の仕上げ ---------- */
+.hero-title .nb{display:inline-block}
+.gtitle button.tiny{white-space:nowrap}
+.sq{display:inline-block;width:.5em;height:.5em;border-radius:2px;background:var(--brand);margin-right:.55em;vertical-align:.1em;flex:0 0 auto}
+.proof .ttl .sq{background:#1c8f4a}
+.memohead .mt .sq{width:.6em;height:.6em}
+
+/* 読みこんだときの登場（下から静かに） */
+@keyframes heroIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+  .hero-top{animation:heroIn .7s var(--ease) both}
+  .hero-title .t1{animation:heroIn .8s .06s var(--ease) both}
+  .hero-title .t2{animation:heroIn .8s .14s var(--ease) both}
+  .hero .introrow{animation:heroIn .8s .2s var(--ease) both}
+  .stage{animation:heroIn .9s .26s var(--ease) both}
+  .ideas{animation:heroIn .9s .32s var(--ease) both}
+}
+
+/* タブ列：ヒーローを過ぎたら左はしに小さな題名（広い画面だけ） */
+.navbrand{display:none;align-items:center;gap:8px;margin-right:14px;padding-right:16px;border-right:1px solid var(--rule-2);
+  font-family:var(--f-jph);font-weight:800;font-size:.86rem;letter-spacing:-.01em;color:var(--ink);text-decoration:none;white-space:nowrap;
+  opacity:0;transform:translateX(-6px);transition:opacity .3s var(--ease),transform .3s var(--ease)}
+.navbrand i{width:9px;height:9px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 3px rgba(224,123,24,.18)}
+@media(min-width:1380px){
+  .navbrand{display:inline-flex;align-self:center;max-width:0;overflow:hidden;margin-right:0;padding-right:0;border-right-color:transparent;
+    transition:max-width .35s var(--ease),margin .35s var(--ease),padding .35s var(--ease),opacity .3s var(--ease),transform .3s var(--ease),border-color .3s}
+  .tabs.stuck .navbrand{max-width:200px;margin-right:10px;padding-right:14px;border-right-color:var(--rule-2);opacity:1;transform:none}
+  .tabs.stuck .tab{padding:0 10px}
+  .tabs:not(.stuck) .navbrand{pointer-events:none}
+}
+
+/* フッター（章の目次つき） */
+footer{text-align:left;padding:0;letter-spacing:0}
+.ft-in{max-width:1240px;margin:0 auto;padding:46px 24px 40px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px 60px}
+.ft-mark{margin:0;font-family:var(--f-serif);font-style:italic;font-size:clamp(1.6rem,3vw,2.3rem);color:#f3efe6;line-height:1.15}
+.ft-mark span{display:block;font-family:var(--f-jph);font-style:normal;font-weight:700;font-size:.9rem;letter-spacing:.06em;color:rgba(243,239,230,.55);margin-top:10px}
+.ft-nav{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
+.ft-nav a{display:flex;gap:10px;align-items:baseline;padding:6px 0;color:rgba(243,239,230,.75);text-decoration:none;font-size:.86rem;border-bottom:1px solid rgba(255,255,255,.07);transition:color .16s}
+.ft-nav a:hover{color:#fff}
+.ft-nav a b{font-family:var(--f-serif);font-weight:400;color:var(--brand);min-width:1.4em}
+.ft-base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding-top:18px;border-top:1px solid rgba(255,255,255,.08);font-size:.76rem;color:rgba(243,239,230,.4)}
+.ft-base a{color:rgba(243,239,230,.7)}
+@media(max-width:760px){.ft-in{grid-template-columns:1fr}.ft-nav{grid-template-columns:1fr}}
+
+@media(max-width:640px){
+  .stage canvas{height:220px}
+}
+.pagenav{display:none}
+
+/* タブ列：タブレット幅では 2 段に折り返す（隠れたタブを作らない）。スマホは 1 段で横に送る＋右はしをぼかして「続きがある」と示す */
+@media(min-width:641px) and (max-width:1239px){
+  .tabs-in{flex-wrap:wrap;overflow:visible;row-gap:0;padding-top:4px;padding-bottom:4px}
+  .tab{min-height:42px}
+}
+@media(max-width:640px){
+  .tabs-in{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  .tab{min-height:var(--navh)}
+}
+
+/* ステージの操作（e をえらぶ・一時停止） */
+.stagecap{flex-wrap:wrap}
+.stagecap .sct{flex:1 1 360px;min-width:0}
+.stagectl{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--night-rule);margin-left:auto}
+.stagectl .sl-l{padding:0 8px 0 10px;color:rgba(243,239,230,.7)}
+.stagectl button{font:inherit;font-family:var(--f-serif);font-size:.86rem;min-width:38px;height:28px;padding:0 10px;border-radius:999px;border:0;background:transparent;color:rgba(243,239,230,.72);cursor:pointer;transition:background .16s,color .16s}
+.stagectl button[data-e="auto"]{font-family:var(--f-jph);font-size:.74rem;font-weight:700;letter-spacing:.04em}
+.stagectl button:hover{color:#fff;background:rgba(255,255,255,.08)}
+.stagectl button[aria-pressed="true"]{background:var(--brand);color:#1a1206}
+.stagectl .pp{min-width:28px;width:28px;padding:0;margin-left:4px;display:grid;place-items:center;background:rgba(255,255,255,.08)}
+.stagectl .pp i{width:10px;height:10px;display:block;background:linear-gradient(90deg,currentColor 0 35%,transparent 35% 65%,currentColor 65%)}
+.stagectl .pp.paused i{width:0;height:0;background:none;border-left:9px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:2px}
+/* 要点カードの矢印 */
+.ideas a{position:relative;padding-right:40px}
+.ideas .ia{position:absolute;right:16px;top:50%;transform:translate(-4px,-50%);opacity:0;color:var(--brand);font-family:var(--f-serif);font-size:1.2rem;transition:opacity .2s,transform .2s var(--ease)}
+.ideas a:hover .ia,.ideas a:focus-visible .ia{opacity:1;transform:translate(0,-50%)}
+@media(hover:none){.ideas .ia{opacity:.6;transform:translate(0,-50%)}}
+
+/* 印刷：飾りを外して、本文だけを白地で */
+@media print{
+  body{background:#fff}
+  .hero{background:#fff;color:#000}
+  .hero::before,.hero::after,.stage,.ideas,.topbtns,.tocbtn,.tabs,footer .ft-nav{display:none !important}
+  .hero-title,.hero .lead2{color:#000}
+  .hero-title .t2{color:#9c4e06}
+  .sec{box-shadow:none;border:1px solid #ccc;break-inside:avoid}
+  .mode.on{animation:none}
+}
+
+/* ヒーローの下はしを大きな角丸にして、紙の上に置いた 1 枚のように */
+.hero{border-radius:0 0 clamp(20px,3vw,40px) clamp(20px,3vw,40px)}
+.hero-in{padding-bottom:clamp(30px,4vw,48px)}
+.stagectl .pp[hidden]{display:none}
+
+/* ステージのスロー（第 27 回） */
+.stagectl .sep{width:1px;height:18px;background:var(--night-rule);margin:0 4px}
+.stagectl button.slow{font-family:var(--f-jph);font-size:.74rem;font-weight:700;letter-spacing:.02em;min-width:0;padding:0 12px}
+.stagectl button.slow[aria-pressed="true"]{background:var(--brand);color:#1a1206}
+.stagectl .slow[hidden]{display:none}
+.nw{white-space:nowrap}
+.stagectl button{white-space:nowrap}
+@media(max-width:640px){
+  .stagecap{gap:8px}
+  .stagectl{margin-left:0;width:100%;justify-content:space-between}
+  .stagectl button{min-width:0;padding:0 8px}
+  .stagectl .sl-l{padding:0 4px 0 8px}
+}
+@media(max-width:640px){.stagecap .live{display:none}}
+
+/* =========================================================================
+   サイト全体へのナビ（第 28 回）：パンくず・タブ列の左のホーム／ページ一覧・左から出るパネル
+   ========================================================================= */
+.crumbs{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:0;font-size:.8rem;font-weight:600;letter-spacing:.06em;color:rgba(243,239,230,.6)}
+.crumbs a{color:rgba(243,239,230,.78);text-decoration:none;border-radius:6px;transition:color .16s}
+.crumbs a:hover{color:#fff}
+.crumb-home{display:inline-flex;align-items:center;gap:8px;padding:4px 10px 4px 6px;margin-left:-6px;border-radius:999px !important;background:rgba(255,255,255,.05);border:1px solid var(--night-rule)}
+.crumb-home:hover{background:rgba(255,255,255,.1)}
+.crumbs .atom{width:20px;height:20px;flex:0 0 auto}
+.crumbs .cs{color:rgba(243,239,230,.28)}
+.crumbs .now{color:#f3efe6}
+.crumbs .kdot{width:4px;height:4px;border-radius:50%;background:var(--brand);margin-left:6px}
+.crumbs .en{font-family:var(--f-serif);font-style:italic;letter-spacing:.04em;font-weight:400;font-size:.95rem;color:rgba(243,239,230,.5)}
+
+/* タブ列の左：ホーム（家）とページ一覧 */
+.navsite{display:flex;align-items:center;gap:6px;flex:0 0 auto;padding-right:12px;margin-right:6px;border-right:1px solid var(--rule-2);align-self:center}
+.navhome,.navpages{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;border-radius:999px;cursor:pointer;
+  color:var(--ink);background:var(--surface);border:1px solid var(--rule-2);text-decoration:none;font:inherit;font-family:var(--f-jph);font-size:.8rem;font-weight:700;
+  transition:background .16s,border-color .16s,color .16s,transform .12s var(--ease)}
+.navhome{width:36px;padding:0}
+.navpages{padding:0 13px 0 11px}
+.navhome svg,.navpages svg{width:17px;height:17px;flex:0 0 auto}
+.navpages svg{color:var(--brand)}
+.navhome:hover,.navpages:hover{background:var(--ink);border-color:var(--ink);color:#fff}
+.navpages:hover svg{color:var(--brand)}
+.navhome:active,.navpages:active{transform:scale(.96)}
+.navbrand{display:none !important}
+@media(max-width:640px){ .navpages span{display:none} .navpages{width:36px;padding:0} .navsite{padding-right:8px;margin-right:2px} }
+
+/* 左から出るパネル */
+.drawer-scrim{position:fixed;inset:0;z-index:90;background:rgba(14,17,21,.5);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);opacity:0;transition:opacity .25s var(--ease)}
+.drawer-scrim.on{opacity:1}
+.drawer{position:fixed;z-index:91;top:0;left:0;bottom:0;width:min(400px,88vw);overflow-y:auto;overscroll-behavior:contain;
+  background:var(--night);color:#f3efe6;padding:0 0 28px;box-shadow:20px 0 60px -20px rgba(0,0,0,.5);
+  transform:translateX(-102%);transition:transform .3s var(--ease)}
+.drawer.on{transform:none}
+.drawer[hidden],.drawer-scrim[hidden]{display:none}
+html.drawer-open{overflow:hidden}
+.dr-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px 14px 20px;background:rgba(14,17,21,.94);border-bottom:1px solid var(--night-rule)}
+.dr-brand{display:inline-flex;align-items:center;gap:10px;color:#f3efe6;text-decoration:none;font-family:var(--f-jph);font-weight:800;font-size:.95rem}
+.dr-brand .atom{width:26px;height:26px}
+.dr-x{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.07);color:#f3efe6;font-size:1.3rem;line-height:1;cursor:pointer}
+.dr-x:hover{background:rgba(255,255,255,.14)}
+.dr-home{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;margin:16px 16px 6px;padding:12px 14px;border-radius:var(--r);
+  background:var(--brand);color:#1a1206;text-decoration:none;transition:filter .16s,transform .16s var(--ease)}
+.dr-home:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.dr-hi{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:rgba(26,18,6,.12)}
+.dr-hi svg{width:20px;height:20px}
+.dr-home b{display:block;font-family:var(--f-jph);font-size:1rem}
+.dr-home small{display:block;font-size:.72rem;opacity:.8;line-height:1.5}
+.dr-go{font-family:var(--f-serif);font-size:1.2rem}
+.dr-g{margin:22px 20px 6px;font-size:.7rem;font-weight:700;letter-spacing:.18em;color:rgba(243,239,230,.45)}
+.dr-sec{margin:0 12px 6px}
+.dr-sec h3{display:flex;align-items:center;gap:9px;margin:8px 8px 4px;font-size:.86rem;font-weight:800;color:#f3efe6}
+.dr-sec h3 i{width:10px;height:10px;border-radius:3px;background:var(--c)}
+.dr-sec ul{list-style:none;margin:0;padding:0}
+.dr-sec a{display:block;padding:8px 12px 8px 27px;border-radius:10px;font-size:.84rem;line-height:1.55;color:rgba(243,239,230,.78);text-decoration:none;position:relative;transition:background .14s,color .14s}
+.dr-sec a:hover{background:rgba(255,255,255,.07);color:#fff}
+.dr-sec a.cur{background:rgba(255,255,255,.06);color:#fff;box-shadow:inset 3px 0 0 var(--brand)}
+.dr-sec a em{display:block;font-style:normal;font-size:.68rem;font-weight:700;letter-spacing:.06em;color:var(--brand);margin-top:2px}
+.dr-form{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:22px 16px 0;padding:12px 14px;border-radius:var(--r);
+  border:1px solid var(--night-rule);color:rgba(243,239,230,.8);text-decoration:none;font-size:.8rem;transition:background .16s}
+.dr-form:hover{background:rgba(255,255,255,.06);color:#fff}
+@media(prefers-reduced-motion:reduce){.drawer,.drawer-scrim{transition:none}}
+
+/* フッター：ホーム・ページ一覧 */
+.ft-base .ft-home{color:rgba(243,239,230,.85);text-decoration:none;font-weight:700}
+.ft-base .ft-home:hover{color:#fff;text-decoration:underline}
+.ft-r{display:inline-flex;gap:18px;align-items:center}
+.ft-pages{font:inherit;font-size:.76rem;color:rgba(243,239,230,.7);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+.ft-pages:hover{color:#fff}
+@media print{.navsite,.drawer,.drawer-scrim{display:none !important}}
+/* タブ列は本文（1240px）より少し広く使ってよい：左にホーム・ページ一覧が入るぶん（第 28 回） */
+.tabs-in{max-width:1440px}
+@media(min-width:1240px) and (max-width:1399px){
+  .navpages span{display:none} .navpages{width:36px;padding:0}
+  .tab{padding:0 10px;font-size:.86rem}
+}
+@media(max-width:640px){.crumbs .en,.crumbs .kdot{display:none}}
+
+</style>
+<style>
+/* ===== 16_hero.css：ヒーロー（黒の地 × 青）＝ simple-harmonic-motion.html の 16_shm.css から写した ===== */
+/* =========================================================================
+   ヒーロー：黒の地 × 澄んだ青（案 A「夜の実験室」・2026-10-27 千葉さん）
+   水色の地は見にくかったので黒にもどす。ヒーローではオレンジを使わない（ただしロゴの楕円と、ヒーローの外（タブ列など）は、サイト共通のオレンジのまま：2026-10-27 千葉さん）。
+   テーマは「光と影」。左から光が当たり、等速円運動の影が単振動になる。題名の影が左右に単振動する。
+   色：夜 #0B0E13・夜2 #121823・青 #4FA8FF・明るい青 #9FD0FF・濃い青 #2F7FD6・白 #F4F7FB
+   ========================================================================= */
+.hero{--h-ink:#f4f7fb;--h-txt:243,246,250;--h-sub:rgba(222,232,245,.72);--h-acc:#4fa8ff;--h-acc2:#9fd0ff;--h-accrgb:79,168,255;--h-bg:#0b0e13;
+  background:linear-gradient(160deg,#121823 0%,#0b0e13 55%,#0b0e13 100%);color:rgb(var(--h-txt))}
+/* 方眼（中央ほど見え、まわりへ消える） */
+.hero::before{background-image:linear-gradient(rgba(160,200,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(160,200,255,.06) 1px,transparent 1px);background-size:40px 40px}
+/* 中央の青い光 */
+.hero::after{background:radial-gradient(closest-side,rgba(79,168,255,.20),transparent 75%)}
+.hero-title{color:var(--h-ink);letter-spacing:-.03em}
+.hero-title .t1{font-weight:900;font-size:clamp(3rem,8.2vw,6.6rem)}
+.hero-title .nb{position:relative;isolation:isolate}
+/* 題名の影：光が左から当たって右に落ちる影が、左右にゆっくり単振動する */
+.hero-title .nb::after{content:attr(data-sh);position:absolute;left:0;top:0;z-index:-1;color:rgba(79,168,255,.30);
+  transform:translate(.10em,.07em);filter:blur(1.2px);pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  .hero-title .nb::after{animation:shmShadow 3.2s cubic-bezier(.37,0,.63,1) infinite alternate}
+  @keyframes shmShadow{from{transform:translate(-.05em,.07em)}to{transform:translate(.20em,.07em)}}
+}
+.hero-title .t2{color:#8cc4ff;font-weight:700;letter-spacing:.06em;margin-top:.7em}
+.hero .lead2{color:var(--h-sub);max-width:36em}
+/* 広い画面：題名（左）と説明・コンテンツ一覧（右、下そろえ）を横に */
+@media(min-width:1000px){
+  .hero-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,26rem);column-gap:clamp(32px,5vw,72px);align-items:end}
+  .hero-in > *{grid-column:1/-1}
+  .hero-in > .hero-title{grid-column:1}
+  .hero-in > .introrow{grid-column:2;flex-direction:column;align-items:flex-start;gap:18px;margin-top:0;padding-bottom:.4em}
+  .hero .introrow .tocbtn{min-height:3em;align-self:flex-start}
+}
+.hero .tocbtn{color:var(--h-bg);background:var(--h-acc);box-shadow:0 0 0 1px rgba(255,255,255,.1) inset,0 12px 30px -12px var(--h-acc)}
+.hero .tocbtn:hover{background:var(--h-acc2);box-shadow:0 14px 34px -12px var(--h-acc)}
+.hero :focus-visible{outline-color:var(--h-acc)}
+/* パンくず・スイッチ */
+.hero .crumbs{color:var(--h-sub)}
+.hero .crumbs a{color:rgba(var(--h-txt),.82)}
+.hero .crumbs a:hover{color:#fff}
+.hero .crumbs .cs{color:rgba(var(--h-txt),.3)}
+.hero .crumbs .now{color:rgb(var(--h-txt))}
+.hero .crumbs .kdot{background:var(--h-acc)}
+.hero .crumbs .en{color:rgba(var(--h-txt),.5);font-family:"KaTeX_Main",var(--f-serif)}
+.hero .topbtns button[aria-pressed="true"] .sw{background:var(--h-acc)}
+/* ステージ */
+.hero .stagecap .katex{color:rgb(var(--h-txt))}
+.hero .stagecap .live{background:var(--h-acc)}
+.hero .stagecap .live::after{box-shadow:0 0 0 5px rgba(var(--h-accrgb),.35)}
+.hero .stagectl button[aria-pressed="true"],.hero .stagectl button.slow[aria-pressed="true"]{background:var(--h-acc);color:var(--h-bg)}
+/* 3 つの考え方（モード ①②③ の順なので番号つき） */
+.hero .ideas li{display:flex}
+.hero .ideas a{flex:1 1 auto}
+.hero .ideas a:hover{border-color:rgba(var(--h-accrgb),.55);transform:none}
+.hero .ideas .in{border-color:var(--h-acc)}
+.hero .ideas .in b{color:var(--h-acc);font-family:"KaTeX_Main",var(--f-serif)}
+.hero .ideas a:hover .in{background:var(--h-acc)}
+.hero .ideas a:hover .in b{color:var(--h-bg)}
+.hero .ideas .ie .katex,.hero .ideas .ie.ietxt{color:#fff}
+.hero .ideas .ia{color:var(--h-acc)}
+@media print{.hero-title .nb::after{display:none}}
+</style>
+<style>
+/* ===== 17_effects.css：UI の動き（スキル physics-sim-page §3.7）・読みこみ中の骨組み・節の番号を残す ===== */
+/* 01 ボタンプレス */
+button.b,.simsec button{transition:transform .09s ease, box-shadow .16s, background .16s, border-color .16s, color .16s}
+button.b:not(:disabled):active,.simsec button:not(:disabled):active{transform:translateY(1.5px) scale(.95)}
+.simsec #bPlay:not(:disabled):active{transform:translateY(2px) scale(.95)}
+/* 01b 押すと図が動くボタンは「浮く」 */
+@keyframes liftPop{0%{transform:translateY(0)}35%{transform:translateY(-4px);box-shadow:0 8px 16px -6px rgba(20,23,28,.38)}100%{transform:translateY(-1px)}}
+button.lift{animation:liftPop .4s ease-out}
+@media (prefers-reduced-motion:reduce){ button.lift{animation:none} }
+/* 07 トースト */
+.toast{position:absolute;left:50%;top:10px;z-index:5;max-width:min(92%,560px);padding:.55em 1em;border-radius:12px;
+  background:rgba(20,23,28,.92);color:#fff;font-size:.86rem;font-weight:700;line-height:1.45;text-align:center;
+  box-shadow:0 8px 24px -8px rgba(20,23,28,.55);pointer-events:none;opacity:0;transform:translate(-50%,-10px);transition:opacity .22s ease,transform .22s ease}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+/* 06 スケルトン */
+.sk{position:relative;overflow:hidden;display:block;background:#e7e2d8;border-radius:10px}
+.sk::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.55) 50%,rgba(255,255,255,0) 100%);animation:skShine 1.3s ease-in-out infinite}
+@keyframes skShine{to{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.sk::after{animation:none;opacity:0}}
+.sk-hero{max-width:1240px;margin:0 auto;padding:28px 24px 34px}
+.sk-hero .sk{background:rgba(160,200,255,.10)}
+.sk-hero .sk::after{background:linear-gradient(90deg,rgba(160,200,255,0),rgba(160,200,255,.18),rgba(160,200,255,0))}
+.sk-crumb{width:260px;height:14px;margin-bottom:22px}.sk-t1{width:min(560px,80%);height:46px;margin-bottom:14px;border-radius:14px}
+.sk-t2{width:min(380px,60%);height:22px;margin-bottom:22px}.sk-lead{width:min(720px,92%);height:14px;margin-bottom:10px}.sk-lead.s2{width:min(520px,70%)}
+.sk-stage{height:220px;margin-top:22px;border-radius:20px}
+.sk-tabs{display:flex;gap:10px;max-width:1240px;margin:0 auto;padding:10px 24px;overflow:hidden}
+.sk-tabs .sk{flex:0 0 auto;width:110px;height:26px;border-radius:999px}
+.sk-page{padding:26px 0 40px}
+.sk-mh{display:flex;align-items:center;gap:16px;margin-bottom:16px}.sk-num{width:64px;height:64px;border-radius:50%}.sk-ttl{width:min(420px,60%);height:34px}
+.sk-pills{width:min(640px,90%);height:30px;border-radius:999px;margin-bottom:20px}
+.sk-sec{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;background:#fff;border-radius:20px;padding:18px;box-shadow:0 1px 2px rgba(20,23,28,.05),0 8px 24px -12px rgba(20,23,28,.12)}
+.sk-h{width:60%;height:24px;margin-bottom:14px}.sk-line{width:94%;height:13px;margin-bottom:9px}.sk-line.s2{width:72%}
+.sk-ctrl{height:44px;margin:14px 0;border-radius:999px}.sk-canvas{height:min(46vw,420px);border-radius:16px}
+.sk-r{display:flex;flex-direction:column;gap:14px;background:#f5f3ee;border-radius:16px;padding:14px}.sk-card{height:150px;border-radius:14px;background:#ece7de}.sk-card.s2{height:110px}
+@media(max-width:880px){.sk-sec{grid-template-columns:1fr}.sk-stage{height:150px}}
+@media print{.sk-hero,.sk-tabs,.sk-page{display:none}}
+/* 節の番号をスクロールしても残す（86_secpin.js） */
+.secpin{position:fixed;z-index:35;opacity:0;pointer-events:none;transform:translateY(-4px);transition:opacity .15s,transform .15s;text-decoration:none;box-shadow:0 2px 8px rgba(20,23,28,.25)}
+.secpin.on{opacity:1;pointer-events:auto;transform:none;cursor:pointer}
+@media print{.secpin{display:none}}
+</style>
+<style>
+/* ===== 18_map.css：もとの部品をデザイン統一キットの見た目に合わせる ===== */
+/* ---------- ヒーロー：このページの題名は長いので、少し小さく（広い画面では 1 行に入る） ---------- */
+.stage canvas{background:transparent;border:0;border-radius:0}
+.hero-title .t1{font-size:clamp(2.4rem,5.2vw,4.3rem)}
+.hero-title .nb{display:inline-block}
+/* 古い全体の button の色（青）が入らないように */
+.tocx{background:transparent;border:0;color:var(--ink-3)}
+.tocx:hover{background:var(--paper);color:var(--ink)}
+.dr-sec h3::before{display:none}
+
+/* ---------- 章の扉・節へのピル ---------- */
+#modehost .modehead{margin-top:40px}
+.mh-tag{display:inline-block;margin-left:.6em;vertical-align:.3em;font-size:.4em;font-weight:700;letter-spacing:.04em;line-height:1.6;
+  color:var(--brand-700);background:var(--brand-50);border:1px solid rgba(224,123,24,.35);border-radius:999px;padding:.1em .85em}
+.seclinks a b{margin-right:.5em;font-family:var(--f-serif);font-weight:400;font-size:1.02em;color:var(--ink-3);transition:color .18s}
+.seclinks a.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.seclinks a.on b{color:rgba(255,255,255,.72)}
+.seclinks a .katex{font-size:1em}
+@media(max-width:640px){ .seclinks{gap:6px;font-size:.8rem} .seclinks a{padding:.3em .8em} }
+
+/* ---------- 節のカード（白・大きな角丸・やわらかい影。枠線なし） ---------- */
+.simsec{scroll-margin-top:calc(var(--navh) + 12px);margin:0 0 30px}
+.simsec > #simhost{border:1px solid rgba(20,23,28,.06);border-radius:var(--r-xl);box-shadow:var(--sh-2);padding:24px 26px 22px;margin-top:0}
+.simsec > .longbox{border:0;border-radius:var(--r-xl);box-shadow:var(--sh-2)}
+.simno{display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:999px;background:var(--ink);color:#fff;font-weight:700;font-size:.84rem;letter-spacing:.04em;line-height:1}
+.simtitle{font-family:var(--f-jph);font-size:clamp(1.12rem,1.55vw,1.32rem);font-weight:800;letter-spacing:-.01em;color:var(--ink)}
+.asktxt{color:var(--brand-700);background:linear-gradient(transparent 58%,var(--brand-100) 58%)}
+/* 右の列は紙の色の面 */
+.simgrid .side{background:var(--panel);border-radius:var(--r-l);padding:12px 12px 10px}
+.morebox{background:var(--surface);border:0;box-shadow:var(--sh-1)}
+.gsec{border-color:var(--rule);background:var(--surface)}
+.ctrl.playctrl{background:var(--paper);border:0;border-radius:var(--r-l)}
+.cvstage canvas,.cvstage.nobar canvas{border-color:var(--rule)}
+.note{background:#f2f6fb;border:0;box-shadow:inset 3px 0 0 #1663b5;border-radius:var(--r)}
+table.read#readout{background:var(--paper);border:0}
+.think{border-top-color:var(--rule)}
+@media(max-width:640px){ .simsec > #simhost{padding:16px 12px 14px;border-radius:var(--r-l)} .simgrid .side{padding:10px 8px} }
+
+/* ---------- ボタン：全部ピル。▶ スタートだけオレンジで塗る ---------- */
+.simsec button{font-family:var(--f-jph)}
+.simsec #bPlay{min-width:8.6em;font-weight:800;letter-spacing:.04em;background:var(--brand);border:0;color:#fff;border-radius:999px;
+  box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 10px 24px -10px rgba(224,123,24,.85)}
+.simsec #bPlay:hover{background:#ec8526}
+.simsec #bPlay:disabled{background:var(--paper-3);color:var(--ink-3);box-shadow:none;cursor:not-allowed}
+#bSlow,#bReset,button.tk,#bOpenAll,#bBigFml,button.greset,.cvbar .acts button,.cvbar .acts.n3 button,.cvbar .acts.n4 button,.cvbar .acts.n5 button{
+  background:var(--surface);border:1px solid var(--rule-2);color:var(--ink);border-radius:999px;font-weight:600}
+#bSlow:hover,#bReset:hover,button.tk:hover,#bOpenAll:hover,#bBigFml:hover,button.greset:hover,.cvbar .acts button:hover{background:var(--paper);border-color:var(--ink-4);color:var(--ink)}
+#bSlow:not(.sub),button.tk.on,#bBigFml:not(.sub),.cvbar .acts button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.cvbar .acts button.on:hover{background:var(--ink-2)}
+button.tk.cue{border-color:var(--brand);color:var(--brand-700);box-shadow:0 0 0 3px rgba(224,123,24,.18)}
+.stp,.cvvars .stp{background:var(--surface);border:1px solid var(--rule-2);color:var(--ink-2);border-radius:999px}
+.stp:hover{background:var(--ink);border-color:var(--ink);color:#fff}
+.vrow.focus > .stp{background:var(--ink);border-color:var(--ink);color:#fff}
+.vrow.focus > .vlab,.vrow.focus > .vval{color:var(--brand-700)}
+/* せまい画面では「変えてみよう」の札が − ボタンに重なるので出さない（行の色で知らせる） */
+@media(max-width:480px){ .cvvars .tryme{display:none !important} }
+.vrow.focus > .vsl{box-shadow:none}
+.tryme{background:var(--ink)}
+.ghint1.ghintb{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
+button.greset{font-size:.76rem;padding:2px 12px}
+/* 条件の例の「次に押すボタン」・問題モードの「次に押すところ」は、オレンジの面＋光の輪（輪は opacity だけ動かす：CPU を使わない） */
+button.pulse{animation:none;position:relative}
+.cvbar .acts button.pulse{background:var(--brand);border-color:var(--brand);color:#fff}
+.pulse:not(button){animation:none}
+@keyframes ringPulse{0%,100%{opacity:.12}50%{opacity:1}}
+button.pulse::after,.simsec #bPlay.sg-glow::after{content:"";position:absolute;inset:-4px;border-radius:999px;pointer-events:none;
+  box-shadow:0 0 0 3px rgba(224,123,24,.55),0 0 18px 3px rgba(224,123,24,.5);opacity:0;animation:ringPulse 1.4s ease-in-out infinite;will-change:opacity}
+.simsec #bPlay.sg-glow{animation:none !important;position:relative;background:var(--brand) !important}
+@media(prefers-reduced-motion:reduce){ button.pulse::after,.simsec #bPlay.sg-glow::after{animation:none;opacity:.8} }
+
+/* ---------- チェックボックスはスイッチ（OFF＝灰、ON＝オレンジ） ---------- */
+.simsec label > input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:0 0 auto;width:28px;height:16px;margin:0;border-radius:999px;border:0;
+  background:#b9c0c8;position:relative;cursor:pointer;box-shadow:inset 0 1px 2px rgba(20,23,28,.25);transition:background .2s;vertical-align:-.2em}
+.simsec label > input[type=checkbox]::before{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .2s ease}
+.simsec label > input[type=checkbox]:checked{background:var(--brand)}
+.simsec label > input[type=checkbox]:checked::before{transform:translateX(12px)}
+@media(prefers-reduced-motion:reduce){ .simsec label > input[type=checkbox],.simsec label > input[type=checkbox]::before{transition:none} }
+.cvside .opts label.vflash input[type=checkbox]{width:28px;height:16px}
+
+/* ---------- スライドバー：細い溝＋塗り（--p）＋白縁のつまみ ---------- */
+.simsec input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:22px;cursor:pointer;--p:0%;--c:var(--ink);accent-color:auto}
+.simsec input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:999px;background:linear-gradient(90deg,var(--c) var(--p),var(--rule-2) var(--p))}
+.simsec input[type=range]::-moz-range-track{height:4px;border-radius:999px;background:var(--rule-2)}
+.simsec input[type=range]::-moz-range-progress{height:4px;border-radius:999px;background:var(--c)}
+.simsec input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:var(--surface);
+  border:5px solid var(--c);box-shadow:0 1px 4px rgba(20,23,28,.25);transition:transform .15s var(--ease)}
+.simsec input[type=range]::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:var(--surface);border:5px solid var(--c);box-shadow:0 1px 4px rgba(20,23,28,.25)}
+.simsec input[type=range]:active::-webkit-slider-thumb{transform:scale(1.18)}
+.simsec #tBar{--c:var(--brand)}
+.cvvars .vsl{height:22px}
+
+/* ---------- ページの終わりのカード ---------- */
+.card.hintcard{border:0;border-radius:var(--r-xl);box-shadow:var(--sh-1);padding:18px 26px;margin:0 0 18px;background:var(--surface)}
+.hintcard h3{color:var(--ink)}
+.hintcard h3::before{background:var(--brand)}
+.card.purpose{border-left:0}
+.purpose .tex .katex{font-size:1.02em}
+@media(max-width:640px){ .card.hintcard{padding:14px 16px} }
+/* グラフの見出し（押すと開く） */
+.ghead{background:var(--surface);color:var(--ink);font-family:var(--f-jph)}
+.ghead:hover{background:var(--paper)}
+.ghead .tri{color:var(--brand)}
+/* 光る演出を軽く：無限アニメは opacity・transform だけ。ヒーローが画面の外にあるときは止める */
+.stagecap .live{animation:none !important;position:relative;box-shadow:none}
+.stagecap .live::after{content:"";position:absolute;inset:-1px;border-radius:50%;box-shadow:0 0 0 5px rgba(79,168,255,.35);opacity:0;animation:ringPulse 2s ease-in-out infinite;pointer-events:none}
+.hero.off *,.hero.off *::after,.hero.off *::before{animation-play-state:paused !important}
+@media(prefers-reduced-motion:reduce){ .stagecap .live::after{animation:none;opacity:.8} }
+/* スマホ：ヒーローのアニメは上下 2 段なので高く */
+@media(max-width:640px){ .stage canvas{height:420px} }
+.simsec #bPlay.sg-glow.offv::after,.simsec #bPlay.pulse.offv::after{animation:none;opacity:0}
+
+/* ---------- ★第32回（mechanical-energy）★ もとの「.tabs button」（青いピル）が新しいタブ列に効かないように ---------- */
+.tabs .tab{border-radius:0;background:none;border:0;box-shadow:none;color:var(--ink-3);padding:0 13px;font-size:.88rem;font-weight:700;margin:0}
+.tabs .tab:hover,.tabs .tab.on{background:none;border:0;box-shadow:none;color:var(--ink)}
+.tabs .navpages{color:var(--ink);background:var(--surface);border:1px solid var(--rule-2);box-shadow:none;border-radius:999px;padding:0 13px 0 11px;font-size:.8rem;font-weight:700}
+.tabs .navpages:hover{background:var(--ink);border-color:var(--ink);color:#fff}
+@media(max-width:700px){ .tabs .tab{font-size:.82rem;padding:0 11px} }
+@media(min-width:1240px) and (max-width:1399px){ .tabs .tab{padding:0 10px;font-size:.86rem} .tabs .navpages{width:36px;padding:0} }
+@media(max-width:640px){ .tabs .navpages{width:36px;padding:0} }
+/* ★第32回★ 印刷：ヒーローは白地・黒の文字（黒×青の地や題名の影は出さない） */
+@media print{
+  .hero{background:#fff !important;color:#000;border-radius:0}
+  .hero::before,.hero::after,.hero-title .nb::after,.crumbs .atom{display:none !important}
+  .hero-title,.hero .lead2,.hero .crumbs,.hero .crumbs a,.hero .crumbs .now{color:#000 !important}
+  .hero-title .t2{color:#9c4e06 !important}
+  .secpin,#legend{display:none !important}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
+<header class="hero" id="hero"><div class="sk-hero" aria-hidden="true"><div class="sk sk-crumb"></div><div class="sk sk-t1"></div><div class="sk sk-t2"></div><div class="sk sk-lead"></div><div class="sk sk-lead s2"></div><div class="sk sk-stage"></div></div></header>
+<nav class="tabs" id="tabs" aria-label="章の切りかえ"><div class="sk-tabs" aria-hidden="true"><span class="sk"></span><span class="sk"></span><span class="sk"></span><span class="sk"></span><span class="sk"></span><span class="sk"></span></div></nav>
+<div class="wrap" id="wrap">
 
-<h1>力学的エネルギーと非保存力の仕事の関係</h1>
-<!-- ★第27回★ コンテンツ一覧（目次）。ボタンは説明文の右どなり、パネルは下に開く -->
-<div class="introrow">
-<p class="mini">それぞれのタブからシミュレーションを選び、「スタート」を押して運動を見て、3つのグラフと式がなぜそうなるかを納得いくまで考えよう。</p>
-<button id="bToc" class="tocbtn" type="button" aria-haspopup="true" aria-expanded="false">コンテンツ一覧</button>
-</div>
-<div id="tocpanel" class="tocpanel" hidden></div>
+<!-- 章の扉（丸の中の章番号・英語の副題・大見出し・リード）と、節へのピル。章を開くたびに JS（82_page.js）が作る。
+     ★第32回★ もとの h1・説明文・コンテンツ一覧のボタン（#bToc・#tocpanel）はヒーローの中へ移した。#tabbar（モード・シミュレーションのタブ）はなくした。 -->
+<div id="modehost"></div>
 
-<!-- ★第26回★ タブは画面の上に残す（physics-sim-page スキル §1）。
-     長いページでも「いまどのモード・どのシミュレーションを見ているか」がいつも見える。
-     モードのひとこと（#modetip）は帯が高くなるので、この外（下）に置く。 -->
-<div id="tabbar">
-  <div class="tabs" id="modetabs"></div>
-  <div class="tabs sub" id="simtabs"></div>
-</div>
-
-<div id="secstack"></div>
+<!-- シミュレーションはここに縦に並ぶ（.simsec）。読みこみ中は骨組み（スケルトン）を出しておく -->
+<div id="secstack"><div class="sk-page" role="status" aria-label="読みこみ中"><div class="sk-mh"><span class="sk sk-num"></span><span class="sk sk-ttl"></span></div><div class="sk sk-pills"></div><div class="sk-sec"><div class="sk-l"><div class="sk sk-h"></div><div class="sk sk-line"></div><div class="sk sk-line s2"></div><div class="sk sk-ctrl"></div><div class="sk sk-canvas"></div></div><div class="sk-r"><div class="sk sk-card"></div><div class="sk sk-card s2"></div></div></div></div></div>
 
 <div id="legend">
   <span class="lg"><canvas data-kind="line" data-col="eK"></canvas>運動エネルギー K</span>
@@ -976,6 +1614,7 @@ details.hintcard[open] > summary{margin-bottom:8px}
   </ol>
 </div>
 
+<footer></footer>
 </div>
 
 <script>/* ===== KaTeX 0.16.45 ===== */
@@ -1115,17 +1754,27 @@ P.slopeUp = {
   /* ★第31回★ 最高点 B で終わると「そこで止まったまま」と誤解されるので、
      B からすべり下りてくるところまで見せる（斜面にそって L の BACK 倍だけ下りたら終わり）。
      tEnd は「B に着く時刻」のまま（くらべる点・検算で使う）。アニメの終わりは tAll。 */
-  BACK: 0.45,
+  /* ★第33回★ 千葉さん：「いったん上がってから下に戻るまで」を見せる。
+     下端（A）までもどったら、なめらかにつながった床を左へ速さ v0 のまま LFL だけ走って終わる
+     （A でぴたりと止めると「A で止まる」と誤解されるため。1-3 と同じ考え）。
+     LFL は v0 だけで決まる（図の縮尺を θ で変えないため）。点 C は「下りている途中、下から 1/3」。 */
   a: function (v) { return G * Math.sin(v.th * DEG); },      /* 減速の大きさ */
   tEnd: function (v) { return v.v0 / P.slopeUp.a(v); },      /* 最高点 B に着くまで */
-  tAll: function (v) {
-    return P.slopeUp.tEnd(v) + Math.sqrt(2 * P.slopeUp.BACK * P.slopeUp.len(v) / P.slopeUp.a(v));
+  LFL: function (v) { return 0.22 * v.v0 * v.v0 / (2 * G * Math.tan(15 * DEG)); },
+  tBack: function (v) { return 2 * P.slopeUp.tEnd(v); },     /* 下端 A にもどる時刻 */
+  tC: function (v) {                                          /* 下りている途中、下から 1/3（s = L/3） */
+    return P.slopeUp.tEnd(v) + Math.sqrt(2 * (P.slopeUp.len(v) * 2 / 3) / P.slopeUp.a(v));
   },
+  tAll: function (v) { return P.slopeUp.tBack(v) + P.slopeUp.LFL(v) / v.v0; },
   len: function (v) { return v.v0 * v.v0 / (2 * P.slopeUp.a(v)); },   /* ★式で出す★ */
   hTop: function (v) { return v.v0 * v.v0 / (2 * G); },      /* ★θ によらない★ */
   sample: function (v, t) {
     var T = P.slopeUp.tEnd(v), tt = clamp(t, 0, P.slopeUp.tAll(v)), a = P.slopeUp.a(v);
     var s, sp, back = false;
+    if (tt > 2 * T) {                       /* 下端にもどったら、床を左へ速さ v0 のまま */
+      var w = (tt - 2 * T) * v.v0;
+      return EN.mix(v, { s: -w, x: -w, y: 0, v: v.v0, vs: -v.v0, back: true, floor: true, h: 0, sp: 0, w: 0, a: 0 });
+    }
     if (tt <= T) { s = v.v0 * tt - 0.5 * a * tt * tt; sp = v.v0 - a * tt; }
     else {                                  /* B を過ぎたら、同じ加速度ですべり下りる */
       var u = tt - T;
@@ -1279,6 +1928,8 @@ P.m13 = {
      θ によらない（図の縮尺を θ で変えないため）。 */
   LF: function (v) { return 0.30 * v.h / Math.tan(15 * DEG); },
   tAll: function (v) { return P.m13.tEnd(v) + P.m13.LF(v) / P.m13.vEnd(v); },
+  /* ★第33回★ 点 C：下りている途中、上から 1/3（s = L/3） */
+  tC: function (v) { return Math.sqrt(2 * (P.m13.len(v) / 3) / P.m13.a(v)); },
   sample: function (v, t) {
     var T = P.m13.tEnd(v), a = P.m13.a(v);
     if (t > T) {
@@ -3225,14 +3876,21 @@ function plot(cv, spec) {
 'use strict';
 var DEFS = {};
 var MODES = [
+  /* ★第32回★ name＝章の扉の見出し・フッター・目次、tab＝タブ列の短い名前、en＝章の扉の英語の副題 */
   { n: 1, label: '1　非保存力が仕事をしないケース（力学的エネルギーが保存される）',
+    name: '非保存力が仕事をしないケース（力学的エネルギーが保存される）', tab: '保存されるケース',
+    en: 'When Mechanical Energy Is Conserved',
     tip: '重力や弾性力（＝<b>保存力</b>）だけが仕事をしています。垂直抗力や糸の張力は運動の向きに垂直なので仕事をしません。だから <b>E = K + U は一定</b>。',
     ids: ['m1-1', 'm1-2', 'm1-3', 'm1-4', 'm1-5', 'm1-6', 'm1-7', 'm1-8', 'm1-9', 'm1-10',
       'm1-11', 'm1-12', 'm1-13', 'm1-14'] },
   { n: 2, label: '2　非保存力が仕事をするケース（力学的エネルギーが保存されない）',
+    name: '非保存力が仕事をするケース（力学的エネルギーが保存されない）', tab: '保存されないケース',
+    en: 'Work Done by Non-conservative Forces',
     tip: '摩擦力や手の力（＝<b>非保存力</b>）が仕事をしたら？',
     ids: ['m2-1', 'm2-2', 'm2-3', 'm2-4', 'm2-5'] },
   { n: 3, label: '3　2物体の及ぼしあう仕事とエネルギー',   /* ★第23回・名称変更 */
+    name: '2物体の及ぼしあう仕事とエネルギー', tab: '2物体',
+    en: 'Two Bodies Doing Work on Each Other',
     tip: '糸や板でつながれた2物体。<b>1物体ずつ見るか、2物体全体で見るか</b>で、' +
       '力学的エネルギーが保存するかどうかが変わります。',
     ids: ['m3-1', 'm3-2', 'm3-3', 'm3-4', 'm3-5', 'm3-6'] }
@@ -4127,6 +4785,7 @@ function ptGhost(ctx, d, s, p, q, here) {
     else L = q.vlen || 30;
     var gnx = q.vy, gny = -q.vx;             /* 速度と垂直 */
     if (gny > 0) { gnx = -gnx; gny = -gny; } /* 画面の上向き（横向きの速度なら真上）にそろえる */
+    if (q.vnx !== undefined) { gnx = q.vnx; gny = q.vny || 0; }   /* ★第34回★ ずらす向きを map が決めるとき（1-12：本物と同じ左がわ） */
     var va = velArrow(ctx, ox, oy, gnx, gny, off, q.vx, q.vy, L);
     if (SIMST()._vGhost) SIMST()._vGhost.push({ n: p.name, v: p.m.v, L: L });
     label(ctx, 'v', va.tx + q.vx * 10, va.ty + q.vy * 10, { size: 11, color: COL.vel });
@@ -4799,7 +5458,10 @@ DEFS['m1-3'] = {
   pts: [
     { name: 'A', jp: '斜面の上', t: function () { return 0; }, sym: { K: '0', Ug: 'mgh' } },
     { name: 'B', jp: '一番下', t: function (v) { return P.m13.tEnd(v); },
-      sym: { K: '\\tfrac{1}{2}mv^2', Ug: '0' } }
+      sym: { K: '\\tfrac{1}{2}mv^2', Ug: '0' } },
+    /* ★第33回★ 下りている途中（上から 1/3） */
+    { name: 'C', jp: '下りている途中', t: function (v) { return P.m13.tC(v); }, hsym: 'h_C',
+      sym: { K: '\\tfrac{1}{2}mv_C^{\\,2}', Ug: 'mgh_C' } }
   ],
   draw: function (ctx, s, t, W, H) {
     var d = DEFS['m1-3'], v = V(s), m = d.sample(v, t);
@@ -4852,8 +5514,10 @@ DEFS['m1-3'] = {
     var pA3 = { x: TX, y: TY };
     var mA3 = markAway(pA3, pB, nx, ny, bh / 2 + 4, bw / 2 + 14);
     var mB3 = markAway(pB, pA3, nx, ny, bh / 2 + 4, bw / 2 + 14);
+    var pC3 = pos(LEN / 3), mC3 = markAway(pC3, pA3, nx, ny, bh / 2 + 4, bw / 2 + 14);   /* ★第33回★ 点 C（坂の外がわ・B の側） */
     ptMark(ctx, 'A', mA3.x, mA3.y);
     ptMark(ctx, 'B', mB3.x, mB3.y);
+    ptMark(ctx, 'C', mC3.x, mC3.y);
 
     var i;
     for (i = 1; i * 0.2 < t - 1e-9; i++) {
@@ -4915,11 +5579,14 @@ DEFS['m1-3'] = {
     drawClock(ctx, W, t);
     drawEnergyBar(ctx, d, s, t, W, H, m);
     drawPts(ctx, d, s, t, function (pt) {
-      var q = (pt.name === 'A') ? { x: TX, y: TY } : pB, mk3 = (pt.name === 'A') ? mA3 : mB3;
+      var isC = (pt.name === 'C');
+      var q = (pt.name === 'A') ? { x: TX, y: TY } : (isC ? pC3 : pB), mk3 = (pt.name === 'A') ? mA3 : (isC ? mC3 : mB3);
+      /* C の高さ h_C は、その点の真下に（左の h と重ならないように。字は坂の中の左がわ） */
       return { x: mk3.x, y: mk3.y,
         fdraw: function () { fAt(q.x, q.y, false); },
         ox: q.x + nx * bh / 2, oy: q.y + ny * bh / 2, bw: bw, bh: bh, ang: -th,
-        vx: ux, vy: uy, vref: Math.max(1, P.m13.vEnd(v)), vk: 56, voff: 26, base: gy, hx: 26 };
+        vx: ux, vy: uy, vref: Math.max(1, P.m13.vEnd(v)), vk: 56, voff: 26, base: gy,
+        hx: isC ? q.x : 26, hy: isC ? q.y : undefined, hside: isC ? 'left' : 0 };
     });
   },
   resItems: function (v) {
@@ -4986,7 +5653,10 @@ DEFS['m1-4'] = {
     { name: 'A', jp: 'スタート（下端）', t: function () { return 0; },
       sym: { K: '\\tfrac{1}{2}mv_0^{\\,2}', Ug: '0' } },
     { name: 'B', jp: '最高点（一瞬止まる）', t: function (v) { return P.slopeUp.tEnd(v); },
-      sym: { K: '0', Ug: 'mgh' } }
+      sym: { K: '0', Ug: 'mgh' } },
+    /* ★第33回★ 下りている途中（下から 1/3） */
+    { name: 'C', jp: '下りている途中', t: function (v) { return P.slopeUp.tC(v); }, hsym: 'h_C',
+      sym: { K: '\\tfrac{1}{2}mv_C^{\\,2}', Ug: 'mgh_C' } }
   ],
   draw: function (ctx, s, t, W, H) {
     var d = DEFS['m1-4'], v = V(s), m = d.sample(v, t);
@@ -5001,12 +5671,19 @@ DEFS['m1-4'] = {
     var EXT = 1.22, sMax = L * EXT;
     var run = sMax * Math.cos(th);
     var runMax = EXT * v.v0 * v.v0 / (2 * G * Math.tan(15 * DEG));   /* θ が最小のときの横はば */
-    var sc = Math.min(SC_SLIDE, (W - 176) / Math.max(runMax, 0.4), (gy - 58) / Math.max(hTop * EXT, 0.3));
-    var x0 = 96;
+    /* ★第33回★ 下端にもどったあと、左の床を LFL だけ走るので、その分も横に入れる（LFL も v0 だけで決まる） */
+    var LFL = P.slopeUp.LFL(v);
+    var sc = Math.min(SC_SLIDE, (W - 176) / Math.max(runMax + LFL, 0.4), (gy - 58) / Math.max(hTop * EXT, 0.3));
+    var x0 = 96 + LFL * sc;
     var BX = x0, BY = gy, TX = x0 + run * sc, TY = gy - hTop * EXT * sc;
     var ux = Math.cos(th), uy = -Math.sin(th);       /* 斜面を昇る向き（画面） */
     var nx = -Math.sin(th), ny = -Math.cos(th);      /* 斜面から外向き（画面・上） */
-    function pos(sv) { return { x: BX + ux * sv * sc, y: BY + uy * sv * sc }; }
+    function pos(sv) {
+      if (sv < 0) return { x: BX + sv * sc, y: BY };     /* 下端を過ぎたら左の床の上 */
+      return { x: BX + ux * sv * sc, y: BY + uy * sv * sc };
+    }
+    /* 面の向き：斜面の上は傾き θ、床の上は傾き 0（外向きは真上） */
+    function geo(sv) { return (sv < -1e-9) ? { ang: 0, nx: 0, ny: -1, fl: true } : { ang: th, nx: nx, ny: ny, fl: false }; }
 
     /* 斜面の板（下端が左、上が右） */
     ctx.save();
@@ -5022,30 +5699,45 @@ DEFS['m1-4'] = {
     ground(ctx, 20, W - 96, gy);
     datumLine(ctx, 20, W - 96, gy, '基準面 h = 0', true, true);
     angArc(ctx, BX, BY, 30, -th, 0, '', 0, 0);
-    label(ctx, 'θ = ' + fmt(v.th, 0) + '°', BX + 44, gy - 12, { align: 'left', size: 12, color: COL.sub });
+    /* ★第33回★ 運動が終わると点 C の高さ h_C の寸法線（C の真下・字は右）が出る。それが「θ = 30°」の字を
+       横切るときは、θ の字を h_C の字の右（坂の中）へずらす。入らないときは元の場所のまま。 */
+    var thX = BX + 44, thTxt = 'θ = ' + fmt(v.th, 0) + '°';
+    if (endOn(d, s, t)) {
+      var cX = BX + (P.slopeUp.len(v) / 3) * Math.cos(th) * sc, wTh = 54, wHc = 84;
+      if (cX > BX + 30 && cX < thX + wTh + 4) {
+        if (cX + 6 + wHc + 8 + wTh < BX + run * sc - 6) thX = cX + 6 + wHc + 8;   /* h_C の字の右に入るなら、そこへ */
+        else { thX = BX + 33; thTxt = 'θ'; }                                       /* 入らなければ記号だけ（値はスライドバーにある） */
+      }
+    }
+    label(ctx, thTxt, thX, gy - 12, { align: 'left', size: 12, color: COL.sub });
 
     var kz = mSize(d, v), bw = 30 * kz, bh = 22 * kz;
     var pA = pos(0), pB = pos(L);
     /* ★印は物体の「坂にそって外がわ」★（第6回） */
     var mA4 = markAway(pA, pB, nx, ny, bh / 2 + 4, bw / 2 + 14);
     var mB4 = markAway(pB, pA, nx, ny, bh / 2 + 4, bw / 2 + 14);
+    var pC = pos(L / 3), mC4 = markAway(pC, pA, nx, ny, bh / 2 + 4, bw / 2 + 14);   /* ★第33回★ 点 C（坂の外がわ・B の側） */
     ptMark(ctx, 'A', mA4.x, mA4.y);
     ptMark(ctx, 'B', mB4.x, mB4.y);
+    ptMark(ctx, 'C', mC4.x, mC4.y);
 
     var i;
-    for (i = 1; i * 0.12 < t - 1e-9; i++) {
-      var q = pos(d.sample(v, i * 0.12).s);
+    /* ★第33回★ 通った跡は「上がるとき」だけ（下りの跡も重ねると、坂がしま模様になって見づらい） */
+    for (i = 1; i * 0.12 < Math.min(t, P.slopeUp.tEnd(v)) - 1e-9; i++) {
+      var qsv = d.sample(v, i * 0.12).s, q = pos(qsv), gq = geo(qsv);
       ctx.save(); ctx.globalAlpha = 0.26;
-      blockShape(ctx, q.x + nx * bh / 2, q.y + ny * bh / 2, th, bw, bh, '#f2f4f7');
+      blockShape(ctx, q.x + gq.nx * bh / 2, q.y + gq.ny * bh / 2, gq.ang, bw, bh, '#f2f4f7');
       ctx.restore();
     }
-    var p = pos(m.s), cx = p.x + nx * bh / 2, cy = p.y + ny * bh / 2;
-    blockShape(ctx, cx, cy, th, bw, bh, '#e8eef5');
+    var p = pos(m.s), g0 = geo(m.s), cx = p.x + g0.nx * bh / 2, cy = p.y + g0.ny * bh / 2;
+    blockShape(ctx, cx, cy, g0.ang, bw, bh, '#e8eef5');
+    /* 床の上の本物と mg の矢印に、吹きだしがかぶらないように（1-3 と同じ） */
+    if (g0.fl) noteObj(cx - bw / 2 - 10, cy - bh / 2 - 10, bw + 20, bh + 20 + (s.o.showF ? 50 : 0));
     /* 運動が終わったら、点ごとの高さ（drawPts）に任せてこの1本は消す */
     if (!endOn(d, s, t)) heightDim(ctx, 26, p.y, gy, 'h = ' + fmt(m.h, 2) + ' m', p.x, true);
     /* デコピンで打ち上げる（斜面の下から） */
     flickStart(ctx, t, v.v0, pA.x - ux * 22 + nx * bh / 2, pA.y - uy * 22 + ny * bh / 2, -th,
-      118, 30);   /* 左は高さの寸法線、右上は坂。箱だけ右へ寄せる（しっぽは手の真上のまま） */
+      118, v.th >= 55 ? -40 : 30);   /* ★第33回★ 急な坂（55° 以上）では B の印にかからないよう、箱を左へ */   /* 左は高さの寸法線、右上は坂。箱だけ右へ寄せる（しっぽは手の真上のまま） */
     /* ★いちばん高い所に「最高点」の吹きだし★（先生の指示・第13回）
        しっぽは下（＝その点をさす）。運動が終わってから出す。 */
     /* ★第23回★ 加速度を出しているときは、加速度の帯（off 64）の上に置く */
@@ -5053,7 +5745,15 @@ DEFS['m1-4'] = {
 
     /* ★その点ではたらく力★（第8回）吹きだしを出すとき、各点にも同じ力を描く */
     var mg = v.m * G, fs = 34 / mg;
-    function fAt(sx, sy) {
+    function fAt(sx, sy, fl) {
+      if (fl) {
+        /* 床の上：N = mg。同じ縦の線に重ならないよう、左右に少しずらす（千葉さんの作図ルール） */
+        arrow(ctx, sx - 5, sy - bh / 2, sx - 5, sy - bh / 2 + mg * fs, 'force');
+        label(ctx, 'mg', sx - 5, sy - bh / 2 + mg * fs + 11, { size: 11.5, color: COL.force });
+        arrow(ctx, sx + 5, sy, sx + 5, sy - mg * fs, 'force', 1, COL.norm);
+        label(ctx, 'N', sx + bw / 2 + 8, sy - mg * fs + 4, { align: 'left', size: 11.5, color: COL.norm });
+        return;
+      }
       var ax = sx + nx * bh / 2, ay = sy + ny * bh / 2;
       arrow(ctx, ax, ay, ax, ay + mg * fs, 'force');
       label(ctx, 'mg', ax, ay + mg * fs + 11, { size: 11.5, color: COL.force });
@@ -5062,8 +5762,8 @@ DEFS['m1-4'] = {
       label(ctx, 'N', sx + nx * (Nn * fs + 12), sy + ny * (Nn * fs + 12),
         { size: 11.5, color: COL.norm });
     }
-    if (s.o.showF) fAt(p.x, p.y);
-    if (s.o.showFc) {
+    if (s.o.showF) fAt(p.x, p.y, g0.fl);
+    if (s.o.showFc && !g0.fl) {        /* 床の上では重力を分解する向きがない */
       var gs = mg * Math.sin(th);
       arrow(ctx, cx, cy, cx - ux * gs * fs, cy - uy * gs * fs, 'comp');
       label(ctx, 'mg sinθ', cx - ux * gs * fs - 6, cy - uy * gs * fs + 12,
@@ -5072,23 +5772,27 @@ DEFS['m1-4'] = {
     if (s.o.showV && m.v > 0.05) {
       /* ★第31回★ B を過ぎてすべり下りるときは、速度は斜面を下る向き */
       var vsg = m.back ? -1 : 1;
+      var wx = g0.fl ? -1 : vsg * ux, wy = g0.fl ? 0 : vsg * uy;     /* 床の上は左向き */
       var vof = 34, vl = vArrowLen(m.v, Math.max(1, v.v0), 50);
-      var va = velArrow(ctx, cx, cy, nx, ny, vof, vsg * ux, vsg * uy, vl);
-      label(ctx, 'v', va.tx + vsg * ux * 10, va.ty + vsg * uy * 10, { size: 11.5, color: COL.vel });
+      var va = velArrow(ctx, cx, cy, g0.nx, g0.ny, vof, wx, wy, vl);
+      label(ctx, 'v', va.tx + wx * 10, va.ty + wy * 10, { size: 11.5, color: COL.vel });
     }
     if (s.o.showA) {
       /* 加速度は斜面を下る向き（＝運動と逆）に g sinθ。だから減速する */
-      var aa = P.slopeUp.a(v);
-      drawAcc(ctx, cx, cy, -ux * aa, -uy * aa, { nx: nx, ny: ny, off: 64 });
+      if (g0.fl) label(ctx, 'a = 0', cx, cy - bh / 2 - 52, { size: 11.5, color: COL.acc, avoid: true });
+      else { var aa = P.slopeUp.a(v); drawAcc(ctx, cx, cy, -ux * aa, -uy * aa, { nx: nx, ny: ny, off: 64 }); }
     }
     drawClock(ctx, W, t);
     drawEnergyBar(ctx, d, s, t, W, H, m);
     drawPts(ctx, d, s, t, function (pt) {
-      var q = (pt.name === 'A') ? pA : pB, mk4 = (pt.name === 'A') ? mA4 : mB4;
+      var isC = (pt.name === 'C');
+      var q = (pt.name === 'A') ? pA : (isC ? pC : pB), mk4 = (pt.name === 'A') ? mA4 : (isC ? mC4 : mB4);
+      /* C は下りている途中なので速度は斜面を下る向き。高さ h_C はその点の真下に（字は坂の中の右がわ） */
       return { x: mk4.x, y: mk4.y,
-        fdraw: function () { fAt(q.x, q.y); },
+        fdraw: function () { fAt(q.x, q.y, false); },
         ox: q.x + nx * bh / 2, oy: q.y + ny * bh / 2, bw: bw, bh: bh, ang: th,
-        vx: ux, vy: uy, vref: Math.max(1, v.v0), vk: 50, voff: 26, base: gy, hx: 26 };
+        vx: isC ? -ux : ux, vy: isC ? -uy : uy, vref: Math.max(1, v.v0), vk: 50, voff: 26, base: gy,
+        hx: isC ? q.x : 26, hy: isC ? q.y : undefined };
     });
   },
   resItems: function (v) {
@@ -5112,7 +5816,7 @@ DEFS['m1-4'] = {
       fmt(P.slopeUp.hTop(v), 2) + '\\ \\mathrm{m}\\quad(\\theta \\text{ によらない})';
   },
   note: '1-3 の裏返しです。<b>はじめの運動エネルギーが、そっくり位置エネルギーに変わる</b>ところ（最高点 B）で一瞬止まり、' +
-    'そのあとは斜面をすべり下りてきます。' +
+    'そのあとは斜面をすべり下りて、下端では<b>はじめと同じ速さ</b>にもどります。' +
     '$\\tfrac12mv_0^{\\,2}=mgh$ の両辺から $m$ が消えるので、<b>上がる高さは質量にも斜面の角にもよりません</b>。' +
     '$\\theta$ を変えると<b>斜面にそった距離 $L=h/\\sin\\theta$ と、かかる時間</b>だけが変わります。'
 };
@@ -6373,17 +7077,19 @@ DEFS['m1-12'] = {
     '<b>最下点</b>まで行き、また戻ってきます。仕事をするのは<b>重力と弾性力（どちらも保存力）</b>だけなので、' +
     '$K + U_g + U_k$ は一定。最下点は<b>つりあいの位置の2倍</b>の深さです。' +
     '<b>基準面ははじめの位置</b>にとってあるので、下がったところの高さは<b>負</b>になります。',
-  cw: 760,                 /* 吹きだしの式が長いので、横を広めにとる（第6回で 620 → 760） */
-  /* 第14回：最下点の下に「最下点（点C）」の吹きだしを置くぶん、60 px 高くした */
-  ch: function (v) { return 410; },
+  /* ★第34回★ 2-3 と同じ見た目にそろえた（千葉さん）。横 760 だと図ぜんたいが縮んで字が小さかったので 640 に。
+     縦は、最下点（つりあいの 2 倍の深さ）と、その下の「最下点（点C）」の吹きだしが入るように 520。 */
+  cw: 640,
+  ch: function (v) { return 520; },
   vis: ['F', 'V', 'A'],
   hasUs: true,
-  ptSide: 'stack',
+  ptSide: 'stack',          /* 吹きだしは右に縦 1 列（3 つあるので、2-3 のような下の 1 列には入らない） */
   mainVars: ['k', 'd'],
   mainVarFocus: 'k',
   vars: [
-    { k: 'k', label: 'ばね定数 $k$', unit: ' N/m', min: 40, max: 100, step: 5, dec: 0, def: 50 },
-    { k: 'd', label: 'はじめの伸び $d$（自然長から下へ）', unit: ' m', min: 0, max: 0.08, step: 0.01, dec: 2, def: 0.00 }
+    /* ★第34回★ 2-3 と同じ範囲（同じばね・同じおもり）。縮尺は固定（SC112） */
+    { k: 'k', label: 'ばね定数 $k$', unit: ' N/m', min: 40, max: 60, step: 5, dec: 0, def: 50 },
+    { k: 'd', label: 'はじめの伸び $d$（自然長から下へ）', unit: ' m', min: 0, max: 0.04, step: 0.01, dec: 2, def: 0.00 }
   ],
   consts: { m: 1.0 },
   actions: [
@@ -6420,29 +7126,30 @@ DEFS['m1-12'] = {
     /* ★横の場所わけ（第6回で作り直し）★
        左  … 高さの寸法線（h）を2列　／　まん中 … ばねとおもり
        右  … 点の印 A・B・C → 加速度 → 「自然長」「つりあい」の文字 → 吹きだしの列 */
-    var cx = W * 0.34, topY = 46;
-    var natY = topY + 86;                       /* 自然長のときのおもりの位置 */
+    /* ★第34回★ ばねは 2-3 より少し右（左に高さの寸法線を 2 本ならべるため） */
+    var cx = W * 0.42, topY = 40;
+    var natY = topY + 92;                       /* 自然長のときのおもりの位置 */
     var xe = P.m19.xEq(v), xl = P.m19.xLow(v);
-    /* 縮尺は「最下点が図に収まる」ように決める（やわらかいばねだと下にはみ出すため）。
-       第14回：最下点の下に吹きだしを置くので、下の余白を 76 → 136 px にした。 */
-    var sc = Math.min(300, (H - 136 - natY) / Math.max(0.05, xl));
+    /* ★第34回★ 縮尺は固定：いちばんやわらかいばね（k＝40）の最下点 2mg/k と、その下の
+       「最下点（点C）」の吹きだしが入る大きさ。k を変えると、つりあいの位置と最下点が上下する */
+    var sc = (H - 140 - natY) / (2 * v.m * G / 40);
     function Y(x) { return natY + x * sc; }     /* x＝自然長からの伸び */
-    var kz = 1, bw = 40, bh = 26;
+    var kz = 1, bw = 46, bh = 30;
 
     /* 天井 */
     hatchLine(ctx, cx - 52, topY, cx + 52, topY, -1);
     /* 目印 */
     ctx.save();
     ctx.strokeStyle = '#9aa3ac'; ctx.lineWidth = 1.1; ctx.setLineDash([5, 4]);
-    ctx.beginPath(); ctx.moveTo(cx - 96, natY); ctx.lineTo(cx + 60, natY); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx - 96, Y(xe)); ctx.lineTo(cx + 60, Y(xe)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - 96, natY); ctx.lineTo(cx + 66, natY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - 96, Y(xe)); ctx.lineTo(cx + 66, Y(xe)); ctx.stroke();
     ctx.restore();
     /* 文字は線の「右のはし」の少し上に置く。線の上に置くと、破線が文字を横切って読めない
        （第6回の直し）。左に置くと、左の高さの寸法線とぶつかる。 */
-    label(ctx, '自然長', cx + 64, natY - 11, { size: 11, color: COL.sub, align: 'left' });
+    label(ctx, '自然長', cx + 70, natY - 11, { size: 12.5, color: COL.sub, align: 'left' });
     /* ★式の $x_{eq}$ が図のどこかを見せる★（先生の指示・第12回） */
-    label(ctx, 'つりあい x_{eq} = ' + fmt(xe, 3) + ' m', cx + 64, Y(xe) - 11,
-      { size: 11, color: COL.sub, align: 'left' });
+    label(ctx, 'つりあい x_{eq} = ' + fmt(xe, 3) + ' m', cx + 70, Y(xe) - 11,
+      { size: 12.5, color: COL.sub, align: 'left' });
     datumLine(ctx, cx - 110, W - 96, Y(v.d), '基準面 h = 0（スタート）', true, false);
     /* ★2-3（手でゆっくり下ろす）との見くらべ★（先生の指示・第11回）
        同じばね・同じおもりでも、手が仕事をするかどうかで
@@ -6460,11 +7167,11 @@ DEFS['m1-12'] = {
       arrow(ctx, cx - 90, natY, cx - 90, Y(v.d), 'dim');
       arrow(ctx, cx - 90, Y(v.d), cx - 90, natY, 'dim');
       label(ctx, 'はじめの伸び d = ' + fmt(v.d, 2) + ' m', cx - 90, natY - 12,
-        { size: 11, color: COL.dim });
+        { size: 12, color: COL.dim });
     }
 
     var by = Y(m.x);
-    spring(ctx, cx, topY, cx, by - bh / 2, { coils: 11, r: 13, color: COL.hand, lw: 2 });
+    spring(ctx, cx, topY, cx, by - bh / 2, { coils: 12, r: 15, color: COL.hand, lw: 2 });
     /* ★3点は高さがちがうので、印は1本の列にそろえる★（第6回の直し）
        前は横にずらしていたので、おもりや吹きだしの上に乗ってしまっていた。
        ただし k と d の組み合わせで3点がほとんど同じ高さになることがある
@@ -6472,28 +7179,29 @@ DEFS['m1-12'] = {
     var mSpread = Math.max(Math.abs(Y(xe) - Y(v.d)), Math.abs(Y(xl) - Y(v.d)),
       Math.abs(Y(xl) - Y(xe)));
     var mDx = (mSpread < 26) ? 26 : 0;
-    ptMark(ctx, 'A', cx + 40, Y(v.d));
-    ptMark(ctx, 'B', cx + 40 + mDx, Y(xe));
-    ptMark(ctx, 'C', cx + 40 + 2 * mDx, Y(xl));
+    ptMark(ctx, 'A', cx + 46, Y(v.d));
+    ptMark(ctx, 'B', cx + 46 + mDx, Y(xe));
+    ptMark(ctx, 'C', cx + 46 + 2 * mDx, Y(xl));
     /* ★いちばん低い所に「最下点（点C）」の吹きだし★（先生の指示・第14回）
        しっぽは上向き（箱は下）。まん中は mg の矢印が通るので、箱は左へ寄せる。 */
     if (endOn(d, s, t)) ptNote(ctx, cx, Y(xl), '最下点', '（点C）', { below: true, gap: 78 });
     blockShape(ctx, cx, by, 0, bw, bh, '#e8eef5');
     /* 運動が終わったら、点ごとの高さ（drawPts）に任せてこの1本は消す */
-    if (!endOn(d, s, t)) heightDim(ctx, cx - 116, by, Y(v.d), 'h = ' + fmt(m.h, 3) + ' m');   /* 下は負 */
+    if (!endOn(d, s, t)) heightDim(ctx, cx - 128, by, Y(v.d), 'h = ' + fmt(m.h, 3) + ' m', undefined, 'left');   /* 下は負 */
 
     var hA = (t <= 0.18) ? 1 : Math.max(0, 1 - (t - 0.18) / 0.22);
     if (hA > 0.02) dropHand(ctx, cx - 4, Y(v.d) + bh / 2, 0.5, clamp(t / 0.18, 0, 1), hA);
 
     /* ★その点ではたらく力★（第8回）吹きだしを出すとき、各点にも同じ力を描く */
-    var mg = v.m * G, fs = 30 / mg;
+    /* ★第34回★ 2-3 と同じ：mg＝40 px、名前は mg が矢印の先の右、弾性力 kx が右上 */
+    var mg = v.m * G, fs = 40 / mg;
     function fAt(qq, ay) {
-      arrow(ctx, cx, ay, cx, ay + mg * fs, 'force');
-      label(ctx, 'mg', cx, ay + mg * fs + 11, { size: 11.5, color: COL.force });
+      arrow(ctx, cx + 6, ay, cx + 6, ay + mg * fs, 'force');
+      label(ctx, 'mg', cx + 20, ay + mg * fs - 4, { size: 12.5, color: COL.force, align: 'left' });
       var F = v.k * qq.x;
       if (F * fs > 3) {
-        arrow(ctx, cx, ay - bh / 2, cx, ay - bh / 2 - F * fs, 'force', 1, COL.hand);
-        label(ctx, '弾性力 kx', cx + 12, ay - bh / 2 - F * fs + 6, { size: 11, color: COL.hand, align: 'left' });
+        arrow(ctx, cx + 6, ay - bh / 2, cx + 6, ay - bh / 2 - F * fs, 'force', 1, COL.hand);
+        label(ctx, '弾性力 kx', cx + 18, ay - bh / 2 - F * fs + 8, { size: 12.5, color: COL.hand, align: 'left' });
       }
     }
     if (s.o.showF) {
@@ -6502,8 +7210,8 @@ DEFS['m1-12'] = {
     if (s.o.showV && Math.abs(m.v) > 0.03) {
       /* ★物体から離して出す★（ブロックの左 76 px。加速度は左 34 px なので、ぶつからない） */
       var sgv = (m.vs > 0 ? 1 : -1), vl = vArrowLen(m.v, Math.max(0.2, P.m19.vEq(v)), 44);
-      var va = velArrow(ctx, cx, by, -1, 0, 76, 0, sgv, vl);
-      label(ctx, 'v', va.x - 12, va.y, { size: 11.5, color: COL.vel, align: 'right' });
+      var va = velArrow(ctx, cx, by, -1, 0, 96, 0, sgv, vl);
+      label(ctx, 'v', va.x - 12, va.y, { size: 12.5, color: COL.vel, align: 'right' });
     }
     if (s.o.showA) drawAcc(ctx, cx, by, 0, G - v.k * m.x / v.m, { nx: -1, ny: 0, off: bw / 2 + 24 });
     drawClock(ctx, W, t);
@@ -6512,11 +7220,11 @@ DEFS['m1-12'] = {
       var yy = (p.name === 'A') ? Y(v.d) : (p.name === 'B' ? Y(xe) : Y(xl));
       var q = d.sample(v, p.t);
       /* 高さの寸法線は左に2列。深いほう（C）は数値を線の左に出して、B の線とぶつけない */
-      return { x: cx + 40 + i2 * mDx, y: yy, ox: cx, oy: yy, bw: bw, bh: bh,
+      return { x: cx + 46 + i2 * mDx, y: yy, ox: cx, oy: yy, bw: bw, bh: bh,
         here: Math.abs(yy - by) < 1.5,      /* 2.5 周期で最下点（C）に止まる */
         fdraw: function () { fAt(q, yy); },
-        vx: 0, vy: (q.vs >= 0 ? 1 : -1), vref: Math.max(0.2, P.m19.vEq(v)), vk: 44, voff: bh / 2 + 10,
-        base: Y(v.d), hx: cx - 116 - i2 * 44, hside: (i2 >= 2) ? 'left' : 0 };
+        vx: 0, vy: (q.vs >= 0 ? 1 : -1), vref: Math.max(0.2, P.m19.vEq(v)), vk: 44, voff: 96, vnx: -1, vny: 0,
+        base: Y(v.d), hx: cx - 128 - (i2 >= 2 ? 44 : 0), hside: (i2 >= 2) ? 'left' : 0 };
     });
   },
   resItems: function (v) {
@@ -7397,21 +8105,30 @@ DEFS['m2-2'] = {
 };
 
 /* ============ 2-3 鉛直のばね（手の仕事あり）★この単元の山場★ ============ */
+/* ★第33回★ 2-3 の縮尺（固定）。k の範囲のいちばんやわらかいばね（k＝40）でも、つりあいの位置 mg/k と
+   その下の mg の矢印・文字が、図の下の吹きだしの列（下から 120 px）より上に収まる大きさ。
+   draw と midGhost の両方がこれを使う。（1-12 と同じ縮尺にするのはやめた：手はつりあいの位置より下へは行かないので、
+   1-12 の最下点 2mg/k までの場所をあけておくと、図が小さくなりすぎた） */
+function SC23(v, H, natY) { return (H - 120 - natY - 64) / (v.m * G / 40); }
 DEFS['m2-3'] = {
   id: 'm2-3', mode: 2, tab: '2-3 鉛直のばね（手の仕事あり）',
   title: '2-3　鉛直のばね（手でゆっくり下ろす）',
   sub: '1-12 と<b>同じばね・同じおもり</b>ですが、今度は<b>手で支えながらゆっくり下ろします</b>。' +
     '重力と弾性力（保存力）のほかに<b>手の力（非保存力）が仕事をする</b>ので、力学的エネルギーは保存されません。' +
     'つりあいの位置で手をはなすと、おもりはそこで静止したままになります。',
-  cw: 760, ch: 350,        /* 吹きだしの式が長いので、横も縦も広めにとる（第6回で 620 → 760） */
+  /* ★第33回★ 横 760 だと図ぜんたいが小さく縮んで、文字が読めなかった（千葉さん）。
+     横をほかのシムなみの 640 にし、縦を 470 にして、ばねが動く幅を大きくとる。 */
+  cw: 640, ch: 480,
   vis: ['F', 'V', 'A'],
   hasUs: true,
-  ptSide: 'stack',
+  ptSide: 'row',            /* ★第33回★ 吹きだしは図の下に 1 列（右の列にすると、とちゅうの姿と重なった） */
   mainVars: ['k', 'd'],
   mainVarFocus: 'k',
   vars: [
-    { k: 'k', label: 'ばね定数 $k$', unit: ' N/m', min: 40, max: 100, step: 5, dec: 0, def: 50 },
-    { k: 'd', label: 'はじめの伸び $d$（自然長から下へ）', unit: ' m', min: 0, max: 0.08, step: 0.01, dec: 2, def: 0.00 }
+    /* ★第33回★ 範囲を 40〜60 にしぼり、縮尺を固定（k を変えると、つりあいの位置が上下するのが見える） */
+    { k: 'k', label: 'ばね定数 $k$', unit: ' N/m', min: 40, max: 60, step: 5, dec: 0, def: 50 },
+    /* ★第33回★ はじめの伸びは 0.04 m まで（大きいと A と B が近づきすぎて、図の文字が重なった） */
+    { k: 'd', label: 'はじめの伸び $d$（自然長から下へ）', unit: ' m', min: 0, max: 0.04, step: 0.01, dec: 2, def: 0.00 }
   ],
   consts: { m: 1.0 },
   actions: [
@@ -7444,13 +8161,14 @@ DEFS['m2-3'] = {
     var d = DEFS['m2-3'], v = V(s), m = d.sample(v, t);
     /* ★横の場所わけ（1-12 と同じ・第6回）★
        左 … 高さの寸法線／まん中 … ばねとおもり／右 … 点の印 → 文字 → 吹きだしの列 */
-    var cx = W * 0.34, topY = 46;
-    var natY = topY + 86;
+    var cx = W * 0.36, topY = 40;
+    var natY = topY + 92;
     function Y(x) { return natY + x * sc; }
     var xe = P.m19.xEq(v), xl = P.m19.xLow(v);
-    /* 縮尺は「1-12 の最下点まで図に収まる」ように決める（見くらべるため） */
-    var sc = Math.min(300, (H - 86 - natY) / Math.max(0.05, xl));
-    var bw = 40, bh = 26;
+    /* ★第33回★ 縮尺は固定：いちばんやわらかいばね（k＝40）で手をはなしたときの最下点まで入る大きさ（SC23）。
+       前は k ごとに自動で決めていたので、k を変えても図の上ではつりあいの位置が動かなかった。 */
+    var sc = SC23(v, H, natY);
+    var bw = 46, bh = 30;
 
     hatchLine(ctx, cx - 52, topY, cx + 52, topY, -1);
     ctx.save();
@@ -7459,10 +8177,10 @@ DEFS['m2-3'] = {
     ctx.beginPath(); ctx.moveTo(cx - 96, Y(xe)); ctx.lineTo(cx + 96, Y(xe)); ctx.stroke();
     ctx.restore();
     /* 文字は線の右のはしの少し上（線が字を横切らないように・第6回） */
-    label(ctx, '自然長', cx + 64, natY - 11, { size: 11, color: COL.sub, align: 'left' });
+    label(ctx, '自然長', cx + 70, natY - 11, { size: 12.5, color: COL.sub, align: 'left' });
     /* ★式の $x_{eq}$ が図のどこかを見せる★（先生の指示・第12回） */
-    label(ctx, 'つりあい x_{eq} = ' + fmt(xe, 3) + ' m', cx + 64, Y(xe) - 11,
-      { size: 11, color: COL.sub, align: 'left' });
+    label(ctx, 'つりあい x_{eq} = ' + fmt(xe, 3) + ' m', cx + 70, Y(xe) - 11,
+      { size: 12.5, color: COL.sub, align: 'left' });
     datumLine(ctx, cx - 110, W - 96, Y(v.d), '基準面 h = 0（スタート）', true, false);
     /* ★1-12（手をはなす）との見くらべ★（先生の指示・第11回）
        同じばね・同じおもりでも、手が仕事をするかどうかで
@@ -7477,82 +8195,90 @@ DEFS['m2-3'] = {
       arrow(ctx, cx - 90, natY, cx - 90, Y(v.d), 'dim');
       arrow(ctx, cx - 90, Y(v.d), cx - 90, natY, 'dim');
       label(ctx, 'はじめの伸び d = ' + fmt(v.d, 2) + ' m', cx - 90, natY - 12,
-        { size: 11, color: COL.dim });
+        { size: 12, color: COL.dim });
     }
 
     var by = Y(m.x);
-    spring(ctx, cx, topY, cx, by - bh / 2, { coils: 11, r: 13, color: COL.hand, lw: 2 });
+    spring(ctx, cx, topY, cx, by - bh / 2, { coils: 12, r: 15, color: COL.hand, lw: 2 });
     /* ★印は1本の列にそろえる★（第6回）ただし2点が同じ高さに見えるときは横にずらす */
     var mDx = (Math.abs(Y(xe) - Y(v.d)) < 26) ? 26 : 0;
-    ptMark(ctx, 'A', cx + 40, Y(v.d));
-    ptMark(ctx, 'B', cx + 40 + mDx, Y(xe));
+    ptMark(ctx, 'A', cx + 46, Y(v.d));
+    ptMark(ctx, 'B', cx + 46 + mDx, Y(xe));
     blockShape(ctx, cx, by, 0, bw, bh, '#e8eef5');
     /* 運動が終わったら、点ごとの高さ（drawPts）に任せてこの1本は消す */
-    if (!endOn(d, s, t)) heightDim(ctx, cx - 116, by, Y(v.d), 'h = ' + fmt(m.h, 3) + ' m');   /* 下は負 */
+    if (!endOn(d, s, t)) heightDim(ctx, cx - 128, by, Y(v.d), 'h = ' + fmt(m.h, 3) + ' m', undefined, 'left');   /* 下は負 */
 
     /* 手（手のひらを上に向けて、おもりの下にぴったり接するように支える） */
-    handUnder(ctx, cx + 2, by + bh / 2 + 5, 0.85);
-    label(ctx, 'ゆっくり下ろす', cx + 74, by + bh / 2 + 40,
-      { size: 11, color: COL.sub, align: 'left', avoid: true });
+    handUnder(ctx, cx + 2, by + bh / 2 + 5, 0.95);
+    label(ctx, 'ゆっくり下ろす', cx - 52, by + bh / 2 + 30,
+      { size: 12.5, color: COL.sub, align: 'right', avoid: true });
 
     /* ★その点ではたらく力★（第8回）吹きだしを出すとき、各点にも同じ力を描く */
-    var mg = v.m * G, fs = 30 / mg;
+    /* ★第33回★ 力の矢印は少し長く（mg＝40 px）。名前は矢印の先の外がわに 1 つずつ置き、たがいに重ならないようにする：
+       mg … 矢印の先の下／弾性力 kx … 右上／手の力 F … 左（手の絵の左がわ） */
+    var mg = v.m * G, fs = 40 / mg;
     function fAt(qq, ay) {
-      arrow(ctx, cx, ay, cx, ay + mg * fs, 'force');
-      label(ctx, 'mg', cx, ay + mg * fs + 11, { size: 11.5, color: COL.force });
+      arrow(ctx, cx + 6, ay, cx + 6, ay + mg * fs, 'force');
+      label(ctx, 'mg', cx + 20, ay + mg * fs - 4, { size: 12.5, color: COL.force, align: 'left' });
       var F = v.k * qq.x;
       if (F * fs > 3) {
-        arrow(ctx, cx, ay - bh / 2, cx, ay - bh / 2 - F * fs, 'force', 1, COL.hand);
-        label(ctx, '弾性力 kx', cx + 12, ay - bh / 2 - F * fs + 6, { size: 11, color: COL.hand, align: 'left' });
+        arrow(ctx, cx + 6, ay - bh / 2, cx + 6, ay - bh / 2 - F * fs, 'force', 1, COL.hand);
+        label(ctx, '弾性力 kx', cx + 18, ay - bh / 2 - F * fs + 8, { size: 12.5, color: COL.hand, align: 'left' });
       }
       if (qq.fh * fs > 3) {
-        arrow(ctx, cx - 12, ay + bh / 2, cx - 12, ay + bh / 2 - qq.fh * fs, 'force', 1, COL.hand);
-        label(ctx, '手の力 F', cx - 24, ay + bh / 2 - qq.fh * fs - 6,
-          { size: 11, color: COL.hand, align: 'right' });
+        arrow(ctx, cx - 10, ay + bh / 2, cx - 10, ay + bh / 2 - qq.fh * fs, 'force', 1, COL.hand);
+        label(ctx, '手の力 F', cx - bw / 2 - 8, ay + bh / 2 - qq.fh * fs + 2,
+          { size: 12.5, color: COL.hand, align: 'right' });
       }
     }
     if (s.o.showF) fAt(m, by);
     if (s.o.showV && Math.abs(m.v) > 0.005) {
       /* ★物体から離して出す★ */
-      var vl = vArrowLen(m.v, 0.12, 40);
-      var va = velArrow(ctx, cx, by, -1, 0, 76, 0, 1, vl);
-      label(ctx, 'v', va.x - 12, va.y, { size: 11.5, color: COL.vel, align: 'right' });
+      var vl = vArrowLen(m.v, 0.12, 44);
+      var va = velArrow(ctx, cx, by, -1, 0, 96, 0, 1, vl);
+      label(ctx, 'v', va.x - 12, va.y, { size: 12.5, color: COL.vel, align: 'right' });
     }
     if (s.o.showA) {
       /* ゆっくり下ろすので加速度はごく小さい。そのことが分かるように書いておく */
       var aA = P.m23.accel(v, t);
       if (Math.abs(aA) > 0.05) drawAcc(ctx, cx, by, 0, aA, { nx: -1, ny: 0, off: bw / 2 + 24 });
-      else label(ctx, 'a ≒ 0', cx - bw / 2 - 30, by, { size: 11, color: COL.acc, align: 'right' });
+      else label(ctx, 'a ≒ 0', cx - bw / 2 - 8, by - bh / 2 - 14, { size: 12, color: COL.acc, align: 'right' });
     }
     drawClock(ctx, W, t);
     drawEnergyBar(ctx, d, s, t, W, H, m);
+    ptRow(H - 104);                   /* 吹きだしは図の下に 1 列 */
     drawPts(ctx, d, s, t, function (p, mm, i2) {
       var A = (p.name === 'A'), yy = A ? Y(v.d) : Y(xe);
-      return { x: cx + 40 + (A ? 0 : mDx), y: yy, ox: cx, oy: yy, bw: bw, bh: bh,
+      /* A は基準面（はじめの位置）にあるので高さの矢印は出ない → B の矢印を、運動中の 1 本と同じ所に置く */
+      return { x: cx + 46 + (A ? 0 : mDx), y: yy, ox: cx, oy: yy, bw: bw, bh: bh,
         fdraw: function () { fAt(d.sample(v, p.t), yy); },
-        base: Y(v.d), hx: cx - 116 - i2 * 44, hside: (i2 >= 1) ? 'left' : 0 };
+        base: Y(v.d), hx: cx - 128, hside: 'left' };
     });
   },
   /* ★モード2の見どころ★ とちゅうで「手の力が運動と逆向き（上向き）」を見せる */
   midGhost: function (ctx, s) {
-    var d = DEFS['m2-3'], v = V(s), m = d.sample(v, P.m23.T * 0.5);
-    var cx = CVW * 0.42, topY = 46, natY = topY + 86;
-    var xl = P.m19.xLow(v);
-    var sc = Math.min(300, (CVH - 86 - natY) / Math.max(0.05, xl));
-    var by = natY + m.x * sc, bw = 40, bh = 26, fs = 30 / (v.m * G);
+    /* ★第33回★ とちゅうの姿は T の 0.62 倍の時刻（A と B の 2/3 ほど）。吹きだしを上に置いても基準面の文字にかからないように */
+    var d = DEFS['m2-3'], v = V(s), m = d.sample(v, P.m23.T * 0.62);
+    /* ★draw と同じ縮尺（SC23）・同じ大きさ★（片方だけ直すと、とちゅうの姿だけ別の場所に描かれる） */
+    var cx = CVW * 0.36 + 190, topY = 40, natY = topY + 92;
+    var sc = SC23(v, CVH, natY);
+    var by = natY + m.x * sc, bw = 46, bh = 30, fs = 40 / (v.m * G);
     ctx.save(); ctx.globalAlpha = 0.9;
     blockShape(ctx, cx, by, 0, bw, bh, '#f2f4f7');
     ctx.restore();
-    var vl = vArrowLen(m.v, 0.12, 40);
-    var va = velArrow(ctx, cx, by, -1, 0, 56, 0, 1, vl);
-    label(ctx, 'v', va.x - 12, va.y, { size: 11, color: COL.vel, align: 'right' });
+    var vl = vArrowLen(m.v, 0.12, 44);
+    var va = velArrow(ctx, cx, by, 1, 0, 46, 0, 1, vl);
+    label(ctx, 'v', va.x + 10, va.y, { size: 12.5, color: COL.vel, align: 'left' });
     if (m.fh * fs > 3) {
-      arrow(ctx, cx - 12, by + bh / 2, cx - 12, by + bh / 2 - m.fh * fs, 'force', 1, COL.hand);
-      label(ctx, '手の力 F', cx - 26, by + bh / 2 - m.fh * fs - 8,
-        { size: 11, color: COL.hand, align: 'right' });
+      arrow(ctx, cx - 10, by + bh / 2, cx - 10, by + bh / 2 - m.fh * fs, 'force', 1, COL.hand);
+      label(ctx, '手の力 F', cx - bw / 2 - 8, by + bh / 2 - m.fh * fs + 2,
+        { size: 12.5, color: COL.hand, align: 'right' });
     }
-    bubble(ctx, '力は上向き・動きは下向き → 負の仕事！', cx - 116, by + 104,
-      { size: 11.5, bg: '#eef2f7', border: COL.eE, color: '#28323d' });
+    /* とちゅうの姿の目印：ばねの位置までの点線（どの高さの姿か分かるように） */
+    ctx.save(); ctx.strokeStyle = 'rgba(122,135,148,.55)'; ctx.setLineDash([3, 4]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(CVW * 0.36 + 30, by); ctx.lineTo(cx - bw / 2 - 4, by); ctx.stroke(); ctx.restore();
+    bubble(ctx, '力は上向き・動きは下向き → 負の仕事！', cx, by - bh / 2 - 4,
+      { size: 12, bg: '#eef2f7', border: COL.eE, color: '#28323d', dx: -20 });
   },
   resItems: function (v) {
     /* ★第11回★「手をはなした場合（1-12）の最下点」はここから消した。
@@ -9599,7 +10325,7 @@ function showMode(n, focusId) {
 /* 画面をスクロールしたら、いま上に見えているセクションをタブとアドレス欄に出す */
 function spyScroll() {
   if (!st.shown || !st.shown.length) return;
-  var tb = document.getElementById('tabbar'), line = (tb ? tb.getBoundingClientRect().bottom : 0) + 90;
+  var line = navBottom() + 90;
   var view = st.shown[0];
   st.shown.forEach(function (id) {
     var el = secEl(id);
@@ -9610,18 +10336,7 @@ function spyScroll() {
   markSimTab();
   if (window.history && history.replaceState) history.replaceState(null, '', '#' + view);
 }
-function markSimTab() {
-  var stb = document.getElementById('simtabs'), cur = null;
-  if (!stb) return;
-  Array.prototype.forEach.call(stb.querySelectorAll('button'), function (b) {
-    var on = b.getAttribute('data-id') === st.view;
-    b.className = on ? 'on' : '';
-    if (on) cur = b;
-  });
-  if (cur && stb.scrollWidth > stb.clientWidth + 1) {
-    stb.scrollLeft = Math.max(0, cur.offsetLeft - (stb.clientWidth - cur.offsetWidth) / 2);
-  }
-}
+function markSimTab() { markSecLink(st.view); }
 
 function graphsOf(d, s) {
   var list = d.graphs || [];
@@ -9772,54 +10487,62 @@ function drawLegend() {
   });
 }
 
-/* ===== タブ ===== */
+/* ===== タブ列・章の扉・節へのピル（★第32回★ デザイン統一キットの形。basics-of-motion-on-plane と同じ） =====
+   タブ列（#tabs）には ホーム・ページ一覧・章のタブ だけを入れる（82_page.js の buildNav で 1 度だけ作る）。
+   章の扉（丸の中の章番号・英語の副題・大見出し・リード＝MODES[].tip）と節へのピルは #modehost に、章を開くたびに作る。
+   もとの #tabbar・#modetabs・#simtabs・#modetip はなくした。 */
+function modeOf(n) { var M = MODES[0]; MODES.forEach(function (m) { if (m.n === n) M = m; }); return M; }
 function buildTabs() {
-  var vid = st.view || st.cur;
-  var mt = $('modetabs'), stb = $('simtabs'), cur = DEFS[vid];
-  mt.innerHTML = '';
-  var curBtn = null, curMode = null;
-  MODES.forEach(function (M) {
-    var b = document.createElement('button');
-    b.textContent = M.label;
-    if (M.n === cur.mode) { b.className = 'on'; curBtn = b; curMode = M; }
-    b.addEventListener('click', function () { if (M.n !== DEFS[st.view || st.cur].mode) gotoSim(M.ids[0]); });
-    mt.appendChild(b);
+  buildNav();
+  var vid = st.view || st.cur, M = modeOf(DEFS[vid].mode);
+  Array.prototype.forEach.call(document.querySelectorAll('#tabs .tab'), function (b) {
+    var on = +b.getAttribute('data-mode') === M.n;
+    b.classList.toggle('on', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
-  var tip = $('modetip');
-  if (!tip) {
-    tip = document.createElement('div');
-    tip.id = 'modetip';
-    /* ★第26回★ ひとことは、上に貼りつくタブの帯（#tabbar）の【外】に出す。
-       中に入れると、せまい画面で帯が高くなって図が見えなくなる。 */
-    var bar = $('tabbar') || mt;
-    bar.parentNode.insertBefore(tip, bar.nextSibling);
-  }
-  /* ★#modetip は flex なので、中身は必ず1つの span に包む★
-     包まないと KaTeX の span が1つずつ flex の子になって、文がバラバラに折り返される */
-  tip.innerHTML = (curMode && curMode.tip) ? '<span>' + mathHtml(curMode.tip) + '</span>' : '';
-  renderMath(tip);
-  st._tipBtn = curBtn;
-  placeModeTip();
-  stb.innerHTML = '';
-  var curSim = null;
-  MODES.forEach(function (M) {
-    if (M.n !== cur.mode) return;
-    M.ids.forEach(function (id) {
-      var b = document.createElement('button');
-      b.textContent = DEFS[id].tab;
-      b.setAttribute('data-id', id);
-      b.className = (id === vid ? 'on' : '');
-      if (id === vid) curSim = b;
-      b.addEventListener('click', function () { gotoSim(id); });
-      stb.appendChild(b);
-    });
+  showNavTab();
+  var host = document.getElementById('modehost');
+  if (host && host._mode !== M.n) { host._mode = M.n; host.innerHTML = modeHeadHtml(M); renderMath(host); wireSecLinks(host); }
+  markSecLink(vid);
+}
+/* スマホ（タブ列が 1 段の横送り）：選んだタブが見えるように、タブ列だけを横へ送る（scrollIntoView はページごと動くので使わない） */
+function showNavTab() {
+  var row = document.querySelector('#tabs .tabs-in'), on = row && row.querySelector('.tab.on');
+  if (!on || row.scrollWidth <= row.clientWidth + 1) return;
+  var l = on.offsetLeft - 24, r = on.offsetLeft + on.offsetWidth + 24;
+  if (l < row.scrollLeft) row.scrollLeft = l; else if (r > row.scrollLeft + row.clientWidth) row.scrollLeft = r - row.clientWidth;
+}
+function markSecLink(id) {
+  Array.prototype.forEach.call(document.querySelectorAll('#modehost .seclinks a'), function (a) {
+    var on = a.getAttribute('data-toc') === id;
+    a.classList.toggle('on', on);
+    if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
   });
-  /* ★第26回★ タブの帯は1行の横スクロールなので、いま選んでいるタブが帯の外に
-     かくれることがある。まん中あたりに来るように、帯だけを横へ送る
-     （scrollIntoView はページごと動いてしまうので使わない）。 */
-  if (curSim && stb.scrollWidth > stb.clientWidth + 1) {
-    stb.scrollLeft = Math.max(0, curSim.offsetLeft - (stb.clientWidth - curSim.offsetWidth) / 2);
-  }
+}
+function wireSecLinks(host) {
+  Array.prototype.forEach.call(host.querySelectorAll('.seclinks a[data-toc]'), function (a) {
+    a.addEventListener('click', function (ev) { ev.preventDefault(); gotoSim(a.getAttribute('data-toc')); });
+  });
+}
+/* 章のタブ：その章を開いて「本文の頭（ヒーローのすぐ下）」へ一気にもどす（スキル §1。behavior:auto） */
+function gotoMode(n) {
+  var M = modeOf(n), id = M.ids[0];
+  if (!st.shown || st.shown.indexOf(id) < 0) showMode(M.n, id);
+  st.focus = st.shown[0]; st.view = st.shown[0];
+  useSim(st.focus);
+  buildTabs();
+  syncHash();
+  updateUrlBar();
+  window.scrollTo({ top: Math.min(window.pageYOffset, contentTop()), behavior: 'auto' });
+}
+function contentTop() { var h = document.getElementById('hero'); return h ? h.offsetTop + h.offsetHeight : 0; }
+/* 上に固定したタブ列の下はし（画面の上からの px）。固定していないときは 0 */
+function navBottom() {
+  var tb = document.getElementById('tabs');
+  if (!tb) return 0;
+  var cs = getComputedStyle(tb);
+  if (cs.position !== 'sticky' && cs.position !== 'fixed') return 0;
+  return Math.max(0, tb.getBoundingClientRect().bottom);
 }
 
 function updateUrlBar() {
@@ -9832,14 +10555,8 @@ function updateUrlBar() {
   if (msg) setText(msg, '');
 }
 
-function placeModeTip() {
-  var tip = $('modetip'), b = st._tipBtn, mt = $('modetabs');
-  if (!tip || !b || !mt) return;
-  var off = b.getBoundingClientRect().left - mt.getBoundingClientRect().left;
-  var pad = Math.max(0, off + b.offsetWidth / 2 - 7);
-  /* せまい画面ではボタンが横いっぱいになるので、真下に置こうとすると文が右端に寄って読めない */
-  tip.style.paddingLeft = Math.min(pad, Math.max(0, mt.clientWidth - 260)) + 'px';
-}
+/* 章のひとこと（#modetip）は章の扉のリードに移したので、もう何もしない（呼んでいる所のために残す） */
+function placeModeTip() { }
 
 /* ===== パネルの組み立て =====
    ★左の列の並び（今回のページの決めごと）★
@@ -9971,8 +10688,8 @@ function buildPanel() {
       (g.fml ? '<div class="gform" id="gf_' + g.key + '"></div>' : '<div class="gspacer"></div>') +
       '</div></div>');
   });
-  h.push('<div class="ghint1 ghintb">グラフは <b>＋</b>／<b>－</b>／<b>もどす</b> で大きさを変えられます' +
-    '（ドラッグ＝移動／目盛りの上でドラッグ＝その軸だけ拡大縮小／ホイール＝拡大縮小／ダブルクリック＝自動）</div>');
+  h.push('<div class="ghint1 ghintb"><span>グラフは <b>＋</b>／<b>－</b>／<b>もどす</b> で大きさを変えられます' +
+    '（ドラッグ＝移動／目盛りの上でドラッグ＝その軸だけ拡大縮小／ダブルクリック＝自動）</span></div>');
   h.push('</div>');       /* #gwrap ここまで */
   h.push('</div></div>'); /* .side・.simgrid ここまで */
 
@@ -10203,7 +10920,7 @@ function onPlay() {
   if (s.playing && s.t < 1e-9 && d.startSfx) sfx(d.startSfx);
   setPlayLabel();
   renderActive();
-  if (s.playing) requestAnimationFrame(scrollToStage);
+  if (s.playing) { wakeTick(); requestAnimationFrame(scrollToStage); }
 }
 
 /* 右の列で開いているグラフが、図といっしょに 1 画面に入るように、グラフの大きさを決める */
@@ -10226,7 +10943,7 @@ function fitGraphs() {
   if (!open.length) return false;
   var gr = grid.getBoundingClientRect(), sr = side.getBoundingClientRect();
   var twoCol = (sr.top - gr.top) < 40;
-  var tb = $('tabbar'), tbH = tb ? tb.offsetHeight : 0;
+  var tbH = navBottom();
   var first = secs[0].getBoundingClientRect(), last = secs[secs.length - 1].getBoundingClientRect();
   var sumCv = 0;
   open.forEach(function (cv) { sumCv += cv.offsetHeight; });
@@ -10264,37 +10981,15 @@ renderGraphs = function (d, s, T, t) {
   if (fitGraphs()) _renderGraphs0(d, s, T, t);
 };
 
-/* 「スタート」を押したら、図と、開いているグラフがぜんぶ見える位置まで少しだけスクロールする */
+/* ★「スタート」を押したら、▶ スタートの帯（再生ボタンの行）が、上に固定したタブ列のすぐ下に来るまでスクロールする★
+   （第32回・千葉さん。前は「図と開いているグラフがぜんぶ見える位置」まで smooth で送っていた）
+   一気に動かす（smooth は使わない：スキル physics-sim-page §3.5）。 */
 function scrollToStage() {
-  var host = $('simhost');
-  var grid = host && host.querySelector('.simgrid'), stage = host && host.querySelector('.cvstage');
-  if (!grid || !stage) return;
-  var tb = $('tabbar'), top = (tb ? tb.offsetHeight : 0) + 8;
-  var gr = grid.getBoundingClientRect();
-  var hintEl = $('cvhint');
-  var bottom = (hintEl || stage).getBoundingClientRect().bottom;
-  var top0 = $('cvtop') || stage;
-  var firstTop = top0.getBoundingClientRect().top, seen = false;
-  var gw = $('gwrap');
-  if (gw && !gw.hidden) {
-    Array.prototype.forEach.call(gw.querySelectorAll('.gsec'), function (sec) {
-      var b = sec.querySelector('.gbody');
-      if (b && b.className.indexOf('hide') < 0) {
-        bottom = Math.max(bottom, sec.getBoundingClientRect().bottom);
-        if (!seen) { seen = true; firstTop = Math.min(firstTop, sec.getBoundingClientRect().top); }
-      }
-    });
-  }
-  var vh = window.innerHeight, dy = 0;
-  if (gr.top < top) dy = gr.top - top;
-  else if (bottom > vh - 6) {
-    var need = bottom - (vh - 6);
-    dy = (need <= gr.top - top) ? need : Math.min(need, firstTop - top);
-    if (dy < gr.top - top && need > gr.top - top) dy = Math.max(dy, gr.top - top);
-  }
-  if (Math.abs(dy) < 3) return;
-  try { window.scrollBy({ top: Math.round(dy), behavior: 'smooth' }); }
-  catch (e) { window.scrollBy(0, Math.round(dy)); }
+  var b = $('bPlay'), row = b && (b.closest('.ctrl') || b);
+  if (!row) return;
+  var dy = row.getBoundingClientRect().top - (navBottom() + 8);
+  if (Math.abs(dy) < 2) return;
+  window.scrollTo({ top: Math.max(0, Math.round(window.scrollY + dy)), behavior: 'auto' });
 }
 
 /* いまの状態がすでに条件を満たしているボタンを、少し濃く見せる。
@@ -10393,19 +11088,7 @@ function attachGraphDrag(cv, key) {
   function end() { drag = null; }
   cv.addEventListener('pointerup', end);
   cv.addEventListener('pointercancel', end);
-  cv.addEventListener('wheel', function (e) {
-    if (!cv._map) return;
-    var s = st.sims[st.cur], mp = cv._map, p = local(e), v0 = cur();
-    var f = Math.exp(e.deltaY * 0.0014);
-    var px = v0.xmin + (p.x - mp.pad.l) / mp.gw * (v0.xmax - v0.xmin);
-    var py = v0.ymax - (p.y - mp.pad.t) / mp.gh * (v0.ymax - v0.ymin);
-    s.gview[key] = {
-      xmin: px - (px - v0.xmin) * f, xmax: px + (v0.xmax - px) * f,
-      ymin: py - (py - v0.ymin) * f, ymax: py + (v0.ymax - py) * f
-    };
-    renderActive();
-    e.preventDefault();
-  }, { passive: false });
+  /* ホイールでの拡大縮小はつけない（授業中にページをスクロールしただけで図が変わるため：スキル §3.5・第32回） */
   cv.addEventListener('dblclick', function () {
     delete st.sims[st.cur].gview[key];
     renderActive();
@@ -10432,7 +11115,9 @@ function setPlayLabel() {
   var s = st.sims[st.cur], b = $('bPlay');
   if (!b) return;
   if (s.playing) { setText(b, '❚❚ 一時停止'); setCls(b, ''); return; }
-  setText(b, '▶ スタート');
+  /* ★第32回★ 最後まで行って止まったら「▶ 最初から」（スキル §3.5） */
+  var Tend = DEFS[st.cur].tEnd(V(s));
+  setText(b, (Tend > 0 && s.t >= Tend - 1e-9) ? '▶ 最初から' : '▶ スタート');
   /* ★止まっているあいだは、いつでもスタートを光らせる★（先生の指示・第11回）
      前は「まだ一度も動かしていないシムだけ」光らせていたので、
      一度でも見たシムにもどるとボタンが光らず、シムによって見え方がちがった。
@@ -10570,18 +11255,33 @@ function renderFormulas(d, s) {
   });
 }
 
+/* ★第32回★ 縮めるのは 0.82 倍まで。それより縮めないと入らない式は、縮めずに 2 行に折り返す
+   （前は 0.5 倍まで縮めて、それでも入らない分は切れていた。basics-of-motion-on-plane と同じ直し） */
+var FML_MINK = 0.82;
 function fitFormula(box) {
+  if (!box) return;
   Array.prototype.forEach.call(box.querySelectorAll('.fv'), function (fv) {
     var inner = fv.firstElementChild;
     if (!inner) return;
-    var k = inner._k || 1;
-    var w = inner.getBoundingClientRect().width / k;
     var avail = fv.clientWidth;
-    if (avail < 20 || w < 1) return;
-    var nk = (w > avail) ? Math.max(0.5, (avail - 3) / w) : 1;
-    if (Math.abs(nk - k) > 0.004) {
+    if (avail < 20) return;
+    /* いったん「折り返さない・縮めない」状態にもどして、もとの幅を測る（何度呼んでも同じ結果） */
+    fv.classList.remove('fwrap');
+    fv.style.fontSize = '';
+    inner.style.transform = '';
+    var w = inner.getBoundingClientRect().width;
+    if (w < 1) return;
+    var nk = 1;
+    if (w > avail) nk = (avail - 3) / w;
+    if (nk >= FML_MINK) {
       inner._k = nk;
-      inner.style.transform = nk < 1 ? 'scale(' + nk.toFixed(3) + ')' : '';
+      if (nk < 1) inner.style.transform = 'scale(' + nk.toFixed(3) + ')';
+    } else {
+      inner._k = 1;
+      fv.classList.add('fwrap');                            /* 2 行（以上）に折り返す */
+      /* 折り返しても 1 つの切れ目のない部分が入らないときだけ、字を小さくする（はみ出して切れるよりよい） */
+      var sw = fv.scrollWidth;
+      if (sw > avail + 1) fv.style.fontSize = Math.max(0.55, (avail - 2) / sw).toFixed(3) + 'em';
     }
   });
 }
@@ -11174,6 +11874,8 @@ function parseHash(h) {
   h = (h || '').replace('#', '');
   var i = h.search(/[!?]/);
   if (i >= 0) h = h.slice(0, i);
+  var m1 = /^(\d)$/.exec(h);
+  if (m1) { for (var k = 0; k < MODES.length; k++) if (MODES[k].n === +m1[1]) return { id: MODES[k].ids[0], mode: true }; }
   var m = /^(\d+)-(\d+)$/.exec(h);
   if (m) {
     for (var j = 0; j < MODES.length; j++) {
@@ -11200,7 +11902,7 @@ function scrollSimIntoView() {
   var go = function () {
     var el = $('simhost');
     if (!el) return;
-    var tb = $('tabbar'), hh = tb ? tb.getBoundingClientRect().height : 0;
+    var hh = navBottom();
     var y = el.getBoundingClientRect().top +
       (window.pageYOffset || document.documentElement.scrollTop || 0) - hh - 6;
     window.scrollTo(0, Math.max(0, y));
@@ -11219,7 +11921,7 @@ function buildToc() {
   var h = '<div class="tochead"><b>コンテンツ一覧</b>' +
     '<button type="button" class="tocx" aria-label="閉じる">×</button></div>';
   MODES.forEach(function (M) {
-    h += '<div class="tocmode">' + mathHtml(M.label) + '</div><ul>';
+    h += '<div class="tocmode">' + CIRC[M.n - 1] + ' ' + mathHtml(M.name) + '</div><ul>';
     M.ids.forEach(function (id, k) {
       var d = DEFS[id];
       if (!d) return;
@@ -11264,8 +11966,16 @@ function gotoSim(id) {
   syncHash();
 }
 
-/* ===== アニメーション ===== */
-var lastTs = null;
+/* ===== アニメーション =====
+   ★第32回★ 動いているもの（再生中）があるときだけ毎フレーム回す。
+   何も動いていないのに requestAnimationFrame を回しつづけると、それだけで CPU を使う（basics で 30% ほど）。
+   動き出すところ（▶ スタート）で wakeTick() を呼ぶ。 */
+var lastTs = null, tickOn = false;
+function wakeTick() {
+  if (tickOn) return;
+  tickOn = true; lastTs = null;
+  requestAnimationFrame(tick);
+}
 function tick(ts) {
   if (lastTs === null) lastTs = ts;
   var dt = Math.min(0.033, (ts - lastTs) / 1000);
@@ -11285,14 +11995,487 @@ function tick(ts) {
     renderActive();
   });
   if (any && st.focus) useSim(st.focus);
-  requestAnimationFrame(tick);
+  if (any) requestAnimationFrame(tick);
+  else { tickOn = false; lastTs = null; }
 }
 
+/* ===== 82_page.js：ヒーロー・タブ列・章の扉（デザイン統一キットの骨組み。simple-harmonic-motion.html の 80_page.js が見本） =====
+   mechanical-energy.html（第32回）：basics-of-motion-on-plane.html の 82_page.js を写して、文言と章の名前だけこのページ用にした。
+   ・ヒーロー（黒の地 × 青）：パンくず・大見出し・副題・リード・コンテンツ一覧・ステージ（アニメ）・要点カード 3 枚
+   ・タブ列：ホーム・ページ一覧・章のタブ（＋読み進みの線）だけ。説明の文や大きなスイッチは帯の外に置く
+   ・章の扉：丸の中の章番号・「Chapter 0N — 英語の副題」・大見出し・リード（MODES の tip）＋ 節へのピル */
+var CIRC = '①②③④⑤⑥⑦⑧⑨';
+var ATOM_SVG = '<svg class="atom" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="16" rx="14" ry="5.6" fill="none" stroke="#3ea0e0" stroke-width="2"/><ellipse cx="16" cy="16" rx="14" ry="5.6" fill="none" stroke="#7b5bd6" stroke-width="2" transform="rotate(60 16 16)"/><ellipse cx="16" cy="16" rx="14" ry="5.6" fill="none" stroke="#e07b18" stroke-width="2" transform="rotate(120 16 16)"/><circle cx="16" cy="16" r="3.6" fill="#5aa7ff"/></svg>';
+var HOME_URL = 'https://physics-chiba.github.io/physics-site/';
+
+function buildHero() {
+  var hero = document.getElementById('hero');
+  if (!hero) return;
+  hero.innerHTML =
+    '<div class="hero-in">' +
+      '<div class="hero-top">' +
+        '<nav class="crumbs" aria-label="現在地"><a class="crumb-home" href="' + HOME_URL + '" title="楽楽（らくらく）高校物理のトップページへ">' + ATOM_SVG + '<span>楽楽（らくらく）高校物理</span></a>' +
+          '<span class="cs" aria-hidden="true">/</span><a class="crumb" href="' + HOME_URL + '#sec-mechanics">力学</a>' +
+          '<span class="cs" aria-hidden="true">/</span><span class="crumb now" aria-current="page">力学的エネルギー</span>' +
+          '<span class="kdot"></span><span class="en">Mechanical Energy &amp; Work</span></nav>' +
+      '</div>' +
+      '<h1 class="hero-title"><span class="t1"><span class="nb" data-sh="力学的">力学的</span><span class="nb" data-sh="エネルギー">エネルギー</span></span>' +
+        '<span class="t2">〜非保存力の仕事との関係〜</span></h1>' +
+      '<div class="introrow">' +
+        '<p class="lead2">運動エネルギーと位置エネルギーの和が力学的エネルギー。保存力だけが仕事をするとき $E$ は一定、摩擦力や手の力（非保存力）が仕事をすると、その仕事の分だけ $E$ が変わる。滑り台・振り子・ばね・2 物体で確かめよう。</p>' +
+        '<button id="bToc" class="tocbtn" type="button" aria-haspopup="true" aria-expanded="false"><span class="ti" aria-hidden="true"></span>コンテンツ一覧</button>' +
+      '</div>' +
+      '<div id="tocpanel" class="tocpanel" hidden></div>' +
+      '<figure class="stage" aria-label="左：なめらかな斜面をすべり下りる物体。右：摩擦のある斜面をすべり下りる物体。それぞれの下に K・U・E の棒">' +
+        '<canvas id="heroCv"></canvas>' +
+        '<figcaption class="stagecap"><span class="live" aria-hidden="true"></span><span class="sct">左はなめらかな斜面、右は摩擦のある斜面を、同じ高さからすべり下りる物体。左は $K$ が増えた分だけ $U$ が減り、$E=K+U$ は一定。右は動摩擦力が負の仕事をした分だけ $E$ が減る。</span>' +
+        '<span class="stagectl" role="group" aria-label="アニメの操作"><button type="button" class="slow" aria-pressed="false" title="ゆっくり再生">🐢 スロー</button><button type="button" class="pp" aria-label="一時停止"><i></i></button></span></figcaption>' +
+      '</figure>' +
+      '<ol class="ideas">' +
+        '<li><a href="#1"><span class="in" aria-label="1"><b>1</b></span><span class="ie">$K_A+U_A=K_B+U_B$</span><span class="ij">保存力だけが仕事をする → $E$ は一定</span><span class="ia" aria-hidden="true">→</span></a></li>' +
+        '<li><a href="#2"><span class="in" aria-label="2"><b>2</b></span><span class="ie">$E_B-E_A=W_{\\text{非保存}}$</span><span class="ij">非保存力の仕事の分だけ $E$ が変わる</span><span class="ia" aria-hidden="true">→</span></a></li>' +
+        '<li><a href="#3"><span class="in" aria-label="3"><b>3</b></span><span class="ie">$E_{1A}+E_{2A}=E_{1B}+E_{2B}$</span><span class="ij">2 物体全体で見ると保存することがある</span><span class="ia" aria-hidden="true">→</span></a></li>' +
+      '</ol>' +
+    '</div>';
+  Array.prototype.forEach.call(hero.querySelectorAll('.ideas .ie, .ideas .ij, .lead2, .stagecap .sct'), function (e) { e.innerHTML = mathHtml(e.innerHTML); });
+  renderMath(hero);
+}
+
+/* タブ列（1 度だけ作る） */
+function buildNav() {
+  var nav = document.getElementById('tabs');
+  if (!nav || nav._built) return;
+  nav._built = true;
+  nav.innerHTML = '<div class="tabs-in"><div class="navsite"><a class="navhome" href="' + HOME_URL + '" aria-label="ホーム（楽楽高校物理のトップページ）" title="ホーム（楽楽高校物理のトップページ）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.8 12 4l8.5 6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></a>' +
+    '<button class="navpages" id="bPages" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="siteDrawer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor" opacity=".55"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor" opacity=".55"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor"/></svg><span>ページ一覧</span></button></div>' +
+    MODES.map(function (M) { return '<button class="tab" type="button" data-mode="' + M.n + '"><span class="tn">' + CIRC[M.n - 1] + '</span><span class="tl">' + (M.tab || M.name) + '</span></button>'; }).join('') +
+    '</div><span class="tprog" aria-hidden="true"></span>';
+  Array.prototype.forEach.call(nav.querySelectorAll('.tab'), function (b) {
+    b.addEventListener('click', function () { gotoMode(+b.getAttribute('data-mode')); });
+  });
+}
+
+/* 章の扉と節へのピル */
+function modeHeadHtml(M) {
+  var ids = M.ids.filter(function (id) { return !!DEFS[id]; });
+  var h = '<header class="modehead"><div class="mh-num" aria-hidden="true"><span>' + M.n + '</span></div><div class="mh-body">' +
+    '<p class="mh-en">Chapter ' + (M.n < 10 ? '0' : '') + M.n + ' — ' + M.en + '</p>' +
+    '<h2><span class="mh-c">' + CIRC[M.n - 1] + '</span>' + M.name + '</h2>' +
+    '<p class="mh-lead">' + mathHtml(M.tip) + '</p></div></header>';
+  if (ids.length > 1) {
+    h += '<nav class="seclinks" aria-label="' + M.name + 'の節">' + ids.map(function (id, k) {
+      /* ★アドレスは #m1-1 のまま（第29回）。番号は画面の「1-1」 */
+      var t = String(DEFS[id].tab || DEFS[id].title).replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/^\d+-\d+[\s　]+/, '');
+      return '<a href="#' + id + '" data-toc="' + id + '"><b>' + M.n + '-' + (k + 1) + '</b>' + mathHtml(t) + '</a>';
+    }).join('') + '</nav>';
+  }
+  return h;
+}
+/* =========================================================================
+   サイト全体へのナビ（第 28 回）
+   ・ホーム（楽楽高校物理のトップページ）へのリンク：ヒーローのパンくずと、上に固定したタブ列の左はし（家のアイコン）。
+   ・「ページ一覧」：タブ列の左はしのボタンで、左から引き出すパネル（ドロワー）を開く。分野ごとに全ページのリンク。
+   ・一覧のもとはトップページ（index.html）の SITE・EXPSITE。
+       - この中に「写し」を持つ（オフラインでも出る）。
+       - 公開先（https://physics-chiba.github.io）で開いたときは、トップページを読みこんで最新の一覧に置きかえる
+         （トップページにページを足せば、このページの一覧にも自動で出る）。
+   一次元運動と平面運動（basics-of-motion-on-plane.html）には、単振動のページ（2026-11）の写しをそのまま持たせた。
+   ========================================================================= */
+const SITE_HOME = "https://physics-chiba.github.io/physics-site/";
+const SITE_FORM = "https://docs.google.com/forms/d/e/1FAIpQLScU1DzFTmUDGSvP3UE5Lr7RY8NvjukkzBHmQYtmOac44twPwQ/viewform";
+/* 写し（2026-10-02 のトップページから）。g＝大きな見出し（シミュレーション／実験／作成後記） */
+const SITE_SNAPSHOT = [
+  { g:"シミュレーション", id:"mechanics", name:"力学", color:"#1663b5", items:[
+    { t:"一次元と平面の運動　～v-tグラフで理解する～", u:"mechanics/basics-of-motion-on-plane.html" },
+    { t:"力学的エネルギーと非保存力の仕事の関係", u:"mechanics/mechanical-energy.html" },
+    { t:"剛体と力のモーメント", u:"mechanics/rigid-body-dynamics.html" },
+    { t:"箱の回転　～傾くのが先か滑るのが先か～", u:"mechanics/rotation-box_tip-or-slip.html" },
+    { t:"運動量と力積、2物体の衝突と反発係数", u:"mechanics/momentum-and-collision.html" },
+    { t:"保存則クイズ　基本編", u:"mechanics/conservation-quiz-basic.html" },
+    { t:"保存則クイズ　難関大受験編", u:"mechanics/conservation-quiz-advanced.html" },
+    { t:"上級者向け解説・重心ミニ実験室", u:"mechanics/conservation-quiz-advanced.html#advbox" },
+    { t:"円運動：円筒面のループ運動", u:"mechanics/circular-motion-loop.html" },
+    { t:"単振動：ばねで打ち出される小球の運動", u:"mechanics/spring-launch.html" },
+    { t:"万有引力とケプラーの法則", u:"mechanics/celestial-mechanics.html" },
+    { t:"2026年8月 校内模試の力学の問題　動く台の上のばねと円弧面上の運動", u:"mechanics/cart-spring-arc.html" } ]},
+  { g:"シミュレーション", id:"wave", name:"波動", color:"#3ea0e0", items:[
+    { t:"光の干渉①　ヤングの実験", u:"wave/youngs-experiment.html" },
+    { t:"光の干渉②　回折格子", u:"wave/diffraction_grating.html" },
+    { t:"光の干渉③　薄膜の干渉", u:"wave/Light-interference-thin-film.html" } ]},
+  { g:"シミュレーション", id:"elemag", name:"電磁気", color:"#7b5bd6", items:[
+    { t:"電気回路３次元シミュレーター", u:"elemag/circuit-water-model-3d.html" } ]},
+  { g:"実験", id:"movie", name:"動画をつかう", color:"#0e7490", items:[
+    { t:"動画解析・トラッキングツール", u:"experiment/motion-analysis.html" } ]},
+  { g:"作成後記", id:"note", name:"作成後記", color:"#1c8f4a", items:[
+    { t:"動画解析アプリができるまで　AIとの共同作業の記録", u:"AI_log/motion-analysis_AI-collaboration.html" },
+    { t:"薄膜の干渉ができるまで　AIとの共同作業の記録", u:"AI_log/Light-interference-thin-film_AI-collaboration.html" } ]}
+];
+
+/* トップページの文字列から SITE・EXPSITE の中身を取り出す（失敗したら null） */
+function parseSiteIndex(txt){
+  try{
+    const grab = (name)=>{ const i = txt.indexOf("const "+name+" = ["); if(i<0) return "";
+      const j = txt.indexOf("\nconst ", i+10); return txt.slice(i, j<0? undefined : j); };
+    const out = [];
+    [["SITE","シミュレーション"],["EXPSITE","実験"]].forEach(([nm, g])=>{
+      const src = grab(nm); if(!src) return;
+      src.split(/\{\s*\n\s*id:"/).slice(1).forEach(chunk=>{
+        const id = (chunk.match(/^([\w-]+)"/)||[])[1], name = (chunk.match(/name:"([^"]+)"/)||[])[1], color = (chunk.match(/color:"(#[0-9a-fA-F]{3,8})"/)||[])[1];
+        const items = []; const re = /\bt:"([^"]+)"[\s\S]*?\bu:BASE\+"([^"]+)"/g; let m;
+        while((m = re.exec(chunk))) items.push({ t:m[1], u:m[2] });
+        if(id && name && items.length) out.push({ g:(id==="note"? "作成後記" : g), id, name, color:color||"#5b6672", items });
+      });
+    });
+    const ORD = {"シミュレーション":0, "実験":1, "作成後記":2};
+    out.sort((a,b)=>(ORD[a.g]||0)-(ORD[b.g]||0));       // 見出しの順（シミュレーション → 実験 → 作成後記）。同じ見出しの中はトップページの順のまま
+    const n = out.reduce((a,s)=>a+s.items.length, 0);
+    return (n >= 5)? out : null;               // 取り出しが明らかにおかしいときは写しのまま
+  }catch(e){ return null; }
+}
+
+function buildSiteDrawer(){
+  const nav = document.getElementById("tabs"); if(!nav) return;
+  const dr = document.createElement("aside");
+  dr.id = "siteDrawer"; dr.className = "drawer"; dr.setAttribute("role","dialog"); dr.setAttribute("aria-modal","true");
+  dr.setAttribute("aria-label","楽楽（らくらく）高校物理のページ一覧"); dr.hidden = true;
+  const scrim = document.createElement("div"); scrim.className = "drawer-scrim"; scrim.hidden = true;
+  document.body.appendChild(scrim); document.body.appendChild(dr);
+  const here = (location.pathname.match(/physics-site\/(.+)$/)||[])[1] || "mechanics/mechanical-energy.html";
+  const esc = (s)=>String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const render = (data)=>{
+    let h = '<div class="dr-head"><a class="dr-brand" href="'+SITE_HOME+'">'+(document.querySelector("#hero .atom")? document.querySelector("#hero .atom").outerHTML : "")+
+      '<span>楽楽（らくらく）高校物理</span></a><button type="button" class="dr-x" aria-label="閉じる">×</button></div>'+
+      '<a class="dr-home" href="'+SITE_HOME+'"><span class="dr-hi" aria-hidden="true">'+(nav.querySelector(".navhome svg")||{outerHTML:""}).outerHTML+'</span>'+
+      '<span><b>ホーム</b><small>トップページ（分野ごとの一覧・検索・更新履歴）</small></span><span class="dr-go" aria-hidden="true">→</span></a>';
+    let lastG = "";
+    data.forEach(sec=>{
+      if(sec.g !== lastG){ h += '<p class="dr-g">'+esc(sec.g)+'</p>'; lastG = sec.g; }
+      h += '<section class="dr-sec" style="--c:'+esc(sec.color)+'"><h3><i></i>'+esc(sec.name)+'</h3><ul>';
+      sec.items.forEach(it=>{
+        const cur = (it.u === here);
+        h += '<li><a href="'+esc(SITE_HOME+it.u)+'"'+(cur? ' aria-current="page" class="cur"' : '')+'>'+esc(it.t)+(cur? '<em>いま見ているページ</em>' : '')+'</a></li>';
+      });
+      h += '</ul></section>';
+    });
+    h += '<a class="dr-form" href="'+SITE_FORM+'" target="_blank" rel="noopener">感想・励ましの言葉・要望・バグ報告はこちら<span aria-hidden="true">↗</span></a>';
+    dr.innerHTML = h;
+    dr.querySelector(".dr-x").addEventListener("click", ()=>close());
+  };
+  render(SITE_SNAPSHOT);
+  const btn = document.getElementById("bPages");
+  let lastFocus = null;
+  function open(){ lastFocus = document.activeElement; dr.hidden = false; scrim.hidden = false;
+    requestAnimationFrame(()=>{ dr.classList.add("on"); scrim.classList.add("on"); });
+    document.documentElement.classList.add("drawer-open"); if(btn) btn.setAttribute("aria-expanded","true");
+    const cur = dr.querySelector("a.cur") || dr.querySelector("a"); if(cur) setTimeout(()=>{ cur.focus({preventScroll:true}); cur.scrollIntoView({block:"center"}); }, 60); }
+  function close(){ if(dr.hidden) return; dr.classList.remove("on"); scrim.classList.remove("on");
+    document.documentElement.classList.remove("drawer-open"); if(btn) btn.setAttribute("aria-expanded","false");
+    setTimeout(()=>{ dr.hidden = true; scrim.hidden = true; }, 260); if(lastFocus && lastFocus.focus) lastFocus.focus({preventScroll:true}); }
+  if(btn) btn.addEventListener("click", ()=>{ dr.hidden? open() : close(); });
+  scrim.addEventListener("click", close);
+  document.addEventListener("keydown", (ev)=>{
+    if(dr.hidden) return;
+    if(ev.key === "Escape"){ ev.preventDefault(); close(); return; }
+    if(ev.key === "Tab"){                                  // パネルの中だけでフォーカスを回す
+      const f = dr.querySelectorAll("a[href],button"); if(!f.length) return;
+      const a = f[0], z = f[f.length-1];
+      if(ev.shiftKey && document.activeElement === a){ ev.preventDefault(); z.focus(); }
+      else if(!ev.shiftKey && document.activeElement === z){ ev.preventDefault(); a.focus(); }
+    }
+  });
+  window.SITENAV = { open, close, render };
+  /* 公開先で開いたときだけ、トップページから最新の一覧を読みこむ（失敗したら写しのまま） */
+  if(location.protocol === "https:" && /physics-chiba\.github\.io$/.test(location.hostname) && window.fetch){
+    fetch(SITE_HOME + "index.html", {cache:"no-cache"}).then(r=> r.ok? r.text() : "").then(txt=>{
+      const d = txt && parseSiteIndex(txt); if(d) render(d);
+    }).catch(()=>{});
+  }
+}
+document.addEventListener("DOMContentLoaded", ()=>{ buildSiteDrawer(); });
+
+
+/* ===== 85_design.js：デザインの動き（basics-of-motion-on-plane.html の 85_design.js をこのページ用に直した・第32回） =====
+   ・ヒーローのステージ：左＝なめらかな斜面、右＝摩擦のある斜面。それぞれ K・U・E の棒（案 B）。
+   ・スライドバーの塗り（--p）、タブ列の下の読み進みの線（--prog）、要点カード、フッター。
+   ・ボタンプレス・浮くボタン・トースト（スキル physics-sim-page §3.7）。
+   ・画面に見えていないとき・タブが隠れているとき・ページの図の再生中・動きを減らす設定・一時停止のときは動かさない。 */
+(function () {
+  'use strict';
+  var RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var JP = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",YuGothic,Meiryo,sans-serif';
+  var MATH = '"KaTeX_Math","KaTeX_Main",serif';
+
+  /* ===== ヒーローのステージ（★第32回★ 案 B：左右 2 等分）=====
+     左＝なめらかな斜面、右＝摩擦のある斜面を、同じ高さ h からすべり下りる物体。それぞれの右に K・U・E の棒。
+     左：K が増えた分だけ U が減り、E＝K＋U は一定。右：動摩擦力の負の仕事の分だけ E が減る（減った分は灰色の点線の枠）。
+     物理は本物の式：a＝g sinθ（左）、a＝g(sinθ − μ′cosθ)（右）。時間も同じ g で比べる（右のほうが遅く着く）。
+     暗い地なので、エネルギーの色は同じ色相の明るい版（K 緑・U 茶・E 青灰）。 */
+  function initStage() {
+    var cv = document.getElementById('heroCv'); if (!cv) return;
+    var ctx = cv.getContext('2d');
+    var C = { ink: '#f3f6fa', dim: 'rgba(243,246,250,.69)', faint: 'rgba(243,246,250,.22)', acc: '#4fa8ff', acc2: '#9fd0ff', rim: '#2f7fd6',
+      K: '#3ccf86', U: '#c99a62', E: '#b4c3d6', lost: 'rgba(170,182,198,.55)', fric: '#3fd6d0' };
+    var W = 0, H = 0, dpr = 1, run = false, raf = 0, last = 0, t = 0, paused = false, rate = 1, g = null;
+    var TH = 30 * Math.PI / 180, MU = 0.3;
+    var aL = Math.sin(TH), aR = Math.sin(TH) - MU * Math.cos(TH);      /* g を 1 とした加速度 */
+    var TR = 3.2, TL = TR * Math.sqrt(aR / aL);                          /* 下まで着く時間（右のほうが長い） */
+    var HOLD = 1.5, CYC = TR + HOLD;
+    var LOSS = MU * Math.cos(TH) / Math.sin(TH);                         /* 右の、下まで来たときの E の減り（はじめの E を 1） */
+    function setup() {
+      var r = cv.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = Math.max(280, r.width); H = Math.max(170, r.height);
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      /* 広い画面は左右に 2 等分、せまい画面（スマホ）は上下に 2 段 */
+      var vert = W < 560, A, B;
+      if (vert) { A = { x: 0, y: 0, w: W, h: H / 2 }; B = { x: 0, y: H / 2, w: W, h: H / 2 }; }
+      else { A = { x: 0, y: 0, w: W / 2, h: H }; B = { x: W / 2, y: 0, w: W / 2, h: H }; }
+      g = { vert: vert, A: A, B: B, sc: Math.min(1, Math.min(A.w / 420, A.h / 250)) };
+    }
+    function text(s, x, y, col, size, al, bold) {
+      ctx.save(); ctx.fillStyle = col; ctx.font = (bold ? '700 ' : '600 ') + size + 'px ' + JP; ctx.textAlign = al || 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s, x, y); ctx.restore();
+    }
+    function mtext(s, x, y, col, size, al) {        /* 記号（斜体） */
+      ctx.save(); ctx.fillStyle = col; ctx.textBaseline = 'middle'; ctx.textAlign = al || 'center';
+      ctx.font = 'italic ' + size + 'px ' + MATH; ctx.fillText(s, x, y); ctx.restore();
+    }
+    function arrow(x1, y1, x2, y2, col, w) {
+      var dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy); if (L < 2) return;
+      var ux = dx / L, uy = dy / L, hl = Math.min(10, L * 0.45), hw = hl * 0.5;
+      ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w || 2.6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - ux * hl * 0.9, y2 - uy * hl * 0.9); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - ux * hl - uy * hw, y2 - uy * hl + ux * hw); ctx.lineTo(x2 - ux * hl + uy * hw, y2 - uy * hl - ux * hw); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    /* 1 つの区画：斜面＋物体＋ K・U・E の棒。rough＝摩擦あり */
+    function panel(R, rough, tt) {
+      var sc = g.sc, cs = Math.cos(TH), sn = Math.sin(TH);
+      var barW = Math.max(14, 20 * sc), gap = Math.max(5, 7 * sc), barsW = 3 * barW + 2 * gap;
+      var padX = Math.max(14, R.w * 0.05), top = R.y + (g.vert ? 30 : 48), bot = R.y + R.h - (g.vert ? 30 : 40);
+      var slopeW = R.w - 2 * padX - barsW - Math.max(18, R.w * 0.06);
+      var Ls = Math.min(slopeW / cs, (bot - top) / sn);
+      var X0 = R.x + padX, Y0 = bot - Ls * sn, X1 = X0 + Ls * cs, Y1 = bot;  /* 斜面の上（X0,Y0）→ 下（X1,Y1） */
+      /* 台と床 */
+      ctx.save(); ctx.fillStyle = 'rgba(159,208,255,.07)'; ctx.beginPath(); ctx.moveTo(X0, Y0); ctx.lineTo(X1, Y1); ctx.lineTo(X0, Y1); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = C.dim; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(X0 - 6, Y1); ctx.lineTo(X1 + 16, Y1); ctx.moveTo(X0, Y1); ctx.lineTo(X0, Y0); ctx.lineTo(X1, Y1); ctx.stroke();
+      if (rough) {                                   /* あらい面：面にそった短い斜線 */
+        ctx.strokeStyle = 'rgba(243,246,250,.45)'; ctx.lineWidth = 1;
+        for (var q = 0.04; q < 0.99; q += 0.045) { var hx = X0 + Ls * q * cs, hy = Y0 + Ls * q * sn; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx - 5, hy + 6); ctx.stroke(); }
+      }
+      ctx.restore();
+      /* 高さ h の寸法 */
+      ctx.save(); ctx.strokeStyle = C.faint; ctx.setLineDash([3, 3]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X0 - 10, Y0); ctx.lineTo(X0 - 10, Y1); ctx.stroke(); ctx.restore();
+      mtext('h', X0 - 18, (Y0 + Y1) / 2, C.dim, Math.max(11, 13 * sc), 'right');
+      /* 運動（u＝下までの割合 0〜1） */
+      var Tm = rough ? TR : TL, tau = Math.min(tt, Tm), f = (tau / Tm) * (tau / Tm);
+      var b = Math.max(16, 24 * sc), s = f * (Ls - b * 0.9) + b * 0.45;
+      var nx = sn, ny = -cs;                           /* 斜面から外向き（右上がわ） */
+      var Px = X0 + s * cs, Py = Y0 + s * sn, Cx = Px + nx * b / 2, Cy = Py + ny * b / 2;
+      ctx.save(); ctx.translate(Cx, Cy); ctx.rotate(TH);
+      var gr = ctx.createLinearGradient(0, -b / 2, 0, b / 2); gr.addColorStop(0, C.acc2); gr.addColorStop(1, C.rim);
+      ctx.fillStyle = gr; ctx.fillRect(-b / 2, -b / 2, b, b);
+      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1; ctx.strokeRect(-b / 2, -b / 2, b, b); ctx.restore();
+      /* 動摩擦力（すべっているあいだだけ。接する面から、運動と逆向き＝斜面にそって上向き） */
+      if (rough && tt > 0.02 && tt < Tm) {
+        var FL = Math.max(22, 34 * sc);
+        arrow(Px, Py, Px - cs * FL, Py - sn * FL, C.fric, 2.6);
+        text('動摩擦力', Px - cs * FL + nx * 16, Py - sn * FL + ny * 16, C.fric, Math.max(10, 11.5 * sc), 'center', true);
+      }
+      /* エネルギー（はじめの E を 1） */
+      var x = f, U = 1 - x, E = rough ? 1 - LOSS * x : 1, K = Math.max(0, E - U);
+      var bx = R.x + R.w - padX - barsW, by = bot, bh = Math.max(40, (bot - top) * 0.92);
+      var vals = [[K, C.K, 'K'], [U, C.U, 'U'], [E, C.E, 'E']];
+      vals.forEach(function (v, i) {
+        var x0 = bx + i * (barW + gap), hh = v[0] * bh;
+        ctx.save(); ctx.fillStyle = 'rgba(243,246,250,.06)'; ctx.fillRect(x0, by - bh, barW, bh);
+        ctx.fillStyle = v[1]; ctx.fillRect(x0, by - hh, barW, hh); ctx.restore();
+        mtext(v[2], x0 + barW / 2, by + 13, v[1], Math.max(12, 15 * sc), 'center');
+        if (i === 2 && rough && v[0] < 0.999) {      /* 失われた分（動摩擦力の仕事） */
+          ctx.save(); ctx.strokeStyle = C.lost; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.2; ctx.strokeRect(x0 + 0.5, by - bh + 0.5, barW - 1, bh - hh); ctx.restore();
+        }
+      });
+      /* はじめの E の高さの点線 */
+      ctx.save(); ctx.strokeStyle = 'rgba(180,195,214,.5)'; ctx.setLineDash([2, 3]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(bx - 4, by - bh); ctx.lineTo(bx + barsW + 4, by - bh); ctx.stroke(); ctx.restore();
+      /* 見出しとひとこと */
+      var ts = Math.max(11, 12.5 * sc);
+      text(rough ? 'あらい斜面（摩擦あり）' : 'なめらかな斜面（摩擦なし）', R.x + padX, R.y + (g.vert ? 14 : 22), C.ink, ts, 'left', true);
+      var msg = rough ? (x > 0.02 ? 'E が減る' : '') : (x > 0.02 ? 'E は一定' : '');
+      if (msg) text(msg, bx + barsW / 2, R.y + (g.vert ? 14 : 22), rough ? '#d6dde7' : C.E, Math.max(10, 11.5 * sc), 'center', true);
+      if (rough && x > 0.02) text('減った分＝動摩擦力の仕事', bx + barsW, by - bh - 10, '#c3ccd8', Math.max(9.5, 10.5 * sc), 'right');
+    }
+    function draw(tt) {
+      if (!g) return;
+      ctx.clearRect(0, 0, W, H);
+      var c = ((tt % CYC) + CYC) % CYC;
+      ctx.save(); ctx.strokeStyle = 'rgba(160,200,255,.12)'; ctx.setLineDash([4, 6]); ctx.beginPath();
+      if (g.vert) { ctx.moveTo(12, H / 2); ctx.lineTo(W - 12, H / 2); } else { ctx.moveTo(W / 2, 12); ctx.lineTo(W / 2, H - 12); }
+      ctx.stroke(); ctx.restore();
+      panel(g.A, false, c); panel(g.B, true, c);
+    }
+    function pageBusy() {
+      try { return (st.shown || []).some(function (id) { return st.sims[id] && st.sims[id].playing; }); } catch (e) { return false; }
+    }
+    function frame(ts) {
+      if (!run) return;
+      if (pageBusy()) { stop(); return; }              /* ページの図の再生中は止める（同時に動くのは 1 つだけ） */
+      var dtm = last ? Math.min(0.05, (ts - last) / 1000) : 0; last = ts;
+      t += dtm * rate; draw(t);
+      raf = requestAnimationFrame(frame);
+    }
+    function start() { if (run || RM || paused || pageBusy()) return; run = true; last = 0; raf = requestAnimationFrame(frame); }
+    function stop() { run = false; cancelAnimationFrame(raf); }
+    setup(); t = TR; draw(t);                         /* 動かないとき（動きを減らす設定など）は、下まで来た場面を見せる */
+    if (!RM) t = 0;
+    window.__hero = { frame: function (tt) { stop(); t = tt; draw(tt); }, start: start, stop: stop, cycle: CYC };
+    var rz = 0; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { setup(); draw(t); }, 120); });
+    function onScreen() { var r = cv.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) { es.forEach(function (en) { (en.isIntersecting && !document.hidden) ? start() : stop(); }); }, { threshold: 0.05 }).observe(cv);
+    } else start();
+    document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else if (onScreen()) start(); });
+    var ctl = document.querySelector('#hero .stagectl');
+    if (ctl) {
+      var pp = ctl.querySelector('.pp'), sl = ctl.querySelector('.slow');
+      if (sl) { if (RM) sl.hidden = true;
+        sl.addEventListener('click', function () { rate = (rate === 1 ? 0.35 : 1); sl.setAttribute('aria-pressed', rate < 1 ? 'true' : 'false'); if (!paused) start(); }); }
+      if (pp) { if (RM) pp.hidden = true;
+        pp.addEventListener('click', function () { paused = !paused; pp.classList.toggle('paused', paused); pp.setAttribute('aria-label', paused ? '再生' : '一時停止');
+          if (paused) { stop(); draw(t); } else start(); }); }
+    }
+    /* ページの図の ▶ スタートを押したら止める */
+    document.addEventListener('click', function (ev) { if (ev.target.closest && ev.target.closest('#bPlay')) stop(); }, true);
+  }
+
+  /* スライドバーの塗り：値が変わったら --p を書きかえる（プログラムから値を入れたときも、軽い見回りで拾う） */
+  function syncRange(el) {
+    var mn = parseFloat(el.min) || 0, mx = parseFloat(el.max), v = parseFloat(el.value);
+    var p = (isFinite(mx) && mx > mn) ? (v - mn) / (mx - mn) * 100 : 0, s = p.toFixed(1) + '%';
+    if (el._p !== s) { el._p = s; el.style.setProperty('--p', s); }
+  }
+  function initRanges() {
+    document.addEventListener('input', function (ev) { if (ev.target && ev.target.type === 'range') syncRange(ev.target); }, true);
+    var sweep = function () {
+      if (document.hidden) return;
+      Array.prototype.forEach.call(document.querySelectorAll('#secstack input[type=range]'), syncRange);
+      /* 光っている ▶ スタートが画面の外にあるときは、光の輪のアニメを止める（見えないのに CPU を使っていた） */
+      Array.prototype.forEach.call(document.querySelectorAll('#secstack #bPlay.sg-glow, #secstack #bPlay.pulse'), function (b) {
+        var r = b.getBoundingClientRect(), off = r.bottom < 0 || r.top > innerHeight;
+        if (b.classList.contains('offv') !== off) b.classList.toggle('offv', off);
+      });
+    };
+    sweep(); setInterval(sweep, 150);
+  }
+
+  /* タブ列の下の読み進みの線 */
+  function initProgress() {
+    var nav = document.getElementById('tabs'); if (!nav) return;
+    var pend = false;
+    var upd = function () { pend = false; var h = document.documentElement, max = h.scrollHeight - innerHeight;
+      nav.style.setProperty('--prog', max > 0 ? Math.min(1, Math.max(0, scrollY / max)).toFixed(4) : 0); };
+    window.addEventListener('scroll', function () { if (!pend) { pend = true; requestAnimationFrame(upd); } }, { passive: true });
+    window.addEventListener('resize', upd); upd();
+  }
+
+  /* ヒーローの 3 つの要点：#1 のような章なら章の頭へ、#1-5 のような節ならその節へ */
+  function initIdeas() {
+    Array.prototype.forEach.call(document.querySelectorAll('#hero .ideas a'), function (a) {
+      a.addEventListener('click', function (ev) {
+        ev.preventDefault(); var h = a.getAttribute('href');
+        if (/^#\d$/.test(h)) { gotoMode(+h.slice(1)); window.scrollTo({ top: contentTop(), behavior: 'auto' }); return; }
+        var q = parseHash(h); if (q.id) gotoSim(q.id);
+      });
+    });
+  }
+
+  /* タブ列：ヒーローを過ぎたら .stuck */
+  function initStuck() {
+    var hero = document.getElementById('hero'), nav = document.getElementById('tabs');
+    if (!hero || !nav || !('IntersectionObserver' in window)) return;
+    new IntersectionObserver(function (es) { es.forEach(function (en) { nav.classList.toggle('stuck', !en.isIntersecting); hero.classList.toggle('off', !en.isIntersecting); }); }, { threshold: 0 }).observe(hero);
+  }
+
+  /* フッター：題名と章の目次 */
+  function initFooter() {
+    var f = document.querySelector('#wrap footer'); if (!f) return;
+    document.body.insertBefore(f, document.getElementById('wrap').nextSibling);
+    var items = MODES.map(function (M) { return '<li><a href="#' + M.n + '" data-mode="' + M.n + '"><b>' + CIRC[M.n - 1] + '</b>' + M.name + '</a></li>'; }).join('');
+    f.innerHTML = '<div class="ft-in"><p class="ft-mark">Mechanical Energy &amp; Work<span>力学的エネルギー 〜非保存力の仕事との関係〜</span></p>' +
+      '<ul class="ft-nav">' + items + '</ul>' +
+      '<div class="ft-base"><span><a class="ft-home" href="' + HOME_URL + '">⌂ 楽楽（らくらく）高校物理 トップページ</a>　／　高校物理 ・ 力学</span><span class="ft-r"><button type="button" class="ft-pages">ほかのページ一覧</button><a href="#top" class="ft-top">▲ ページの一番上へ</a></span></div></div>';
+    Array.prototype.forEach.call(f.querySelectorAll('a[data-mode]'), function (a) {
+      a.addEventListener('click', function (ev) { ev.preventDefault(); gotoMode(+a.getAttribute('data-mode')); window.scrollTo({ top: contentTop(), behavior: 'auto' }); });
+    });
+    var fp = f.querySelector('.ft-pages'); if (fp) fp.addEventListener('click', function () { if (window.SITENAV) window.SITENAV.open(); });
+    var tp = f.querySelector('.ft-top'); if (tp) tp.addEventListener('click', function (ev) { ev.preventDefault(); window.scrollTo({ top: 0, behavior: 'auto' }); });
+  }
+
+  /* §3.7 01b：押すと図が動くボタン（▶ スタート・↺ リセット）は、押した瞬間に少し浮く */
+  function initLift() {
+    var SEL = '#bPlay, #bReset';
+    document.addEventListener('pointerdown', function (ev) {
+      var b = ev.target.closest && ev.target.closest(SEL); if (!b || b.disabled) return;
+      b.classList.remove('lift'); void b.offsetWidth; b.classList.add('lift');
+      clearTimeout(b._lt); b._lt = setTimeout(function () { b.classList.remove('lift'); }, 450);
+    }, true);
+  }
+  /* §3.7 07：押せないボタンを押したら、図の上のはしに理由を短く出す */
+  function toast(sec, html) {
+    var cv = sec.querySelector('#mainCv'); if (!cv) return;
+    var host = cv.parentElement, el = host.querySelector(':scope > .toast');
+    if (!el) { el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); host.appendChild(el); if (getComputedStyle(host).position === 'static') host.style.position = 'relative'; }
+    el.innerHTML = html; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    clearTimeout(el._tm); el._tm = setTimeout(function () { el.classList.remove('show'); }, 2600);
+  }
+  window.secToast = toast;
+  function initToast() {
+    document.addEventListener('pointerdown', function (ev) {
+      var b = ev.target && ev.target.closest && ev.target.closest('button');
+      if (!b || !b.disabled) return; var sec = b.closest('.simsec'); if (!sec) return;
+      toast(sec, b.getAttribute('data-why') || 'このボタンは、いまは使えません。');
+    }, true);
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    initFooter(); initStage(); initRanges(); initProgress(); initIdeas(); initStuck(); initLift(); initToast();
+  });
+})();
+/* ===== 86_secpin.js：節の番号（「3-2」など）を、スクロールして見出しが隠れても、タブ列のすぐ下（カードの左の余白）に残す =====
+   スキル physics-sim-page §3.7。節のカードの左に余白がないとき（スマホ・タブレット）は出さない。番号を押すとその節の頭へもどる。 */
+(function () {
+  var pin = document.createElement('a');
+  pin.className = 'secnum secpin'; pin.href = '#'; pin.setAttribute('aria-hidden', 'true'); pin.tabIndex = -1;
+  document.body.appendChild(pin);
+  var cur = null;
+  function navH() { var t = document.getElementById('tabs'); if (!t) return 0; return Math.max(0, t.getBoundingClientRect().bottom); }
+  function upd() {
+    var top = navH(), secs = document.querySelectorAll('article.simsec'), hit = null, num = null;
+    for (var i = 0; i < secs.length; i++) {
+      var s = secs[i]; if (s.offsetParent === null) continue;
+      var r = s.getBoundingClientRect(); if (r.bottom < top + 48 || r.top > top) continue;
+      num = s.querySelector('.simhead .simno'); if (!num) continue;
+      if (num.getBoundingClientRect().bottom < top + 2) hit = s;
+      break;
+    }
+    if (!hit) { if (cur) { pin.classList.remove('on'); cur = null; } return; }
+    if (cur !== hit) { cur = hit; pin.textContent = num.textContent; }
+    var sl = hit.getBoundingClientRect().left, pw = pin.offsetWidth || num.getBoundingClientRect().width;
+    if (sl < pw + 16) { pin.classList.remove('on'); cur = null; return; }   /* 左に余白がないときは出さない */
+    pin.style.left = Math.round(sl - pw - 8) + 'px'; pin.style.top = Math.round(top + 8) + 'px';
+    pin.classList.add('on');
+  }
+  pin.addEventListener('click', function (ev) {
+    ev.preventDefault(); if (!cur) return;
+    window.scrollTo({ top: window.scrollY + cur.getBoundingClientRect().top - navH() - 12, behavior: 'auto' });
+  });
+  var q = false; function req() { if (q) return; q = true; requestAnimationFrame(function () { q = false; upd(); }); }
+  window.addEventListener('scroll', req, { passive: true }); window.addEventListener('resize', req);
+  setTimeout(upd, 300);
+})();
 /* ===== 90_boot.js ===== */
 /* 起動とテスト用フック */
 'use strict';
 (function () {
   initState();
+  buildHero();                           /* ★第32回★ ヒーロー（82_page.js）。コンテンツ一覧のボタン（#bToc）はこの中 */
   drawLegend();
   renderMath(document.body);
 
@@ -11303,7 +12486,8 @@ function tick(ts) {
   showMode(DEFS[hp.id].mode, hp.id);
   buildTabs();
   buildToc();
-  if (hadHash && st.shown[0] !== hp.id) scrollSimIntoView();
+  if (hadHash && hp.mode) setTimeout(function () { window.scrollTo({ top: contentTop(), behavior: 'auto' }); }, 0);
+  else if (hadHash) scrollSimIntoView();
   var spyT = false;
   window.addEventListener('scroll', function () {
     if (spyT) return;
@@ -11360,7 +12544,7 @@ function tick(ts) {
     }
   });
 
-  requestAnimationFrame(tick);
+  wakeTick();
 
   /* ===== 自動テスト用のフック ===== */
   window.TEST = {
