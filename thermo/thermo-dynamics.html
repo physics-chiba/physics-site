@@ -746,6 +746,17 @@ details.di26 .katex{font-size:1em}
 
 /* 第34回：②-1-1 の「参考に作成しました」のカード */
 .secdesc .credit{margin:14px 0 2px; padding:12px 18px; background:#fff; border:1px solid #e6e1d7; border-radius:14px; color:#69717d; font-size:.86rem; line-height:1.75}
+/* 第37回：③-4 の時間バーを半分に、「全て最初の設定に戻す」もいっしょに左へ。右に「操作 加熱する｜冷却する」 */
+#s33 .playbar .btns .resetall.rsend{margin-left:0}
+#s33 .playbar .btns .subbtns.op34{position:static;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:700px){ #s33 .playbar .btns .subbtns.op34{margin-left:0;width:100%;justify-content:center} #s33 .playbar .btns .subbtns.op34 button.b.seg{font-size:.92rem;padding:.3em .9em} }
+#s33 .playbar .btns .tbar{flex:0 1 calc((100% - 450px) / 2)}
+@media (max-width:860px){ #s33 .playbar .btns .tbar{flex:1 1 96px} }
+#s33 .playbar .btns .op34 button.b.seg{font:inherit;font-size:1rem;font-weight:800;padding:.35em 1.1em;border-radius:999px;border:2px solid #1f6fb2;background:#fff;color:#1f6fb2;box-shadow:none;min-height:0}
+#s33 .playbar .btns .op34 button.b.seg.on{background:#1f6fb2;color:#fff}
+#s33 .playbar .btns .op34 .subcap{font-weight:800;font-size:.85rem;color:#3a414c}
+@media (max-width:700px){ #s33 .playbar .btns .op34 button.b.seg{font-size:.92rem;padding:.3em .9em} }
+@media (min-width:861px) and (max-width:1199px){ #s33 .playbar .btns .tbar{flex:0 1 calc((100% - 530px) / 2)} }
 </style>
 </head>
 <body id="top">
@@ -3757,30 +3768,36 @@ var S3C = {
    第3回：thermal-energy.html の ①-4（比熱）と同じ並び。左＝定積、まん中＝定圧、右＝2 つの T-t グラフ。
    同じヒーターで同じ熱量を加え、温度の上がり方の違いでモル比熱の違いを見る（1 mol、300 K から） */
 var S33 = {
-  DUR:6, T0:300, COLS:["#1f6fb2","#b5651d"], COLD:["#7b3fd4","#0f8a6e"],   /* 第13回：二原子分子は色を変える（定積＝紫、定圧＝青緑） */
+  DUR:6, T0:300, op:"heat",   /* 第37回：操作「加熱する（300 K から）｜冷却する（400 K から）」 */ COLS:["#1f6fb2","#b5651d"], COLD:["#7b3fd4","#0f8a6e"],   /* 第13回：二原子分子は色を変える（定積＝紫、定圧＝青緑） */
   init:function(sec){
     var self=this; this.sec=sec; this.cv=sec.querySelector("canvas.main"); this.msg=sec.querySelector(".msgbox");
     this.A=new Gas(20, 331); this.B=new Gas(20, 332); this.A2=new Gas(20, 333); this.B2=new Gas(20, 334); this.clk=0;
-    this.run=new Runner({ startText:"▶ スタート（加熱する）", step:function(dt){ self.clk+=dt; self.mv(dt); self.tb.sync(); return self.run.t>=self.DUR; }, draw:function(){ self.draw(); }, reset:function(){}, info:function(){ return ''; } });
+    this.run=new Runner({ startText:function(){ return self.op==="cool"? "▶ スタート（冷却する）" : "▶ スタート（加熱する）"; }, step:function(dt){ self.clk+=dt; self.mv(dt); self.tb.sync(); return self.run.t>=self.DUR; }, draw:function(){ self.draw(); }, reset:function(){}, info:function(){ return ''; } });
     this.run.bind(sec);
     this.tb=wireTimeBar(sec, this.run, function(){ return self.DUR; }, function(){});
     this.og=objGrid(sec, true);   /* 第5回：thermal-energy ①-2 と同じ。箱から図のシリンダーへ点線。左にスタート類とグラフ */
     /* 第9回：時間バーは「リセット」の右、「全て最初の設定に戻す」はその行の右はし */
     var btns=sec.querySelector(".playbar .btns"), tbar=sec.querySelector(".playbar .tbar"), ra=sec.querySelector(".playbar .resetall");
     if(btns && tbar){ btns.appendChild(tbar); } if(btns && ra){ btns.appendChild(ra); ra.classList.add("rsend"); }
+    /* 第37回：時間バーを半分にして「全て最初の設定に戻す」もいっしょに左へ。空いた右に「操作　加熱する｜冷却する」（thermal-energy ①-5 の「組み合わせ」と同じ目立つボタン） */
+    if(btns){ var ob=document.createElement("div"); ob.className="subbtns op34"; ob.innerHTML='<span class="subcap">操作</span>'+
+        '<button class="b seg on" type="button" data-g="op34" data-v="heat" aria-pressed="true">加熱する</button><button class="b seg" type="button" data-g="op34" data-v="cool" aria-pressed="false">冷却する</button>';
+      btns.appendChild(ob);
+      this.sop=wireSeg(sec, "op34", function(v){ if(self.op===v) return; self.op=v; self.run.reset(); self.tb.sync(); self._mh=null; self.draw(); }); }
     var pbar=sec.querySelector(".playbar"), ogEl=sec.querySelector(".og"); if(pbar && ogEl){ ogEl.parentNode.insertBefore(pbar, ogEl); pbar.classList.add("pb34"); }   /* 1 行に並ぶよう、行の幅いっぱいに出す */
     /* 第9回：下の段（二原子分子）は、たたんでおき、押すと開く */
     this.cv.parentElement.insertAdjacentHTML("afterend", '<details class="di34"><summary>二原子分子の場合（クリックで開く）</summary><div class="cvwrap cv2w"><canvas class="c2"></canvas></div></details>');   /* 第11回：下の注は消す */
     this.cv2=sec.querySelector("canvas.c2"); this.dt=sec.querySelector("details.di34");
     this.dt.addEventListener("toggle", function(){ self.draw(); });
-    sec.querySelector(".resetall").addEventListener("click", function(){ resetSlow(sec,self.run); self.run.reset(); self.tb.sync(); });
+    sec.querySelector(".resetall").addEventListener("click", function(){ resetSlow(sec,self.run); self.op="heat"; if(self.sop) self.sop.set("heat"); self.run.reset(); self.tb.sync(); self._mh=null; self.draw(); });
     onResize(this.cv.parentElement, function(){ self.draw(); });
     idleLoop(sec, function(dt){ if(self.run.state!=="run"){ self.clk+=dt; self.mv(dt); self.draw(); } });
     this.draw();
   },
+  Tst:function(){ return this.op==="cool"? 400 : this.T0; },   /* はじめの温度：加熱は 300 K、冷却は 400 K */
   CV:function(mol){ return (mol==="di"? 2.5 : 1.5)*RGAS; },
   rate:function(){ return 1.5*RGAS*100/this.DUR; },                     /* ヒーターの熱［J/s］：単原子分子の定積がちょうど 100 K 上がる（2 つの段で同じ） */
-  Ts:function(t, mol){ var Q=this.rate()*clamp(t,0,this.DUR), cv=this.CV(mol); return [this.T0+Q/cv, this.T0+Q/(cv+RGAS), Q]; },
+  Ts:function(t, mol){ var sg=(this.op==="cool")? -1 : 1, T0=this.Tst(), Q=this.rate()*clamp(t,0,this.DUR), cv=this.CV(mol); return [T0+sg*Q/cv, T0+sg*Q/(cv+RGAS), Q]; },   /* 冷却は同じ速さで熱を取り去る */
   mv:function(dt){ var a=this.Ts(this.run.t,"mono"), b=this.Ts(this.run.t,"di");
     if(this.ga) this.A.step(dt, this.ga.L, this.ga.h, 50*Math.sqrt(a[0]/300), 5); if(this.gb) this.B.step(dt, this.gb.L, this.gb.h, 50*Math.sqrt(a[1]/300), 5);
     if(this.ga2) this.A2.step(dt, this.ga2.L, this.ga2.h, 50*Math.sqrt(b[0]/300), 5); if(this.gb2) this.B2.step(dt, this.gb2.L, this.gb2.h, 50*Math.sqrt(b[1]/300), 5); },
@@ -3792,14 +3809,16 @@ var S33 = {
     c.clearRect(0,0,W,H);
     var t=this.run.t, T2=this.Ts(t,mol), di=(mol==="di"), running=this.run.state==="run";
     var gw=wide? W*0.40 : W, c1=wide? gw+(W-gw)/2 : W/2, figH=wide? H : H*0.56, anc=[];
-    var V0=RGAS*300/1e5*100;
+    var V0=RGAS*this.Tst()/1e5*100, cool=(this.op==="cool");   /* 定積のシリンダーの体積は、はじめの状態（1.0×10⁵ Pa）のまま */
     for(var i=0;i<2;i++){
       var R=wide? {x:(i? c1 : gw), w:(i? W-c1 : c1-gw)} : {x:i*W/2, w:W/2};
       var h=Math.min(64, R.w*0.30), ox=wide? R.x+Math.max(h/2+34, R.w*0.30) : R.x+R.w*0.5, baseY=figH-(wide? 26 : 62), Lmax=baseY-(wide? 74 : 66), Tk=T2[i], Vv=i? RGAS*Tk/1e5*100 : V0, L=Lmax*Vv/4.6;
       var g={L:L, h:h}; if(di){ if(i===0) this.ga2=g; else this.gb2=g; } else { if(i===0) this.ga=g; else this.gb=g; }
       ground(c, ox-h/2-30, ox+h/2+30, baseY+13);
-      drawCylinder(c, new CylFrame(ox, baseY, "up"), {L:L, Lmax:Lmax, h:h, T:Tk, gas:i? gB : gA, r:3.8, pt:11, lock:(i===0), rotDi:di, clk:this.clk, cont:"ins", noInsLab:true, heater:true, heat:(running? 1 : 0), thermo:true, thLen:18});
-      if(i===1 && (running || t>0)){ var yb=Math.max(baseY-L-30, baseY-Lmax+24); blockArrow(c, ox+h/2+20, yb+10, ox+h/2+20, yb-22, 8, "#5cc47a"); T(c, "仕事", ox+h/2+34, yb-8, {size:10.5, bold:true, col:COL.work, halo:true}); }
+      drawCylinder(c, new CylFrame(ox, baseY, "up"), {L:L, Lmax:Lmax, h:h, T:Tk, gas:i? gB : gA, r:3.8, pt:11, lock:(i===0), rotDi:di, clk:this.clk, cont:"ins", noInsLab:true, heater:true, heat:(running? (cool? -1 : 1) : 0), thermo:true, thLen:18});
+      if(i===1 && (running || t>0)){ var yb=Math.max(baseY-L-30, baseY-Lmax+24);
+        if(cool){ blockArrow(c, ox+h/2+20, yb-22, ox+h/2+20, yb+10, 8, "#5cc47a"); T(c, "仕事（外から）", ox+h/2+34, yb-8, {size:10.5, bold:true, col:COL.work, halo:true}); }   /* 第37回：冷却では外から押しこまれる */
+        else { blockArrow(c, ox+h/2+20, yb+10, ox+h/2+20, yb-22, 8, "#5cc47a"); T(c, "仕事", ox+h/2+34, yb-8, {size:10.5, bold:true, col:COL.work, halo:true}); } }
       /* 第13回：ピストンの上に「定積　ピストン固定」「定圧　ピストンは自由」（二原子分子は色を変える）。式は図の右に、入りきらないときは字を小さく */
       var cl=(di? this.COLD : this.COLS)[i], ytop=baseY-Lmax-38;
       c.save(); c.font="800 14px "+FONT; var w1=c.measureText(i? "定圧" : "定積").width; c.font="700 10.5px "+FONT; var w2=c.measureText(i? "ピストンは自由" : "ピストン固定").width; c.restore();
@@ -3820,7 +3839,7 @@ var S33 = {
     for(var k=0;k<2;k++){ c.save(); c.strokeStyle=CL[k]; c.lineWidth=2.6; c.beginPath();
       for(var j=0;j<=40;j++){ var tt=t*j/40, Tq=this.Ts(tt,mol)[k]; if(j) c.lineTo(P.X(tt),P.Y(Tq)); else c.moveTo(P.X(tt),P.Y(Tq)); } c.stroke();
       c.fillStyle=CL[k]; c.beginPath(); c.arc(P.X(t),P.Y(T2[k]),4,0,7); c.fill(); c.restore();
-      if(t>0) T(c, (k? "定圧" : "定積"), P.X(t)+(t>this.DUR*0.8? -8 : 8), P.Y(T2[k])+(k? 14 : -10), {size:11, bold:true, col:CL[k], align:(t>this.DUR*0.8? "right" : "left"), halo:true}); }
+      if(t>0) T(c, (k? "定圧" : "定積"), P.X(t)+(t>this.DUR*0.8? -8 : 8), P.Y(T2[k])+((k? 1 : 0)!==(this.op==="cool"? 1 : 0)? 14 : -10),   /* 冷却では定積が下 */ {size:11, bold:true, col:CL[k], align:(t>this.DUR*0.8? "right" : "left"), halo:true}); }
     /* 第12回：単原子分子の点線は、二原子分子の線の上に重ねてはっきり描く（単原子分子の定圧と二原子分子の定積は同じ線になる） */
     /* 第14回：単原子分子の点線は、アニメが終わってから描く。グラフの右上のスイッチで消せる（初めは ON） */
     if(di){ if(!this.ckm){ this.showMono=true; this.ckm=cvChecks(cv.parentElement, [["mono","単原子分子のグラフを表示",true]], function(k,on){ self.showMono=on; self.draw(); }); }
@@ -3829,7 +3848,7 @@ var S33 = {
         for(var j2=0;j2<=40;j2++){ var t2=t*j2/40, Tm=this.Ts(t2,"mono")[m]; if(j2) c.lineTo(P.X(t2),P.Y(Tm)); else c.moveTo(P.X(t2),P.Y(Tm)); } c.stroke();
         c.globalAlpha=1; c.strokeStyle=this.COLS[m]; c.lineWidth=2.4; c.stroke(); c.restore();
         /* 第13回：ラベルは線のすぐ上（単原子分子の定積の点線と重なってもよい） */
-        if(t>this.DUR*0.25){ var tm=t*(m? 0.42 : 0.5), Tq2=this.Ts(tm,"mono")[m], ang=Math.atan2(P.Y(this.Ts(t,"mono")[m])-P.Y(this.T0), P.X(t)-P.X(0));
+        if(t>this.DUR*0.25){ var tm=t*(m? 0.42 : 0.5), Tq2=this.Ts(tm,"mono")[m], ang=Math.atan2(P.Y(this.Ts(t,"mono")[m])-P.Y(this.Tst()), P.X(t)-P.X(0));
           c.save(); c.translate(P.X(tm), P.Y(Tq2)-6); c.rotate(ang); T(c, m? (W>560? "単原子分子の定圧（二原子分子の定積と同じ）" : "単原子分子の定圧") : "単原子分子の定積", m? 0 : -4, 0, {size:10.5, bold:true, col:this.COLS[m], align:(m? "left" : "right"), halo:true}); c.restore(); } } }
     /* 第11回：グラフ・定積・定圧の間に区切りの線 */
     c.save(); c.strokeStyle="#9aa1ab"; c.lineWidth=1.4; c.beginPath();
@@ -3843,10 +3862,11 @@ var S33 = {
     if(this.tb) this.tb.sync();
     this.tier(this.cv, "mono", this.A, this.B, true);
     if(this.dt && this.dt.open) this.tier(this.cv2, "di", this.A2, this.B2, false);
-    var t=this.run.t, a=this.Ts(t,"mono"), b=this.Ts(t,"di"), Q=a[2];
-    var mh='加えた熱量 '+tex("Q")+' = <span class="num">'+Math.round(Q)+'</span> J　単原子分子：定積 '+tex("\\Delta T")+' = <span class="num">'+(a[0]-this.T0).toFixed(1)+'</span> K、定圧 <span class="num">'+(a[1]-this.T0).toFixed(1)+'</span> K'+
-      '　／　二原子分子：定積 <span class="num">'+(b[0]-this.T0).toFixed(1)+'</span> K、定圧 <span class="num">'+(b[1]-this.T0).toFixed(1)+'</span> K'+
-      (t>=this.DUR-1e-6? '<br>定圧では、受け取った熱の一部が仕事になるので、温度の上がり方が小さい。二原子分子は回転にもエネルギーが分かれるので、さらに上がりにくい（'+tex("C_V")+' が大きい）。' : '');
+    var t=this.run.t, a=this.Ts(t,"mono"), b=this.Ts(t,"di"), Q=a[2], T0=this.Tst(), cool=(this.op==="cool"), sgn=function(v){ return (v>0.05? "＋" : (v<-0.05? "−" : ""))+Math.abs(v).toFixed(1); };
+    var mh=(cool? '取り去った熱量 ' : '加えた熱量 ')+tex("Q")+' = <span class="num">'+Math.round(Q)+'</span> J（初め '+T0+' K）　単原子分子：定積 '+tex("\\Delta T")+' = <span class="num">'+sgn(a[0]-T0)+'</span> K、定圧 <span class="num">'+sgn(a[1]-T0)+'</span> K'+
+      '　／　二原子分子：定積 <span class="num">'+sgn(b[0]-T0)+'</span> K、定圧 <span class="num">'+sgn(b[1]-T0)+'</span> K'+
+      (t>=this.DUR-1e-6? (cool? '<br>定圧では、ピストンが押しこまれて外から仕事をされる分、同じ熱を取り去っても温度の下がり方が小さい。二原子分子は '+tex("C_V")+' が大きいので、さらに下がりにくい（熱を蓄えて温度を保つ）。'
+        : '<br>定圧では、受け取った熱の一部が仕事になるので、温度の上がり方が小さい。二原子分子は回転にもエネルギーが分かれるので、さらに上がりにくい（'+tex("C_V")+' が大きい）。') : '');
     if(this._mh!==mh){ this.msg.innerHTML=mh; this._mh=mh; }
   }
 };
@@ -5445,13 +5465,14 @@ var DEFS = {
       '<button type="button" class="b undo3" style="margin-left:4em">↩ 1つ戻す</button>',
     right:function(){ return ''; }},
   s33:{num:4, mode:2, title:"モル比熱", short:"モル比熱", sim:S33, full:true, playFirst:true,
-    desc:'1 mol の気体を、定積（ピストン固定）と定圧（ピストンは自由）で、同じヒーターで同じ熱量を加えて温める。<span class="todo">スタートを押そう。上の段は単原子分子、下の段（クリックで開く）は二原子分子。</span><br>注目点：定圧のほうが温度が上がりにくい。気体が外に仕事をする分だけ、多くの熱が必要になる（'+tex("C_p=C_V+R")+'）。',
+    desc:'気体 1 mol を 1 K 上げるのに必要な熱量を<b>モル比熱</b>と呼ぶ（物理基礎の比熱は質量当たりの比熱（<a href="thermal-energy.html#1-3">熱とエネルギー ①-3</a>））。1 mol の気体を、定積（ピストン固定）と定圧（ピストンは自由）で、同じヒーターで同じ熱量を加えて温める。<span class="todo">スタートを押そう。上の段は単原子分子、下の段（クリックで開く）は二原子分子。操作の「冷却する」も試そう。</span><br>注目点：定圧のほうが温度が上がりにくい。気体が外に仕事をする分だけ、多くの熱が必要になる（'+tex("C_p=C_V+R")+'）。',
     sliders: '<div class="ogboxes"><div class="ogbox ref"><p class="oghead">定積<small>ピストン固定</small></p></div><div class="ogbox sub"><p class="oghead">定圧<small>ピストンは自由</small></p></div></div>',
     mid: H_timebar(),
     right:function(){ return '<div class="qcard"><p class="qt">モル比熱</p><p>1 mol の温度を 1 K 上げるのに必要な熱量。'+tex("Q=nC\\Delta T")+'。</p>'+
       '<p><b>定積モル比熱</b> '+tex("C_V")+'：体積一定。熱は全て内部エネルギーになる。'+tex("\\Delta U=nC_V\\Delta T")+'</p>'+
       '<p><b>定圧モル比熱</b> '+tex("C_p")+'：圧力一定。気体が外に仕事 '+tex(WS+"=p\\Delta V=nR\\Delta T")+' をする。</p>'+
-      '<div class="qeq">'+tex("C_p=C_V+R",true)+'</div><p>（マイヤーの関係）</p><p>比熱比 '+tex("\\gamma=\\dfrac{C_p}{C_V}")+'</p></div>'+
+      '<div class="qeq">'+tex("C_p=C_V+R",true)+'</div><p>（マイヤーの関係）</p><p>比熱比 '+tex("\\gamma=\\dfrac{C_p}{C_V}")+'</p>'+
+      '<p class="mini"><b>参考：</b>比熱の '+tex("C")+' は Capacity（容量）の C であるが、なぜ容量というのか。それは、「冷却する」の操作をすると分かるように、'+tex("C")+' が大きいと熱を蓄える（＝温度を保つ）性質が強いからである。</p></div>'+   /* 第37回：モル比熱のカードの一番下に参考 */
       '<div class="qcard"><p class="qt">単原子分子と二原子分子</p><table class="nstab"><tr><td></td><td>'+tex("C_V")+'</td><td>'+tex("C_p")+'</td><td>'+tex("\\gamma")+'</td></tr>'+
       '<tr><td>単原子分子</td><td>'+tex("\\frac{3}{2}R")+'</td><td>'+tex("\\frac{5}{2}R")+'</td><td>'+tex("\\frac{5}{3}")+'</td></tr>'+
       '<tr><td>二原子分子</td><td>'+tex("\\frac{5}{2}R")+'</td><td>'+tex("\\frac{7}{2}R")+'</td><td>'+tex("\\frac{7}{5}")+'</td></tr></table>'+

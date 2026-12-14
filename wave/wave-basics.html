@@ -8515,6 +8515,9 @@ DEFS.m3s4 = {
   gT: function () { return 1; },
   height: function (s, w) { return Math.round(clamp(w * 0.44, 250, 300)); },
   afterBuild: function (s) {
+    /* 「本当の速さ」の断り・薄い帯と線の説明は、図の下（欄外）に書く（2026-12-13 千葉さん） */
+    if (s.realNote && s.realNote.parentNode) s.realNote.parentNode.removeChild(s.realNote);
+    s.slowNote = el('p', 'slownote'); s.cw.insertAdjacentElement('afterend', s.slowNote);
     s.R.innerHTML = ''; var sw = el('div', 'row2 sliders inR'); sw.appendChild(s.varbox); s.R.appendChild(sw); s.varbox.classList.add('inR');
     /* 説明カードの上に、いまの音を五線譜で（2026-11-06 千葉さん 9 回目） */
     var sb = el('div', 'notebox'); s.noteCv = el('canvas', 'notecv'); s.noteCv.setAttribute('aria-label', '五線譜。音符をクリックするとその音が鳴る'); sb.appendChild(s.noteCv); s.R.appendChild(sb);
@@ -8681,9 +8684,9 @@ function drawM3S4(s, ctx, W, H) {
   if (tp === null || env <= 0.01) label(ctx, 'Enter キー・弦をクリックで、弦をはじく', (X(0) + kx) / 2, cy - 16, { size: nar ? 10 : 11, color: COL.faint });
   /* 動きの断り（うそをつかない：何倍ゆっくりにしているかを書く） */
   var slow = Math.round(q.f1 / fSd / (s.real ? 1 : 10)) * (s.real ? 1 : 10);
-  var t1 = nar ? '薄い帯：見える振動の幅（実際は 1 秒に ' + sig(q.f1, 3) + ' 回）' : '薄い帯：目に見える振動の幅（実際は 1 秒に ' + sig(q.f1, 3) + ' 回振動）', t2 = nar ? '線：実際の約 ' + bigNum(slow) + ' 分の 1 の速さ（振幅は拡大）' : '線：動きを実際の約 ' + bigNum(slow) + ' 分の 1 の速さにしたもの（振幅は拡大）';   /* スマホでは短く（おもりと重ならないように） */
-  label(ctx, t1, 8, H - 26, { size: nar ? 9.5 : 10.5, color: COL.ink2, align: 'left' });
-  label(ctx, t2, 8, H - 10, { size: nar ? 9.5 : 10.5, color: COL.ink2, align: 'left' });
+  var h = s.real ? '※ 実際は 1 秒に数百回（いまは ' + sig(q.f1, 3) + ' 回）振動する。線の動きは、画面（1 秒に 60 コマ）で描ける速さの近くまで速くした（実際の約 ' + bigNum(slow) + ' 分の 1）。薄い帯は、目に見える振動の幅。'
+                 : '※ 薄い帯は、目に見える弦の振動の幅。線は、弦の動きを実際（1 秒に ' + sig(q.f1, 3) + ' 回）よりずっとゆっくり描いたもの（振幅も大きく描いている）。';
+  if (s.slowNote && s.slowNote._h !== h) { s.slowNote._h = h; s.slowNote.textContent = h; }   /* 図の下（欄外）に書く（2026-12-13 千葉さん） */
 }
 /* オシロスコープ：はじいてからの時間 tp の 10 ms（だんだん小さくなる）。
    ビブラート・チョーキングでは、そのときの振動数で描く（2026-11-07 千葉さん 14 回目：ビブラートで振動数が変わるのが見えるように） */
@@ -10513,7 +10516,7 @@ function drawM4H(s, ctx, W, H) {
   var near = MUS.near(f), onM = s.keyM !== null && s.keyM !== undefined ? s.keyM : (Math.abs(near.cent) < 3 ? near.m : null);
   var jm = s.joyTok && s.joyF ? MUS.near(s.joyF).m : null, jw = jm === null ? null : (MUS.black(jm) ? jm - 1 : jm);
   NT.forEach(function (mm, i) {
-    var x = nx0 + dx * (i + 0.5), sel = onM === mm, jn = jw === mm;
+    var x = nx0 + dx * (i + 0.5), sel = onM === mm && !s.joyTok, jn = jw === mm;   /* 喜びの歌の間は、選んでいる音（f₁）は光らせない（2026-12-13 千葉さん） */
     if (jn) { ctx.save(); ctx.fillStyle = 'rgba(255,214,120,.55)'; ctx.shadowColor = '#e07b18'; ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(x, Y(MUS.step(mm)), sp * 1.25, 0, TAU); ctx.fill(); ctx.restore(); }
     noteHead(ctx, x, MUS.step(mm), Y, sp, jn ? '#e07b18' : (sel ? '#e07b18' : '#14171c'), jn && MUS.black(jm), !sel && !jn);
     var tight = dx < 22;
@@ -11732,7 +11735,7 @@ var MODES = [
   { id: 'mode2', name: '波の重なり合い', secs: ['m2s1', 'm2s2', 'm2s3', 'm2s4'], rotSwitch: false,
     en: 'Superposition of Waves',
     lead: '2 つの波が出会うと、変位は足し合わされる（重ね合わせの原理）。逆向きに進む同じ波が重なると、どちらにも進まない波（定在波）ができる。波が端で反射すると、入射波と反射波が重なって定在波ができ、両端が固定された糸では固有振動が起こる。' },
-  { id: 'mode3', name: '音波（物理基礎の範囲）', secs: ['m3s1', 'm3s2', 'm3s3', 'm3r', 'm3s4', 'm3s5'], rotSwitch: false,
+  { id: 'mode3', name: '音波', secs: ['m3s1', 'm3s2', 'm3s3', 'm3r', 'm3s4', 'm3s5'], rotSwitch: false,
     en: 'Sound Waves',
     lead: '音は空気を伝わる縦波である。音の三要素・うなり・弦と気柱の固有振動と共鳴・モノコード・気柱共鳴実験を、音を聞きながら確かめよう。' },
   { id: 'mode4', name: '音波（芸術の範囲）', secs: ['m4h', 'm4ih', 'm4v', 'm4s1', 'm4p', 'm4s2', 'm4s3', 'm4s4', 'm4s5', 'm4ref'], rotSwitch: false,
