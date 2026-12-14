@@ -757,6 +757,9 @@ details.di26 .katex{font-size:1em}
 #s33 .playbar .btns .op34 .subcap{font-weight:800;font-size:.85rem;color:#3a414c}
 @media (max-width:700px){ #s33 .playbar .btns .op34 button.b.seg{font-size:.92rem;padding:.3em .9em} }
 @media (min-width:861px) and (max-width:1199px){ #s33 .playbar .btns .tbar{flex:0 1 calc((100% - 530px) / 2)} }
+/* 第38回：③-4 の「単原子分子と二原子分子」の表の分数を読みやすく（\dfrac にして、行の高さを少し広げる） */
+#s33 .nstab td{padding-top:.35em;padding-bottom:.35em;vertical-align:middle}
+#s33 .nstab .katex{font-size:1.12em}
 </style>
 </head>
 <body id="top">
@@ -3805,14 +3808,14 @@ var S33 = {
   eq:function(c, x, y, parts, col, fs){ fs=fs||12; var x0=x; parts.forEach(function(pt){ if(typeof pt==="string") x+=T(c, pt, x, y, {size:fs, bold:true, col:col, halo:true}); else x+=SYM(c, pt[0], pt[1], x, y, {size:fs+0.5, bold:true, col:col, halo:true}); }); return x-x0; },
   tier:function(cv, mol, gA, gB, og){
     var self=this, wide=(this.cv.parentElement.clientWidth>=760);
-    var f=fitCanvas(cv, function(W){ return wide? clamp(W*0.23, 250, 280) : clamp(W*1.2, 450, 520); }), c=f.c, W=f.W, H=f.H;
+    var f=fitCanvas(cv, function(W){ return wide? clamp(W*0.23, 250, 280) : clamp(W*1.2, 450, 520)+22; }), c=f.c, W=f.W, H=f.H;
     c.clearRect(0,0,W,H);
     var t=this.run.t, T2=this.Ts(t,mol), di=(mol==="di"), running=this.run.state==="run";
-    var gw=wide? W*0.40 : W, c1=wide? gw+(W-gw)/2 : W/2, figH=wide? H : H*0.56, anc=[];
+    var gw=wide? W*0.40 : W, c1=wide? gw+(W-gw)/2 : W/2, figH=wide? H : (H-22)*0.56+22,   /* 第38回：せまい画面は定圧の式が 3 行になったぶん図の段を 22px 高く */ anc=[];
     var V0=RGAS*this.Tst()/1e5*100, cool=(this.op==="cool");   /* 定積のシリンダーの体積は、はじめの状態（1.0×10⁵ Pa）のまま */
     for(var i=0;i<2;i++){
       var R=wide? {x:(i? c1 : gw), w:(i? W-c1 : c1-gw)} : {x:i*W/2, w:W/2};
-      var h=Math.min(64, R.w*0.30), ox=wide? R.x+Math.max(h/2+34, R.w*0.30) : R.x+R.w*0.5, baseY=figH-(wide? 26 : 62), Lmax=baseY-(wide? 74 : 66), Tk=T2[i], Vv=i? RGAS*Tk/1e5*100 : V0, L=Lmax*Vv/4.6;
+      var h=Math.min(64, R.w*0.30), ox=wide? R.x+Math.max(h/2+34, R.w*0.30) : R.x+R.w*0.5, baseY=figH-(wide? 26 : 62+22), Lmax=baseY-(wide? 74 : 66), Tk=T2[i], Vv=i? RGAS*Tk/1e5*100 : V0, L=Lmax*Vv/4.6;
       var g={L:L, h:h}; if(di){ if(i===0) this.ga2=g; else this.gb2=g; } else { if(i===0) this.ga=g; else this.gb=g; }
       ground(c, ox-h/2-30, ox+h/2+30, baseY+13);
       drawCylinder(c, new CylFrame(ox, baseY, "up"), {L:L, Lmax:Lmax, h:h, T:Tk, gas:i? gB : gA, r:3.8, pt:11, lock:(i===0), rotDi:di, clk:this.clk, cont:"ins", noInsLab:true, heater:true, heat:(running? (cool? -1 : 1) : 0), thermo:true, thLen:18});
@@ -3827,7 +3830,7 @@ var S33 = {
       var ex=ox+h/2+(i? 46 : 26), ey=Math.max(ytop+52, baseY-Lmax*0.55), avail=R.x+R.w-6-ex, need=i? 118 : 92, fs=clamp(12*avail/need, 9, 12);
       if(!wide && avail<need*0.85){ ex=R.x+8; ey=baseY+30; fs=clamp(12*(R.w-14)/need, 9, 12); }   /* せまい画面は図の下に */
       if(i===0){ this.eq(c, ex, ey, ["Q ＝ ΔU"], cl, fs); this.eq(c, ex, ey+fs+6, ["　＝ n", ["C","V"], "ΔT"], cl, fs); }
-      else { this.eq(c, ex, ey, ["Q ＝ ΔU ＋ W"], cl, fs); this.eq(c, ex, ey+fs+6, ["　＝ n", ["C","V"], "ΔT ＋ pΔV"], cl, fs); }
+      else { this.eq(c, ex, ey, ["Q ＝ ΔU ＋ W"], cl, fs); this.eq(c, ex, ey+fs+6, ["　＝ n", ["C","V"], "ΔT ＋ pΔV"], cl, fs); this.eq(c, ex, ey+2*(fs+6), ["　＝ n", ["C","p"], "ΔT"], cl, fs); }   /* 第38回：3 行目 ＝ nC_pΔT */
       anc[i]={x:ox, y:baseY-Lmax-8, col:this.COLS[i]};
     }
     T(c, di? "二原子分子" : "単原子分子", wide? gw+8 : 8, 14, {size:12.5, bold:true, col:"#14171c", halo:true});
@@ -5474,9 +5477,9 @@ var DEFS = {
       '<div class="qeq">'+tex("C_p=C_V+R",true)+'</div><p>（マイヤーの関係）</p><p>比熱比 '+tex("\\gamma=\\dfrac{C_p}{C_V}")+'</p>'+
       '<p class="mini"><b>参考：</b>比熱の '+tex("C")+' は Capacity（容量）の C であるが、なぜ容量というのか。それは、「冷却する」の操作をすると分かるように、'+tex("C")+' が大きいと熱を蓄える（＝温度を保つ）性質が強いからである。</p></div>'+   /* 第37回：モル比熱のカードの一番下に参考 */
       '<div class="qcard"><p class="qt">単原子分子と二原子分子</p><table class="nstab"><tr><td></td><td>'+tex("C_V")+'</td><td>'+tex("C_p")+'</td><td>'+tex("\\gamma")+'</td></tr>'+
-      '<tr><td>単原子分子</td><td>'+tex("\\frac{3}{2}R")+'</td><td>'+tex("\\frac{5}{2}R")+'</td><td>'+tex("\\frac{5}{3}")+'</td></tr>'+
-      '<tr><td>二原子分子</td><td>'+tex("\\frac{5}{2}R")+'</td><td>'+tex("\\frac{7}{2}R")+'</td><td>'+tex("\\frac{7}{5}")+'</td></tr></table>'+
-      '<p>二原子分子は、並進運動（3 方向）に加えて、2 つの軸の周りの回転にも 1 方向あたり '+tex("\\frac{1}{2}RT")+' ずつエネルギーをもつので、'+tex("U=\\frac{5}{2}nRT")+'。</p></div>'; }},
+      '<tr><td>単原子分子</td><td>'+tex("\\dfrac{3}{2}R")+'</td><td>'+tex("\\dfrac{5}{2}R")+'</td><td>'+tex("\\dfrac{5}{3}")+'</td></tr>'+
+      '<tr><td>二原子分子</td><td>'+tex("\\dfrac{5}{2}R")+'</td><td>'+tex("\\dfrac{7}{2}R")+'</td><td>'+tex("\\dfrac{7}{5}")+'</td></tr></table>'+
+      '<p>二原子分子は、並進運動（3 方向）に加えて、2 つの軸の周りの回転にも 1 方向あたり '+tex("\\dfrac{1}{2}RT")+' ずつエネルギーをもつので、'+tex("U=\\dfrac{5}{2}nRT")+'。</p></div>'; }},
 
   s41:{num:1, mode:3, title:"熱サイクル", short:"熱サイクル", sim:S41, mid:H_timebar(), full:true,
     desc:'気体を A → B → C → D → A と変化させて元に戻す（<b>サイクル</b>）。<span class="todo">サイクルを選んでスタートを押そう。時間のバーの A・B・C… を押すと、その状態へとぶ。</span>',
