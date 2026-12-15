@@ -1,0 +1,327 @@
+:root{
+  --ink:#1b1f24; --sub:#5b6672; --line:#d9dee4; --bg:#f6f7f9; --card:#fff;
+  --panel:#fbfcfd; --accent:#1663b5; --orange:#e07b18;
+  --ok:#1c8f4a; --ng:#c0392b;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  --jp:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",
+       system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}   /* display:flex 等を持つ要素でも hidden を確実に効かせる */
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:var(--jp);font-size:16px;line-height:1.75}
+.wrap{max-width:1240px;margin:0 auto;padding:18px 14px 80px}
+
+h1{font-size:1.42rem;line-height:1.5;margin:.2em 0 .4em}
+h2{font-size:1.12rem;margin:30px 0 10px;padding-bottom:4px;border-bottom:2px solid var(--line)}
+h3{font-size:1rem;margin:18px 0 6px;color:#1a4e86}
+p{margin:.4em 0}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+.purpose{border-left:6px solid var(--orange)}
+.lead{font-weight:700;margin:.1em 0 .3em}
+.mini{font-size:.86rem;color:var(--sub)}
+.purpose ol{margin:.2em 0 .1em 1.2em;padding:0}
+.purpose li{margin:.15em 0}
+
+/* ---- タブ ---- */
+.tabs{display:flex;gap:8px;margin:8px 0 12px;flex-wrap:wrap}
+.tab{appearance:none;border:1px solid var(--line);background:#fff;color:var(--sub);
+  padding:9px 16px;border-radius:999px;font-size:13.5px;cursor:pointer;font-family:inherit}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+
+/* ---- シミュレーション全体 ---- */
+.sim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:900px){.sim{grid-template-columns:minmax(0,1fr)}}
+.sim .card{margin:0}
+/* 立体図表示中：編集用の部品を隠して2D回路図を上に引き上げ、右の3D図と上端をそろえる（並べて見比べる） */
+body.solidview .panelbox:not(.presets),
+body.solidview .histbtns,
+body.solidview .topbtns,
+body.solidview #btn-expand,
+body.solidview #trash,
+body.solidview .buildhint{display:none}
+/* 立体図表示中：「アニメーションを終える」ボタンを回路図の左上（＝もと戻す/やり直しの位置）へ重ねる。
+   JSで .buildbar を .gridwrap 内へ移動し、ここで左上に絶対配置する（ボタンの移動距離を小さくする）。 */
+body.solidview .area-title{display:flex;align-items:center}
+body.solidview .area-title>.buildbar{margin:0 0 0 5em}
+/* 立体図表示中：回路図の右上に小さく「↓ クリックで変更できる」案内。↓で下の回路を触ることを示す（点滅で誘導）。 */
+.solidhint{display:none}
+body.solidview .solidhint{display:block;position:absolute;top:8px;right:8px;z-index:6;background:#fff3d6;border:1.5px solid var(--orange);color:#9a5a12;font-weight:700;font-size:12px;padding:5px 9px;border-radius:8px;line-height:1.3;white-space:nowrap;animation:solidpulse 1.6s ease-in-out infinite}
+@keyframes solidpulse{0%,100%{box-shadow:0 0 0 0 rgba(224,123,24,0)}50%{box-shadow:0 0 0 5px rgba(224,123,24,.20)}}
+/* 編集パネルの誘い文句（ポジティブ声かけ）は青系・小さめ・一行で実験を促す */
+.editor .editor-cap .cap-invite{display:block;color:var(--accent);font-weight:700;font-size:10px;line-height:1.4;margin-top:2px;white-space:nowrap}
+
+/* ---- パレット／プリセットの枠 ---- */
+.panelbox{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px;background:var(--panel)}
+.panel-title{font-weight:700;font-size:13px;color:#33414f;margin:0 0 7px}
+.panel-title .mini{font-weight:400}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.panel-head .panel-title{margin:0 0 7px}
+/* ショートカットの薄い案内（プリセットの下） */
+.kbdhint{color:#9aa3ac;font-size:.78rem;margin:6px 2px 0}
+/* 回路図をシンプルに（グリッド左下・広くするの上） */
+.simplechk{display:flex;align-items:center;gap:5px;
+  font-size:12px;color:var(--ink);background:rgba(255,255,255,.92);
+  border:1px solid #c3c9ce;border-radius:7px;padding:4px 9px;cursor:pointer}
+.simplechk input{margin:0;cursor:pointer}
+.palette-hint{margin:0 0 0 10px;font-weight:400}
+.area-title{margin:14px 0 4px}
+.palette{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:0}
+/* 広くするアイコン */
+.expandbtn .ei{width:14px;height:14px;vertical-align:-2px;margin-right:5px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* 元に戻す／やり直し（グリッド左上） */
+.histbtns{position:absolute;left:8px;top:8px;display:flex;gap:6px}
+/* 導線色の案内（回路作成エリアの下）。素子操作ヒント(.buildhint)と同じ11px。 */
+.wirenote{margin:6px 2px 2px;font-size:11px;color:#5b6672;line-height:1.5}
+.buildhint{margin:2px 2px 6px;font-size:11px;color:#5b6672;line-height:1.5}
+.histbtn{font-size:12px;padding:5px 10px;border-radius:7px;cursor:pointer;font-family:inherit;
+  border:1px solid #1663b5;background:#eaf1fb;color:#1663b5;font-weight:700}
+.histbtn:hover:not(:disabled){background:#1663b5;color:#fff}
+.histbtn:disabled{opacity:.4;cursor:default;border-color:#c3c9ce;color:#8a939c;background:#f4f6f8}
+.pitem{display:flex;flex-direction:column;align-items:center;gap:2px;
+  border:1px solid var(--line);border-radius:9px;background:#fff;cursor:grab;
+  padding:6px 6px 4px;min-width:60px;max-width:92px;font-family:inherit;user-select:none;touch-action:none}
+.pitem:hover{background:#f0f4f9}
+.pitem.active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(22,99,181,.18)}
+.pitem canvas{width:44px;height:30px;pointer-events:none}
+.pitem span{font-size:11px;color:var(--sub);line-height:1.2;text-align:center;word-break:keep-all}
+
+/* ---- グリッド ---- */
+.gridwrap{position:relative;width:100%}
+#grid{width:100%;height:auto;display:block;background:#fff;
+  border:1px solid #e3e6e9;border-radius:8px;touch-action:none;cursor:crosshair}
+.trash{position:absolute;right:8px;bottom:8px;width:44px;height:44px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;font-size:22px;
+  background:#fff;border:1px dashed #c3c9ce;color:#8a939c;transition:.12s}
+.trash.hot{background:#ffe3e3;border-color:var(--ng);color:var(--ng);transform:scale(1.08)}
+.topbtns{position:absolute;right:8px;top:8px;display:flex;gap:6px}
+.clearbtn{font-size:12px;padding:5px 11px;border-radius:7px;
+  border:1px solid #c3c9ce;background:rgba(255,255,255,.92);color:var(--ink);cursor:pointer;font-family:inherit}
+.clearbtn:hover{background:#ffecec;border-color:var(--ng);color:var(--ng)}
+.gridtools{position:absolute;left:8px;bottom:8px;display:flex;gap:8px;align-items:center}
+.expandbtn{font-size:12px;padding:5px 11px;border-radius:7px;
+  border:1px solid #c3c9ce;background:rgba(255,255,255,.92);color:var(--ink);cursor:pointer;font-family:inherit}
+.expandbtn:hover{background:#eef3f8;border-color:var(--accent);color:var(--accent)}
+/* せまい画面：回路作成エリア四隅の絶対配置ボタン（戻す/やり直し・素子だけ消す/全部消す・エリア操作・ゴミ箱）が
+   重なって押せなくなるので、キャンバスの外に普通に縦並びにする（上＝履歴と全消し、下＝エリア操作とゴミ箱）。 */
+@media(max-width:430px){
+  .gridwrap{display:flex;flex-direction:column;align-items:stretch}
+  .gridwrap>#grid{order:0}
+  .gridwrap>.histbtns{order:-2}
+  .gridwrap>.topbtns{order:-1}
+  .gridwrap>.gridtools{order:1}
+  .gridwrap>.trash{order:2}
+  .gridwrap>.histbtns,.gridwrap>.topbtns,.gridwrap>.gridtools{
+    position:static;flex-wrap:wrap;justify-content:flex-start;margin:6px 0 0}
+  .gridwrap>.trash{position:static;margin:6px 0 0;align-self:flex-start}
+}
+
+.buildbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+/* 「←クリック」誘導（変換ボタンの右） */
+.clickhint{color:#c0392b;font-weight:700;font-size:12.5px}
+button.ctl{appearance:none;font-family:inherit;font-size:13px;cursor:pointer;
+  border:1px solid #c3c9ce;background:#fff;color:var(--ink);padding:7px 14px;border-radius:7px}
+button.ctl:hover{background:#f0f3f6}
+button.ctl.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+button.ctl.primary:hover{filter:brightness(1.08)}
+/* 立体図に変換：オレンジで目立たせる。変換後は薄オレンジで控えめ＋「終える」 */
+button.ctl.convert{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:700}
+button.ctl.convert:hover{filter:brightness(1.06)}
+button.ctl.convert.done{background:#fdecd7;border-color:#f0c48a;color:#9a5a12;font-weight:700}
+button.ctl.convert.done:hover{background:#fbe1c2}
+button.ctl.convert.small{padding:6px 10px;font-size:12px}
+button.ctl[aria-pressed="true"]{background:#fff3d6;border-color:#e0a800;font-weight:700}
+button.ctl:disabled{opacity:.45;cursor:default}
+
+/* ---- 値エディタ ---- */
+.editor{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+.editor .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:3px 0}
+.editor label{font-size:13px;color:var(--sub)}
+.editor input[type=number]{width:88px;font-family:var(--mono);font-size:13px;padding:4px 6px;
+  border:1px solid var(--line);border-radius:6px}
+.editor .name{font-weight:700;margin-right:2.6em}
+.editor .editor-cap{font-size:11px;color:var(--muted,#7a8590);font-weight:700;margin:0 0 5px}
+.editor .editor-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.editor .editor-top .name{margin-right:1.6em}
+.editor .editor-top .del{margin-left:auto;border-color:#e0a8a8;color:var(--ng)}
+.editor .editor-top .del:hover{background:#ffecec}
+/* 「向きを反転」ボタンを目立たせる */
+.editor .flipbtn{background:#eef4ff;border-color:#1663b5;color:#1663b5;font-weight:700}
+.editor .flipbtn:hover{background:#1663b5;color:#fff}
+/* 変換ボタン：ループしていないとき */
+button.ctl.convert.noloop,button.ctl.convert.small.noloop{background:#f7e4e4;border-color:#e2a6a6;color:#a33;font-weight:700}
+/* 左カラム：回路作成カードの下に 保存・共有／写真の下敷き を縦に積む */
+.leftcol{display:flex;flex-direction:column;gap:14px;min-width:0}
+.thnote{margin:2px 2px 0;text-align:right;font-size:11px;color:#9aa5af}
+/* 「各素子の分析」エリア：赤線より下をまとめて囲む */
+.results-area{border:2px solid #cdd6df;border-radius:12px;padding:10px 12px 12px;margin-top:12px;background:#fbfcfd}
+.analysis-head{font-weight:800;font-size:15px;color:#33414f;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid #e6ebf0}
+.analysis-head.ivtoggle{cursor:pointer;user-select:none;display:flex;align-items:center;gap:7px}
+.analysis-head .cvcaret{font-size:11px;color:var(--sub);width:12px;display:inline-block;flex:none}
+.analysis-head.ivtoggle:hover{color:#111}
+.results-area.tblcollapsed #result{display:none}
+/* 共振さがしの呼びかけ（RLC直列・並列で目立たせる） */
+.resreminder{margin:12px 0 0;padding:12px 14px;border-radius:10px;border:2px solid #e0a800;
+  background:#fff7d6;color:#7a5b00;font-weight:800;font-size:15px;text-align:center;line-height:1.5}
+.resreminder b{color:#c0392b}
+/* 交流電源を選んだときの周波数スライダー強調（共振さがし用・同じ黄色） */
+.row.freqhi{background:#fff7d6;border:2px solid #e0a800;border-radius:8px;padding:4px 6px;margin:2px 0}
+.row.freqhi input[type=range]{accent-color:#e0a800}
+/* 「2.」の3点の右に水流モデル図。大きすぎたら縮小・クリックで拡大 */
+.notice-flex{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.notice-flex ul{flex:1 1 320px;min-width:280px;margin:0}
+.notice-fig{flex:0 0 240px;max-width:280px;margin:0;text-align:center}
+.notice-fig img{width:100%;height:auto;border:1px solid #dbe2e8;border-radius:8px;cursor:zoom-in;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.notice-fig figcaption{font-size:12px;color:#7a8590;margin-top:4px}
+.lightbox{position:fixed;inset:0;background:rgba(20,26,32,.85);display:flex;align-items:center;justify-content:center;z-index:9999;cursor:zoom-out;padding:20px}
+.lightbox img{max-width:96vw;max-height:94vh;border-radius:6px;box-shadow:0 8px 40px rgba(0,0,0,.5)}
+.leftcol .card{margin:0}
+/* 保存・共有 */
+.savebox{margin-top:16px}
+.saverow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.saverow #btn-plink{margin-left:auto}
+.saverow select{font-family:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);max-width:200px}
+#save-msg{color:#1a6b3a;margin:7px 0 0;min-height:1em}
+/* プリセットの解説（左下） */
+.preset-explain{margin:10px 0 0;padding:10px 12px;border:1px solid #cfe0f2;border-radius:9px;
+  background:#f2f8ff;font-size:13px;line-height:1.75;color:#2c3e50}
+.preset-explain .pe-head{font-weight:700;color:#1663b5;margin-bottom:4px}
+.preset-explain .pe-body{}
+.preset-explain .pe-col{margin-top:10px;border-top:1px dashed #b9d3ee;padding-top:8px}
+.preset-explain .pe-col>summary{cursor:pointer;font-weight:700;color:#1663b5;list-style:revert}
+.preset-explain .pe-col>summary:hover{color:#0d4e94}
+.preset-explain .pe-colbody{margin-top:8px}
+.preset-explain .pe-colbody .col-sec{margin:8px 0;padding:8px 10px;background:#fff;border:1px solid #d6e6f6;border-radius:8px}
+.preset-explain .pe-colbody ul{margin:4px 0 4px 0;padding-left:1.3em}
+.preset-explain .pe-colbody li{margin:2px 0}
+.preset-explain .pe-colbody i{color:#0d4e94;font-style:normal;font-weight:700}
+/* 注目してほしいこと */
+.card.notice ul{margin:.2em 0;padding-left:1.2em}
+.card.notice li{margin:.55em 0;line-height:1.8}
+.editor input[type=range]{flex:1;min-width:120px}
+.editor .vbtns{display:flex;gap:5px;flex-wrap:wrap}
+.editor .vbtn{font-size:11px;padding:4px 8px}
+.editor .vbtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.editor .ivwrap{margin-top:8px}
+.editor .ivwrap .mini{margin-bottom:3px}
+.editor .ivwrap canvas{width:100%;max-width:300px;height:auto;display:block;
+  border:1px solid var(--line);border-radius:6px;background:#fff}
+
+/* ---- プリセット ---- */
+#presetbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.pbtn{appearance:none;font-family:inherit;font-size:12px;cursor:pointer;
+  border:1px solid var(--line);background:#fff;color:var(--ink);padding:5px 9px;border-radius:6px}
+.pbtn:hover{background:#eef3f8;border-color:var(--accent)}
+.pbtn.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.pbtn.active:hover{background:var(--accent)}
+
+/* ---- メッセージ ---- */
+.msg{margin-top:10px;padding:10px 12px;border-radius:8px;font-size:13.5px;
+  background:#fff6e5;border:1px solid #f0d090;color:#8a5a00}
+.msg.err{background:#ffecec;border-color:#f0b6b6;color:#a03030}
+
+/* ---- 3D ビュー ---- */
+#view3d{width:100%;height:auto;display:block;background:linear-gradient(#eef2f6,#dbe3ea);
+  border:1px solid #d3dae1;border-radius:8px}
+.playbar{display:flex;flex-direction:column;gap:8px;align-items:stretch;margin-top:10px}
+.pb-row{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
+.pb-row label{font-size:13px;color:var(--sub);display:flex;align-items:center;gap:4px}
+/* 1列に収めるためボタン・文字を少し小さく（収まらなければさらに縮む） */
+.pb-btn,.pb-opt{font-size:12px;padding:5px 9px;white-space:nowrap}
+.pb-slow{font-size:12px;white-space:nowrap}
+.playbar .tscale{gap:5px;flex:1;min-width:0}
+.playbar .tscale .slbl{white-space:nowrap}
+.playbar .tscale input[type=range]{flex:1;min-width:40px;width:auto}
+/* せまい画面：電圧/電流/時間スケールは1行に入りきらないので各1行に折り返す */
+@media(max-width:460px){
+  .playbar .pb-row{flex-wrap:wrap}
+  .playbar .pb-row .tscale{flex:1 1 100%}
+}
+@media(max-width:520px){.pb-btn,.pb-opt,.pb-slow,.playbar .tscale{font-size:11px}.pb-btn,.pb-opt{padding:4px 6px}}
+.v3-viewbtns{display:flex;gap:6px}
+.playbar .tscale .sval{font-family:var(--mono);font-variant-numeric:tabular-nums}
+/* 時間スクラブ：スケール（青・細）と見分けられるよう、独立した1行・オレンジの太いバー */
+.playbar .scrub{flex-basis:100%;gap:8px;margin-top:4px;padding:5px 8px;border:1px solid #f0c88a;
+  border-radius:8px;background:#fff6ea;font-size:13px;color:#8a4b00;font-weight:700}
+.playbar .scrub input[type=range]{flex:1;min-width:120px;accent-color:#e07b18;height:7px}
+.playbar .scrub .sval{font-family:var(--mono);font-variant-numeric:tabular-nums;min-width:64px;text-align:right}
+.playbar .scrub .scrub-note{font-size:10px;font-weight:400;color:#a06a2a;white-space:nowrap;margin-left:8px}
+
+/* ---- 結果表 ---- */
+table.result{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
+table.result th,table.result td{border:1px solid var(--line);padding:5px 8px;text-align:center}
+table.result th{background:#eef2f6;font-weight:700;color:#33414f}
+table.result td.v{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+table.result .chip{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+table.result .empty{color:var(--sub);text-align:center;padding:14px}
+
+/* ---- グラフ・スケール ---- */
+.graphs{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px}
+.graphs figure{margin:0}
+.graphs figcaption{font-size:12px;color:var(--sub);margin-bottom:2px}
+.graphs canvas{width:100%;height:auto;display:block;background:#0d2417;border:1px solid #d3dae1;border-radius:6px}
+/* スケール3本を 3D 図の右上にオーバーレイ */
+.view3wrap{position:relative;width:100%}
+/* 3D 図の左上：タイトルと「真横から」ボタン */
+.v3-topleft{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.v3-title{font-family:var(--jp);font-weight:700;font-size:15px;color:#243040;
+  background:rgba(255,255,255,.72);border-radius:6px;padding:2px 8px}
+.v3-side{appearance:none;font-family:inherit;font-size:12px;cursor:pointer;font-weight:700;
+  border:1px solid #c3c9ce;background:rgba(255,255,255,.92);color:var(--ink);padding:5px 11px;border-radius:7px}
+.v3-side:hover{background:#eef3f8;border-color:var(--accent);color:var(--accent)}
+.v3-side[aria-pressed="true"]{background:#fff3d6;border-color:#e0a800;color:#8a5a00}
+.scales-ov{position:absolute;top:8px;right:8px;width:172px;
+  background:rgba(255,255,255,.86);border:1px solid #d3dae1;border-radius:9px;
+  padding:7px 9px;display:flex;flex-direction:column;gap:4px;backdrop-filter:blur(2px)}
+.scales-ov .srow{display:flex;flex-direction:column;gap:0}
+.scales-ov label{font-size:11px;color:var(--sub)}
+.scales-ov .sval{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.scales-ov input[type=range]{width:100%;margin:1px 0}
+.scales-ov .opt{align-self:flex-start;font-size:12px;padding:4px 10px;margin-top:2px}
+/* スケールが最適からずれたら「最適化」を目立たせる */
+.ctl.opt.dirty{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:700;
+  box-shadow:0 0 0 3px rgba(224,123,24,.25)}
+.ctl.opt.dirty:hover{filter:brightness(1.06)}
+@media(max-width:560px){.scales-ov{width:140px}}
+
+/* 素子ごとの I-V グラフ */
+.ivpanel{margin-top:12px}
+.ivpanel .ivhead{font-size:12px;color:var(--sub);margin-bottom:5px}
+.ivpanel .ivgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:560px){.ivpanel .ivgrid{grid-template-columns:1fr}}
+.ivpanel .ivcell{border:1px solid var(--line);border-radius:8px;padding:6px;background:#fff}
+.ivpanel .ivcell .cap{font-size:11px;color:#33414f;font-weight:700;margin-bottom:3px;display:flex;align-items:center;gap:5px}
+.ivpanel .ivcell .cap .chip{width:11px;height:11px;border-radius:3px;display:inline-block}
+/* 交流：全素子まとめグラフ（1枚・横長）＋凡例 */
+.ivpanel .ivgrid.combined{grid-template-columns:1fr}
+.ivpanel .ivcell.wide{padding:6px}
+.ivpanel .clegend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:5px;font-size:11px;color:#33414f;font-weight:700}
+.ivpanel .clegend .clgd{display:inline-flex;align-items:center;gap:4px}
+.ivpanel .clegend .chip{width:11px;height:11px;border-radius:3px;display:inline-block}
+.ivpanel canvas{width:100%;height:auto;display:block}
+.ivpanel .ivgrid.phgrid{grid-template-columns:1fr}
+.ivpanel .phcell{padding:6px 8px}
+.ivpanel .sumhead{display:flex;align-items:flex-start;gap:8px}
+.ivpanel .sumhead .sumtitle{flex:1;min-width:0}
+.ivpanel .sumhead .sumfix-btn{margin-left:auto;flex:none;white-space:nowrap;font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;color:#33414f;cursor:pointer}
+.ivpanel .sumhead .sumfix-btn:hover{background:#eef4fb;border-color:#9cc2e8}
+.ivpanel.collapsed .sumhead .sumfix-btn{display:none}
+.ivpanel .ivtoggle{cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px}
+.ivpanel .ivtoggle .cvcaret{font-size:10px;color:var(--sub);width:11px;display:inline-block;flex:none}
+.ivpanel .ivtoggle .ivttl{flex:1;min-width:0}
+.ivpanel .ivtoggle:hover{color:var(--ink)}
+.ivpanel.collapsed .clegend,.ivpanel.collapsed .ivgrid,.ivpanel.collapsed .ivhead:not(.ivtoggle){display:none}
+
+/* ---- 練習問題 ---- */
+.quiz .q{margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.quiz .qh{font-weight:700;margin-bottom:8px}
+.quiz .opt{display:block;width:100%;text-align:left;margin:5px 0;padding:9px 12px;
+  border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;font-family:inherit;font-size:14px}
+.quiz .opt:hover{background:#eef3f8}
+.quiz .opt.correct{background:#e7f6ec;border-color:var(--ok)}
+.quiz .opt.wrong{background:#fdecec;border-color:var(--ng)}
+.quiz .exp{margin-top:8px;padding:10px 12px;border-radius:8px;background:#eef4fb;
+  border:1px solid #cfe0f2;font-size:13.5px;display:none}
+.quiz .exp.show{display:block}

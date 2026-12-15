@@ -1,0 +1,138 @@
+<!-- タブ列（上に固定）：左はしにホーム＋ページ一覧、その右にモードのタブ（id・class・role はもとのまま。中を ①＋名前 に包んだだけ） -->
+<nav class="tabs" id="tabs" aria-label="モードの切りかえ"><div class="tabs-in"><div class="navsite"><a class="navhome" href="https://physics-chiba.github.io/physics-site/" aria-label="ホーム（楽楽高校物理のトップページ）" title="ホーム（楽楽高校物理のトップページ）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.8 12 4l8.5 6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></a><button class="navpages" id="bPages" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="siteDrawer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor" opacity=".55"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor" opacity=".55"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor"/></svg><span>ページ一覧</span></button></div><div class="tabgroup" role="tablist" aria-label="モード切りかえ">
+    <button class="tab" id="tab-dc" role="tab" aria-selected="true"><span class="tn">①</span><span class="tl">抵抗の直流回路</span></button>
+    <button class="tab" id="tab-cl" role="tab" aria-selected="false"><span class="tn">②</span><span class="tl">コンデンサー・コイルの直流回路</span></button>
+    <button class="tab" id="tab-ac" role="tab" aria-selected="false"><span class="tn">③</span><span class="tl">交流回路</span></button>
+  </div></div><span class="tprog" aria-hidden="true"></span></nav>
+<div class="wrap" id="wrap">
+
+  <header class="modehead" id="ch1"><div class="mh-num" aria-hidden="true"><span>1</span></div><div class="mh-body"><p class="mh-en">Chapter 01 — DC Circuits with Resistors</p><h2>抵抗の直流回路</h2></div></header>   <!-- 章の扉はえらんだタブに合わせて変わる（85_design.js の CH1） -->
+
+  <div class="sim">
+    <!-- 左：回路を組む（下に保存・共有と写真の下敷きを重ねる） -->
+    <div class="leftcol">
+    <section class="card">
+      <div class="buildbar">
+        <button class="ctl convert" id="btn-convert">立体図を表示、アニメスタート</button>
+        <span class="clickhint" id="clickhint1">←クリック</span>
+      </div>
+      <div class="resreminder" id="resreminder" hidden>交流電源をクリックして周波数を変化させ、<b>電流の最大振幅が最大になる周波数（共振）</b>を探してみよう！</div>
+      <div class="panelbox">
+        <p class="panel-title">素子パレット<span class="mini palette-hint">素子をパレットから回路作成エリアへドラッグしてみよう。</span></p>
+        <div class="palette" id="palette" aria-label="素子パレット"></div>
+      </div>
+      <p class="panel-title area-title">回路作成エリア</p>
+      <div class="gridwrap">
+        <canvas id="grid"></canvas>
+        <div class="histbtns">
+          <button class="histbtn" id="btn-undo" title="ひとつ前に戻す（Ctrl+Z）" disabled>↩ 戻す</button>
+          <button class="histbtn" id="btn-redo" title="ひとつ先に進む（Ctrl+Y）" disabled>↪ やり直し</button>
+        </div>
+        <div class="topbtns">
+          <button class="clearbtn" id="btn-clearparts" title="電源と導線を残して素子だけ消す">素子だけ消す</button>
+          <button class="clearbtn" id="btn-clear" title="回路を全部消す">全部消す</button>
+        </div>
+        <div class="gridtools">
+          <button class="expandbtn" id="btn-expand" title="回路を組む領域の広さを切りかえる"><svg class="ei" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l6 6M3 3v5M3 3h5M21 3l-6 6M21 3v5M21 3h-5M3 21l6-6M3 21v-5M3 21h5M21 21l-6-6M21 21v-5M21 21h-5"/></svg><span class="exlabel">エリアを広くする</span></button>
+        </div>
+        <div id="trash" class="trash" title="ここにドラッグで削除">🗑</div>
+        <span class="solidhint" id="solidhint">↓ 素子とスイッチをクリック！変更できます</span>
+      </div>
+      <div class="editor" id="editor" hidden></div>
+      <p class="wirenote" id="wirenote" hidden></p>
+      <p class="buildhint" id="buildhint">各素子はドラッグで移動／ダブルクリックで90°回転／クリックで値や特性を変える／🗑で削除。スイッチはクリックで開閉できます。</p>
+      <div class="panelbox presets">
+        <div class="panel-head">
+          <p class="panel-title">プリセット<span class="mini">（クリックで回路が完成）</span></p>
+          <button class="ctl convert small" id="btn-convert2">立体図に変換（電流を確かめる）</button>
+        </div>
+        <div id="presetbtns"></div>
+      </div>
+      <div class="msg" id="msg" hidden></div>
+    </section>
+    </div><!-- /leftcol -->
+
+    <!-- 右：立体図（水路モデル） -->
+    <section class="card">
+      <div class="view3wrap">
+        <canvas id="view3d"></canvas>
+        <div class="v3-topleft">
+          <div class="v3-title">３次元立体図（水流モデル）</div>
+          <div class="v3-viewbtns">
+            <button class="v3-side" id="btn-top" title="斜め上から見る（標準）">斜め上</button>
+            <button class="v3-side" id="btn-side" title="回路を真横（正面）から見る">真横</button>
+          </div>
+        </div>
+      </div>
+      <div class="playbar" id="playbar" hidden>
+        <div class="pb-row">
+          <button class="ctl pb-btn" id="btn-play">▶ 再生</button>
+          <button class="ctl pb-btn" id="btn-reset">⏮ 最初から</button>
+          <label class="pb-slow" id="lbl-slow"><input type="checkbox" id="chk-slow"> スロー再生</label>
+          <button class="v3-side pb-opt" id="btn-opt">スケール最適化</button>
+        </div>
+        <div class="pb-row">
+          <label class="tscale"><span class="slbl">電圧スケール</span> <span class="sval" id="sv-v"></span><input type="range" id="sc-v" min="-2" max="2" step="0.01" value="0"></label>
+          <label class="tscale"><span class="slbl">電流スケール</span> <span class="sval" id="sv-i"></span><input type="range" id="sc-i" min="-2" max="2" step="0.01" value="0"></label>
+          <label class="tscale" id="lbl-tscale"><span class="slbl">時間スケール</span> <span class="sval" id="sv-t"></span><input type="range" id="sc-t" min="-2" max="2" step="0.01" value="0"></label>
+        </div>
+        <label class="scrub" id="lbl-scrub" hidden><span class="slbl">時間 t</span><input type="range" id="sc-scrub" min="0" max="1000" step="1" value="1000"><span class="sval" id="sv-scrub"></span><span class="scrub-note">バーが止まる前の時間まで戻れます</span></label>
+      </div>
+      <div class="results-area" id="results-area" hidden>
+        <div class="analysis-head ivtoggle" id="analysis-head"><span class="cvcaret">▼</span>各素子の分析</div>
+        <table class="result" id="result"><tbody></tbody></table>
+        <div class="ivpanel" id="itpanel" hidden></div>
+        <div class="ivpanel" id="vtpanel" hidden></div>
+        <div class="ivpanel" id="phasorpanel" hidden></div>
+        <div class="ivpanel" id="sumpanel" hidden></div>
+        <div class="ivpanel" id="respanel" hidden></div>
+        <div class="ivpanel" id="ivpanel" hidden></div>
+      </div>
+    </section>
+  </div>
+  <p class="thnote" id="thnote" hidden>※ 右の表では、|電流| &lt; 0.1 mA（1×10⁻⁴ A）、|電圧| &lt; 0.1 mV（1×10⁻⁴ V）を 0 とみなして表示しています。</p>
+
+  <!-- 各プリセットのポイント解説（プリセット選択時に表示） -->
+  <div class="preset-explain" id="preset-explain" hidden></div>
+  <!-- 保存・共有 -->
+  <div class="card savebox">
+    <p class="panel-title savettl">保存・共有（作成したオリジナル回路を保存できます）</p>
+    <div class="saverow">
+      <button class="ctl" id="btn-save">この回路を保存</button>
+      <select id="load-select" aria-label="保存した回路を読み込む"><option value="">保存した回路を開く…</option></select>
+      <button class="ctl" id="btn-delsave" title="選んだ保存回路を削除">🗑 削除</button>
+      <button class="ctl" id="btn-share">共有URLをコピー</button>
+    </div>
+    <p class="mini" id="save-msg"></p>
+  </div>
+
+  <div class="card purpose">
+    <p class="lead">【このシミュレーションの目的】</p>
+    <ol>
+      <li>電位が「高さ」、電流が「水の流れ」というイメージをつかむ。</li>
+      <li>直列・並列での電流の分かれ方の違い、直流・交流のふるまいのちがいを、水流モデルにより理解する。</li>
+      <li>電位と電流は電気分野の主役。自分で回路を組み、「なぜそうなるか」をとことん考え、電気分野を得意にすることが目的です。</li>
+    </ol>
+  </div>
+
+  <div class="card notice" id="ch2">
+    <p class="notice-ttl"><b>このシミュレーションで<span class="nw">注目してほしいこと</span></b></p>
+    <div class="notice-flex">
+      <ul>
+        <li>複雑な回路でも立体図が組めるように調整しました。教科書や問題集の問題の答えが「なぜそうなるか」を理解するためにも、ぜひ自分でも回路を組んでシミュレーションをやってみてください。</li>
+        <li>電流が流れている状態でスイッチがＯＮＯＦＦされたり抵抗が変わったりするとどうなるか？回路を流れる電流と各点の電位がどのように変わるか？・・・自分の目で確かめてみてごらん。</li>
+        <li>各素子は、その物理量の大小で左の回路図での大きさが変わります。例えば抵抗は抵抗値が大きくなると大きくなります。この単元はΩオーム、Fファラド、Hヘンリーのようにたくさん単位が出てきますが、ちょっとでもこれらの単位のイメージをつかむきっかけになればと思います。</li>
+      </ul>
+      <figure class="notice-fig">
+        <img id="mizu-model-img" alt="水流モデル まとめプリント" loading="lazy">
+        <figcaption>水流モデル まとめ（クリックで拡大）</figcaption>
+      </figure>
+    </div>
+  </div>
+  <!-- 参考にしたソフト（注目カードの下の欄外：2026-12-09 千葉さん） -->
+  <p class="credit">本教材の画面構成・機能は、稲垣惇史氏開発のソフト「3Dcircuit-www」（<a href="https://d-o-b.sakura.ne.jp/inaCore/html/TeachingMaterials/3Dcircuit-www/3Dcircuit-www.html" target="_blank" rel="noopener">https://d-o-b.sakura.ne.jp/inaCore/html/TeachingMaterials/3Dcircuit-www/3Dcircuit-www.html</a>）、北村俊樹氏開発のソフト「キルヒホッフ（kirch.exe）」（『Windowsで知る電磁気・光と原子の実験室』森北出版・1997年）を参考に作成しました。</p>
+  <!-- 画像拡大用のライトボックス -->
+  <div class="lightbox" id="lightbox" hidden><img id="lightbox-img" src="" alt="拡大図"></div>
+
+  <footer></footer>
+</div>
