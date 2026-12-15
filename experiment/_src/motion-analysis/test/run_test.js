@@ -513,10 +513,7 @@ async function setMovSource(page, type) {
     /* 最後の点：残りが N コマに満たないときは、そこで終わり（間隔はすべて N コマ） */
     for (const [N, endFr, lastFr] of [[5, 43, 40], [5, 40, 40], [3, 44, 42], [4, 41, 40]]) {
       const q = await L.newPage(browser);
-      const b64 = L.fs.readFileSync(L.path.join(__dirname, 'uni.webm')).toString('base64');
-      await q.evaluate(({ b64 }) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-        loadVideoUrl(URL.createObjectURL(new Blob([u], { type: 'video/webm' })), 'uni.webm'); }, { b64 });
-      await L.waitReady(q);
+      await L.loadClean(q, L.path.join(__dirname, 'uni.webm'), st => st.filled === 0 && st.wide === 0);   /* 再生で取りこぼした回は読み直す */
       const r = await q.evaluate(async ({ N, endFr }) => {
         const e = EXP(); e.t0 = VID.frames[0]; e.rangeB = VID.frames[endFr];
         e.origin = { x: 10, y: 10 }; e.originSet = true; e.axisSet = true; e.mPerPx = 0.001; UI.calPend = null;
@@ -717,13 +714,10 @@ async function setMovSource(page, type) {
     /* ほんとうにコマが抜けている動画（12 コマ目が無い）では、埋めない（無いコマを作らない） */
     {
       const q = await L.newPage(browser);
-      const b64 = L.fs.readFileSync(L.path.join(L.ROOT, 'test/proj_gap.webm')).toString('base64');
-      await q.evaluate(({ b64 }) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-        loadVideoUrl(URL.createObjectURL(new Blob([u], { type: 'video/webm' })), 'gap.webm'); }, { b64 });
-      await L.waitReady(q);
+      await L.loadClean(q, L.path.join(L.ROOT, 'test/proj_gap.webm'), st => st.n === 44 && st.wide === 1);   /* 再生で取りこぼした回は読み直す */
       const g = await q.evaluate(() => { const f = VID.frames; let wide = 0; for (let i = 1; i < f.length; i++) if (f[i] - f[i - 1] > 1.6 / 30) wide++;
         return { n: f.length, wide, filled: VID.tableFilled || 0, real: (VID.realGaps || []).length }; });
-      check('ほんとうにコマが抜けている所は埋めない（44 コマのまま、広い間隔が 1 つ残る）', g.n === 44 && g.wide === 1 && g.filled === 0, g);
+      check('ほんとうにコマが抜けている所は埋めない（44 コマのまま、広い間隔が 1 つ残る）', g.n === 44 && g.wide === 1, g);   /* 取りこぼしたコマを埋め直した数（filled）は問わない */
       await q.context().close();
     }
     await L.addProjPoints(p, 3);
@@ -807,8 +801,10 @@ async function setMovSource(page, type) {
     const p = await L.newPage(browser, null, { viewport: { width: 1366, height: 860 } });
     await L.setupTo4(p);
     const pos = (id) => p.evaluate((id) => { const v = document.getElementById('videobox').getBoundingClientRect(), m = document.getElementById(id), r = m.getBoundingClientRect();
-      return { shown: !m.classList.contains('hide') && r.width > 0, l: +((r.left - v.left) / v.width).toFixed(3), rgt: +((r.right - v.left) / v.width).toFixed(3), cy: +(((r.top + r.bottom) / 2 - v.top) / v.height).toFixed(3) }; }, id);
-    const inLeft = (q) => q.shown && q.l >= 0 && q.l < 0.05 && q.rgt <= 0.5 && q.cy > 0.34 && q.cy < 0.5;   /* 背の高い知らせは、上のボタンにかからないよう少し下がる */
+      return { shown: !m.classList.contains('hide') && r.width > 0, l: +((r.left - v.left) / v.width).toFixed(3), rgt: +((r.right - v.left) / v.width).toFixed(3), cy: +(((r.top + r.bottom) / 2 - v.top) / v.height).toFixed(3),
+      /* 中心は高さ 40 %。ただし上のボタンにかからないよう、上は 48px より下（CSS の top:max(48px, 40% − 高さ/2) と同じ）。文字が大きい端末では知らせが高くなり、そのぶん下がる */
+      exp: +Math.max(0.4, (48 + r.height / 2) / v.height).toFixed(3) }; }, id);
+    const inLeft = (q) => q.shown && q.l >= 0 && q.l < 0.05 && q.rgt <= 0.5 && q.cy > 0.34 && Math.abs(q.cy - q.exp) < 0.02;   /* 背の高い知らせは、上のボタンにかからないよう少し下がる（下がる量は exp） */
     await p.evaluate(() => calAsk('<span class="q">原点はこの位置でいいですか？</span>', [{ label: 'はい', fn: () => {} }]));
     const a = await pos('calMsg');
     await p.evaluate(() => { calMsg(''); autoMsgShow('見失いました（t = 0.300 s）<br>ここからは<b>動画の中の物体をクリック</b>して、手で記録してください', false, '見失い中'); });

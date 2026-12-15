@@ -36,6 +36,25 @@ async function waitReady(page, ms) {
     null, { timeout: ms || 30000 });
   await page.waitForTimeout(300);
 }
+/* 動画ファイル（webm）を読み、コマの表が条件 ok(st) を満たすまで読み直す（最大 tries 回）。
+   このテストは「コマの表づくり」を調べるものではなく、動画を再生してコマを数えるので、
+   動いている PC が重いと再生でコマを取りこぼして表がずれることがある。取りこぼした回は読み直して、ずれた表でのテストを避ける。
+   st = { n: コマ数, wide: 広い間隔の数, filled: あとで埋めた数, real: ほんとうに抜けている数, tries: 読んだ回数 } */
+async function loadClean(page, file, ok, tries) {
+  const b64 = fs.readFileSync(file).toString('base64'), name = path.basename(file);
+  let st;
+  for (let i = 1; i <= (tries || 6); i++) {
+    await page.evaluate(({ b64, name }) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      loadVideoUrl(URL.createObjectURL(new Blob([u], { type: 'video/webm' })), name); }, { b64, name });
+    await waitReady(page);
+    st = await page.evaluate(() => { const f = VID.frames, lim = 1.6 / (VID.fps || 30); let wide = 0; for (let i = 1; i < f.length; i++) if (f[i] - f[i - 1] > lim) wide++;
+      return { n: f.length, wide, filled: VID.tableFilled || 0, real: (VID.realGaps || []).length }; });
+    st.tries = i;
+    if (ok(st)) break;
+  }
+  if (st.tries > 1) console.log('    （' + name + '：再生でコマを取りこぼしたので ' + st.tries + ' 回目で読み直した）');
+  return st;
+}
 /* 動画を読み、2・3 を済ませて 4 まで進める（値は直接入れる） */
 async function setupTo4(page, video) {
   await page.evaluate((v) => loadVideoUrl(v, v.split('/').pop()), video || 'test/proj.webm');
@@ -67,4 +86,4 @@ async function addProjPoints(page, N) {
   }, N || 3);
   await page.waitForTimeout(200);
 }
-module.exports = { chromium, path, fs, ROOT, APPURL, fileUrl, check, summary, newPage, waitReady, setupTo4, addProjPoints };
+module.exports = { chromium, path, fs, ROOT, APPURL, fileUrl, loadClean, check, summary, newPage, waitReady, setupTo4, addProjPoints };

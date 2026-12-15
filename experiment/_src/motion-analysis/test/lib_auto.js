@@ -4,10 +4,8 @@ const path = require('path');
 async function runCase(browser, C, N, APP_URL) {
   const p = await L.newPage(browser, APP_URL);
   /* file:// の動画だと canvas が「よそのデータ」扱いで色を読めないので、ファイルを選んだときと同じ blob: で渡す */
-  const b64 = L.fs.readFileSync(path.join(L.ROOT, C.video)).toString('base64');
-  await p.evaluate(({ b64, name }) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-    loadVideoUrl(URL.createObjectURL(new Blob([u], { type: 'video/webm' })), name); }, { b64, name: C.video.split('/').pop() });
-  await L.waitReady(p);
+  /* 再生でコマを取りこぼした回は読み直す（取りこぼした表では、見失った回数がゆれるため） */
+  await L.loadClean(p, path.join(L.ROOT, C.video), st => st.filled === 0 && st.wide === 0);
   const truthSrc = C.truth.toString();
   const res = await p.evaluate(async ({ N, truthSrc }) => {
     const truth = eval(truthSrc);
