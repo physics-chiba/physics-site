@@ -12,5 +12,5 @@ async def main():
             if a.startswith('w'): await pg.wait_for_timeout(int(a[1:]))
             elif a.startswith('js:'): await pg.evaluate(a[3:])
             else: await pg.click(a)
-        await (await pg.query_selector('#'+sec)).screenshot(path=f'test/{name}_{W}.png'); print(W, sec, errs); await b.close()
+        await (await pg.query_selector('#'+sec)).screenshot(path=f'{OUT}{name}_{W}.png'); print(W, sec, errs); await b.close()
 asyncio.run(main())

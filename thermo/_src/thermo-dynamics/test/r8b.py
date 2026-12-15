@@ -11,7 +11,7 @@ async def main():
             await pg.click('#s41 button.seg[data-g="cyc"][data-v="%s"]'%cyc); await pg.wait_for_timeout(200)
             for t in ts:
                 await pg.evaluate('S41.run.t=Math.min(%f,S41.TT()); S41.draw();'%t); await pg.wait_for_timeout(100)
-                await (await pg.query_selector('#s41 canvas.main')).screenshot(path='test/f41_%s_%d_%d.png'%(cyc,int(t*10),W))
+                await (await pg.query_selector('#s41 canvas.main')).screenshot(path=OUT+'f41_%s_%d_%d.png'%(cyc,int(t*10),W))
         print(await pg.evaluate('document.querySelector("#s41 .msgbox").innerText'))
         print(errs); await b.close()
 asyncio.run(main())

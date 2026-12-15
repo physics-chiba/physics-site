@@ -8,10 +8,10 @@ async def main():
         await pg.goto(URL+'#2-1-1'); await pg.wait_for_timeout(700)
         for t,n in [(1.3,'a'),(1.9,'b'),(5.67+0.25,'m')]:
             await pg.evaluate('S21.run.t=%f; S21.draw1? S21.draw1() : S21.draw();'%t); await pg.wait_for_timeout(100)
-            await (await pg.query_selector('#s21 canvas.main')).screenshot(path='test/t21%s.png'%n)
-        await pg.evaluate('S21.run2.t=2.05; S21.draw2();'); await (await pg.query_selector('#s21 canvas.c2')).screenshot(path='test/t21d.png')
+            await (await pg.query_selector('#s21 canvas.main')).screenshot(path=OUT+'t21%s.png'%n)
+        await pg.evaluate('S21.run2.t=2.05; S21.draw2();'); await (await pg.query_selector('#s21 canvas.c2')).screenshot(path=OUT+'t21d.png')
         await pg.evaluate('gotoSec("s22")'); await pg.wait_for_timeout(300)
         await pg.click('#s22 button.play'); await pg.wait_for_timeout(2500)
-        await (await pg.query_selector('#s22 canvas.main')).screenshot(path='test/t22.png')
+        await (await pg.query_selector('#s22 canvas.main')).screenshot(path=OUT+'t22.png')
         print(errs); await b.close()
 asyncio.run(main())

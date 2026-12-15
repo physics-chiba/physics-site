@@ -15,6 +15,6 @@ async def main():
                 await pg.click(f'#{s} .hbtn[data-h="1"]'); await pg.wait_for_timeout(8000)
             else:
                 await pg.click(f'#{s} .nud[data-d="1"]'); await pg.wait_for_timeout(2500)
-            await (await pg.query_selector(f'#{s} .sL')).screenshot(path=f'test/e_{s}_{W}.png')
+            await (await pg.query_selector(f'#{s} .sL')).screenshot(path=f'{OUT}e_{s}_{W}.png')
         print(errs); await b.close()
 asyncio.run(main())

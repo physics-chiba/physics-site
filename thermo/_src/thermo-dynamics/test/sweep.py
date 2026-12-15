@@ -18,7 +18,7 @@ async def main():
                 sw=await pg.evaluate('document.documentElement.scrollWidth')
                 if sw>W: over.append((s,sw))
                 if W in (390,):
-                    await (await pg.query_selector(f'#{s}')).screenshot(path=f'test/w390_{s}.png')
+                    await (await pg.query_selector(f'#{s}')).screenshot(path=f'{OUT}w390_{s}.png')
             print(W, 'errs',errs[:3], 'ext',len(ext), 'over',over)
             await pg.close()
         await b.close()

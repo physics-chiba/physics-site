@@ -7,6 +7,6 @@ with sync_playwright() as p:
         pg=b.new_page(viewport={'width':w,'height':900}); pg.goto(URL+'#2-1-1'); pg.wait_for_timeout(1200)
         pg.evaluate("()=>document.getElementById('s21').scrollIntoView()"); pg.wait_for_timeout(800)
         pg.evaluate("()=>{var r=document.querySelector('#s21 .pt21[data-p=\"2\"] input[type=range]'); r.value=r.max; r.dispatchEvent(new Event('input',{bubbles:true})); }"); pg.wait_for_timeout(300)
-        pg.locator('#s21 canvas.c2').screenshot(path=f'test/s21_{w}.png')
-        pg.locator('#s21 .secdesc').screenshot(path=f'test/s21desc_{w}.png')
+        pg.locator('#s21 canvas.c2').screenshot(path=f'{OUT}s21_{w}.png')
+        pg.locator('#s21 .secdesc').screenshot(path=f'{OUT}s21desc_{w}.png')
     b.close()

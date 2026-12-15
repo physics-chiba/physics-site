@@ -11,20 +11,19 @@
   元のソースは 1 つ（thermo の分）にして、**1 回のビルドで 2 か所に書き出す**。片方だけ直して push しない。
 - 2026-12-14 に、`thermo/thermo-dynamics.html`（r35）を `../mechanics/` にそのまま写して 2 つをそろえた（千葉さんの OK。写したのは HTML だけ）。
   それまで mechanics の版は 11/30 の古い版（r13）だった。r35 の中の相対リンク 5 つは mechanics/ からも開ける。
-  **次の修正の前に、build.js を 2 か所に書き出す形に直す。**
+  2026-12-15 に build.js を 2 か所に書き出す形に直した（下の「ソースの場所」）。
   `thermal-energy.html` は 2 つのフォルダでバイト単位まで同じ。
 - mechanics/ の版を開いたときの違い（直さなくてよい）：「ページ一覧」で「いま見ているページ」の印が付かない。③-3 の PDF の QR は thermo/ の版を指す。アクセス数はアドレスごとに別に数えられる。
 - 2 月以降の扱い（片方にそろえるか）は、そのときに千葉さんに確かめる。
 
-## ソースの場所（★今は zip。`_src/` へ移す途中）
+## ソースの場所（`_src/<ページ名>/`）
 
-- `../mechanics/Claude outputs/thermo-dynamics_src.zip`（r35、494,259 バイト）と `thermal-energy_src.zip`（r30、349,285 バイト）。thermo の下ではない。
-  どちらも、ビルドすると公開中の HTML とバイト単位で同じになる（12/14 に確認）。
-- 次に直すときに `thermo/_src/<ページ名>/` に広げてから直す（`../../CLAUDE.md` §3 の「移す途中の決まり」）。
-- KaTeX は `src/` の中（`katex.css`・`katex.js`）にあるので、`vendor/` は要らない。
-- テストの png は入れない（入れると 31 MB になる）。
-- 今の build.js は、build.js と同じフォルダに 1 枚書き出すだけ。**`thermo/` と `../mechanics/` の両方へ書き出すように直す。**
-  あわせて、共通フッターの文字列（`physics-chiba.goatcounter.com`・`sg-glow`）が無ければ止まる確認も入れる（まだ入っていない）。
+- `_src/thermo-dynamics/`（r38）と `_src/thermal-energy/`（r30）。2026-12-15 に `../mechanics/Claude outputs/` の zip から移した。
+  （thermo-dynamics は、それまでここに書いていた r35 では公開版と一致せず、r38（`thermo-dynamics_src.zip` と同じもの）が一致した。千葉さんの OK で r38 を移した。）
+- `node build.js` で `thermo/` と `../mechanics/` の**両方**に同じ HTML を書き出す。共通フッターの文字列（`physics-chiba.goatcounter.com`・`sg-glow`）が無ければ止まる。改行は LF にそろえる。
+- 移したとき、4 つの HTML（2 ページ × 2 フォルダ）が公開中のものと 1 バイトも違わないことを確かめた。
+- KaTeX は `src/` の中（`katex.css`・`katex.js`）にあるので、`vendor/` は要らない。テストの png は入れていない（入れると 31 MB になる）。
+- zip（`../mechanics/Claude outputs/` の `*_src*.zip`）は古い控え。もう使わない・更新しない。
 
 ## ページ一覧
 
@@ -43,7 +42,8 @@
 ### thermo-dynamics の注意
 
 - テストは `test/` の `sweep.py`・`txtover.py`・`hscroll.py` の 3 つが必須。③ 章の図の大きさを変えたら `opscroll.py`、節へ飛ぶ仕組みを変えたら `landing.py` も走らせる。
-- テストの中のファイルの場所が `/home/claude/work/td/…` と決め打ち。**Claude Code で使うときは、最初に場所を直す**（できればアドレスを引数にする）。
+- テストの中のページの場所と出力先は `test/tdpath.py`（2026-12-15 に `/home/claude/work/td/…` の決め打ちから直した）。別のアドレスを開くときは環境変数 `TD_URL`。
+- thermal-energy の `test/` は、まだ `/home/claude/te/…` と Chrome の場所が決め打ち。使う前に直す。
 - `sweep.py`・`txtover.py` の `SECS` は手で書いてあるので、節を足したら直す。
 - ③-3 の PDF の QR とリンクは `thermo/thermo-dynamics.html#3-3` を指している。
 - 「スクロールしても節の番号を左上に残す」（`86_secpin.js`）は thermal-energy にだけあって、thermo-dynamics にはまだない（全ページに入れる決まり。`../CLAUDE.md` §4）。

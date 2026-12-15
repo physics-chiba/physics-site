@@ -7,7 +7,7 @@ async def main():
         for W,H in [(1440,900),(390,844)]:
             pg=await b.new_page(viewport={'width':W,'height':H}); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
             await pg.goto(URL); await pg.wait_for_timeout(500)
-            async def shot(s,n): await (await pg.query_selector('#'+s)).screenshot(path=f'test/r11_{n}_{W}.png')
+            async def shot(s,n): await (await pg.query_selector('#'+s)).screenshot(path=f'{OUT}r11_{n}_{W}.png')
             # 1-2 horizontal
             await pg.evaluate('gotoSec("s12")'); await pg.wait_for_timeout(600); await shot('s12','12')
             # 3-2 : 定積, heat a bit

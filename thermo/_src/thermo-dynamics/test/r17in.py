@@ -13,6 +13,6 @@ async def main():
         print('clamped', await pg.evaluate("document.querySelector('#s3c .tgt[data-t=\"V\"]').value"))
         await pg.fill('#s3c .tgt[data-t="V"]','4'); await pg.click('#s3c .mbtn[data-m="1"]'); await pg.wait_for_timeout(1500)
         print('V after', await pg.evaluate('S3C.V'))
-        await (await pg.query_selector('#s3c .ctrls')).screenshot(path='test/r17_ctrls.png')
+        await (await pg.query_selector('#s3c .ctrls')).screenshot(path=OUT+'r17_ctrls.png')
         print(errs); await b.close()
 asyncio.run(main())

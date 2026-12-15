@@ -9,6 +9,6 @@ async def main():
         await pg.goto(URL); await pg.wait_for_timeout(400)
         for s in ['s22','s23','s24']:
             await pg.evaluate(f'gotoSec("{s}")'); await pg.wait_for_timeout(400)
-            await (await pg.query_selector(f'#{s} canvas.main')).screenshot(path=f'test/z_{s}_{W}.png')
+            await (await pg.query_selector(f'#{s} canvas.main')).screenshot(path=f'{OUT}z_{s}_{W}.png')
         print(errs); await b.close()
 asyncio.run(main())

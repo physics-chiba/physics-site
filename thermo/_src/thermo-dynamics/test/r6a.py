@@ -15,6 +15,6 @@ async def main():
                 for a in act.split(';'):
                     if a.startswith('w'): await pg.wait_for_timeout(int(a[1:]))
                     else: await pg.click(a)
-            await (await pg.query_selector('#'+s)).screenshot(path='test/x_%s_%d.png'%(s,W))
+            await (await pg.query_selector('#'+s)).screenshot(path=OUT+'x_%s_%d.png'%(s,W))
         print(errs); await b.close()
 asyncio.run(main())

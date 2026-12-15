@@ -19,9 +19,10 @@ const html =
   '<script>' + r('katex.js') + '</script>\n' +
   '<script>\n' + JS.map(r).join('\n') + '</script>\n' +
   r('99_footer.html') + '\n</body>\n</html>\n';
-/* 共通フッター（GoatCounter・スタートの発光）が無ければ止まる */
+/* 共通フッター（GoatCounter・スタートの発光）が無ければ止まる。
+   sg-glow は site.css にもあるので、できあがりだけでなく 99_footer.html そのものも確かめる */
 for (const t of ['physics-chiba.goatcounter.com', 'sg-glow']) {
-  if (!html.includes(t)) { console.error('共通フッターがありません: ' + t); process.exit(1); }
+  if (!html.includes(t) || !r('99_footer.html').includes(t)) { console.error('共通フッターがありません: ' + t); process.exit(1); }
 }
 /* Windows の git は、取り出すときに改行を CRLF に変えることがある。公開版と同じになるように LF にそろえる */
 const outHtml = html.split('\r\n').join('\n');
