@@ -1,0 +1,326 @@
+
+/* =========================================================================
+   fluid-force.html だけの CSS（simple-harmonic-motion.html の CSS のあとに読む）
+   ========================================================================= */
+.vsp{flex:1 1 auto}
+.sec .ctrls .varbox{width:100%;box-sizing:border-box}
+.sec .ctrls .vrow.cell .vbar input[type=range]{flex:1 1 auto;min-width:60px}
+.vrow.cell .vv{min-width:6.5em;text-align:right}
+.ctrls .row1b .segl{font-size:.74rem;font-weight:700;color:var(--ink-3);margin:0 .1em 0 .5em;white-space:nowrap}
+.ctrls .row1b button.b.seg{font-size:.72rem;padding:.3em .7em;line-height:1.2;white-space:nowrap}
+.ctrls .row1b button.b.seg.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.ctrls .row1b{flex-wrap:wrap !important}
+.cvwrap canvas{touch-action:none}
+.cvwrap canvas.dragok{cursor:grab}
+.cvwrap canvas.dragging{cursor:grabbing}
+.msgbox .katex{font-size:1.02em}
+.msgbox .num{font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink)}
+.cvnote{margin:.35em 0 0;font-size:.76rem;color:var(--ink-4);line-height:1.6}
+
+/* ----- 1-4・2-2：左右のエリアをひとつにして、4 つの図を横に並べる ----- */
+.sec.wide{display:block}
+.sec.wide .sL{border-right:0}
+.fourgrid{display:grid;grid-template-columns:repeat(3,minmax(0,.78fr)) minmax(0,2.1fr);gap:12px;align-items:start;margin-top:.4em}
+.fcell{position:relative;border-radius:var(--r);background:#fff;box-shadow:0 0 0 1px var(--rule) inset;padding:8px 8px 6px;min-width:0}
+.fcell.pick{cursor:pointer;opacity:.42;transition:opacity .18s,box-shadow .18s,transform .12s var(--ease)}
+.fcell.pick:hover{opacity:.75}
+.fcell.pick.on{opacity:1;box-shadow:0 0 0 3px var(--brand) inset,0 10px 24px -14px rgba(224,123,24,.9)}
+.fcell.pick:active{transform:scale(.985)}
+.fcell .fcap{margin:0 0 4px;font-family:var(--f-jph);font-size:.82rem;font-weight:800;color:var(--ink);line-height:1.35}
+.fcell .fcap small{display:block;font-size:.7rem;font-weight:600;color:var(--ink-3)}
+.fcell.pick.on .fcap{color:var(--brand-700)}
+.fcell canvas{display:block;width:100%}
+.fcell.live{box-shadow:0 0 0 1px var(--rule-2) inset}
+.fcell.live .fcap{font-size:.92rem}
+.fcell.live .playbar{margin:2px 0 6px}
+.fcell.live .playbar .row1 .btns button.b{font-size:.76rem;padding:.34em .68em;line-height:1.2}
+.fcell.live .playbar .row1 .btns button.b.play{font-size:.84rem;min-width:5.6em;padding:.36em .8em}
+.fcell.live .playbar{display:flex;align-items:center;gap:.5em;flex-wrap:wrap}
+.fcell.live .playbar .trow{flex:1 1 auto}
+.pickhint{font-size:.78rem;color:var(--brand-700);font-weight:700;margin:.2em 0 0}
+.forcetab{width:100%;border-collapse:collapse;font-size:.86rem;font-variant-numeric:tabular-nums;margin:.5em 0 0}
+.forcetab td{padding:.25em .6em;border-bottom:1px solid var(--rule)}
+.forcetab td.k{color:var(--ink-2);white-space:nowrap}
+.forcetab td.v{text-align:right;font-weight:700;color:var(--ink);white-space:nowrap}
+.forcetab tr.sum td{border-bottom:0;color:#c0392b}
+.widebelow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}
+.widebelow .sRb{background:var(--panel);border-radius:var(--r);padding:14px 14px 4px}
+body.hideeq .widebelow .sRb.eq{display:none}
+body.hideeq .widebelow{grid-template-columns:minmax(0,1fr)}
+@media(max-width:1000px){
+  .fourgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .fcell.live{grid-column:1/-1}
+}
+@media(max-width:760px){ .widebelow{grid-template-columns:1fr} }
+@media(max-width:520px){
+  .fcell .fcap{font-size:.72rem}
+  .fcell .fcap small{display:none}
+  .fcell{padding:5px 4px 4px}
+}
+.qcard .stp{border-top:1px dashed var(--rule-2);padding-top:.45em;margin-top:.5em}
+.qcard .stp .sh{margin:0 0 .2em;font-weight:700;color:var(--ink)}
+.qcard .stp .sh b{color:var(--brand-700);margin-right:.25em}
+.qcard ol.pts{margin:.3em 0 .2em;padding-left:1.4em}
+.qcard ol.pts li{margin:.15em 0}
+.qcard .red{color:#c0392b;font-weight:700}
+
+.widebelow>div{min-width:0}
+.qcard .qeq{overflow-x:auto;overflow-y:hidden}
+.sec.wide .sL{min-width:0}
+
+.liveopts{margin:0 0 6px}
+.liverow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 4px}
+.liverow .segl{font-size:.74rem;font-weight:700;color:var(--ink-3);margin-right:.2em;min-width:2.6em}
+.liverow button.b.seg{font-size:.72rem;padding:.28em .62em;line-height:1.2;white-space:nowrap}
+.liverow button.b.seg.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.liverow .segv{font-size:.74rem;font-weight:700;color:var(--ink-2);margin-left:.3em;font-variant-numeric:tabular-nums}
+.flegend{display:flex;flex-wrap:wrap;gap:4px 12px;margin:.35em 0 0;font-size:.76rem;font-weight:700}
+.flegend i{font-family:var(--f-serif)}
+svg.molkun{display:block;width:100%;height:auto;margin:.2em 0 .4em;font-family:var(--f-jp)}
+
+/* 第3回 */
+.hero-title .t1{font-size:clamp(1.8rem,4.4vw,3.2rem);white-space:nowrap}
+.liverow{flex-wrap:nowrap}
+.liverow .segv{white-space:nowrap}
+.sL .leftcard{margin-top:14px}
+.trow .tbox.tsl{display:inline-flex;align-items:center;gap:.5em;flex:1 1 220px;min-width:180px}
+.trow .tbox.tsl input[type=range]{flex:1 1 auto;min-width:90px}
+.trow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+table.nstab{width:100%;border-collapse:collapse;font-size:.88rem;margin:.4em 0}
+table.nstab td{padding:.35em .5em;border-bottom:1px solid var(--rule);vertical-align:middle}
+table.nstab td:first-child{white-space:nowrap}
+ul.links{margin:.3em 0 0;padding-left:1.2em}
+ul.links a{color:#1663b5;font-weight:700}
+@media(max-width:700px){ .liverow{flex-wrap:wrap} }
+/* 第4回 */
+.row2.sliders.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.row2.sliders.pair .varbox{margin:0}
+@media(max-width:560px){ .row2.sliders.pair{grid-template-columns:1fr} }
+.playbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
+.playbar > .resetall{margin-left:auto}
+.sechead{display:flex;align-items:center;flex-wrap:wrap}
+.sechead .v3btn{margin-left:auto;font-size:.8rem;padding:.4em 1em}
+.sechead .v3btn.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.viewbtns3{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:4px;z-index:2}
+.viewbtns3[hidden]{display:none}
+.viewbtns3 button.b{font-size:.72rem;padding:.3em .8em}
+.viewbtns3 button.b.on{background:var(--ink);border-color:var(--ink);color:#fff}
+/* 第5回：押せるスタートボタン（と３次元表示ボタン）は全部光らせておく。光の輪は opacity と transform だけを動かす（軽い） */
+button.b.play.pglow, button.v3btn.pglow{position:relative}
+button.b.play.pglow::after, button.v3btn.pglow::after{
+  content:""; position:absolute; inset:-4px; border-radius:inherit; pointer-events:none;
+  box-shadow:0 0 0 4px rgba(224,123,24,.55),0 0 22px 5px rgba(224,123,24,.55);
+  opacity:0; animation:ringPulse 1.4s ease-in-out infinite; will-change:opacity,transform}
+button.v3btn.pglow{border-color:var(--brand);color:var(--brand-700);font-weight:800}
+@media(prefers-reduced-motion:reduce){ button.b.play.pglow::after, button.v3btn.pglow::after{animation:none;opacity:.8} }
+/* 第6回：＜実際の動き＞の見出しをいちばん上に。「すべて最初の設定に戻す」は同じ行の右はし */
+.fcell.live .livehead{display:flex;align-items:flex-start;gap:.5em;margin:0 0 4px}
+.fcell.live .livehead .fcap{margin:0;flex:1 1 auto;font-size:.95rem}
+.fcell.live .livehead .resetall{margin-left:auto;flex:0 0 auto}
+/* 第7回：＜発展＞のカード（左に青の帯） */
+.qcard.hatten{box-shadow:inset 4px 0 0 #2f7fd6}
+/* 熱とエネルギー：右の列の温度の目盛りの図、早送りの表示 */
+svg.tscale{display:block;width:100%;max-width:340px;margin:.6em auto 0;font-family:inherit}
+.tinfo .ffx{display:inline-block;margin-left:.3em;padding:0 .5em;border-radius:999px;background:#fdf4e8;color:#9c4e06;font-weight:800}
+/* 第2回：時間バー（再生バーの中、横に広く） */
+.trow .tbar{flex:1 1 220px;min-width:180px}
+.trow .tbar input{flex:1 1 auto}
+/* 「水分子を表示」を、押されるまで思いきり光らせる */
+@keyframes megaGlow{0%,100%{transform:scale(1);box-shadow:0 0 0 3px rgba(224,123,24,.45),0 0 12px rgba(224,123,24,.6)}50%{transform:scale(1.12);box-shadow:0 0 0 9px rgba(224,123,24,.18),0 0 30px rgba(224,123,24,.95)}}
+button.megaglow{position:relative;background:#e07b18 !important;border-color:#e07b18 !important;color:#fff !important;font-weight:800 !important;font-size:.95rem !important;padding:.4em 1em !important;animation:megaGlow 1s ease-in-out infinite;transform-origin:center;z-index:2}
+@media(prefers-reduced-motion:reduce){button.megaglow{animation:none;box-shadow:0 0 0 5px rgba(224,123,24,.5)}}
+/* 1-4・1-5：左の物体の説明と、右の物体の選択を、それぞれの物体の真上に */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 .5em}
+.duo .duoL{display:flex;flex-direction:column;justify-content:center;gap:.2em;padding:.5em .8em;border-radius:14px;background:var(--paper-2,#ede9e1);font-size:.88rem}
+.duo .duoL b{font-size:1rem}
+.duo .duoR{display:flex;flex-direction:column;gap:.4em;min-width:0}
+.duo .duoR .varbox{min-width:0}
+.cticks{display:flex;justify-content:space-between;font-size:.64rem;color:#69717d;padding:0 2.2em;margin-top:-.2em;line-height:1.2}
+.cticks span{flex:1 1 0;text-align:center;white-space:nowrap}
+.cticks span.w{color:#1f6fb2;font-weight:800}
+@media(max-width:560px){.duo{grid-template-columns:1fr}}
+/* 1-3：右上の大きな物質のボタン */
+.subbtns{position:absolute;right:10px;top:8px;display:flex;gap:6px;z-index:3}
+.subbtns button{font:inherit;font-size:1rem;font-weight:800;padding:.35em 1.1em;border-radius:999px;border:2px solid #1f6fb2;background:#fff;color:#1f6fb2;cursor:pointer}
+.subbtns button.on{background:#1f6fb2;color:#fff}
+.sliders .duo{flex:1 1 100%}
+.cticks::before{content:"比熱 小";margin-right:.3em;color:#9aa1ab}
+.cticks::after{content:"大";margin-left:.3em;color:#9aa1ab}
+/* 第10回：名前の目盛りは、つまみの止まる位置に置く（位置は alignTicks で計算） */
+.cticks{position:relative;display:block;height:1.35em;padding:0;margin:.05em 0 .25em}
+.cticks::before,.cticks::after{content:none !important}
+.cticks span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+/* 第5回：1-5 は左右のエリアをひとつにして、図・拡大の窓・グラフを横に並べる。説明は下に */
+.sec.full{grid-template-columns:1fr}
+.sec.full .sL{border-right:0;border-bottom:1px solid var(--line)}
+.sec.full .sR{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.duo.duo3{grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr) minmax(0,1fr);align-items:end}
+.duo.duo3 .duoL{padding:.35em .8em;gap:0;line-height:1.5;align-self:stretch}
+.duo .duonote{margin:0 0 .1em;font-size:.8rem;font-weight:700;color:#9c4e06}
+.duo.duo3 .duoM{align-self:start;margin-top:1.55em}
+@media(max-width:900px){ .duo.duo3{grid-template-columns:1fr 1fr} .duo.duo3 .duoL{grid-column:1/-1} }
+@media(max-width:560px){ .duo.duo3{grid-template-columns:1fr} .duo.duo3 .duoM{margin-top:0} }
+/* 第5回：②-1 の下の図（Q＝ΔU＋W′） */
+.sub21{margin-top:.8em}
+.sub21bar{display:flex;flex-wrap:wrap;align-items:center;gap:.4em .6em;margin:0 0 .4em}
+.sub21bar .sub21t{font-weight:800;font-size:.92rem;color:var(--ink);margin-right:auto}
+.sub21bar button.sub21go{border-color:var(--brand);color:var(--brand-700);font-weight:700;background:#fff}
+/* 第6回：①-5 の時間バーは短く（前の 3 分の 1 くらい） */
+#s15 .trow .tbar{flex:0 1 260px;min-width:180px;max-width:260px}
+#s15 .playbar{margin-bottom:.5em}
+/* 第6回：②-1 の上下の図の見出し */
+.cvcap{margin:.5em 0 .3em;font-size:.88rem;color:var(--ink-2)}
+.cvcap b{color:var(--ink)}
+#s21 .sR > .msgbox{margin:0 0 12px}
+/* 第7回：①-4・①-5 の操作は、図の列にそろえる（列の幅は JS で図から決める）。色は図のグラフの線にそろえる */
+.colgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0 0 .5em}
+.colgrid.wide{column-gap:0;align-items:stretch}
+.colgrid.wide > *{margin:0 5px}
+.colgrid.wide > :first-child{margin-left:0}
+.colgrid.wide > :last-child{margin-right:0}
+.colgrid .cgB{order:-1;display:flex;flex-direction:column;gap:.4em;min-width:0}
+.colgrid.wide .cgB{order:0}
+.colgrid .cgB .row1b{margin:0;display:flex;flex-wrap:wrap;gap:.3em;align-items:center}
+.colgrid .cgB .playbar{margin:0}
+.colgrid .cgL,.colgrid .cgR{display:flex;flex-direction:column;gap:.35em;min-width:0;border-radius:14px;padding:.5em .7em;font-size:.88rem}
+.colgrid .cgL b{font-size:1rem}
+.colgrid .hot{background:#fdecea;box-shadow:inset 4px 0 0 #c0392b}
+.colgrid .cold{background:#e8f1fb;box-shadow:inset 4px 0 0 #1f6fb2}
+.colgrid .ref{background:#e8f1fb;box-shadow:inset 4px 0 0 #1f6fb2}
+.colgrid .sub{background:#f8eee2;box-shadow:inset 4px 0 0 #b5651d}
+.colgrid .hot .vrow,.colgrid .cold .vrow,.colgrid .ref .vrow,.colgrid .sub .vrow{background:rgba(255,255,255,.75)}
+.colgrid .duonote{margin:0;font-size:.82rem;font-weight:700;color:#1f6fb2}
+.colgrid .cgB .playbar{display:flex;flex-wrap:wrap;gap:.4em .5em;align-items:center}
+.colgrid .cgB .playbar .row1{flex:0 1 auto}
+.colgrid .cgB .playbar .trow{flex:1 1 200px;min-width:0}
+/* 第15回：①-5 組み合わせのボタンは左右の箱の上。広い画面は 1・2 列をまとめた幅のまん中、グラフの列（cgB）は 2 段ぶん */
+.colgrid .subbtns.cgK{position:static;justify-content:center;flex-wrap:wrap;margin:0 0 2px}
+.colgrid.wide .subbtns.cgK{grid-column:1 / span 2;grid-row:1}
+.colgrid.wide:has(.cgK) .cgL{grid-column:1;grid-row:2}
+.colgrid.wide:has(.cgK) .cgR{grid-column:2;grid-row:2}
+.colgrid.wide:has(.cgK) .cgB{grid-column:3;grid-row:1 / span 2}
+.colgrid.wide > .subbtns.cgK{margin:0 0 6px}
+@media (max-width:520px){ .colgrid .subbtns.cgK button.b.seg{font-size:.9rem;padding:.3em .8em} .colgrid .subbtns.cgK .subcap{font-size:.78rem} }
+#s15 .colgrid .trow .tbar{flex:1 1 180px;max-width:none;min-width:150px}
+/* 第11回（熱は第8回）：スライダーの名前のカッコ内（並び方の説明）は小さい字で */
+.vl .lnote{font-size:.78em;font-weight:600;color:var(--ink-3,#69717d)}
+/* 第8回：列がせまいとき、スライダーの名前と値が重ならないように折り返す */
+.vhead{flex-wrap:wrap;row-gap:0}
+.vhead .vv{margin-left:auto}
+.colgrid .trow .tbar{flex:1 1 180px;max-width:none;min-width:150px}
+/* 第10回：図の右上の大きなボタンの前の見出し。①-5 の組み合わせのボタンも同じ形 */
+.subbtns{align-items:center}
+.subbtns .subcap{font-weight:800;font-size:.85rem;color:#3a414c;background:rgba(255,255,255,.88);padding:.15em .5em;border-radius:8px}
+.subbtns button.b.seg{font:inherit;font-size:1rem;font-weight:800;padding:.35em 1.1em;border-radius:999px;border:2px solid #1f6fb2;background:#fff;color:#1f6fb2;box-shadow:none;min-height:0}
+.subbtns button.b.seg.on{background:#1f6fb2;color:#fff}
+/* 第11回：③-3 の逆再生中は時間バーを動かせない（うすく表示） */
+.tbar.locked{opacity:.6}
+.tbar.locked input{cursor:not-allowed}
+/* 第12回：②-1 の下の図は畳んでおく */
+.cvfold{margin:.5em 0 0}
+.cvfold > summary{cursor:pointer;list-style:none;padding:.35em .7em;border-radius:10px;background:#f2efe8}
+.cvfold > summary::-webkit-details-marker{display:none}
+.cvfold > summary::before{content:"▶ ";color:#e07b18;font-size:.85em}
+.cvfold[open] > summary::before{content:"▼ "}
+.cvfold > summary:hover{background:#ede8dd}
+.cvfold .foldhint{font-size:.8em;color:#69717d;margin-left:.4em}
+.cvfold[open] > .cvwrap{margin-top:.4em}
+/* 第18回：①-2・①-3 の操作（物体ごとの箱・図のすぐ上の再生バー・点線） */
+.og{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
+.og .ogtop:empty,.og .ogside:empty{display:none}
+.og .ogtop{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.og .ogtop .subbtns{position:static;justify-content:center;flex-wrap:wrap;margin:0}
+.og .ogside{display:flex;justify-content:flex-end}
+.og .ogside .row1{margin:0;display:flex;flex-wrap:wrap;gap:.35em;align-items:center;justify-content:flex-end}
+.og .ogboxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}
+.og .ogplay .playbar{margin:0;display:flex;flex-wrap:wrap;gap:.4em .5em;align-items:center}
+.og .ogplay .playbar .row1{flex:0 1 auto}
+.og .ogplay .playbar .trow{flex:1 1 200px;min-width:0}
+.og .ogplay .trow .tbar{flex:1 1 180px;max-width:none;min-width:150px}
+.og.wide{display:grid;column-gap:0;row-gap:6px;align-items:end;margin-bottom:20px}
+.og.wide .ogtop{grid-column:1;grid-row:1}
+.og.wide .ogside{grid-column:2;grid-row:1;padding-left:10px}
+.og.wide .ogboxes{grid-column:1;grid-row:2;column-gap:0;align-items:end}
+.og.wide .ogboxes > .ogbox{margin:0 5px}
+.og.wide .ogboxes > .ogbox:first-child{margin-left:0}
+.og.wide .ogplay{grid-column:2;grid-row:2;padding-left:10px}
+.ogbox[hidden]{display:none !important}
+.ogbox{display:flex;flex-direction:column;gap:.3em;min-width:0;border-radius:14px;padding:.5em .7em;font-size:.88rem}
+.ogbox .oghead{margin:0;font-weight:800;font-size:1rem;line-height:1.4}
+.ogbox .oghead small{font-weight:600;font-size:.8em;color:var(--ink-3,#69717d);margin-left:.5em}
+.ogbox .vrow{background:rgba(255,255,255,.78)}
+.ogbox.hot{background:#fdecea;box-shadow:inset 4px 0 0 #c0392b}.ogbox.hot .oghead{color:#a5281b}
+.ogbox.cold,.ogbox.ref{background:#e8f1fb;box-shadow:inset 4px 0 0 #1f6fb2}.ogbox.cold .oghead,.ogbox.ref .oghead{color:#17599a}
+.ogbox.sub{background:#f8eee2;box-shadow:inset 4px 0 0 #b5651d}.ogbox.sub .oghead{color:#8a4a12}
+.ogbox.cont{background:#f6ece4;box-shadow:inset 4px 0 0 #a8582a}.ogbox.cont .oghead{color:#8a4220}
+.ogbox .vrow.tslw .vbar{padding-bottom:13px}
+.t0mark{position:absolute;bottom:-1px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none;line-height:1}
+.t0mark i{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:6px solid #3a414c}
+.t0mark b{font-size:.62rem;color:#3a414c;margin-top:1px}
+.vv .tnow{font-weight:800;color:#c0392b}.vv .t0s{font-size:.78em;font-weight:600;color:var(--ink-3,#69717d)}
+svg.oglinks{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:1}
+
+/* 第20回：時間の欄が空なら出さない／①-2 温度の 2 本のスライダーは同じ幅 */
+.tinfo:empty{display:none}
+.trow:has(> .tinfo:empty:only-child){display:none}
+.varbox.tsl2{flex:1 1 100%;max-width:640px}
+button.b.dtb{font-weight:700;color:#9c4e06;border-color:#e59a3c;background:#fff8ee}button.b.dtb:disabled{opacity:.4;cursor:not-allowed}
+/* 第24回：「絶対零度にする」は「温度を下げる」の下に */
+#s16 .row1b{align-items:flex-start}
+.dtcol{display:inline-flex;flex-direction:column;align-items:stretch;gap:6px}
+button.b.dtz{font-weight:700;color:#1f4e79;border-color:#7fb0d6;background:#eef6fc}button.b.dtz:disabled{opacity:.4;cursor:not-allowed}
+.og.wide.pl .ogtop{grid-column:2}
+.og.wide.pl .ogside{grid-column:1;padding-left:0;padding-right:10px;justify-content:flex-start}
+.og.wide.pl .ogboxes{grid-column:2}
+.og.wide.pl .ogboxes > .ogbox:first-child{margin-left:5px}
+.og.wide.pl .ogboxes > .ogbox:last-child{margin-right:0}
+.og.wide.pl .ogplay{grid-column:1;padding-left:0;padding-right:10px}
+.og .ogplay .playbar > .resetall{margin-left:auto}
+.ogbox .oghead small.nw{display:block;white-space:nowrap;font-size:.68em;margin-left:0;margin-top:.1em}
+.og .ogtop .lidbtns{margin-left:4px}
+.og.wide.pl .ogtop{grid-column:1 / span 2}
+/* 第21回：①-1 ブラウン運動の図は 70% の大きさ（広い画面）、数値の箱は出さない */
+@media (min-width:640px){ #s11 .cvwrap{width:70%;margin-left:auto;margin-right:auto} }
+#s11 .msgbox{display:none}
+/* 第21回：タブレットでも ①-3・①-4 の箱・図・数値の箱が 1 画面に入るよう、箱をつめる */
+.ogbox{padding:.35em .6em;gap:.2em}
+.ogbox .oghead{font-size:.95rem;line-height:1.3}
+.ogbox .vrow{padding-top:.25em;padding-bottom:.25em}
+.ogbox .cticks{margin-top:-2px;margin-bottom:-2px}
+.ogbox .vrow.tslw .vbar{padding-bottom:11px}
+#s14 .msgbox,#s17 .msgbox,#s15 .msgbox{padding-top:.45em;padding-bottom:.45em;line-height:1.55}
+/* 第22回：②-1 の右上の数値の箱（操作の説明と Q・W・ΔU の値）は出さない */
+#s21 .sR > .msgbox{display:none}
+/* 第22回：物体の箱の中のスライダーを縦につめる（前の 60% くらい） */
+.ogbox{gap:2px}
+.ogbox .vrow{padding:2px 8px 1px;gap:0;min-height:0}
+.ogbox .vrow .vhead{font-size:.8rem;line-height:1.15;margin:0;min-height:0}
+.ogbox .vrow .vhead .vl:empty{display:none}
+.ogbox .vrow .vbar{min-height:0;height:24px;gap:6px}
+.ogbox .vrow .nudge{width:22px;height:22px;min-width:22px;font-size:.85rem;line-height:1}
+.ogbox .vrow input[type=range]{height:20px;margin:0}
+.ogbox .cticks{font-size:.62rem;line-height:1;margin:-1px 0 0;height:12px}
+.ogbox .vrow.tslw .vbar{padding-bottom:9px;height:auto}
+.ogbox .t0mark b{font-size:.56rem}
+.ogbox .vv{font-size:.85rem}
+.ogbox .varbox{padding:1px 0;gap:0}
+/* 質量・温度は名前と値をスライダーの左に並べて 1 行に（物質は 2 行のまま） */
+.ogbox .vrow:not([data-k="sub"]){display:flex;flex-direction:row;align-items:center;gap:6px}
+.ogbox .vrow:not([data-k="sub"]) .vhead{flex:0 0 auto;max-width:56%;flex-wrap:wrap;row-gap:0}
+.ogbox .vrow:not([data-k="sub"]) .vbar{flex:1 1 auto;min-width:110px}
+.ogbox .vrow:not([data-k="sub"]) .vv .t0s{display:block;font-size:.72em;line-height:1}
+.ogbox .vrow:not([data-k="sub"]) .vhead{max-width:50%}
+.ogbox .vrow:not([data-k="sub"]) .vv{white-space:normal;line-height:1.15}
+.ogbox .vrow:not([data-k="sub"]) .vbar{min-width:0}
+/* 第27回：箱がせまいとき（固体と液体・容器）、＋ボタンが箱からはみ出さないよう、スライダーの方を縮める */
+.ogbox .vrow{min-width:0}
+.ogbox .varbox{min-width:0}   /* site.css の .varbox{min-width:230px} で箱からはみ出していた */
+.ogbox .vrow:not([data-k="sub"]) .vbar input[type=range]{flex:1 1 40px;min-width:36px}
+
+/* 第25回：①-2 の図の下の注意書き */
+.exnote{margin:4px 2px 0;font-size:12px;line-height:1.5;color:#69717d}
+
+/* 第30回：スクロールしても残す節の番号（86_secpin.js） */
+.secpin{position:fixed;z-index:35;opacity:0;pointer-events:none;transform:translateY(-4px);transition:opacity .15s,transform .15s;text-decoration:none;box-shadow:0 2px 8px rgba(20,23,28,.25)}
+.secpin.on{opacity:1;pointer-events:auto;transform:none;cursor:pointer}
+@media print{.secpin{display:none}}

@@ -1,0 +1,521 @@
+/* =========================================================================
+   気体と熱力学（thermo-dynamics.html）だけの CSS（15_page.css のあと）
+   ========================================================================= */
+/* 1-1 のパネル（見本：暗い地のカード） */
+.gpanel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:.2em 0 .7em}
+@media(max-width:720px){.gpanel{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.gcard{position:relative;display:flex;flex-direction:column;gap:2px;padding:.55em .85em .6em;border-radius:14px;background:#1b2230;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);color:#c9d3e0;min-width:0}
+.gcard .gl{font-size:.8rem;font-weight:700;letter-spacing:.02em;color:#c9d3e0}
+.gcard .gl i{font-family:var(--f-serif);font-size:1.06em}
+.gcard .gvrow{display:flex;align-items:baseline;gap:.35em;flex-wrap:wrap}
+.gcard .gv{font-size:1.65rem;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.gcard .gu{font-size:.8rem;font-weight:700;color:#aab6c6}
+.gcard.pp .gv{color:#ff8fa3}.gcard.pv .gv{color:#7cc8ff}.gcard.pt .gv{color:#ffd166}.gcard.pn .gv{color:#6ee7a8}.gcard.pu .gv{color:#6ee7a8}
+.gcard .gd{display:block;line-height:1.1em;min-height:1.1em;font-size:.72rem;font-weight:800;color:#9fb0c3}
+.gcard.up .gd{color:#ffb27a}.gcard.dn .gd{color:#8fd0ff}
+.gcard.calc{box-shadow:inset 0 0 0 2px #e07b18}
+.gcard.calc .gl::after{content:"（計算で決まる）";font-size:.72rem;color:#ffb27a;margin-left:.2em}
+.gpm{display:flex;align-items:center;gap:4px;margin-top:4px;flex-wrap:wrap}
+.gpm .gpb{width:30px;height:26px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#f4f7fb;font:inherit;font-size:1rem;font-weight:800;cursor:pointer;line-height:1;padding:0}
+.gpm .gpb:hover{background:rgba(255,255,255,.2)}
+.gpm small{font-size:.68rem;color:#9fb0c3;margin-left:2px}
+/* 1-1 の操作 */
+.op11{gap:8px !important;margin-bottom:.5em}
+.op11 button.b.play{min-width:9.5em}
+button.b.hbtn{font-weight:800;border-color:#e8a462;color:#9c4e06;background:#fdf4e8}
+button.b.hbtn:hover{background:#fae4c8}
+button.b.hbtn.cold{border-color:#8db8e0;color:#1f5f99;background:#eef5fc}
+button.b.hbtn.cold:hover{background:#dcebf9}
+/* 再生のない節の「全て最初の設定に戻す」 */
+.rsrow{display:flex;justify-content:flex-end;margin:.2em 0 .4em}
+/* スライダーを 2〜4 個ならべる */
+.pair2,.pair3,.pair4{display:grid;gap:8px;width:100%}
+.pair2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pair3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pair4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pair2 .varbox,.pair3 .varbox,.pair4 .varbox{margin:0;min-width:0}
+@media(max-width:700px){.pair3{grid-template-columns:1fr}}
+@media(max-width:560px){.pair2,.pair4{grid-template-columns:1fr}}
+.vrow.calc{opacity:.75}
+.vrow.calc .vv{color:#c9670c}
+.vrow .vv small{font-size:.72em;color:#c9670c;margin-left:.2em}
+/* 2-1：式を 1 段ずつ */
+.st21{position:relative;padding:.4em .6em .4em 2.2em;margin:.35em 0;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px var(--rule)}
+.st21.now{box-shadow:inset 0 0 0 2px #e07b18}
+.st21 .sn{position:absolute;left:.55em;top:.5em;width:1.4em;height:1.4em;border-radius:50%;background:var(--ink);color:#fff;font-size:.78rem;font-weight:800;display:grid;place-items:center}
+.st21 p{margin:.15em 0}
+.stepbtns{display:flex;gap:6px;flex-wrap:wrap;margin:.5em 0 0}
+.stepbtns button.b.tiny{font-size:.82rem;padding:.35em .9em;border-radius:999px}
+.stepbtns button.b.tiny[data-d="1"]{background:#fdf4e8;border-color:#e8a462;color:#9c4e06;font-weight:800}
+.stepbtns button[disabled]{opacity:.45}
+table.eqtab td{vertical-align:middle;padding:.45em .5em}
+table.eqtab .katex{font-size:1.02em}
+.ietxt{font-size:.98rem}
+.ietxt i{font-family:var(--f-serif)}
+.sechead h2 i{font-family:var(--f-serif)}
+.tocpanel a i{font-family:var(--f-serif)}
+.op11 .resetall{margin-left:auto}
+.ideas .ie.ietxt{font-size:.92rem;white-space:nowrap}
+/* ===== 第2回：① 準備 ② 操作（shin-phys を参考） ===== */
+.prepbox{display:flex;flex-wrap:wrap;gap:8px;margin:.2em 0 .6em}
+.prepbox .pgrp{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:.5em .7em;border-radius:14px;background:var(--paper)}
+.prepbox .pgrp:last-child{flex:1 1 auto}
+.prepbox .ph{font-size:.8rem;font-weight:800;color:var(--ink);margin-right:2px}
+.prepbox .pl2{font-size:.76rem;font-weight:700;color:var(--ink-3);margin-left:4px}
+.seg2{display:inline-flex;gap:4px;flex-wrap:wrap}
+.prepbox button.b{display:inline-flex;align-items:center;gap:.35em;font-size:.84rem;padding:.38em .85em}
+.prepbox button.b svg{width:17px;height:17px;flex:0 0 auto;color:#3a414c}
+.prepbox button.b.pb.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.prepbox button.b.pb.on svg{color:#fff}
+.prepbox .resetall{margin-left:auto}
+.pumpcol{display:inline-flex;flex-direction:column;gap:4px}
+.pumpcol button.b.valve{font-size:.8rem;padding:.3em .8em}
+.cvwrap button.b.v3d{position:absolute;right:10px;top:8px;z-index:2;font-weight:800;font-size:.86rem;padding:.4em 1em;border-radius:999px;background:var(--brand-50);border:1px solid rgba(224,123,24,.5);color:var(--brand-700)}
+.cvwrap button.b.v3d.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.cvwrap button.b.v3d.glow{position:absolute}
+.eqlive{margin:.3em 0;padding:.5em .7em;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px var(--rule);font-variant-numeric:tabular-nums;font-size:.9rem;line-height:1.9}
+.eqlive .eqrow{white-space:normal;overflow-wrap:anywhere;overflow:visible}   /* 第29回：横スクロールは絶対にしない（入りきらなければ改行） */
+.eqlive .el{display:inline-block;min-width:2.6em}
+.eqlive .nw{white-space:nowrap}
+.eqlive .ev{color:#c0392b;font-size:1.05em}
+table.eqtab tr.hl td{background:#fdf4e8;box-shadow:inset 0 2px 0 #e07b18,inset 0 -2px 0 #e07b18}
+table.eqtab tr.hl td:first-child{box-shadow:inset 0 2px 0 #e07b18,inset 0 -2px 0 #e07b18,inset 2px 0 0 #e07b18}
+table.eqtab tr.hl td:last-child{box-shadow:inset 0 2px 0 #e07b18,inset 0 -2px 0 #e07b18,inset -2px 0 0 #e07b18}
+table.eqtab td+td{border-left:0}
+table.eqtab tr.hl td:first-child{font-weight:800;color:#9c4e06}
+.row1.playrow{display:flex;gap:8px;align-items:center;margin:.2em 0 .4em}
+.row1.playrow .resetall{margin-left:auto}
+.row1b .resetall{margin-left:auto}
+
+/* 第3回：「手で自由に（改行）動かす」は小さい字で 2 行。ほかのボタンと同じ高さ */
+.prepbox button.b.pbhand{line-height:1.05;padding-top:.2em;padding-bottom:.2em}
+.prepbox button.b.pbhand span{font-size:.66rem;text-align:left}
+.prepbox button.b:disabled{opacity:.32;filter:grayscale(1);cursor:not-allowed;box-shadow:none}
+.prepbox button.b.mbtn{font-weight:700}
+/* 第3回：②-1 のアニメを 2 つに分ける */
+.parts21{display:flex;flex-wrap:wrap;gap:8px;margin:.2em 0 .6em}
+.pt21{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:.45em .7em;border-radius:14px;background:var(--paper);flex:1 1 260px}
+.pt21 .ptl{font-size:.84rem;font-weight:800;color:var(--ink);margin-right:2px}
+.pt21 .lk{display:none;font-size:.74rem;font-weight:700;color:var(--ink-3)}
+.pt21.locked .lk{display:inline}
+.pt21 button.play:disabled{opacity:.35;filter:grayscale(1);cursor:not-allowed;animation:none;box-shadow:none}
+.st21.now::after{content:"";position:absolute;inset:-4px;border-radius:15px;box-shadow:0 0 0 4px rgba(224,123,24,.38);pointer-events:none;animation:st21glow 1.4s ease-in-out infinite}
+@keyframes st21glow{0%,100%{opacity:.15}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.st21.now::after{animation:none;opacity:.6}}
+.st21none{color:var(--ink-3);font-size:.86rem;margin:.4em 0}
+/* 第3回：入試物理のカード */
+.qcard.exam{background:#fdf4e8}
+.qcard.exam .src{margin-left:.6em;font-size:.76rem;font-weight:800;color:#9c4e06;background:#fae4c8;border-radius:999px;padding:.12em .6em}
+.qcard .mini{font-size:.8rem;color:var(--ink-3)}
+/* 第5回：①-2 */
+.segbr{flex-basis:100%;height:0}
+.fchks{display:inline-flex;flex-direction:column;align-items:flex-start;gap:4px;padding:.35em .6em;border-radius:12px;background:var(--paper)}
+.fchks .fcl{font-size:.78rem;font-weight:800;color:var(--ink-2)}
+.fchks button.chkb{font-size:.78rem;padding:.22em .7em}
+/* 第5回：「変化」のボタン群は、めいっぱい大きく（①-5・③-1・③-2） */
+.row1 button.seg[data-g="chg"],.row1 button.seg[data-g="path"],.row1 button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"]){flex:1 1 0;min-width:0;white-space:normal;font-size:1rem;font-weight:800;padding:.65em .6em;border-radius:14px;line-height:1.3}
+.row1:has(button.seg[data-g="chg"]),.row1:has(button.seg[data-g="path"]),.row1:has(button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])){flex-wrap:nowrap;align-items:stretch}
+@media (max-width:520px){.row1 button.seg[data-g="chg"],.row1 button.seg[data-g="path"],.row1 button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"]){font-size:.82rem;padding:.55em .3em}}
+.pnrow{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:0 0 .6em}
+.pnrow>.gpanel{flex:1 1 250px;margin:0;min-width:0}
+.pnrow>.resetall{flex:0 0 auto}
+.pnrow>.pnside{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.pnrow>.resetall{margin-left:auto}
+.nTrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;width:100%}
+.nTrow .nseg{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.35em}
+.nTrow>*:not(.nseg){flex:1 1 240px;min-width:0}
+.parts21.p2{margin-top:.8em}
+.tab23{margin:.5em 0 0;overflow-x:auto}
+.tab23t{width:100%;font-size:.84rem}
+.tab23t th{font-size:.76rem;font-weight:800;color:var(--ink-2);text-align:center;line-height:1.35}
+.tab23t td{text-align:center;font-variant-numeric:tabular-nums}
+.row2.sliders>.resetall{margin-left:auto}
+.row2.sliders.withrs{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px}
+.row2.sliders.withrs>*:first-child{flex:1 1 auto;min-width:0}
+.row2.sliders.withrs>.resetall{flex:0 0 auto}
+/* thermal-energy の objGrid（第18回）の見た目をそのまま */
+.og{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
+.og .ogtop:empty,.og .ogside:empty{display:none}
+.og .ogtop{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.og .ogtop .subbtns{position:static;justify-content:center;flex-wrap:wrap;margin:0}
+.og .ogside{display:flex;justify-content:flex-end}
+.og .ogside .row1{margin:0;display:flex;flex-wrap:wrap;gap:.35em;align-items:center;justify-content:flex-end}
+.og .ogboxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}
+.og .ogplay .playbar{margin:0;display:flex;flex-wrap:wrap;gap:.4em .5em;align-items:center}
+.og .ogplay .playbar .row1{flex:0 1 auto}
+.og .ogplay .playbar .trow{flex:1 1 200px;min-width:0}
+.og .ogplay .trow .tbar{flex:1 1 180px;max-width:none;min-width:150px}
+.og.wide{display:grid;column-gap:0;row-gap:6px;align-items:end;margin-bottom:20px}
+.og.wide .ogtop{grid-column:1;grid-row:1}
+.og.wide .ogside{grid-column:2;grid-row:1;padding-left:10px}
+.og.wide .ogboxes{grid-column:1;grid-row:2;column-gap:0;align-items:end}
+.og.wide .ogboxes > .ogbox{margin:0 5px}
+.og.wide .ogboxes > .ogbox:first-child{margin-left:0}
+.og.wide .ogplay{grid-column:2;grid-row:2;padding-left:10px}
+.ogbox[hidden]{display:none !important}
+.ogbox{display:flex;flex-direction:column;gap:.3em;min-width:0;border-radius:14px;padding:.5em .7em;font-size:.88rem}
+.ogbox .oghead{margin:0;font-weight:800;font-size:1rem;line-height:1.4}
+.ogbox .oghead small{font-weight:600;font-size:.8em;color:var(--ink-3,#69717d);margin-left:.5em}
+.ogbox .vrow{background:rgba(255,255,255,.78)}
+.ogbox.hot{background:#fdecea;box-shadow:inset 4px 0 0 #c0392b}.ogbox.hot .oghead{color:#a5281b}
+.ogbox.cold,.ogbox.ref{background:#e8f1fb;box-shadow:inset 4px 0 0 #1f6fb2}.ogbox.cold .oghead,.ogbox.ref .oghead{color:#17599a}
+.ogbox.sub{background:#f8eee2;box-shadow:inset 4px 0 0 #b5651d}.ogbox.sub .oghead{color:#8a4a12}
+.ogbox.cont{background:#f6ece4;box-shadow:inset 4px 0 0 #a8582a}.ogbox.cont .oghead{color:#8a4220}
+svg.oglinks{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:1}
+
+/* 第5回（③-3）：左右を入れかえた並べ方。左＝スタート類とグラフ、右＝物体ごとの箱 */
+.og.rev.wide .ogside{grid-column:1;grid-row:1;padding-left:0;padding-right:10px;justify-content:flex-start}
+.og.rev.wide .ogside .row1{justify-content:flex-start}
+.og.rev.wide .ogplay{grid-column:1;grid-row:2;padding-left:0;padding-right:10px}
+.og.rev.wide .ogtop{grid-column:2;grid-row:1}
+.og.rev.wide .ogboxes{grid-column:2;grid-row:2}
+.og.rev.wide .ogboxes>.ogbox:first-child{margin-left:5px}
+.og.rev .ogbox .oghead{text-align:center}
+.cvnote{margin:.3em 0 0;font-size:.8rem;color:var(--ink-3)}
+#s33 .sR{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;align-items:start}
+#s33 .sR>.qcard{margin:0}
+/* 第5回：③-1・③-2 */
+.prepbox.one{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.prepbox.one>.pgrp{margin:0}
+.focus31{position:absolute;left:10px;top:8px;z-index:2;display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:14px;background:rgba(255,255,255,.86);box-shadow:0 1px 6px rgba(20,23,28,.12)}
+.focus31 span{font-size:.78rem;font-weight:800;color:var(--ink-2)}
+.focus31 button.fbtn{font-size:.95rem;font-weight:800;padding:.45em 1em;border-radius:12px}
+.focus31 button.fbtn.on{background:#14171c;border-color:#14171c;color:#fff}
+@media (max-width:520px){.focus31 button.fbtn{font-size:.8rem;padding:.35em .6em}}
+.prepbox.one{flex-wrap:nowrap}
+.prepbox.one>.pgrp{flex:0 1 auto;gap:4px 6px;padding:.4em .55em}
+.prepbox.one>.pgrp:last-child{flex:1 1 auto}
+.prepbox.one button.b{font-size:.78rem;padding:.32em .6em;gap:.25em}
+.prepbox.one button.b svg{width:15px;height:15px}
+@media (max-width:980px){.prepbox.one{flex-wrap:wrap}}
+.row1 button.seg[data-g="chg"],.row1 button.seg[data-g="path"],.row1 button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"]){display:inline-flex;align-items:center;justify-content:center;text-align:center}
+#s41 .sR{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;align-items:start}
+#s41 .sR>.qcard{margin:0}
+/* 第6回 ②-1-1：式のカードの並べ方（①の下にすき間、②〜⑤は下へ）／上のアニメの時間バーはスローの右 */
+#s21 .sR{display:flex;flex-direction:column}
+#s21 .sR>.qcard{flex:1 1 auto;display:flex;flex-direction:column}
+#s21 .steps21{flex:1 1 auto;display:flex;flex-direction:column}
+#s21 .sp21{flex:1 1 auto;min-height:.6em}
+#s21 .st21.hid{visibility:hidden}
+@media(max-width:880px){#s21 .st21.hid{display:none}#s21 .sp21{flex:0 0 .3em}}
+#s21 .parts21:not(.p2){align-items:stretch}
+#s21 .parts21:not(.p2) .pt21{flex:1 1 470px;flex-wrap:nowrap;min-width:0}
+#s21 .parts21:not(.p2) .pt21 .tbar{flex:1 1 120px;min-width:100px}
+#s21 .pt21 .ptl,#s21 .pt21 button{white-space:nowrap}
+@media(max-width:560px){#s21 .parts21:not(.p2) .pt21{flex-wrap:wrap}}
+/* 第6回 ②-3：「全て最初の設定に戻す」は 3 つのバーと同じ行の右 */
+.pair3.withrs3{grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:center}
+@media(max-width:700px){.pair3.withrs3{grid-template-columns:1fr}.pair3.withrs3>.resetall{justify-self:end}}
+/* 第6回 ①-2：力の表示のチェックは p・V・T のパネルの右。押されるまで光らせる（光る輪は ::after の opacity だけ動かす） */
+.pnrow.pr12>.fchks{flex:0 0 auto}
+.fchks button.chkb.pushme{position:relative;border-color:#e07b18;color:#9c4e06;font-weight:800}
+.fchks button.chkb.pushme::after{content:"";position:absolute;inset:-4px;border-radius:999px;box-shadow:0 0 0 3px rgba(224,123,24,.6);pointer-events:none;animation:st21glow 1.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.fchks button.chkb.pushme::after{animation:none;opacity:.7}}
+.pnrow.pr12>.gpanel{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:720px){.pnrow.pr12>.gpanel{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* ===== 第7回：UI の動き（ボタンプレス・スイッチ・トースト） ===== */
+/* 01 ボタンプレス：押した瞬間だけ少し沈む */
+button.b{transition:transform .09s ease, box-shadow .16s, background .16s, border-color .16s}
+button.b:not(:disabled):active{transform:translateY(1.5px) scale(.95)}
+button.b.play:not(:disabled):active{transform:translateY(2px) scale(.95)}
+/* 02 スイッチ：チェックのボタンは、つまみが左右に動くスイッチの形 */
+button.b.chkb:before{width:1.95em;height:1.08em;border:0;border-radius:999px;margin-right:.45em;vertical-align:-.2em;
+  background:radial-gradient(circle,#fff 0 .37em,rgba(255,255,255,0) .41em) no-repeat 0 50%/1.08em 1.08em,#b9c0c8;
+  box-shadow:inset 0 1px 2px rgba(20,23,28,.25);transition:background-position .2s ease,background-color .2s ease}
+button.b.chkb.on:before{background:radial-gradient(circle,#fff 0 .37em,rgba(255,255,255,0) .41em) no-repeat 100% 50%/1.08em 1.08em,#e07b18;
+  box-shadow:inset 0 1px 2px rgba(20,23,28,.25)}
+@media (prefers-reduced-motion:reduce){button.b.chkb:before{transition:none}}
+/* 07 トースト：図の上のはしに、上から出て消える */
+.toast{position:absolute;left:50%;top:10px;z-index:5;max-width:min(92%,560px);padding:.55em 1em;border-radius:12px;
+  background:rgba(20,23,28,.92);color:#fff;font-size:.86rem;font-weight:700;line-height:1.45;text-align:center;
+  box-shadow:0 8px 24px -8px rgba(20,23,28,.55);pointer-events:none;opacity:0;transform:translate(-50%,-10px);transition:opacity .22s ease,transform .22s ease}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.toast{transition:opacity .2s}}
+/* ===== 第8回 ===== */
+/* 押されるまで光らせる（どのボタンでも） */
+button.b.pushme{position:relative;border-color:#e07b18 !important}
+button.b.pushme:not(.on){color:#9c4e06}
+button.b.pushme::after{content:"";position:absolute;inset:-4px;border-radius:999px;box-shadow:0 0 0 3px rgba(224,123,24,.6);pointer-events:none;animation:st21glow 1.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){button.b.pushme::after{animation:none;opacity:.7}}
+/* p・V・T のパネル：値と単位を改行しない（カードの大きさは変えず、せまいときは字を小さく） */
+.gcard{container-type:inline-size}
+.gcard .gvrow{flex-wrap:nowrap;white-space:nowrap;gap:.25em}
+.gcard .gv{font-size:clamp(1.05rem,19cqi,1.65rem)}
+.gcard .gu{font-size:clamp(.56rem,7.6cqi,.8rem);letter-spacing:-.01em}
+/* ①-2・①-3・①-4：p・V・T のパネルは同じ大きさ */
+.pnrow>.gpanel.g3{flex:0 1 400px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:720px){.pnrow>.gpanel.g3{flex:1 1 100%;grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ctrls .row1b.tbrow,.tbrow{margin:.1em 0 .6em}
+/* ②-1-1：式①と式②〜⑤のアニメの区画 */
+.blk21{position:relative;border-radius:18px;padding:30px 4px 4px;margin:0 0 16px}
+.blk21.k1{background:rgba(31,111,178,.07);box-shadow:inset 0 0 0 2px rgba(31,111,178,.45)}
+.blk21.k2{background:rgba(224,123,24,.07);box-shadow:inset 0 0 0 2px rgba(224,123,24,.5)}
+.blk21 .btag{position:absolute;left:12px;top:7px;font-size:.78rem;font-weight:800;padding:.05em .7em;border-radius:999px;color:#fff}
+.blk21.k1 .btag{background:#1f6fb2}.blk21.k2 .btag{background:#c9670c}
+.blk21>.msgbox{margin-bottom:0}
+@media(max-width:480px){.pnrow>.gpanel.g3,.pnrow.pr12>.gpanel{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* ===== 第9回：スケルトン画面（読みこみ中の骨組み） =====
+   形は本物と同じ位置・大きさの灰色の面。光の帯が左から右へ流れる（transform だけを動かす）。JS が中身を入れると消える */
+.sk{position:relative;overflow:hidden;display:block;background:#e7e2d8;border-radius:10px}
+.sk::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.55) 50%,rgba(255,255,255,0) 100%);animation:skShine 1.3s ease-in-out infinite}
+@keyframes skShine{to{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.sk::after{animation:none;opacity:0}}
+.sk-hero{max-width:1240px;margin:0 auto;padding:28px 24px 34px}
+.sk-hero .sk{background:rgba(160,200,255,.10)}
+.sk-hero .sk::after{background:linear-gradient(90deg,rgba(160,200,255,0),rgba(160,200,255,.18),rgba(160,200,255,0))}
+.sk-crumb{width:260px;height:14px;margin-bottom:22px}.sk-t1{width:min(560px,80%);height:46px;margin-bottom:14px;border-radius:14px}
+.sk-t2{width:min(380px,60%);height:22px;margin-bottom:22px}.sk-lead{width:min(720px,92%);height:14px;margin-bottom:10px}.sk-lead.s2{width:min(520px,70%)}
+.sk-stage{height:220px;margin-top:22px;border-radius:20px}
+.sk-tabs{display:flex;gap:10px;max-width:1240px;margin:0 auto;padding:10px 24px;overflow:hidden}
+.sk-tabs .sk{flex:0 0 auto;width:110px;height:26px;border-radius:999px}
+.sk-page{padding:26px 0 40px}
+.sk-mh{display:flex;align-items:center;gap:16px;margin-bottom:16px}.sk-num{width:64px;height:64px;border-radius:50%}.sk-ttl{width:min(420px,60%);height:34px}
+.sk-pills{width:min(640px,90%);height:30px;border-radius:999px;margin-bottom:20px}
+.sk-sec{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;background:#fff;border-radius:20px;padding:18px;box-shadow:0 1px 2px rgba(20,23,28,.05),0 8px 24px -12px rgba(20,23,28,.12)}
+.sk-h{width:60%;height:24px;margin-bottom:14px}.sk-line{width:94%;height:13px;margin-bottom:9px}.sk-line.s2{width:72%}
+.sk-ctrl{height:44px;margin:14px 0;border-radius:999px}.sk-canvas{height:min(46vw,420px);border-radius:16px}
+.sk-r{display:flex;flex-direction:column;gap:14px;background:#f5f3ee;border-radius:16px;padding:14px}.sk-card{height:150px;border-radius:14px;background:#ece7de}.sk-card.s2{height:110px}
+@media(max-width:880px){.sk-sec{grid-template-columns:1fr}.sk-stage{height:150px}}
+@media print{.sk-hero,.sk-tabs,.sk-page{display:none}}
+.secnote{margin:.6em .2em 0;font-size:.88rem;color:#3a414c}
+/* ③-3：直線で動かすボタン（2×2）と「1つ戻す」 */
+.diag3{display:inline-flex;align-items:center;gap:.5em;margin-left:.6em}
+.diag3 .dgrid{display:grid;grid-template-columns:repeat(2,2.3em);gap:4px}
+.diag3 .dg{padding:.15em 0;min-width:0;font-size:1.05rem;font-weight:800;color:#9c4e06;border-color:#e0a25a}
+.undo3{margin-left:.6em}
+#s3c .row1b{flex-wrap:wrap;row-gap:.5em}
+/* ③-4：二原子分子の段（たたむ）、スタートの行 */
+details.di34{margin:.7em 0 .2em;border-radius:16px;background:#f5f3ee;padding:.35em .6em .6em}
+details.di34>summary{cursor:pointer;font-weight:800;color:#3a414c;padding:.35em .2em;list-style:none}
+details.di34>summary::before{content:"▶";display:inline-block;margin-right:.45em;color:#e07b18;transition:transform .2s}
+details.di34[open]>summary::before{transform:rotate(90deg)}
+details.di34>summary::-webkit-details-marker{display:none}
+#s33 .playbar .btns{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#s33 .playbar .btns .tbar{flex:1 1 160px;min-width:140px}
+#s33 .playbar .btns .resetall.rsend{margin-left:auto}
+#s33 .playbar .btns{gap:6px}#s33 .playbar .btns .tbar{flex:1 1 96px;min-width:96px;padding-left:.6em;padding-right:.6em}
+#s33 .playbar .btns .b.play{padding-left:1em;padding-right:1em}
+#s33 .playbar .trow{display:none}
+#s33 .playbar.pb34{margin:0 0 10px}#s33 .og .ogplay:empty{display:none}
+#s33 .playbar .row1{flex-wrap:wrap;width:100%}#s33 .playbar .btns{width:100%}
+#s41 .sR>.qcard.cyccmp{grid-column:1/-1}
+/* ===== 第10回 ===== */
+#s41 .sR{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:700px){#s41 .sR{grid-template-columns:1fr}}
+.cyccmp .cmpnote{text-align:left;font-size:.88rem;color:#3a414c;margin:.2em 0 .6em}
+#s3c .prepbox .pgrp{flex-wrap:wrap;row-gap:6px}
+/* ===== 第11回 ===== */
+.tvbtn{position:absolute;z-index:3;font-size:.68rem;padding:.2em .75em;background:#fff;box-shadow:0 2px 8px -2px rgba(20,23,28,.25)}
+/* 押すと図が動くボタン：ホバーで少し浮き、押した瞬間にもう少し浮く */
+:is(#s11 .play, #s11 .valve, .sec .hbtn, .sec .mbtn, .sec .hstop, .sec .wbtn, #s12 .seg, .sec .dg, .sec .undo3, .sec .nud, .sec .back, .sec button.b.play, .sec .rst){transition:transform .15s ease, box-shadow .15s ease}
+:is(#s11 .play, #s11 .valve, .sec .hbtn, .sec .mbtn, .sec .hstop, .sec .wbtn, #s12 .seg, .sec .dg, .sec .undo3, .sec .nud, .sec .back, .sec button.b.play, .sec .rst):hover:not(:disabled){transform:translateY(-1px);box-shadow:0 4px 10px -4px rgba(20,23,28,.3)}
+@keyframes liftPop{0%{transform:translateY(0)}35%{transform:translateY(-4px);box-shadow:0 8px 16px -6px rgba(20,23,28,.38)}100%{transform:translateY(-1px)}}
+button.lift{animation:liftPop .4s ease-out}
+@media (prefers-reduced-motion:reduce){ button.lift{animation:none} }
+/* ===== 第12回：③-3 1 サイクル完了 ===== */
+.cycpop{position:absolute;z-index:4;transform:translateX(-50%);display:flex;align-items:center;gap:.6em;flex-wrap:wrap;justify-content:center;
+  background:linear-gradient(135deg,#fff7e6,#fde2b8);border-radius:999px;padding:.45em 1em;box-shadow:0 10px 28px -10px rgba(156,78,6,.55),0 0 0 3px #f7a13f;max-width:92%}
+.cycpop .ctit{font-size:1.15rem;color:#9c4e06;white-space:nowrap}
+.cycpop .savecyc{background:#1c6b3a;color:#fff;border-color:#1c6b3a;font-weight:700}
+.cycpop.show{animation:cpop .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes cpop{0%{transform:translateX(-50%) scale(.3);opacity:0}100%{transform:translateX(-50%) scale(1);opacity:1}}
+.cycpop .cf{position:absolute;left:50%;top:50%;width:9px;height:14px;border-radius:2px;opacity:0;pointer-events:none}
+.cycpop.show .cf{animation:cfly 1.4s ease-out forwards}
+.cycpop .cf:nth-child(1){background:#e07b18;--x:-170px;--y:-70px}.cycpop .cf:nth-child(2){background:#2f7fd6;--x:150px;--y:-80px}
+.cycpop .cf:nth-child(3){background:#1c8f4a;--x:-120px;--y:60px}.cycpop .cf:nth-child(4){background:#c0392b;--x:180px;--y:50px}
+.cycpop .cf:nth-child(5){background:#b07a00;--x:-60px;--y:-95px}.cycpop .cf:nth-child(6){background:#7b3fd4;--x:70px;--y:90px}
+.cycpop .cf:nth-child(7){background:#f7a13f;--x:-200px;--y:10px}.cycpop .cf:nth-child(8){background:#4fa8ff;--x:210px;--y:-20px}
+@keyframes cfly{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){.cycpop.show,.cycpop.show .cf{animation:none}}
+.renote{flex-basis:100%;width:100%;margin:0 0 .45em;padding:.35em .8em;border-radius:10px;background:#fdf4e8;color:#9c4e06;font-weight:700;font-size:.88rem}
+.askbox{position:absolute;inset:0;z-index:6;background:rgba(20,23,28,.35);display:flex;align-items:flex-start;justify-content:center;padding-top:120px;border-radius:20px}
+.askbox .askin{background:#fff;border-radius:16px;padding:1em 1.3em;box-shadow:0 18px 40px -16px rgba(0,0,0,.5);max-width:420px;text-align:center}
+/* 第12回：③-1・③-2 選んでいる変化・注目のボタンを光らせる */
+#s31 button.seg.on,#s32 button.seg.on,#s31 .fbtn.on{position:relative;box-shadow:0 0 0 2px #f7a13f}
+#s31 button.seg.on::after,#s32 button.seg.on::after,#s31 .fbtn.on::after{content:"";position:absolute;inset:-5px;border-radius:999px;box-shadow:0 0 0 3px rgba(224,123,24,.55);pointer-events:none;animation:st21glow 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#s31 button.seg.on::after,#s32 button.seg.on::after,#s31 .fbtn.on::after{animation:none;opacity:.6}}
+/* 第12回：図の右上「表示 ２次元 ３次元」 */
+.dimtg{position:absolute;right:10px;top:8px;z-index:3;display:flex;align-items:center;gap:.3em;background:rgba(237,233,225,.92);border-radius:999px;padding:.25em .4em .25em .8em;box-shadow:0 2px 8px -3px rgba(20,23,28,.25)}
+.dimtg .pl2{font-size:.8rem;font-weight:700;color:#3a414c;margin-right:.15em}
+.dimtg button.b.dseg{font-size:.84rem;padding:.3em .85em;background:#fff}
+.dimtg button.b.dseg.on{background:#14171c;border-color:#14171c;color:#fff}
+/* 第12回：②-2 選んだ気体の行を光らせる */
+.tab23 tr[data-k]{cursor:pointer;transition:background .2s}
+.tab23 tr.hl td{background:#fdf4e8;box-shadow:inset 0 2px 0 #f7a13f,inset 0 -2px 0 #f7a13f}
+/* 第12回：④-1 時間のバーの A・B・C… */
+.tbar.withmk{position:relative;padding-bottom:1.55em}
+.tbar .tmarks{position:absolute;bottom:.1em;height:1.35em;pointer-events:none}
+.tbar .tmarks button{position:absolute;top:0;transform:translateX(-50%);pointer-events:auto;border:0;background:#fff;border-radius:999px;min-width:1.6em;height:1.35em;padding:0 .35em;
+  font:700 .78rem/1.35em "KaTeX_Main",serif;color:#9c4e06;box-shadow:0 1px 4px -1px rgba(20,23,28,.3);cursor:pointer}
+.tbar .tmarks button:hover{background:#fae4c8}
+/* 第12回：時間のバーがせまい列で切れないように（足りないときは次の行へ回して全幅に） */
+.trow{flex:1 1 260px;min-width:0}
+.trow .tbar{min-width:0;max-width:100%}
+.tinfo:empty{display:none}
+.ctrls .playbar{flex-wrap:wrap}
+.ctrls .playbar .trow{flex:1 1 240px}
+.ctrls .playbar .trow .tbar{min-width:0}
+/* 第13回：③-3「直線で動かす」は「変化」のボタンと同じ字（11.5px・太字）に */
+.diag3 .pl2{font-size:.72rem;font-weight:700;color:#3a414c}
+.diag3 .dgrid{grid-template-columns:repeat(2,1.9em);gap:3px}
+.diag3 .dg{font-size:.72rem;padding:.12em 0}
+/* 第13回：③-4 の「定積 ピストン固定」などは図の中（ピストンの上）に書くので、上の箱と点線は出さない */
+#s33 .ogboxes,#s33 .oglinks{display:none !important}
+.cycpop[hidden]{display:none !important}
+/* 第14回：「変化」のボタンは p-V 図の線と同じ色（③-1・③-2・③-3） */
+#s31 button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="V"],#s32 button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="V"],#s3c button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="V"]{color:#7b3fd4;border-color:#7b3fd455}
+#s31 button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="V"].on,#s32 button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="V"].on,#s3c button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="V"].on{background:#7b3fd4;border-color:#7b3fd4;color:#fff}
+#s31 button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="P"],#s32 button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="P"],#s3c button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="P"]{color:#1f6fb2;border-color:#1f6fb255}
+#s31 button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="P"].on,#s32 button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="P"].on,#s3c button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="P"].on{background:#1f6fb2;border-color:#1f6fb2;color:#fff}
+#s31 button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="T"],#s32 button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="T"],#s3c button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="T"]{color:#0e8a8a;border-color:#0e8a8a55}
+#s31 button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="T"].on,#s32 button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="T"].on,#s3c button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="T"].on{background:#0e8a8a;border-color:#0e8a8a;color:#fff}
+#s31 button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="A"],#s32 button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="A"],#s3c button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="A"]{color:#8d5524;border-color:#8d552455}
+#s31 button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="A"].on,#s32 button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="A"].on,#s3c button.seg:is([data-g="kind"],[data-g="path"],[data-g="kind3"])[data-v="A"].on{background:#8d5524;border-color:#8d5524;color:#fff}
+.toast.show{pointer-events:auto}
+.toast a{color:#9fd0ff;text-decoration:underline}
+/* 第14回：図の上のスイッチ */
+.cvchk{position:absolute;z-index:3;display:flex;gap:.3em;flex-wrap:wrap;justify-content:flex-end;max-width:70%}
+.cvchk button.b.chkb{font-size:.7rem;padding:.22em .7em .22em .45em;background:rgba(255,255,255,.94);box-shadow:0 1px 5px -2px rgba(20,23,28,.3)}
+/* 第15回：③-3 */
+#s3c .pnote{flex-basis:100%;margin:.35em 0 0;padding:.35em .8em;border-radius:10px;background:#fdecea;color:#a03028;font-weight:700;font-size:.8rem;line-height:1.5}
+#s3c button.b.undo3{color:#c0392b;border-color:#e8a19a;background:#fff5f4}
+#s3c button.b.undo3:hover{background:#fde4e1}
+.rtabs{position:absolute;z-index:3;display:flex;gap:4px;border-bottom:2px solid #e07b18}
+.rtabs button{border:0;border-radius:10px 10px 0 0;padding:.35em 1em;font:700 .8rem/1.3 inherit;font-family:inherit;background:#ede9e1;color:#69717d;cursor:pointer}
+.rtabs button.on{background:#e07b18;color:#fff}
+/* 第16回：③-2・③-3「表示 気体の仕事」 */
+.focus31.shw button.swbtn:not(.on){background:#fff;color:#69717d;border-color:#d5cfc3;font-size:.68rem;line-height:1.2;padding:.3em .9em;font-weight:700}
+/* 第16回：③-3「○○ K まで」「○○ ×10⁻² m³ まで」（白く目立たない欄） */
+.tgtw{display:inline-flex;align-items:center;gap:.25em;margin:0 .2em 0 .1em;font-size:.74rem;color:#9aa1ab;font-weight:700;cursor:text}
+.tgtw input.tgt{width:3.6em;padding:.25em .4em;border:1px solid #e6e1d7;border-radius:8px;background:#fff;font:700 .85rem/1.2 "KaTeX_Main",serif;color:#14171c;text-align:right;font-variant-numeric:tabular-nums}
+.tgtw input.tgt:focus{outline:2px solid #f7a13f;border-color:#f7a13f}
+.tgtw input.tgt:not(:placeholder-shown),.tgtw input.tgt:focus{background:#fffaf2}
+
+/* 第17回：目標の欄。使えない変化のときは灰色、スピンボタンつき */
+.tgtw input.tgt{width:4.4em}
+.tgtw.off{opacity:.45;cursor:not-allowed}
+.tgtw.off input.tgt{background:#ede9e1;color:#9aa1ab;cursor:not-allowed}
+.cycpop{padding:.3em .9em}
+@media (max-width:640px){.cycpop{flex-wrap:nowrap;gap:.35em;padding:.25em .6em;max-width:98%}.cycpop .ctit{font-size:.85rem}.cycpop .savecyc{font-size:.72rem;padding:.3em .7em;white-space:nowrap}}
+/* 第18回：時間のバーの A・B・C… がつまみの線と重ならないように（下にすき間をとる） */
+.tbox.tbar.withmk{padding-bottom:1.75em !important}
+
+/* 第22回：②-4 の再生バー（時間バーはリセットの右、全て戻すはその右）・②-5 の全て戻すは「引く」の右 */
+.og .ogplay:empty{display:none}
+#s25 .playbar.pb25{margin:0 0 10px}
+#s25 .playbar .btns{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#s25 .playbar .btns .tbar{flex:1 1 160px;min-width:140px}
+#s25 .playbar .btns .resetall.rsend{margin-left:auto}
+.prepbox .resetall.inprep{font-size:.66rem;padding:.25em .65em;line-height:1.15;margin-left:.3em;white-space:normal;max-width:8.5em}
+details.di26 .katex{font-size:1em}
+#s26 .prepbox{flex-wrap:nowrap}
+#s26 .prepbox .pgrp{flex-wrap:nowrap;gap:.25em}
+#s26 .prepbox .b{font-size:.72rem;padding:.3em .55em}
+#s26 .prepbox .pl2,#s26 .prepbox .ph{font-size:.72rem}
+@media (max-width:1100px){#s26 .prepbox,#s26 .prepbox .pgrp{flex-wrap:wrap}}
+#s25 .playbar.pb25{flex-wrap:wrap;min-width:0}
+#s25 .playbar.pb25 .btns{flex-wrap:wrap !important;min-width:0;max-width:100%}
+#s25 .playbar.pb25,#s25 .playbar.pb25 .row1{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+#s25 .playbar.pb25 .btns{width:100%}
+
+/* 第23回：B が 0 mol のときは、B の温度のバーと数字を灰色に */
+#s25 .vrow.off{opacity:.45;filter:grayscale(1)}
+#s25 .vrow.off output,#s25 .vrow.off .vv,#s25 .vrow.off b{color:#9aa1ab !important}
+
+/* 第23回：②-5 の「すぐ試す」4 つのボタン */
+#s26 .qk26{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px;width:100%}
+#s26 .qk26 .qkl{font-size:.74rem;font-weight:800;color:#3a414c;margin-right:2px}
+#s26 .qk26 .qk{font-size:.76rem;padding:.35em .8em;line-height:1.2;background:#fdf4e8;color:#9c4e06;font-weight:700}
+#s26 .qk26 .qk small{font-size:.86em;font-weight:600;color:#69717d;margin-left:.15em}
+#s26 .qk26 .qk:hover{background:#fae4c8}
+@keyframes qkf{0%,100%{box-shadow:0 0 0 0 rgba(224,123,24,0)}40%{box-shadow:0 0 0 5px rgba(224,123,24,.55)}}
+#s26 .qkf{animation:qkf .65s ease-in-out 2}
+/* 第24回：②-4 のスライダーを 1 行に（名前・値 → バー）して縦をつめる */
+#s25 .ogbox{gap:.2em;padding:.35em .6em .4em}
+#s25 .ogbox .oghead{line-height:1.2;font-size:.95rem}
+#s25 .ogbox .varbox{margin:0}
+#s25 .ogbox .vrow.cell{display:flex;align-items:center;gap:.4em;padding:.12em .45em;margin:0;min-height:0}
+#s25 .ogbox .vrow .vhead{flex:0 0 auto;display:flex;flex-wrap:nowrap;align-items:baseline;gap:.35em;min-width:9.6em;margin:0}
+#s25 .ogbox .vrow .vhead .vsp{display:none}
+#s25 .ogbox .vrow .vhead .vv{min-width:3.8em;margin-left:auto;text-align:right}
+#s25 .ogbox .vrow .vbar{flex:1 1 auto;margin:0;min-width:0}
+#s25 .ogbox .vrow .vbar .tiny{width:1.55em;height:1.55em;line-height:1}
+@media (max-width:420px){#s25 .ogbox .vrow .vhead{min-width:8.4em;font-size:.92em}}
+#s25 .playbar.pb25{position:relative;z-index:3}
+
+/* 第25回：③-3 の準備・操作を 2 行につめる（「手の動き」は「冷却する」の右） */
+#s3c .ctrls{gap:6px}
+#s3c .prepbox{margin:.1em 0 .25em;gap:6px}
+#s3c .prepbox.one>.pgrp{padding:.3em .5em;gap:4px 5px;align-content:center}
+#s3c .prepbox button.b{font-size:.72rem;padding:.28em .5em;gap:.2em}
+#s3c .prepbox button.b svg{width:13px;height:13px}
+#s3c .prepbox .ph,#s3c .prepbox .pl2{font-size:.72rem}
+#s3c .prepbox .pl2{margin-left:2px}
+#s3c .prepbox .tgtw input.tgt{width:3.6em}
+#s3c .prepbox .tgtw span{font-size:.7rem}
+#s3c .row1b{margin-bottom:0}
+@media (min-width:1100px){#s3c .prepbox.one{flex-wrap:nowrap}#s3c .prepbox.one>.pgrp:last-child{flex-wrap:wrap}}
+#s3c .ctrls{margin-bottom:6px !important}
+
+/* 第26回：ヒーローのリード文のリンク（熱とエネルギーへ） */
+.hero .lead2 a{color:#9fd0ff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.hero .lead2 a:hover{color:#fff}
+
+/* 第27回：④-1・④-2 のエネルギーの流れ（SVG）とエアコンの図 */
+.flowbox{margin:.4em auto .2em;max-width:340px}
+.flowbox svg{width:100%;height:auto;display:block}
+.qt2{font-weight:800;margin:.8em 0 .2em;color:#3a414c}
+.accard .acsvg{width:100%;height:auto;display:block;border-radius:12px;margin:.3em 0 .6em}
+#s43 .sR{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+#s43 .sR>.qcard{margin:0}
+#s43 .sR>.qcard.accard{grid-column:1/-1}
+/* 第32回：エアコンのカードに「冷房のとき」スイッチ。暖房と冷房の中身（図と表）を入れかえる */
+#s43 .accard .achead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#s43 .accard .achead .qt{margin:0}
+#s43 .accard .acsw{display:inline-flex;align-items:center;gap:8px;font:inherit;font-size:.82rem;font-weight:700;padding:5px 12px 5px 6px;border-radius:999px;border:1.5px solid #1f6fb2;background:#fff;color:#1f5f99;cursor:pointer;white-space:nowrap}
+#s43 .accard .acsw .sw{position:relative;width:32px;height:18px;border-radius:999px;background:#c9d3de;flex:0 0 auto;transition:background .2s}
+#s43 .accard .acsw .sw i{position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #00000059;transition:transform .22s}
+#s43 .accard .acsw[aria-pressed=true]{background:#1f6fb2;color:#fff}
+#s43 .accard .acsw[aria-pressed=true] .sw{background:#9fd0ff}
+#s43 .accard .acsw[aria-pressed=true] .sw i{transform:translateX(14px)}
+#s43 .accard .acmode.cool{display:none}
+#s43 .accard.cooling .acmode.cool{display:block}
+#s43 .accard.cooling .acmode.heat{display:none}
+@media(min-width:900px){#s43 .accard .acmode{display:grid !important;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);column-gap:18px;align-items:start}
+  #s43 .accard .acmode.cool{display:none !important}#s43 .accard.cooling .acmode.cool{display:grid !important}#s43 .accard.cooling .acmode.heat{display:none !important}}
+@media(max-width:700px){#s43 .sR{grid-template-columns:1fr}}
+
+/* 第30回：③-3 の目標の欄で数字がつぶれないように。「① 準備」の右の余白をなくし、欄を広く */
+#s3c .prepbox.one>.pgrp:first-child{flex:0 0 auto}
+#s3c .prepbox.one>.pgrp:last-child{flex:1 1 auto;min-width:0}
+#s3c .prepbox .tgtw input.tgt{width:4.6em;min-width:4.6em;font-size:.78rem;padding-left:.35em;padding-right:.35em}
+#s3c .prepbox.one>.pgrp:first-child{display:grid;grid-template-columns:auto auto auto;justify-content:start;align-items:center}
+#s3c .prepbox.one>.pgrp:first-child>.segbr{display:none}
+#s3c .prepbox.one>.pgrp:first-child>.ph{grid-column:1}
+#s3c .prepbox.one>.pgrp:first-child>.pl2{grid-column:2}
+#s3c .prepbox.one>.pgrp:first-child>.seg2{grid-column:3}
+
+/* 第31回：タブ列をいつも画面の上に（sticky がはたらかないブラウザでも fixed で固定） */
+.tabs{position:-webkit-sticky;position:sticky;top:0}
+.tabs.pin{position:fixed;top:0;left:0;right:0;width:100%}
+.tabs-ph{height:0}
+@media print{.tabs-ph{display:none}}
+#s43 .accard .nstab td:first-child{width:7.2em}
+@media(max-width:560px){#s43 .accard .nstab td:first-child{width:5.6em;font-size:.86em}}
+
+/* 第34回：②-1-1 の「参考に作成しました」のカード */
+.secdesc .credit{margin:14px 0 2px; padding:12px 18px; background:#fff; border:1px solid #e6e1d7; border-radius:14px; color:#69717d; font-size:.86rem; line-height:1.75}
+/* 第37回：③-4 の時間バーを半分に、「全て最初の設定に戻す」もいっしょに左へ。右に「操作 加熱する｜冷却する」 */
+#s33 .playbar .btns .resetall.rsend{margin-left:0}
+#s33 .playbar .btns .subbtns.op34{position:static;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:700px){ #s33 .playbar .btns .subbtns.op34{margin-left:0;width:100%;justify-content:center} #s33 .playbar .btns .subbtns.op34 button.b.seg{font-size:.92rem;padding:.3em .9em} }
+#s33 .playbar .btns .tbar{flex:0 1 calc((100% - 450px) / 2)}
+@media (max-width:860px){ #s33 .playbar .btns .tbar{flex:1 1 96px} }
+#s33 .playbar .btns .op34 button.b.seg{font:inherit;font-size:1rem;font-weight:800;padding:.35em 1.1em;border-radius:999px;border:2px solid #1f6fb2;background:#fff;color:#1f6fb2;box-shadow:none;min-height:0}
+#s33 .playbar .btns .op34 button.b.seg.on{background:#1f6fb2;color:#fff}
+#s33 .playbar .btns .op34 .subcap{font-weight:800;font-size:.85rem;color:#3a414c}
+@media (max-width:700px){ #s33 .playbar .btns .op34 button.b.seg{font-size:.92rem;padding:.3em .9em} }
+@media (min-width:861px) and (max-width:1199px){ #s33 .playbar .btns .tbar{flex:0 1 calc((100% - 530px) / 2)} }
+/* 第38回：③-4 の「単原子分子と二原子分子」の表の分数を読みやすく（\dfrac にして、行の高さを少し広げる） */
+#s33 .nstab td{padding-top:.35em;padding-bottom:.35em;vertical-align:middle}
+#s33 .nstab .katex{font-size:1.12em}
