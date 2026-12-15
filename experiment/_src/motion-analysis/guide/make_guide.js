@@ -1,9 +1,11 @@
 // 生徒向け「課題ファイルの使い方」（A4・2 枚以内）
-const fs = require('fs');
+const fs = require('fs'), path = require('path');
+/* 画像と出力は experiment/Claude outputs/guide/ の下（できあがったら、この guide/ フォルダへ写す） */
+const BASE = path.join(__dirname, '..', '..', '..', 'Claude outputs', 'guide');
 const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, WidthType, BorderStyle,
         AlignmentType, ShadingType, LevelFormat, PageBreak, VerticalAlign, LineRuleType } = require('docx');
 
-const IMG = n => fs.readFileSync('/home/claude/guide/img/' + n);
+const IMG = n => fs.readFileSync(path.join(BASE, 'img', n));
 const FONT = { ascii: 'Yu Gothic', eastAsia: 'Yu Gothic', hAnsi: 'Yu Gothic' };
 const BLUE = '0F4C8F', ORANGE = 'C96C11', GRAY = '5B6672';
 const PAGE_W = 11906, MARGIN = 850, CONTENT = PAGE_W - 2 * MARGIN;   // A4・余白 15 mm
@@ -171,4 +173,4 @@ const doc = new Document({
   ] },
   sections: [{ properties: { page: { size: { width: PAGE_W, height: 16838 }, margin: { top: 720, bottom: 680, left: MARGIN, right: MARGIN } } }, children }],
 });
-Packer.toBuffer(doc).then(buf => { fs.writeFileSync('/home/claude/guide/課題ファイルの使い方（生徒用）.docx', buf); console.log('ok'); });
+Packer.toBuffer(doc).then(buf => { fs.writeFileSync(path.join(BASE, '課題ファイルの使い方（生徒用）.docx'), buf); console.log('ok'); });

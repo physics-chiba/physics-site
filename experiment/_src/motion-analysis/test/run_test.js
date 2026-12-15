@@ -3,6 +3,17 @@
 const L = require('./lib');
 const { check } = L;
 
+/* openpyxl が使える Python を探す（Windows は python / py、Linux・Mac は python3）。無ければ Excel の確認は飛ばす */
+const { execFileSync } = require('child_process');
+const PY = ['python', 'py', 'python3'].find(c => {
+  try { execFileSync(c, ['-c', 'import openpyxl'], { stdio: 'ignore' }); return true; } catch (e) { return false; }
+});
+function pyRead(code, file) {
+  return execFileSync(PY, ['-W', 'ignore', '-c', code, file], { env: Object.assign({}, process.env, { PYTHONIOENCODING: 'utf-8' }) }).toString().trim();
+}
+let SKIPPED = 0;
+function skipExcel(name) { SKIPPED++; console.log('  飛ばし  ' + name + '（openpyxl の入った Python が無い）'); }
+
 async function exportKadai(page, opts) {
   opts = opts || {};
   await page.evaluate(() => { document.getElementById('cbTeacher').checked = true; document.getElementById('cbTeacher').onchange(); });
@@ -34,7 +45,7 @@ async function setMovSource(page, type) {
     const p = await L.newPage(browser, null, { flags: false });
     check('ページエラー 0', p.__errors.length === 0, p.__errors);
     check('外部リクエスト 0（file://）', p.__ext.length === 0, p.__ext);
-    const html = L.fs.readFileSync(L.APPURL.replace('file://', ''), 'utf8');
+    const html = L.fs.readFileSync(new URL(L.APPURL), 'utf8');
     check('共通フッター（goatcounter・sg-glow）', html.includes('physics-chiba.goatcounter.com') && html.includes('sg-glow'));
     await p.context().close();
   }
@@ -107,7 +118,7 @@ async function setMovSource(page, type) {
     const html = L.fs.readFileSync(out, 'utf8');
     check('埋め込んだ動画の種類は video/mp4（video/quicktime のままにしない）', html.includes('data:video/mp4;base64,') && !html.includes('data:video/quicktime'));
     /* 生徒：テスト用の旗なしで開く */
-    const q = await L.newPage(browser, 'file://' + out, { flags: false });
+    const q = await L.newPage(browser, L.fileUrl(out), { flags: false });
     await L.waitReady(q, 30000);
     const r = await q.evaluate(() => ({
       ready: VID.ready, err: !document.getElementById('vidErr').classList.contains('hide'),
@@ -147,7 +158,7 @@ async function setMovSource(page, type) {
     await L.setupTo4(p);
     await setMovSource(p, '');                 /* 種類が空の .MOV（Windows で関連づけが無いとき） */
     const { out } = await exportKadai(p, { auto: false, n: 3, nobj: 2, file: '_kadai_hand.html' });
-    const q = await L.newPage(browser, 'file://' + out, { flags: false });
+    const q = await L.newPage(browser, L.fileUrl(out), { flags: false });
     await L.waitReady(q, 30000);
     const r = await q.evaluate(() => ({ ready: VID.ready, step: currentStep(), auto: document.getElementById('cbAuto').checked,
       start: !document.getElementById('btnTrkStart').classList.contains('hide'),
@@ -175,7 +186,7 @@ async function setMovSource(page, type) {
     await setMovSource(p, 'video/quicktime');
     const { out, stat } = await exportKadai(p, { scaleOn: true, file: '_kadai_mid.html' });
     check('書き出し前の表示：3 から始めます', /3\. 空間の原点/.test(stat), stat);
-    const q = await L.newPage(browser, 'file://' + out, { flags: false });
+    const q = await L.newPage(browser, L.fileUrl(out), { flags: false });
     await L.waitReady(q, 30000);
     const r = await q.evaluate(() => ({ step: currentStep(), mPerPx: EXP().mPerPx, t0: EXP().t0 }));
     check('生徒は 3 から（時間範囲とスケールは入っている）', r.step === 3 && r.mPerPx > 0 && r.t0 === 0, r);
@@ -185,14 +196,14 @@ async function setMovSource(page, type) {
 
   console.log('G. 前の版の課題ファイル（autoTrack・stepN・vmeta なし）');
   {
-    const src = L.fs.readFileSync(L.APPURL.replace('file://', ''), 'utf8');
+    const src = L.fs.readFileSync(new URL(L.APPURL), 'utf8');
     const b64 = L.fs.readFileSync(L.path.join(__dirname, 'proj.webm')).toString('base64');
     const K = { title: '古い課題', questions: ['1. x–t'], nObjs: 1, masses: [0.1], scale: null,
       video: { name: 'proj.webm', data: 'data:video/webm;base64,' + b64, type: 'video/webm' },
       cal: { origin: { x: 72, y: 312 }, angle: 0, yflip: false, mPerPx: 0.001, scaleRef: null, scaleLen: 0.1, rangeA: null, rangeB: 1.3 } };
     const html = src.replace('</head>', '<script id="kadaiData">window.KADAI=' + JSON.stringify(K) + ';</' + 'script></head>');
     const f = L.path.join(__dirname, '_kadai_old.html'); L.fs.writeFileSync(f, html);
-    const q = await L.newPage(browser, 'file://' + f, { flags: { __noAskFps: true } });
+    const q = await L.newPage(browser, L.fileUrl(f), { flags: { __noAskFps: true } });
     await L.waitReady(q, 30000);
     const r = await q.evaluate(() => ({ ready: VID.ready, step: currentStep() }));
     check('前の版の課題ファイルも開ける（2 から）', r.ready && r.step === 2, r);
@@ -239,10 +250,12 @@ async function setMovSource(page, type) {
     await p.evaluate(() => setTab('2')); await p.waitForTimeout(400);
     const [dl] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => exportXlsx())]);
     const xf = L.path.join(__dirname, '_out.xlsx'); await dl.saveAs(xf);
-    const { execSync } = require('child_process');
     let ok = false, msg = '';
-    try { msg = execSync('python3 -c "import openpyxl,sys; wb=openpyxl.load_workbook(sys.argv[1]); ws=wb.worksheets[0]; print(ws.title, len(ws._charts))" ' + xf).toString().trim(); ok = true; } catch (e) { msg = String(e.stdout || e); }
-    check('Excel ファイルが壊れていない（openpyxl で開ける）', ok, msg);
+    if (!PY) skipExcel('Excel ファイルが壊れていない');
+    else {
+      try { msg = pyRead('import openpyxl,sys; wb=openpyxl.load_workbook(sys.argv[1]); ws=wb.worksheets[0]; print(ws.title, len(ws._charts))', xf); ok = true; } catch (e) { msg = String(e.stdout || e); }
+      check('Excel ファイルが壊れていない（openpyxl で開ける）', ok, msg);
+    }
     check('ページエラー 0', p.__errors.length === 0, p.__errors);
     await p.context().close();
   }
@@ -464,8 +477,11 @@ async function setMovSource(page, type) {
     const [dl] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => exportXlsx())]);
     const xf = L.path.join(__dirname, '_out_mom.xlsx'); await dl.saveAs(xf);
     let ok = false, msg = '';
-    try { msg = require('child_process').execSync('python3 -W ignore -c "import openpyxl,sys; wb=openpyxl.load_workbook(sys.argv[1]); ws=wb.worksheets[0]; print(len(ws._charts))" ' + xf).toString().trim(); ok = +msg >= 8; } catch (e) { msg = String(e.stdout || e); }
-    check('運動量入りの Excel ファイルが壊れていない（グラフ ' + msg + ' 枚）', ok, msg);
+    if (!PY) skipExcel('運動量入りの Excel ファイルが壊れていない');
+    else {
+      try { msg = pyRead('import openpyxl,sys; wb=openpyxl.load_workbook(sys.argv[1]); ws=wb.worksheets[0]; print(len(ws._charts))', xf); ok = +msg >= 8; } catch (e) { msg = String(e.stdout || e); }
+      check('運動量入りの Excel ファイルが壊れていない（グラフ ' + msg + ' 枚）', ok, msg);
+    }
     check('ページエラー 0', p.__errors.length === 0, p.__errors);
     await p.context().close();
   }
@@ -538,7 +554,7 @@ async function setMovSource(page, type) {
       const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#kdMake')]);
       const out = L.path.join(__dirname, on ? '_kadai_json_on.html' : '_kadai_json_off.html'); await dl.saveAs(out);
       await p.context().close();
-      const q = await L.newPage(browser, 'file://' + out, { flags: { __noAskName: true } });
+      const q = await L.newPage(browser, L.fileUrl(out), { flags: { __noAskName: true } });
       await L.waitReady(q, 30000);
       const r = await q.evaluate(() => { const c = document.querySelector('#side1 .card.op'); return { btn: !!document.getElementById('btnKadaiSubmit'), txt: c.textContent }; });
       if (on) {
@@ -883,5 +899,6 @@ async function setMovSource(page, type) {
   }
 
   await browser.close();
+  if (SKIPPED) console.log('飛ばした項目 ' + SKIPPED);
   process.exit(L.summary('run_test') ? 1 : 0);
 })();

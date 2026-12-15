@@ -11,26 +11,18 @@
 | `samples/kadai/index.html` | 課題ページ | `_src/motion-analysis/kadai/` |
 | `samples/kadai/tsukaikata.pdf` | 生徒用の使い方 | `_src/motion-analysis/guide/` |
 
-## ソースの場所（★`_src/motion-analysis/` へ移す）
+## ソースの場所（`_src/motion-analysis/`）
 
-- 今は `_src/` の直下にある（`build.js`・`README.md`・`src/`・`test/`・`guide/`・`kadai/`）。**まとめて `_src/motion-analysis/` に移す。**
-  - `guide/`：生徒用の使い方プリントを作る道具（`annot.py`：画面写真に赤枠と番号、`make_guide.js`：docx-js で Word を組む、`radius.svg`・`legend.svg`：探索半径の説明図、`svg2png.js`）。画面写真は `test/guide_shots*.js` で撮る。
+- `build.js`・`README.md`・`src/`・`test/`・`guide/`・`kadai/`。2026-12-15 に `_src/` の直下から移した。
+  - `guide/`：生徒用の使い方プリント（完成した Word・PDF）と、作る道具（`annot.py`：画面写真に赤枠と番号、`make_guide.js`：docx-js で Word を組む、`radius.svg`・`legend.svg`：探索半径の説明図、`svg2png.js`）。画面写真は `test/guide_shots*.js` で撮る。
   - `kadai/`：課題ページと課題ファイルの道具（`rebuild_kadai.js`：課題ファイルを今の版のアプリで作り直す。中の `<script id="kadaiData">` だけを入れかえる。`make_index.js`・`index_tpl.html`・`info.json`・`thumbs.json`：課題ページを作る）。
-- **移すときに直すこと**
-  - `build.js` の書き出し先：今は `_src/motion-analysis.html` に書き出して、公開用へは別に写している。
-    移したら `../../motion-analysis.html`（公開用）と `./motion-analysis.html`（テスト用）の 2 か所に書き出す。テスト用の写しは `.gitignore` に入れてある。
-  - **Windows で動かない書き方**（コンテナ（Linux）で作ってきたため）
-    - `test/lib.js` の `'file://' + path.join(...)` は Windows では正しいアドレスにならない。`require('url').pathToFileURL(...).href` に直す。`fan_repro.js`・`guide_shots.js` も同じ。
-    - `run_test.js` の Excel のテスト（H・M）は `python3` を呼ぶ。Windows では `python` か `py` に直すか、無いときは飛ばして知らせる。Python と openpyxl が要る。
-  - **Linux のフォルダの場所の決め打ち**：`test/guide_shots.js`・`guide_shots_hand.js`・`guide_shots_more.js` の `/home/claude/guide/shots`、
-    `guide/annot.py`・`guide/make_guide.js` の `/home/claude/guide/...`、`kadai/make_index.js` の `/home/claude/ma/src/99_footer.html`、
-    `test/kadai_smoke.js` の `/mnt/user-data/outputs/kadai/`。どれも `__dirname` からの場所にし、出力は `experiment/Claude outputs/` などにする。
-  - 文書の場所：`README.md` の中の「公開している `../motion-analysis.html`」→ `../../motion-analysis.html`。
-  - 足りないファイル：`test/cart_real.webm`（使い方プリントの写真用）が無い。サンプル①を VP9 の webm に直して作り直す。
-    `test/fan60.webm`（扇風機の取りこぼしの再現用）も無いが、毎回のテストではないので無くても困らない。
-  - 入れておく道具：Playwright（`npm i playwright` とブラウザ）。プリントを作り直すときは docx（npm）、Python の Pillow、LibreOffice、ffmpeg。
-- **移したら最初にすること**：ビルドして、公開中の `motion-analysis.html` と 1 バイトも違わないことを確かめる（12/14 現在、一致を確認ずみ）。そのあと `run_test.js` を 2 回続けて全部 OK にする。
-- 経緯はこれから `_src/motion-analysis/HANDOFF.md` に書く。それより前の経緯は `../_docs/` の設計メモ 3 つ（設計メモの中の「作業用コンテナが消えたとき」の話は Claude Code には関係ない）。
+- `build.js` は `../../motion-analysis.html`（公開用）と `./motion-analysis.html`（テスト用。`.gitignore` に入っている）の 2 か所に書き出す。
+- プリント・課題ページの作業中のできあがりは `experiment/Claude outputs/` の下に出る。
+- 足りないファイル：`test/cart_real.webm`（使い方プリントの写真用）が無い。サンプル①を VP9 の webm に直して作り直す。
+  `test/fan60.webm`（扇風機の取りこぼしの再現用）も無いが、毎回のテストではないので無くても困らない。
+- 要る道具：Playwright（`npm install playwright` とブラウザ。学校の PC では `GitHub` フォルダの直下）、Excel のテストに Python と openpyxl。
+  プリントを作り直すときは docx（npm）、Python の Pillow、LibreOffice、ffmpeg。
+- 経緯は `_src/motion-analysis/HANDOFF.md`。それより前は `../_docs/` の設計メモ 3 つ（設計メモの中の「作業用コンテナが消えたとき」の話は Claude Code には関係ない）。
 
 ## samples/（授業で使う見本の動画）
 
@@ -112,4 +104,3 @@
 - HEVC の MOV を Windows で開いたときのコマの取りこぼし対策は、千葉さんの実機ではまだ確かめていない。
 - 「動画と一緒に再生」で x と y の 2 列にするときは、グラフが 60 % まで小さくならない（9 割ほど）。
 - 幅 320〜1440 の全部の幅での横スクロールの確認は、まだテストに入っていない（今は 390・1024・1366・1440 だけ）。
-- 生徒用の使い方プリントの Word・PDF が `experiment/Claude outputs/` にある（GitHub に上がらない）。`_src/motion-analysis/guide/` に移す（公開用の写し `samples/kadai/tsukaikata.pdf` は届いている）。

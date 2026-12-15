@@ -2,13 +2,13 @@
 //   guide_shots.js → guide_shots_hand.js のあとに実行（_kadai_guide.html／_kadai_guide_hand.html を使う）
 const L = require('./lib');
 const path = require('path'), fs = require('fs');
-const OUT = '/home/claude/guide/shots';
+const OUT = path.join(__dirname, '..', '..', '..', 'Claude outputs', 'guide', 'shots');   // experiment/Claude outputs/guide/shots
 const VW = { width: 1366, height: 800 };
 (async () => {
   const b = await L.chromium.launch();
   const R = JSON.parse(fs.readFileSync(path.join(OUT, 'rects.json')));
   async function open(file) {
-    const p = await L.newPage(b, 'file://' + path.join(__dirname, file), { flags: false, viewport: VW, dpr: 2 });
+    const p = await L.newPage(b, L.fileUrl(path.join(__dirname, file)), { flags: false, viewport: VW, dpr: 2 });
     await L.waitReady(p, 40000); await p.waitForTimeout(800); await p.evaluate(() => window.scrollTo(0, 0));
     return p;
   }

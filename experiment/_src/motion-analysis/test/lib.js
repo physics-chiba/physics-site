@@ -1,8 +1,11 @@
 // テストの共通部品
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
+const { pathToFileURL } = require('url');
+/* パス → file:// のアドレス（Windows でも正しい形になる） */
+const fileUrl = p => pathToFileURL(p).href;
 const ROOT = path.join(__dirname, '..');
-const APPURL = 'file://' + path.join(ROOT, 'motion-analysis.html');
+const APPURL = fileUrl(path.join(ROOT, 'motion-analysis.html'));
 
 let NG = 0, OK = 0;
 function check(name, cond, info) {
@@ -64,4 +67,4 @@ async function addProjPoints(page, N) {
   }, N || 3);
   await page.waitForTimeout(200);
 }
-module.exports = { chromium, path, fs, ROOT, APPURL, check, summary, newPage, waitReady, setupTo4, addProjPoints };
+module.exports = { chromium, path, fs, ROOT, APPURL, fileUrl, check, summary, newPage, waitReady, setupTo4, addProjPoints };

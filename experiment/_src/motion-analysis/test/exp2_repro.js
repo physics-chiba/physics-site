@@ -78,7 +78,7 @@ const path = require('path');
   await state('実験2 4（N の質問）');
   console.log('    決める', await clickQ(/決める/)); console.log('    OK', await clickQ(/^OK$/));
   await state('実験2 N を決めた');
-  await p.screenshot({ path: 'test/shot_exp2.png' });
+  await p.screenshot({ path: path.join(__dirname, 'shot_exp2.png') });
   console.log('errors', p.__errors);
   await b.close();
 })();

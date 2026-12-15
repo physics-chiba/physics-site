@@ -3,7 +3,7 @@
 //   node test/auto_bench.js [html]   （html を省くと ../motion-analysis.html）
 const L = require('./lib');
 const path = require('path');
-const APP_URL = process.argv[2] ? 'file://' + path.resolve(process.argv[2]) : L.APPURL;
+const APP_URL = process.argv[2] ? L.fileUrl(path.resolve(process.argv[2])) : L.APPURL;
 
 /* 動画ごとの「本当の位置」（動画ピクセル、中心） */
 const CASES = [

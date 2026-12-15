@@ -2,7 +2,7 @@
 // 千葉さんの端末では HEVC の再生でコマを取りこぼし、表が「38.5 コマ/秒」・途中まで になっていたと考え、それをまねる。
 const L = require('./lib');
 const path = require('path'), fs = require('fs');
-const APP_URL = process.argv[2] ? 'file://' + path.resolve(process.argv[2]) : null;
+const APP_URL = process.argv[2] ? L.fileUrl(path.resolve(process.argv[2])) : null;
 (async () => {
   const b = await L.chromium.launch();
   const p = await L.newPage(b, APP_URL, { viewport: { width: 1594, height: 866 }, flags: { __fill: !!process.env.FILL } });

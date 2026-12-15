@@ -1,7 +1,7 @@
 // トラッキングの最後：N コマ進めると範囲の終わりを越えるとき、何が起きるか
 //   いま表示されているコマ（赤い四角の位置から逆算した時刻）と、記録される時刻（VID.cur）を比べる
 const L = require('./lib'); const path = require('path');
-const APPU = process.argv[2] ? 'file://' + path.resolve(process.argv[2]) : L.APPURL;
+const APPU = process.argv[2] ? L.fileUrl(path.resolve(process.argv[2])) : L.APPURL;
 (async () => {
   const b = await L.chromium.launch();
   for (const [N, endFr] of [[5, 41], [5, 43], [3, 44], [4, 42]]) {

@@ -3,7 +3,7 @@
 //   2) 生徒役：その課題ファイルを開いて、色で自動追跡 → ②グラフ → 動画と一緒に再生 → レポートPDF
 const L = require('./lib');
 const path = require('path'), fs = require('fs');
-const OUT = '/home/claude/guide/shots';
+const OUT = path.join(__dirname, '..', '..', '..', 'Claude outputs', 'guide', 'shots');   // experiment/Claude outputs/guide/shots
 fs.mkdirSync(OUT, { recursive: true });
 
 (async () => {
@@ -37,7 +37,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await t.context().close();
 
   /* ---- 生徒役 ---- */
-  const p = await L.newPage(b, 'file://' + kf, { flags: false, viewport: VW, dpr: 2 });
+  const p = await L.newPage(b, L.fileUrl(kf), { flags: false, viewport: VW, dpr: 2 });
   const RECTS = {};
   const rectOf = (sel) => p.evaluate((sel) => { const x = typeof sel === 'string' ? document.querySelector(sel) : null; if (!x) return null; const r = x.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, sel);
   const rectBtn = (re) => p.evaluate((src) => { const r0 = new RegExp(src); const b = [...document.querySelectorAll('button')].find(x => x.offsetParent && r0.test(x.textContent.trim())); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, re.source);

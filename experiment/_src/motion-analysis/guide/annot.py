@@ -1,12 +1,17 @@
-import json
+import json, os
 from PIL import Image, ImageDraw, ImageFont
 S=2
-D='/home/claude/guide/shots/'; O='/home/claude/guide/img/'
-R=json.load(open(D+'rects.json'))
-FB='/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
+# 画面写真と出力は experiment/Claude outputs/guide/ の下
+BASE=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..','Claude outputs','guide')
+D=os.path.join(BASE,'shots',''); O=os.path.join(BASE,'img','')
+os.makedirs(O, exist_ok=True)
+R=json.load(open(D+'rects.json', encoding='utf-8'))
+# 上から順に、あるフォントを使う（Windows → Linux）
+FONTS=['C:/Windows/Fonts/meiryob.ttc','C:/Windows/Fonts/YuGothB.ttc',
+       '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc','/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf']
+FB=next(f for f in FONTS if os.path.exists(f))
 def font(sz):
-    try: return ImageFont.truetype(FB, sz)
-    except: return ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', sz)
+    return ImageFont.truetype(FB, sz)
 ORANGE=(230,110,20); RED=(214,40,40)
 def box(d, r, pad=5, col=RED, w=6):
     x,y,ww,hh=r['x']*S-pad*S, r['y']*S-pad*S, r['w']*S+2*pad*S, r['h']*S+2*pad*S
