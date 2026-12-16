@@ -37,7 +37,7 @@ var S25 = {
     this.run.bind(sec);
     this.tb=wireTimeBar(sec, this.run, function(){ return self.DUR; }, function(){ if(!self.p0) self.p0=self.copy(self.P); self.simTo(self.run.t); self.draw(); });
     this.og=objGrid(sec);
-    /* 時間バーは「リセット」の右、「全て最初の設定に戻す」は時間バーの右 */
+    /* 時間バーは「リセット」の右、「すべて最初の設定に戻す」は時間バーの右 */
     var btns=sec.querySelector(".playbar .btns"), tbar=sec.querySelector(".playbar .tbar"), ra=sec.querySelector(".resetall");
     if(btns && tbar) btns.appendChild(tbar); if(btns && ra){ btns.appendChild(ra); ra.classList.add("rsend"); var rs=sec.querySelector(".rsrow"); if(rs && !rs.children.length) rs.remove(); }
     var pbar=sec.querySelector(".playbar"), ogEl=sec.querySelector(".og"); if(pbar && ogEl){ ogEl.parentNode.insertBefore(pbar, ogEl.nextSibling); pbar.classList.add("pb25"); }   /* 第24回：スライダーの下（図の上） */
@@ -186,7 +186,7 @@ var S26 = {
       self.sync(); self.draw(); }); });
     sec.querySelectorAll(".prepbox .hbtn").forEach(function(b){ b.addEventListener("click", function(){ self.go("h", parseFloat(b.dataset.h)); }); });
     sec.querySelectorAll(".prepbox .mbtn").forEach(function(b){ b.addEventListener("click", function(){ self.go("m", parseFloat(b.dataset.m)); }); });
-    /* 「全て最初の設定に戻す」は「引く」の右 */
+    /* 「すべて最初の設定に戻す」は「引く」の右 */
     var ra=sec.querySelector(".resetall"), mb=sec.querySelector('.prepbox .mbtn[data-m="1"]'); if(ra && mb){ mb.insertAdjacentElement("afterend", ra); ra.classList.add("inprep"); var rs=sec.querySelector(".rsrow"); if(rs && !rs.children.length) rs.remove(); }
     var r1=ctr.querySelector(".row1b"); if(r1 && !r1.children.length) r1.remove();
     /* 第23回：準備の上に 4 つのボタン。押すと ① 準備・② 操作が自動で選ばれ、変化が始まる */
@@ -228,7 +228,7 @@ var S26 = {
     if(k==="esc"){ this.cur={k:"esc", d:d, a:[this.V,this.p], b:[this.V,this.p], u:0}; this.note="ヒーターの熱は恒温槽に逃げ、温度は変わらない（気体の状態は変わらない）。"; return; }
     var b=this.target(k,d), a=[this.V,this.p], self=this, ok=function(q){ return q[0]>=0.5-1e-9 && q[0]<=5.8+1e-9 && q[1]>=0.15-1e-9 && q[1]<=3.4+1e-9; };
     if(!ok(b)){ var tmp={k:k, a:a, b:b}, lo=0, hi=1; for(var i=0;i<30;i++){ var m=(lo+hi)/2; if(ok(self.at(tmp,m))) lo=m; else hi=m; }
-      if(lo<0.02){ toast(this.sec, "これ以上は"+(op==="h"? (d>0? "加熱" : "冷却") : (d>0? "膨張" : "圧縮"))+"できない。反対の操作をするか、「全て最初の設定に戻す」を押そう。"); return; } b=self.at(tmp,lo); }
+      if(lo<0.02){ toast(this.sec, "これ以上は"+(op==="h"? (d>0? "加熱" : "冷却") : (d>0? "膨張" : "圧縮"))+"できない。反対の操作をするか、「すべて最初の設定に戻す」を押そう。"); return; } b=self.at(tmp,lo); }
     this.cur={k:k, d:d, a:a, b:b, u:0}; this.note=""; },
   tick:function(dt){ var cu=this.cur; if(cu){ cu.u=Math.min(1, cu.u+dt/this.SD); if(cu.k!=="esc"){ var q=this.at(cu, cu.u); this.V=q[0]; this.p=q[1]; }
       if(cu.u>=1){ this.last=cu; this.cur=null; } }

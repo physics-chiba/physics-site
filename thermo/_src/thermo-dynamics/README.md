@@ -20,6 +20,8 @@ node build.js
 ページの場所と出力先は `test/tdpath.py`。ふだんは `thermo/thermo-dynamics.html` を開き、スクリーンショットは `thermo/Claude outputs/td-test/` に出る。
 別のページ（mechanics/ の版や公開ページ）を開くときは、環境変数 `TD_URL` にアドレスを入れる。
 
+経緯は `HANDOFF.md`（2026-12-16 から。それより前は Claude のプロジェクトの設計メモ）。
+
 ## 気をつけること
 
 - 本番の HTML を直接さわらない。`src/` を直して作り直す。

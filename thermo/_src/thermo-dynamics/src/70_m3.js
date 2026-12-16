@@ -200,7 +200,7 @@ var S31 = {
     var ok=function(q){ return q[0]>=0.5-1e-9 && q[0]<=5.8+1e-9 && q[1]>=0.15-1e-9 && q[1]<=3.4+1e-9; };
     if(!ok(b)){ var tmp={k:k, d:d, a:a, b:b}, lo=0, hi=1; for(var i=0;i<30;i++){ var m=(lo+hi)/2; if(ok(self.at(tmp,m))) lo=m; else hi=m; }
       if(lo<0.02){ var why=(k==="V")? (d>0? "圧力がグラフの上の端（3.4）" : "圧力がグラフの下の端") : (d>0? "体積がグラフの右の端" : (b[1]>3.4? "圧力がグラフの上の端（3.4）" : "体積がグラフの左の端（0.5）"));
-        toast(this.sec, why+"に来たので、これ以上は"+(k==="V"? (d>0? "加熱" : "冷却") : (d>0? "膨張" : "圧縮"))+"できない。反対向きに動かすか、「全て最初の設定に戻す」で点 A に戻ろう。"); this.note=""; this.draw(); return; }
+        toast(this.sec, why+"に来たので、これ以上は"+(k==="V"? (d>0? "加熱" : "冷却") : (d>0? "膨張" : "圧縮"))+"できない。反対向きに動かすか、「すべて最初の設定に戻す」で点 A に戻ろう。"); this.note=""; this.draw(); return; }
       b=self.at(tmp,lo); }
     this.cur={k:k, d:d, a:a, b:b, u:0}; this.note=""; this.run.state="run"; },
   tick:function(dt){ var cu=this.cur; if(cu && !cu.drag){ cu.u=Math.min(1, cu.u+dt/this.SD); var q=this.at(cu, cu.u); this.V=q[0]; this.p=q[1];
@@ -725,10 +725,10 @@ var S33 = {
     this.run.bind(sec);
     this.tb=wireTimeBar(sec, this.run, function(){ return self.DUR; }, function(){});
     this.og=objGrid(sec, true);   /* 第5回：thermal-energy ①-2 と同じ。箱から図のシリンダーへ点線。左にスタート類とグラフ */
-    /* 第9回：時間バーは「リセット」の右、「全て最初の設定に戻す」はその行の右はし */
+    /* 第9回：時間バーは「リセット」の右、「すべて最初の設定に戻す」はその行の右はし */
     var btns=sec.querySelector(".playbar .btns"), tbar=sec.querySelector(".playbar .tbar"), ra=sec.querySelector(".playbar .resetall");
     if(btns && tbar){ btns.appendChild(tbar); } if(btns && ra){ btns.appendChild(ra); ra.classList.add("rsend"); }
-    /* 第37回：時間バーを半分にして「全て最初の設定に戻す」もいっしょに左へ。空いた右に「操作　加熱する｜冷却する」（thermal-energy ①-5 の「組み合わせ」と同じ目立つボタン） */
+    /* 第37回：時間バーを半分にして「すべて最初の設定に戻す」もいっしょに左へ。空いた右に「操作　加熱する｜冷却する」（thermal-energy ①-5 の「組み合わせ」と同じ目立つボタン） */
     if(btns){ var ob=document.createElement("div"); ob.className="subbtns op34"; ob.innerHTML='<span class="subcap">操作</span>'+
         '<button class="b seg on" type="button" data-g="op34" data-v="heat" aria-pressed="true">加熱する</button><button class="b seg" type="button" data-g="op34" data-v="cool" aria-pressed="false">冷却する</button>';
       btns.appendChild(ob);

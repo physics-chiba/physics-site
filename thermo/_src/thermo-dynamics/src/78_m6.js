@@ -49,11 +49,11 @@ var S4S = {
       var gr=c.createLinearGradient(0,y0,0,y0+ch); gr.addColorStop(0,"rgba(239,140,100,.55)"); gr.addColorStop(1,"rgba(214,90,60,.45)"); c.fillStyle=gr; c.fill(); c.restore();
       for(var k=0;k<5;k++){ var ph=((clk*0.35+k/5)%1), sx=cx-cw*0.62+(k%2)*cw*1.24, sy=y0+ch*0.2-ph*R*0.5; c.save(); c.globalAlpha=0.45*(1-ph); c.strokeStyle="#b9c3cf"; c.lineWidth=2.2; c.beginPath();
         c.moveTo(sx, sy); c.bezierCurveTo(sx-8, sy-10, sx+8, sy-20, sx, sy-30); c.stroke(); c.restore(); }
-      T(c, "熱湯（約 80 °C）", cx+cw*0.5+10, y0+ch*0.6, {size:12, bold:true, col:"#b5462e", halo:true}); }
+      T(c, "熱湯（約 80 ℃）", cx+cw*0.5+10, y0+ch*0.6, {size:12, bold:true, col:"#b5462e", halo:true}); }
     else { var iw=R*1.7, ih=R*0.62, y1=baseY+pt+2;
       c.save(); c.fillStyle="rgba(200,230,250,.8)"; rrect(c, cx-iw/2, y1, iw, ih, 6); c.fill(); c.strokeStyle="#8fb8d8"; c.lineWidth=2; c.stroke();
       c.strokeStyle="rgba(255,255,255,.85)"; c.lineWidth=3; c.beginPath(); c.moveTo(cx-iw/2+10, y1+8); c.lineTo(cx-iw/2+40, y1+8); c.moveTo(cx+iw/4, y1+ih-12); c.lineTo(cx+iw/2-14, y1+ih-12); c.stroke(); c.restore();
-      T(c, "氷（0 °C）", cx+iw/2+10, y1+ih*0.55, {size:12, bold:true, col:"#1f5f99", halo:true}); }
+      T(c, "氷（0 ℃）", cx+iw/2+10, y1+ih*0.55, {size:12, bold:true, col:"#1f5f99", halo:true}); }
     var bcol=Tb>this.TT? "#e8a08c" : "#a9cfee", pw=R*0.16, ph2=R*0.42, px=cx-R*0.06, py0=yTop-ph2;
     c.save(); c.fillStyle="rgba(230,240,248,.55)"; c.fillRect(cx-R+6, yTop+pt, 2*R-12, hc); c.strokeStyle="#9aa6b2"; c.lineWidth=1.2; c.strokeRect(cx-R+6, yTop+pt, 2*R-12, hc);
     c.fillStyle=bcol; rrect(c, cx-R, baseY, 2*R, pt, 2); c.fill();
@@ -81,8 +81,8 @@ var S4S = {
     T(c, "フライホイール", hubX-Rf-10, hubY-Rf*0.5, {size:11, bold:true, col:COL.sub, align:"right", halo:true});
     T(c, "パワーピストン", px-pw/2-8, py0+8, {size:10.5, bold:true, col:COL.sub, align:"right", halo:true});
     T(c, "ディスプレーサ", cx-R-8, dy+dh/2, {size:10.5, bold:true, col:COL.sub, align:"right", halo:true});
-    T(c, "上の板（室温 20 °C）", cx+R+8, yTop+2, {size:10.5, bold:true, col:"#3a414c", halo:true});
-    T(c, "下の板（"+(Tb-273)+" °C）", cx+R+8, baseY+4, {size:10.5, bold:true, col:Tb>this.TT? "#b5462e" : "#1f5f99", halo:true}); },
+    T(c, "上の板（室温 20 ℃）", cx+R+8, yTop+2, {size:10.5, bold:true, col:"#3a414c", halo:true});
+    T(c, "下の板（"+(Tb-273)+" ℃）", cx+R+8, baseY+4, {size:10.5, bold:true, col:Tb>this.TT? "#b5462e" : "#1f5f99", halo:true}); },
   /* しくみ（断面）：空気はひとつながり。ディスプレーサの周りのすき間を通って上下に移り、上の板の穴からパワーシリンダーにも通じる */
   drawSection:function(c, x0, y0, w, h, s, Tb, running){
     var Tt=this.TT, hotB=Tb>Tt, cw=Math.min(w*0.64, 380), cx=x0+w*0.42, ch=Math.min(h*0.46, 170), yb=y0+h-30, yt=yb-ch, gp=Math.max(12, cw*0.07), clk=this.clk;
@@ -181,7 +181,7 @@ var S6W = {
   init:function(sec){
     var self=this; this.sec=sec; this.cv=sec.querySelector("canvas.main"); this.msg=sec.querySelector(".msgbox"); this.clk=0;
     this.Tc=25; this.RH=60; this.wind=1; this.wet=1; this.ev=[]; this.vap=[]; this.R=rng(57);
-    this.sT=wireSlider(sec,"Tc",function(v){ return v.toFixed(0)+" °C"; },function(v){ self.Tc=v; });
+    this.sT=wireSlider(sec,"Tc",function(v){ return v.toFixed(0)+" ℃"; },function(v){ self.Tc=v; });
     this.sH=wireSlider(sec,"RH",function(v){ return v.toFixed(0)+" %"; },function(v){ self.RH=v; });
     this.sW=wireSlider(sec,"wind",function(v){ return v.toFixed(0)+" m/s"; },function(v){ self.wind=v; });
     var rs3=sec.querySelector(".rsrow"), p3=sec.querySelector(".pair3"); if(rs3 && p3){ p3.appendChild(rs3.querySelector(".resetall")); rs3.remove(); p3.classList.add("withrs3"); }
@@ -199,9 +199,9 @@ var S6W = {
   ps:function(Tc){ return 6.1078*Math.exp(17.27*Tc/(Tc+237.3)); },        /* 飽和水蒸気圧〔hPa〕 */
   rate:function(){ return this.ps(this.Tc)*(1-this.RH/100)*(1+0.6*this.wind); },
   rate0:function(){ return this.ps(25)*0.4*1.6; },
-  /* 25 °C の kT を 1 とした、図の中の温度。
-     第25回：E* を誇張して 5 にしているので、本当の温度の比（35 °C で 1.03 倍）のままだと、すその面積は 1.2 倍しか変わらない。
-     すその面積の比が、本当の比（飽和水蒸気圧の比。35 °C で 1.78 倍、5 °C で 0.28 倍）になるように、図の中の温度も誇張する（二分法で求める） */
+  /* 25 ℃ の kT を 1 とした、図の中の温度。
+     第25回：E* を誇張して 5 にしているので、本当の温度の比（35 ℃ で 1.03 倍）のままだと、すその面積は 1.2 倍しか変わらない。
+     すその面積の比が、本当の比（飽和水蒸気圧の比。35 ℃ で 1.78 倍、5 ℃ で 0.28 倍）になるように、図の中の温度も誇張する（二分法で求める） */
   kT:function(){ if(this._kc && this._kc[0]===this.Tc) return this._kc[1];
     var self=this, fE=function(E,k){ return 2*Math.sqrt(E/Math.PI)*Math.pow(k,-1.5)*Math.exp(-E/k); },
       tail=function(k){ var s=0; for(var E=self.ES; E<=self.ES+40*k; E+=0.02) s+=fE(E,k)*0.02; return s; },
@@ -212,7 +212,7 @@ var S6W = {
   sampleE:function(){ var R=this.R||Math.random, k=this.kT? this.kT() : 1; var g=function(){ return gauss(R); }; var a=g(), b=g(), d=g(); return 0.5*k*(a*a+b*b+d*d); },  /* 3 自由度：平均 3/2 kT */
   DUR:90,
   step:function(dt, live){ var self=this; this.clk+=dt; var r=this.rate()/this.rate0();
-    if(live) this.wet=Math.max(0, this.wet-dt*r/45);                                  /* 25 °C・60 %・1 m/s で約 45 秒（時間を縮めて見せる） */
+    if(live) this.wet=Math.max(0, this.wet-dt*r/45);                                  /* 25 ℃・60 %・1 m/s で約 45 秒（時間を縮めて見せる） */
     /* 分子のエネルギーはときどき入れかわる（まわりとのやりとり） */
     this.mol.forEach(function(m){ if(self.R()<dt*1.5) m.e=self.sampleE(); });
     /* 飛び出す（蒸発）：エネルギーが E* をこえた表面の分子が出ていく。見やすさのため、回数は乾く速さに比例させる */
@@ -292,19 +292,19 @@ var S6W = {
     T(c, "飛び出すのに必要な", P.X(ES), P.Y(0)+12, {size:10, bold:true, align:"center", halo:true}); T(c, "エネルギー E*", P.X(ES), P.Y(0)+25, {size:10, bold:true, align:"center", halo:true});
     if(big){ c.save(); c.fillStyle="rgba(255,255,255,.95)"; c.strokeStyle="#c9c3b8"; rrect(c, ix0, iy1, ix1-ix0, iy0-iy1, 8); c.fill(); c.stroke(); c.restore();
       T(c, "拡大図", ix0+2, iy1-8, {size:10, bold:true, col:"#3a414c", halo:true});
-      var Ii={X:function(E){ return ix0+6+(ix1-ix0-12)*(E-4)/4; }, Y:function(v){ return iy0-6-(iy0-iy1-14)*v; }}, sc=11/mx;   /* 第25回：35 °C でも枠からはみ出さない倍率 */
+      var Ii={X:function(E){ return ix0+6+(ix1-ix0-12)*(E-4)/4; }, Y:function(v){ return iy0-6-(iy0-iy1-14)*v; }}, sc=11/mx;   /* 第25回：35 ℃ でも枠からはみ出さない倍率 */
       c.save(); c.beginPath(); c.moveTo(Ii.X(ES), Ii.Y(0)); for(var E2=ES; E2<=8; E2+=0.05) c.lineTo(Ii.X(E2), Ii.Y(Math.min(1,fE(E2,k)*sc))); c.lineTo(Ii.X(8), Ii.Y(0)); c.closePath(); c.fillStyle="rgba(224,96,58,.35)"; c.fill(); c.restore();
       curve(c, Ii, function(E){ return Math.min(1, fE(E,1)*sc); }, 4, 8, "#9aa1ab", 1.4, [5,4]); curve(c, Ii, function(E){ return Math.min(1, fE(E,k)*sc); }, 4, 8, "#c0392b", 2.2);
       c.save(); c.strokeStyle="#14171c"; c.setLineDash([3,3]); c.beginPath(); c.moveTo(Ii.X(ES), Ii.Y(0)); c.lineTo(Ii.X(ES), iy1+4); c.stroke(); c.restore();
       /* 第26回：「飛び出せる分子」は赤い部分のすぐ上 */
       var lx=ES+0.9, ly=clamp(Ii.Y(Math.min(1, fE(lx,k)*sc))-9, iy1+12, Ii.Y(0)-14); T(c, "飛び出せる分子", Ii.X(lx), ly, {size:10, bold:true, col:"#c0392b", halo:true}); }
     else T(c, "飛び出せる分子", P.X(ES)+8, P.Y(0)-14, {size:10, bold:true, col:"#c0392b", halo:true});
-    T(c, "点線＝25 °C、実線＝いま "+Math.round(this.Tc)+" °C", P.x1, P.y1+2, {size:10.5, col:COL.sub, align:"right", halo:true});
+    T(c, "点線＝25 ℃、実線＝いま "+Math.round(this.Tc)+" ℃", P.x1, P.y1+2, {size:10.5, col:COL.sub, align:"right", halo:true});
     T(c, "（図は見やすく誇張。温度の差も大きく描いている）", P.x1, P.y1+17, {size:10, col:COL.sub, align:"right", halo:true});
     notebook(c,W,H);
     var ratio=this.ps(this.Tc)/this.ps(25), rr=this.rate()/this.rate0();
-    var mh='気温 <b>'+Math.round(this.Tc)+' °C</b>：飛び出せるほど速い分子の数は 25 °C のときの約 <span class="num">'+ratio.toFixed(2)+'</span> 倍（飽和水蒸気圧の比）。'+
-      '<br>湿度 '+Math.round(this.RH)+' %・風 '+Math.round(this.wind)+' m/s を合わせた乾く速さは、25 °C・湿度 60 %・風 1 m/s のときの約 <span class="num">'+rr.toFixed(2)+'</span> 倍'+(this.RH>=100? '（湿度 100 % では、飛び出す分子と戻る分子の数が等しく、乾かない）' : '')+'。';
+    var mh='気温 <b>'+Math.round(this.Tc)+' ℃</b>：飛び出せるほど速い分子の数は 25 ℃ のときの約 <span class="num">'+ratio.toFixed(2)+'</span> 倍（飽和水蒸気圧の比）。'+
+      '<br>湿度 '+Math.round(this.RH)+' %・風 '+Math.round(this.wind)+' m/s を合わせた乾く速さは、25 ℃・湿度 60 %・風 1 m/s のときの約 <span class="num">'+rr.toFixed(2)+'</span> 倍'+(this.RH>=100? '（湿度 100 % では、飛び出す分子と戻る分子の数が等しく、乾かない）' : '')+'。';
     if(this._mh!==mh){ this.msg.innerHTML=mh; this._mh=mh; }
   }
 };

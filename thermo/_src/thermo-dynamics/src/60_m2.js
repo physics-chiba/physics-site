@@ -420,7 +420,7 @@ var S23 = {
     var self=this; this.sec=sec; this.cv=sec.querySelector("canvas.main"); this.msg=sec.querySelector(".msgbox");
     this.T=300; this.G={He:new Gas(14, 31), N2:new Gas(14, 32), CO2:new Gas(14, 33), Ne:new Gas(14, 34)}; this.clk=0;
     this.sT=wireSlider(sec,"T",function(v){ return v.toFixed(0)+" K"; },function(v){ self.T=v; self.table(); self.draw(); });   /* 第6回：50 K きざみ */
-    /* 温度のバーと「全て最初の設定に戻す」を同じ行に */
+    /* 温度のバーと「すべて最初の設定に戻す」を同じ行に */
     var rs=sec.querySelector(".rsrow"), sl=sec.querySelector(".row2.sliders"); if(rs && sl){ sl.appendChild(rs.querySelector(".resetall")); rs.remove(); sl.classList.add("withrs"); }
     sec.querySelector(".resetall").addEventListener("click", function(){ self.T=300; self.sT.set(300); self.KEYS[0]="N2"; self.sel=null; self.table(); self.draw(); });
     this.msg.insertAdjacentHTML("afterend", '<div class="tab23"></div>');

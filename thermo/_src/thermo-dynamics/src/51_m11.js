@@ -264,7 +264,7 @@ var S15 = {
   init:function(sec){
     var self=this; this.sec=sec; this.cv=sec.querySelector("canvas.main"); this.msg=sec.querySelector(".msgbox");
     var ctr=sec.querySelector(".ctrls"); ctr.insertAdjacentHTML("beforeend", H_prep(true,true)+panelHTML(["p","V","T"]));
-    panelRow(sec, null);   /* 第14回：①-4 と同じく「全て最初の設定に戻す」はパネルの右 */
+    panelRow(sec, null);   /* 第14回：①-4 と同じく「すべて最初の設定に戻す」はパネルの右 */
     this.gas=new Gas(20, 15); this.clk=0;
     this.sm=wireSeg(sec,"chg",function(v){ self.setMode(v); });
     sec.querySelectorAll('.seg2 .pb').forEach(function(b){ b.addEventListener("click", function(){ var g=b.parentElement.dataset.g; if(g==="pis"){ self.setPis(b.dataset.v); self._pisB=null; } else { self.cont=b.dataset.v; self.note=(self.cont==="bath")? "恒温槽に入れた。温度は一定に保たれる。" : "断熱材で囲んだ。熱の出入りはない。";

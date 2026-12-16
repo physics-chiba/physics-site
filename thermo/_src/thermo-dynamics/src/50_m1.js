@@ -8,7 +8,7 @@ function v2s(V){ return (V*100).toFixed(2); }
 
 /* ①-1 は 51_m11.js（第2回で作り直し） */
 
-/* 第5回：p・V・T のパネルの行に、ほかの操作（温度のボタンなど）と「全て最初の設定に戻す」を並べる */
+/* 第5回：p・V・T のパネルの行に、ほかの操作（温度のボタンなど）と「すべて最初の設定に戻す」を並べる */
 function panelRow(sec, extra){
   var gp=sec.querySelector(".gpanel"), w=document.createElement("div"); w.className="pnrow"; gp.parentNode.insertBefore(w, gp); w.appendChild(gp);
   if(extra){ var sd=document.createElement("div"); sd.className="pnside"; while(extra.firstChild) sd.appendChild(extra.firstChild); extra.remove(); w.appendChild(sd); }

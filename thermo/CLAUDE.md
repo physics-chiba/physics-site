@@ -47,8 +47,7 @@
 - `sweep.py`・`txtover.py` の `SECS` は手で書いてあるので、節を足したら直す。
 - ③-3 の PDF の QR とリンクは `thermo/thermo-dynamics.html#3-3` を指している。
 - 「スクロールしても節の番号を左上に残す」（`86_secpin.js`）は thermal-energy にだけあって、thermo-dynamics にはまだない（全ページに入れる決まり。`../CLAUDE.md` §4）。
-- 「全て最初の設定に戻す」（漢字）が 11 か所ある。次に直すとき「すべて最初の設定に戻す」にそろえる（thermal-energy にも 1 か所）。
-- 「℃」が 11 か所、「°C」が 20 か所と混ざっている（°C は ⑥-1 の洗濯物の節に多い）。次に直すとき ℃ にそろえる。
+- 「すべて最初の設定に戻す」と「℃」は 2026-12-16 にそろえた（`HANDOFF.md`）。thermal-energy にはまだ「全て最初の設定に戻す」が 1 か所ある。
 - AI 協働レポートは `../AI_log/thermo-dynamics_AI-collaboration.html`、ソースは `../AI_log/_src/thermo-dynamics/`。
 
 ### thermal-energy の注意
