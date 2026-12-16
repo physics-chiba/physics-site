@@ -46,7 +46,9 @@
 - thermal-energy の `test/` は、まだ `/home/claude/te/…` と Chrome の場所が決め打ち。使う前に直す。
 - `sweep.py`・`txtover.py` の `SECS` は手で書いてあるので、節を足したら直す。
 - ③-3 の PDF の QR とリンクは `thermo/thermo-dynamics.html#3-3` を指している。
-- 「スクロールしても節の番号を左上に残す」（`86_secpin.js`）は thermal-energy にだけあって、thermo-dynamics にはまだない（全ページに入れる決まり。`../CLAUDE.md` §4）。
+- 「スクロールしても節の番号を左上に残す」（`86_secpin.js`）は、2026-12-16 に案 C の形で入れた（`../CLAUDE.md` §4 の見本）。
+  thermal-energy の `86_secpin.js` は古い形（スマホでもカードの左上に重ねる）のまま。そろえるかは千葉さんに確かめる。
+- 節へ飛んだあと約 1.5 秒、ページがスクロールの位置を合わせ直す。テストでスクロールするときは、飛んでから 2 秒ほど待つ。
 - 「すべて最初の設定に戻す」と「℃」は 2026-12-16 にそろえた（`HANDOFF.md`）。thermal-energy にはまだ「全て最初の設定に戻す」が 1 か所ある。
 - AI 協働レポートは `../AI_log/thermo-dynamics_AI-collaboration.html`、ソースは `../AI_log/_src/thermo-dynamics/`。
 

@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path');
 const D = path.join(__dirname, 'src');
 const r = (n) => fs.readFileSync(path.join(D, n), 'utf8');
-const JS = ['10_core.js', '20_thermo.js', '30_gas.js', '50_m1.js', '51_m11.js', '60_m2.js', '70_m3.js', '75_m4.js', '77_m5.js', '78_m6.js','79_m2b.js', '80_page.js', '84_sitenav.js', '85_design.js'];
+const JS = ['10_core.js', '20_thermo.js', '30_gas.js', '50_m1.js', '51_m11.js', '60_m2.js', '70_m3.js', '75_m4.js', '77_m5.js', '78_m6.js','79_m2b.js', '80_page.js', '84_sitenav.js', '85_design.js', '86_secpin.js'];
 const html =
   r('00_head.html') +
   '<style>' + r('katex.css') + '</style>\n' +
