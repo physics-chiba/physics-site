@@ -321,7 +321,7 @@ Runner.prototype.touch = function(){ if(this.state==="done" || this.state==="pau
   this.label(); };                                            /* ドラッグ中も、高さ・深さの表示をその場で変える */
 
 /* ---------------- 操作の HTML ---------------- */
-function H_reset(){ return '<button class="b resetall" type="button">全て最初の<br>設定に戻す</button>'; }
+function H_reset(){ return '<button class="b resetall" type="button">すべて最初の<br>設定に戻す</button>'; }
 function H_play(first, mid, tail){
   return '<div class="playbar"><div class="row1"><div class="btns"><button class="b play" type="button"'+(first? ' id="bPlay"':'')+'>▶ スタート</button>'+
          '<button class="b slowb" type="button">🐢 スロー</button><button class="b gapL rst" type="button">↺ リセット</button></div></div>'+

@@ -337,6 +337,10 @@ button.b.dtz{font-weight:700;color:#1f4e79;border-color:#7fb0d6;background:#eef6
 /* 第30回：スクロールしても残す節の番号（86_secpin.js） */
 .secpin{position:fixed;z-index:35;opacity:0;pointer-events:none;transform:translateY(-4px);transition:opacity .15s,transform .15s;text-decoration:none;box-shadow:0 2px 8px rgba(20,23,28,.25)}
 .secpin.on{opacity:1;pointer-events:auto;transform:none;cursor:pointer}
+/* 2026-12-16：thermo-dynamics にそろえた（案 C）。余白がないときは小さく、幅 768 未満では出さない */
+.secpin.compact{height:22px;padding:0 7px;font-size:.72rem;letter-spacing:.02em}
+.secpin.compact.tight{padding:0 5px;font-size:.62rem;letter-spacing:0}
+@media (max-width:767.98px){.secpin{display:none}}
 @media print{.secpin{display:none}}
 </style>
 </head>
@@ -667,7 +671,7 @@ Runner.prototype.touch = function(){ if(this.state==="done" || this.state==="pau
   this.label(); };                                            /* ドラッグ中も、高さ・深さの表示をその場で変える */
 
 /* ---------------- 操作の HTML ---------------- */
-function H_reset(){ return '<button class="b resetall" type="button">全て最初の<br>設定に戻す</button>'; }
+function H_reset(){ return '<button class="b resetall" type="button">すべて最初の<br>設定に戻す</button>'; }
 function H_play(first, mid, tail){
   return '<div class="playbar"><div class="row1"><div class="btns"><button class="b play" type="button"'+(first? ' id="bPlay"':'')+'>▶ スタート</button>'+
          '<button class="b slowb" type="button">🐢 スロー</button><button class="b gapL rst" type="button">↺ リセット</button></div></div>'+
@@ -1834,7 +1838,7 @@ var S15 = {
     sec.querySelectorAll('button.seg[data-g="lid"]').forEach(function(b){ lb.appendChild(b); });
     sec.querySelectorAll(".segl").forEach(function(e){ if(/ふた/.test(e.textContent)) e.remove(); });
     this.og.top.appendChild(lb);
-    /* 第20回：「全て最初の設定に戻す」は時間バーの右 */
+    /* 第20回：「すべて最初の設定に戻す」は時間バーの右 */
     var ra=sec.querySelector(".resetall"), pbar=sec.querySelector(".ogplay .playbar"); if(ra && pbar) pbar.appendChild(ra);
     sec.querySelector(".resetall").addEventListener("click", function(){ self.kind="ss"; self.sk.set("ss"); self.si=4; self.m=1.0; self.mg.set(1); self.mc=0.5; self.cm.set(0.5);
       self.TA0=80; self.wa.set(80); self.TB0=20; self.wb.set(20); self.wc.set(20); setList();
@@ -3015,14 +3019,20 @@ document.addEventListener("DOMContentLoaded", function(){ buildSiteDrawer(); });
    ・節の見出しの番号が、上に固定したタブ列の下へ隠れたら、同じ番号を
      タブ列のすぐ下に出す（カードの左に余白があればカードの外、なければカードの左上）。節が画面から出たら消す。
    ・番号を押すと、その節の頭へもどる。
+   2026-12-16：thermo-dynamics の 86_secpin.js（案 C）にそろえた（千葉さん）。
+   ・余白がない幅 768 以上：小さくして（.compact）、見出しの番号の左はしより左に置く。中身にかぶせない。
+   ・幅 768 未満（スマホ）では出さない。
    ========================================================================= */
 (function(){
+  var MINW=768;   /* これより狭い画面では出さない */
   var pin=document.createElement("a");
   pin.className="secnum secpin"; pin.href="#"; pin.setAttribute("aria-hidden","true"); pin.tabIndex=-1;
   document.body.appendChild(pin);
   var cur=null;
   function navH(){ var t=document.getElementById("tabs"); if(!t) return 0; var r=t.getBoundingClientRect(); return Math.max(0, r.bottom); }
+  function hide(){ if(cur){ pin.classList.remove("on"); cur=null; } }
   function upd(){
+    if(window.innerWidth<MINW){ hide(); return; }
     var top=navH(), secs=document.querySelectorAll("article.sec"), hit=null, num=null;
     for(var i=0;i<secs.length;i++){
       var s=secs[i]; if(s.offsetParent===null) continue;
@@ -3031,12 +3041,16 @@ document.addEventListener("DOMContentLoaded", function(){ buildSiteDrawer(); });
       if(num.getBoundingClientRect().bottom<top+2){ hit=s; }   /* 見出しの番号はもう見えない */
       break;
     }
-    if(!hit){ if(cur){ pin.classList.remove("on"); cur=null; } return; }
-    var nr=num.getBoundingClientRect();
+    if(!hit){ hide(); return; }
     if(cur!==hit){ cur=hit; pin.textContent=num.textContent; pin.href="#"+(typeof secAddr==="function" && DEFS[hit.id]? secAddr(hit.id) : ""); }
-    /* 節のカードの左に余白があれば、カードの外（左）に出す。なければカードの左上に重ねる */
-    var sl=hit.getBoundingClientRect().left, pw=pin.offsetWidth||nr.width;
-    pin.style.left=Math.round(sl>=pw+16? sl-pw-8 : nr.left)+"px"; pin.style.top=Math.round(top+8)+"px";
+    /* 節のカードの左に余白があれば、カードの外（左）に出す。余白があるかは、ふつうの大きさで測る */
+    pin.classList.remove("compact"); pin.classList.remove("tight");
+    var sl=hit.getBoundingClientRect().left, pw=pin.offsetWidth||num.getBoundingClientRect().width;
+    if(sl>=pw+16){ pin.style.left=Math.round(sl-pw-8)+"px"; pin.style.top=Math.round(top+8)+"px"; }
+    else { pin.classList.add("compact");   /* 小さくして、カードの中身の左はし（見出しの番号の左はし）より左に置く。はみ出す分はページの余白へ */
+      var nl=num.getBoundingClientRect().left, pc=pin.offsetWidth||40;
+      pin.classList.toggle("tight", nl-pc-3<2); pc=pin.offsetWidth||pc;   /* それでも入らなければ、もう一段つめる */
+      pin.style.left=Math.round(Math.max(2, nl-pc-3))+"px"; pin.style.top=Math.round(top+6)+"px"; }
     pin.classList.add("on");
   }
   pin.addEventListener("click", function(ev){ ev.preventDefault(); if(!cur) return;

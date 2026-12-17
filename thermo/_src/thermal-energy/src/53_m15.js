@@ -54,7 +54,7 @@ var S15 = {
     sec.querySelectorAll('button.seg[data-g="lid"]').forEach(function(b){ lb.appendChild(b); });
     sec.querySelectorAll(".segl").forEach(function(e){ if(/ふた/.test(e.textContent)) e.remove(); });
     this.og.top.appendChild(lb);
-    /* 第20回：「全て最初の設定に戻す」は時間バーの右 */
+    /* 第20回：「すべて最初の設定に戻す」は時間バーの右 */
     var ra=sec.querySelector(".resetall"), pbar=sec.querySelector(".ogplay .playbar"); if(ra && pbar) pbar.appendChild(ra);
     sec.querySelector(".resetall").addEventListener("click", function(){ self.kind="ss"; self.sk.set("ss"); self.si=4; self.m=1.0; self.mg.set(1); self.mc=0.5; self.cm.set(0.5);
       self.TA0=80; self.wa.set(80); self.TB0=20; self.wb.set(20); self.wc.set(20); setList();

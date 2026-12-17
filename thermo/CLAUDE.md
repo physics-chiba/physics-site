@@ -43,13 +43,14 @@
 
 - テストは `test/` の `sweep.py`・`txtover.py`・`hscroll.py` の 3 つが必須。③ 章の図の大きさを変えたら `opscroll.py`、節へ飛ぶ仕組みを変えたら `landing.py` も走らせる。
 - テストの中のページの場所と出力先は `test/tdpath.py`（2026-12-15 に `/home/claude/work/td/…` の決め打ちから直した）。別のアドレスを開くときは環境変数 `TD_URL`。
-- thermal-energy の `test/` は、まだ `/home/claude/te/…` と Chrome の場所が決め打ち。使う前に直す。
+- thermal-energy の `test/` には、2026-12-17 に thermo-dynamics の `sweep.py`・`txtover.py`・`hscroll.py` を写した（ページの場所は `test/tepath.py`、別のアドレスは環境変数 `TE_URL`）。この 3 つは毎回走らせる。
+  それより前のテスト（`te1.py` など）は、まだ `/home/claude/te/…` と Chrome の場所が決め打ち。使う前に直す。
 - `sweep.py`・`txtover.py` の `SECS` は手で書いてあるので、節を足したら直す。
 - ③-3 の PDF の QR とリンクは `thermo/thermo-dynamics.html#3-3` を指している。
 - 「スクロールしても節の番号を左上に残す」（`86_secpin.js`）は、2026-12-16 に案 C の形で入れた（`../CLAUDE.md` §4 の見本）。
-  thermal-energy の `86_secpin.js` は古い形（スマホでもカードの左上に重ねる）のまま。そろえるかは千葉さんに確かめる。
+  thermal-energy の `86_secpin.js` も 2026-12-17 に同じ形にそろえた（千葉さん）。2 ページの `86_secpin.js` は同じ作り（コメントだけちがう）。
 - 節へ飛んだあと約 1.5 秒、ページがスクロールの位置を合わせ直す。テストでスクロールするときは、飛んでから 2 秒ほど待つ。
-- 「すべて最初の設定に戻す」と「℃」は 2026-12-16 にそろえた（`HANDOFF.md`）。thermal-energy にはまだ「全て最初の設定に戻す」が 1 か所ある。
+- 「すべて最初の設定に戻す」と「℃」は 2026-12-16 にそろえた（`HANDOFF.md`）。thermal-energy も 12-17 に「すべて」にそろえた。
 - AI 協働レポートは `../AI_log/thermo-dynamics_AI-collaboration.html`、ソースは `../AI_log/_src/thermo-dynamics/`。
 
 ### thermal-energy の注意
