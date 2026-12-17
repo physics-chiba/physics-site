@@ -21,7 +21,7 @@ node build.js
 - 共通フッター `src/99_footer.html` は一字も変えない（無ければ build.js が止まる）。
 - 一括の正規表現置換はしない。
 - 2026-12-15 に `mechanics/Claude outputs/thermal-energy_src.zip`（r30）から移した。両方の公開版と 1 バイトも違わないことを確かめた。
-- テスト（Python の Playwright）：`python test/sweep.py`・`python test/txtover.py`・`python test/hscroll.py` は毎回（2026-12-17 に thermo-dynamics から写した）。
+- テスト（Python の Playwright）：`python test/sweep.py`・`python test/txtover.py`・`python test/hscroll.py`（2026-12-17 に thermo-dynamics から写した）。どれを何回走らせるかは、直したことの大きさで分ける（`../../../CLAUDE.md` §5 の ①〜③）。
   ページの場所と出力先は `test/tepath.py`。ふだんは `thermo/thermal-energy.html` を開き、スクリーンショットは `thermo/Claude outputs/te-test/` に出る。別のページを開くときは環境変数 `TE_URL`。
 - それより前のテスト（`te1.py` など）は、まだ Linux の場所（`/home/claude/te/…`）と Chrome の場所（`/usr/bin/google-chrome`）が決め打ちのまま。使う前に直す。
 - 経緯は `HANDOFF.md`（2026-12-17 から。それより前は Claude のプロジェクトの設計メモ）。

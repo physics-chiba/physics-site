@@ -15,7 +15,7 @@
 node build.js
 ```
 
-テスト（Python の Playwright）：`python test/sweep.py`・`python test/txtover.py`・`python test/hscroll.py` は毎回。
+テスト（Python の Playwright）：`python test/sweep.py`・`python test/txtover.py`・`python test/hscroll.py`。どれを何回走らせるかは、直したことの大きさで分ける（`../../../CLAUDE.md` §5 の ①〜③）。
 ③ 章の図の大きさを変えたら `opscroll.py`、節へ飛ぶ仕組みを変えたら `landing.py` も。
 ページの場所と出力先は `test/tdpath.py`。ふだんは `thermo/thermo-dynamics.html` を開き、スクリーンショットは `thermo/Claude outputs/td-test/` に出る。
 別のページ（mechanics/ の版や公開ページ）を開くときは、環境変数 `TD_URL` にアドレスを入れる。

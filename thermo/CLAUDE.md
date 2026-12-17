@@ -41,9 +41,12 @@
 
 ### thermo-dynamics の注意
 
-- テストは `test/` の `sweep.py`・`txtover.py`・`hscroll.py` の 3 つが必須。③ 章の図の大きさを変えたら `opscroll.py`、節へ飛ぶ仕組みを変えたら `landing.py` も走らせる。
+- テストは `test/` の `sweep.py`・`txtover.py`・`hscroll.py` の 3 つが必須（`../CLAUDE.md` §5 の ②・③ のとき）。
+  文字・色だけの直し（§5 の ①）は、`sweep.py`・`hscroll.py` を 1 回。図の中の文字を直したら、`txtover.py` を直した節だけ（`SECS` をその節にしぼって走らせる）。
+  かかる時間の目安（学校の PC）：sweep 約 2 分・txtover 約 8 分（25 節 × 8 つの幅）・hscroll 約 1 分。③ 章の図の大きさを変えたら `opscroll.py`、節へ飛ぶ仕組みを変えたら `landing.py` も走らせる。
 - テストの中のページの場所と出力先は `test/tdpath.py`（2026-12-15 に `/home/claude/work/td/…` の決め打ちから直した）。別のアドレスを開くときは環境変数 `TD_URL`。
-- thermal-energy の `test/` には、2026-12-17 に thermo-dynamics の `sweep.py`・`txtover.py`・`hscroll.py` を写した（ページの場所は `test/tepath.py`、別のアドレスは環境変数 `TE_URL`）。この 3 つは毎回走らせる。
+- thermal-energy の `test/` には、2026-12-17 に thermo-dynamics の `sweep.py`・`txtover.py`・`hscroll.py` を写した（ページの場所は `test/tepath.py`、別のアドレスは環境変数 `TE_URL`）。走らせ方は thermo-dynamics と同じ（`../CLAUDE.md` §5 の ①〜③ で分ける）。
+  このページの txtover は、動いている図の途中の値で比べるので 2 回で完全には一致しない。前からある重なり（`_src/thermal-energy/HANDOFF.md`）より増えていなければよい。
   それより前のテスト（`te1.py` など）は、まだ `/home/claude/te/…` と Chrome の場所が決め打ち。使う前に直す。
 - `sweep.py`・`txtover.py` の `SECS` は手で書いてあるので、節を足したら直す。
 - ③-3 の PDF の QR とリンクは `thermo/thermo-dynamics.html#3-3` を指している。
