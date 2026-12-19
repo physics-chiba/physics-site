@@ -41,16 +41,17 @@ var CYCCMP='<div class="qcard cyccmp"><p class="qt">4 つのサイクルの比�
 var DEFS = {
   s11:{num:1, mode:0, title:"気体の <i>n</i>, <i>p</i>, <i>V</i>, <i>T</i> と状態方程式", short:"n, p, V, T と状態方程式", sim:S11, noplay:true,
     desc:'シリンダーに閉じ込めた気体の状態は、物質量 '+tex("n")+'・圧力 '+tex("p")+'・体積 '+tex("V")+'・温度 '+tex("T")+' で表せる。<span class="todo">ポンプを押して分子を入れ、① 準備を選んでから ② 加熱・冷却をしてみよう。</span><br>注目点：どんな操作をしても、'+tex("pV")+' と '+tex("nRT")+' はいつも等しい（右の列）。',
-    right:function(){ return '<div class="qcard"><p class="qt">理想気体の状態方程式</p><div class="qeq">'+tex("pV=nRT",true)+'</div><p>'+tex("R=8.31\\,\\mathrm{J/(mol\\cdot K)}")+'：気体定数</p>'+
-      '<p>いまの値を入れると</p><div class="eqlive"></div><p>どんな操作をしても、両辺はいつも等しい。</p></div>'+
-      '<div class="qcard"><p class="qt">4 つの量</p><table class="nstab">'+
+    /* 第40回：「n, p, V, T とは何か」「準備（ピストン固定や容器）の意味」はたたんで上に。状態方程式のカードは p・V・T・n のパネルと同じ高さに（S11.alignEq） */
+    right:function(){ return '<details class="qcard qdet"><summary class="qt">'+tex("n,\\ p,\\ V,\\ T")+' とは何か<span class="qdh">（クリックで開く）</span></summary><table class="nstab">'+
       '<tr><td>物質量 '+tex("n")+'〔mol〕</td><td>分子の数の目安。'+tex("6.02\\times10^{23}")+' 個で 1 mol（アボガドロ定数 '+tex("N_\\mathrm{A}")+'）。分子の数は '+tex("N=nN_\\mathrm{A}")+'</td></tr>'+
       '<tr><td>圧力 '+tex("p")+'〔Pa〕</td><td>気体が面を押す、単位面積あたりの力。分子が壁に次々に衝突して生まれる（→ <a href="#2-1-2">②-1-2</a>）。'+tex("1\\,\\mathrm{Pa}=1\\,\\mathrm{N/m^2}")+'</td></tr>'+
       '<tr><td>体積 '+tex("V")+'〔m³〕</td><td>気体が占める空間の大きさ。気体は容器いっぱいに広がる</td></tr>'+
-      '<tr><td>温度 '+tex("T")+'〔K〕</td><td>絶対温度。分子の熱運動の激しさを表す（→ <a href="#2-2">②-2</a>）。'+tex("T=t+273")+'</td></tr></table></div>'+
-      '<div class="qcard"><p class="qt">準備の意味</p><table class="nstab">'+
+      '<tr><td>温度 '+tex("T")+'〔K〕</td><td>絶対温度。分子の熱運動の激しさを表す（→ <a href="#2-2">②-2</a>）。'+tex("T=t+273")+'</td></tr></table></details>'+
+      '<details class="qcard qdet"><summary class="qt">準備（ピストン固定や容器）の意味<span class="qdh">（クリックで開く）</span></summary><table class="nstab">'+
       '<tr><td>ピストン 固定</td><td>体積が変わらない</td></tr><tr><td>ピストン 自由</td><td>気体の圧力が大気圧と同じになる位置で止まる（圧力が変わらない）</td></tr>'+
-      '<tr><td>断熱材</td><td>外との熱の出入りがない（ヒーターの熱だけが出入りする）</td></tr><tr><td>恒温槽</td><td>温度が一定に保たれる</td></tr></table></div>'; }},
+      '<tr><td>断熱材</td><td>外との熱の出入りがない（ヒーターの熱だけが出入りする）</td></tr><tr><td>恒温槽</td><td>温度が一定に保たれる</td></tr></table></details>'+
+      '<div class="qcard eqc11"><p class="qt">理想気体の状態方程式</p><div class="qeq">'+tex("pV=nRT",true)+'</div><p>'+tex("R=8.31\\,\\mathrm{J/(mol\\cdot K)}")+'：気体定数</p>'+
+      '<p>いまの値を入れると</p><div class="eqlive"></div><p>どんな操作をしても、両辺はいつも等しい。</p></div>'; }},
   s12:{num:2, mode:0, title:"ピストンの力のつり合い", short:"力のつり合い", sim:S12, noplay:true, resetInRow:true,
     desc:'質量 '+tex("m")+' のピストンが、力がつり合って止まっている。変化は全て等温変化とする。<span class="todo">シリンダーの向きを切り替えて、ピストンにはたらく力を見よう。</span><br>注目点：向きによって、気体の圧力 '+tex("p")+' は大気圧 '+tex("p_0")+' より大きくなったり小さくなったりする。',
     opts: H_seg("dir","シリンダーの向き",[["h","水平"],["u","鉛直上向き"],["uw","鉛直上向き（おもりあり）"],["d","鉛直下向き"]],"h")+
@@ -154,7 +155,7 @@ var DEFS = {
       '<tr><td>固定か自由・恒温槽</td><td>加熱しても、熱は恒温槽に逃げて、気体の温度は変わらない</td></tr></table>'+
       '<p>ピストンを押しているときは、近づいてくるピストンにぶつかった分子がはね返って速くなる（'+tex("U")+' が増える）。引いているときは、遠ざかるピストンにぶつかった分子が遅くなる。この先の <a href="#3-1">③ 章</a> で、4 つの変化をくわしく調べる。</p></div>'; }},
   s31:{num:1, mode:2, title:"気体がする仕事と p-V 図", short:"仕事と p-V 図", sim:S31, noplay:true, full:true,
-    desc:'気体が膨張すると、ピストンを押して外に仕事をする。<span class="todo">「変化」を選び、② 操作のボタン（加熱・冷却、または 押す・引く）を押そう。</span><br>注目点：気体がした仕事 '+tex(WS)+' は、p-V 図のグラフと '+tex("V")+' 軸の間の面積に等しい（圧縮のときは負）。',
+    desc:'気体が膨張すると、ピストンを押して外に仕事をする。<span class="todo">「変化」を選び、ピストンの上の「操作」のボタン（加熱・冷却、または 押す・引く）を押そう。</span><br>注目点：気体がした仕事 '+tex(WS)+' は、p-V 図のグラフと '+tex("V")+' 軸の間の面積に等しい（圧縮のときは負）。',
     opts: H_seg("path","変化",[["V","定積"],["P","定圧"],["T","等温"],["A","断熱"]],"P"),
     right:function(){ return ''; }},   /* 第5回：右の解説はなし（千葉さん） */
   s32:{num:2, mode:2, title:"4 つの状態変化", short:"4 つの状態変化", sim:S32, noplay:true, full:true,

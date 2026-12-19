@@ -1,0 +1,1985 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多機能統計分析ツール（ヒストグラム・散布図・t検定）</title>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS (Excelファイル読み込み・書き出し用) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-light: #e0e7ff;
+            --secondary: #06b6d4;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --background: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --select-bg: rgba(79, 70, 229, 0.15);
+            --select-border: #4f46e5;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+            background-color: var(--background);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+            user-select: none; /* ドラッグ選択時のブラウザデフォルトのテキスト選択を防ぐ */
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+        h1 {
+            color: #1e1b4b;
+            margin-bottom: 8px;
+            font-size: 2rem;
+            font-weight: 800;
+        }
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1rem;
+            margin: 0;
+        }
+        
+        /* メインの分析モード切り替え大タブ */
+        .mode-tabs {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .mode-tab-btn {
+            padding: 10px 20px;
+            background-color: #cbd5e1;
+            color: #475569;
+            border: none;
+            border-radius: 30px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+        .mode-tab-btn.active {
+            background-color: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 480px 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 1100px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+        .card {
+            background: var(--card-bg);
+            padding: 24px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px -2px rgba(148, 163, 184, 0.12), 0 2px 8px -1px rgba(148, 163, 184, 0.08);
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+        }
+        h2 {
+            font-size: 1.2rem;
+            margin-top: 0;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--primary-light);
+            color: #1e1b4b;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .helper-text {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: -8px;
+            margin-bottom: 16px;
+            background-color: var(--background);
+            padding: 10px;
+            border-radius: 8px;
+            border-left: 3px solid var(--primary);
+        }
+        /* 入力形式切り替えタブ */
+        .tabs {
+            display: flex;
+            background-color: #f1f5f9;
+            padding: 4px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            background: none;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+        }
+        .tab-btn.active {
+            color: var(--primary);
+            background-color: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+
+        /* テーブル（表）入力用の装飾 */
+        .table-input-wrapper {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            max-height: 380px;
+            overflow-y: auto;
+            background: white;
+        }
+        .input-grid-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        .input-grid-table th {
+            background-color: #f1f5f9;
+            color: var(--text-main);
+            font-weight: bold;
+            padding: 8px;
+            border-bottom: 2px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 5;
+        }
+        .input-grid-table td {
+            padding: 4px 8px;
+            border-bottom: 1px solid var(--border);
+            text-align: center;
+            position: relative;
+        }
+        .input-grid-table tr:hover {
+            background-color: #f8fafc;
+        }
+        .grid-cell-input {
+            width: 90%;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            padding: 6px;
+            font-size: 0.9rem;
+            text-align: center;
+            background: transparent;
+            transition: all 0.15s;
+            user-select: text; /* 入力欄の中のテキストだけは通常選択できるようにする */
+        }
+        .grid-cell-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background-color: white;
+            box-shadow: 0 0 0 2px var(--primary-light);
+        }
+        /* ドラッグ選択中のセルの見た目 */
+        .input-grid-table td.selected-cell {
+            background-color: var(--select-bg) !important;
+            box-shadow: inset 0 0 0 1px var(--select-border);
+        }
+        .input-grid-table td.selected-cell .grid-cell-input {
+            color: var(--primary);
+            font-weight: 500;
+        }
+        .grid-cell-input::-webkit-inner-spin-button,
+        .grid-cell-input::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .grid-row-num {
+            color: var(--text-muted);
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+        .delete-row-btn {
+            background: none;
+            border: none;
+            color: var(--danger);
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: background 0.15s;
+        }
+        .delete-row-btn:hover {
+            background-color: #fee2e2;
+        }
+        .grid-action-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .sec-btn {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #cbd5e1;
+            background-color: white;
+            color: var(--text-main);
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .sec-btn:hover {
+            background-color: #f1f5f9;
+            border-color: #94a3b8;
+        }
+
+        /* ファイルドロップエリア */
+        .drop-zone {
+            border: 2px dashed #cbd5e1;
+            border-radius: 10px;
+            padding: 24px;
+            text-align: center;
+            background: var(--background);
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 15px;
+        }
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: var(--primary);
+            background: #e0e7ff;
+        }
+        .drop-zone p {
+            margin: 0;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        .file-input {
+            display: none;
+        }
+        .excel-column-selector {
+            background: #f1f5f9;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 0.85rem;
+            display: none;
+            border: 1px solid var(--border);
+        }
+        .excel-column-selector select {
+            width: 100%;
+            padding: 8px;
+            margin-top: 6px;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            background-color: white;
+            color: var(--text-main);
+        }
+        .input-group {
+            margin-bottom: 16px;
+        }
+        .input-group label {
+            display: flex;
+            align-items: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+            margin-bottom: 6px;
+        }
+        .color-dot {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        /* コントロール系 */
+        .settings-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 16px;
+            background-color: #f8fafc;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+        .control-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+        .control-item select, .control-item input {
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            background-color: white;
+            font-size: 0.9rem;
+        }
+        .radio-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 2px;
+        }
+        .radio-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            font-weight: normal;
+            font-size: 0.85rem;
+        }
+        .radio-label input {
+            cursor: pointer;
+            margin: 0;
+        }
+        /* ボタン */
+        button.primary-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            width: 100%;
+            transition: all 0.2s;
+            box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        button.primary-btn:hover {
+            background-color: #4338ca;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 12px -1px rgba(79, 70, 229, 0.3);
+        }
+        /* パラメータテーブル・表示エリア */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+        }
+        .stats-table th, .stats-table td {
+            padding: 12px;
+            text-align: left;
+            font-size: 0.85rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .stats-table th {
+            background-color: #f1f5f9;
+            color: #334155;
+            font-weight: bold;
+        }
+        .stats-table tr:last-child td {
+            border-bottom: none;
+        }
+        .stats-table tr:hover {
+            background-color: #f8fafc;
+        }
+        .math-symbol {
+            font-family: 'Times New Roman', Times, serif;
+            font-weight: bold;
+            font-style: italic;
+            font-size: 1rem;
+            color: var(--primary);
+        }
+        /* 結果カードの個別装飾 */
+        .result-box {
+            background-color: #f0fdf4;
+            border: 1px dashed #bbf7d0;
+            padding: 16px;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+        .result-box.danger-style {
+            background-color: #fef2f2;
+            border-color: #fecaca;
+        }
+        .result-box h4 {
+            margin-top: 0;
+            margin-bottom: 8px;
+            color: #166534;
+            font-size: 1rem;
+        }
+        .result-box.danger-style h4 {
+            color: #991b1b;
+        }
+        .result-box p {
+            margin: 0;
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+        /* グラフエリア */
+        .chart-container {
+            position: relative;
+            height: 580px;
+            width: 100%;
+        }
+        .toast {
+            display: none;
+            background: #1e293b;
+            color: white;
+            padding: 12px 20px;
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            z-index: 1000;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>📊 高校数学のための多機能統計分析ツール</h1>
+        <p class="subtitle">データの「分布（ヒストグラム）」から「差の検証（t検定）」、「関連性（散布図）」まで科学的に調べてみよう！</p>
+    </header>
+
+    <!-- モード切り替えタブ -->
+    <div class="mode-tabs">
+        <button class="mode-tab-btn active" id="tab-histogram" onclick="switchMode('histogram')">📊 ２つの値が独立しているとき　ヒストグラム＆正規分布</button>
+        <button class="mode-tab-btn" id="tab-ttest" onclick="switchMode('ttest')">🧪 ２つの値が独立しているとき　平均の差を検証＆t検定</button>
+        <button class="mode-tab-btn" id="tab-scatter" onclick="switchMode('scatter')">📈 ２つの値が関連しているとき　散布図＆相関係数</button>
+    </div>
+
+    <div class="grid">
+        <!-- 左カラム：設定 & 入力 -->
+        <div>
+            <!-- 入力カード -->
+            <div class="card">
+                <h2>📝 データの入力</h2>
+                
+                <!-- タブ選択 -->
+                <div class="tabs">
+                    <button class="tab-btn active" onclick="switchInputTab('manual')">✍️ 表に書き込む・ペースト</button>
+                    <button class="tab-btn" onclick="switchInputTab('file')">📁 Excel/CSVファイルを読み込む</button>
+                </div>
+
+                <!-- 手動テーブル入力エリア -->
+                <div id="manual-tab" class="tab-content active">
+                    <p class="helper-text font-semibold">💡 スプレッドシートやExcelからセル範囲をコピーし、この表のどこかのセルを選んで <strong>貼り付け（Ctrl+V）</strong> すると一気に流し込めます！<br>
+                    <strong>✨ New:</strong> <code>Enter</code>キーで下の行に移動します。ドラッグで選択して<code>Delete</code>キーでまとめて消すことも可能です。</p>
+                    
+                    <div class="table-input-wrapper">
+                        <table class="input-grid-table" id="inputGrid">
+                            <thead>
+                                <tr>
+                                    <th style="width: 50px;">No.</th>
+                                    <th><span class="color-dot" style="background-color: var(--primary);"></span>系列 1</th>
+                                    <th><span class="color-dot" style="background-color: var(--danger);"></span>系列 2</th>
+                                    <th style="width: 50px;">削除</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inputGridBody">
+                                <!-- JavaScriptで動的に作成 -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="grid-action-row">
+                        <button class="sec-btn" onclick="addNewRow()">➕ 行を増やす</button>
+                        <button class="sec-btn" onclick="clearGrid()" style="background-color: #fee2e2; color: var(--danger); border-color: #fca5a5;">🧹 全てクリア</button>
+                    </div>
+                </div>
+
+                <!-- ファイル読み込みエリア -->
+                <div id="file-tab" class="tab-content">
+                    <p class="helper-text">💡 パソコンにあるExcel (.xlsx, .xls) や CSVファイルを読み込んで、使いたいデータの列を選ぶことができます。</p>
+                    
+                    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                        <p>📁 ここをクリックしてファイルを選択<br>またはファイルをここにドラッグ＆ドロップ</p>
+                        <input type="file" id="fileInput" class="file-input" accept=".csv, .xlsx, .xls">
+                    </div>
+                    <div id="file-info" style="font-size:0.85rem; color:var(--text-muted); margin-bottom:10px; display:none; padding:8px; background-color:#f1f5f9; border-radius:6px;"></div>
+
+                    <!-- 列割り当て設定 -->
+                    <div class="excel-column-selector" id="colSelector1">
+                        <strong>系列 1 に使うデータの列:</strong>
+                        <select id="selectCol1" onchange="mapExcelData()"><option value="">-- 列を選択 --</option></select>
+                    </div>
+                    <div class="excel-column-selector" id="colSelector2" style="margin-top: 8px;">
+                        <strong>系列 2 に使うデータの列:</strong>
+                        <select id="selectCol2" onchange="mapExcelData()"><option value="">-- 未選択 --</option></select>
+                    </div>
+                </div>
+
+                <!-- 共通・モード依存のオプション -->
+                <div style="border-top: 1px solid var(--border); margin-top: 15px; padding-top: 15px;">
+                    <div class="settings-grid">
+                        <div class="control-item" id="yScaleContainer">
+                            <label for="yScaleMode">📈 縦軸の目盛り</label>
+                            <select id="yScaleMode" onchange="analyzeAndPlot()">
+                                <option value="frequency">度数（データの個数）</option>
+                                <option value="density">確率密度（面積を1にする）</option>
+                            </select>
+                        </div>
+                        
+                        <div class="control-item" id="binAdjustmentContainer">
+                            <label>📐 階級（ビン）の調整方法</label>
+                            <div class="radio-group">
+                                <label class="radio-label">
+                                    <input type="radio" name="binMode" value="count" checked onchange="toggleBinMode()"> 柱の数で分ける
+                                </label>
+                                <label class="radio-label">
+                                    <input type="radio" name="binMode" value="width" onchange="toggleBinMode()"> 柱の幅で分ける
+                                </label>
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr; gap: 12px; width: 100%;">
+                            <div class="control-item" id="binCountContainer">
+                                <label for="binCount">📊 柱の数（ビン数）</label>
+                                <input type="number" id="binCount" value="10" min="3" max="100" onchange="analyzeAndPlot()">
+                            </div>
+                            <div class="control-item" id="binWidthContainer" style="display: none;">
+                                <label for="binWidth">📏 柱の幅（数値の間隔）</label>
+                                <input type="number" id="binWidth" value="5.0" min="0.001" step="any" onchange="analyzeAndPlot()">
+                            </div>
+                        </div>
+                        
+                        <!-- 散布図専用オプション -->
+                        <div class="control-item" id="scatterOptionsContainer" style="display: none;">
+                            <label for="showTrendLine">📈 近似曲線（回帰直線）</label>
+                            <select id="showTrendLine" onchange="analyzeAndPlot()">
+                                <option value="true">表示する</option>
+                                <option value="false">表示しない</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="primary-btn" onclick="analyzeAndPlot()">
+                        ✨ グラフを更新して計算
+                    </button>
+                </div>
+            </div>
+
+            <!-- エクスポート用カード -->
+            <div class="card">
+                <h2>💾 データとグラフの書き出し</h2>
+                <p class="helper-text">作成したデータと分析レポートをエクセルに保存したり、描画されたグラフを画像ファイルに保存できます。</p>
+                <div class="control-item" style="margin-bottom: 12px;">
+                    <label for="exportFilename">📄 保存するファイル名</label>
+                    <input type="text" id="exportFilename" value="統計分析レポート" style="padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; width: 100%; box-sizing: border-box;">
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <button class="sec-btn" onclick="exportToExcel()" style="background-color: #10b981; color: white; border-color: #059669; font-size: 0.8rem; padding: 10px 4px;">
+                        🟢 Excelで保存 (.xlsx)
+                    </button>
+                    <button class="sec-btn" onclick="exportToPNG()" style="background-color: #3b82f6; color: white; border-color: #2563eb; font-size: 0.8rem; padding: 10px 4px;">
+                        🔵 グラフ画像を保存 (.png)
+                    </button>
+                </div>
+            </div>
+
+            <!-- 計算結果（パラメータ）カード -->
+            <div class="card">
+                <h2 id="result-card-title">📈 計算されたパラメーター</h2>
+                
+                <!-- ① ヒストグラム＆統計用テーブル -->
+                <div id="stats-section">
+                    <div class="table-container">
+                        <table class="stats-table" id="statsTable">
+                            <thead>
+                                <tr>
+                                    <th>データ系列</th>
+                                    <th>個数 <span class="math-symbol">N</span></th>
+                                    <th>平均値 <span class="math-symbol">μ</span></th>
+                                    <th>標準偏差 <span class="math-symbol">σ</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="4" style="text-align:center; color:var(--text-muted);">データがありません</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ② 散布図＆相関用解説エリア -->
+                <div id="scatter-section" style="display: none;">
+                    <div class="table-container">
+                        <table class="stats-table">
+                            <tr>
+                                <th>ペアの数 (<span class="math-symbol">N</span>)</th>
+                                <td id="scatter-n">-</td>
+                            </tr>
+                            <tr>
+                                <th>相関係数 (<span class="math-symbol">r</span>)</th>
+                                <td id="scatter-r" style="font-weight: bold; color: var(--primary); font-size: 1.1rem;">-</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="result-box" id="correlation-result-box">
+                        <h4>💡 相関係数の分析結果</h4>
+                        <p id="correlation-explanation">データがありません</p>
+                    </div>
+                </div>
+
+                <!-- ③ t検定用エリア -->
+                <div id="ttest-section" style="display: none;">
+                    <div class="table-container">
+                        <table class="stats-table">
+                            <tr>
+                                <th>統計量 <span class="math-symbol">t</span></th>
+                                <td id="ttest-t-val">-</td>
+                            </tr>
+                            <tr>
+                                <th>自由度 <span class="math-symbol">df</span></th>
+                                <td id="ttest-df">-</td>
+                            </tr>
+                            <tr>
+                                <th><span class="math-symbol">p</span> 値 (両側有意確率)</th>
+                                <td id="ttest-p-val" style="font-weight: bold; color: var(--primary); font-size: 1.1rem;">-</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="result-box" id="ttest-result-box">
+                        <h4>💡 t検定による比較結果</h4>
+                        <p id="ttest-explanation">データがありません</p>
+                    </div>
+                </div>
+
+                <div style="margin-top:12px; font-size:0.8rem; color:var(--text-muted); line-height: 1.4;" id="common-explanation">
+                    <p style="margin:4px 0;">📏 <strong>平均値 (<span class="math-symbol">μ</span>)</strong>：分布の「真ん中の山」の位置を表します。</p>
+                    <p style="margin:4px 0;">📐 <strong>標準偏差 (<span class="math-symbol">σ</span>)</strong>：値が大きいほど山が「なだらか」になり、小さいほど「とがった形」になります。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右カラム：グラフ -->
+        <div class="card" style="margin-bottom: 0;">
+            <h2 id="chart-card-title">📊 グラフ表示</h2>
+            <div class="chart-container">
+                <canvas id="myChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- トースト通知 -->
+<div class="toast" id="toast"></div>
+
+<script>
+let myChart = null;
+let parsedExcelData = null; // Excel読み込み一時保存
+let currentInputMode = 'manual'; // 'manual' または 'file'
+let currentAnalysisMode = 'histogram'; // 'histogram', 'scatter', 'ttest'
+
+// 初期サンプル点
+const defaultData1 = [55, 62, 60, 58, 65, 62, 63, 61, 67, 59, 64, 61, 62, 63, 60, 66, 62, 65, 57, 60];
+const defaultData2 = [72, 75, 68, 70, 74, 71, 73, 69, 72, 76, 73, 70, 72, 71, 75, 74, 69, 72, 70, 71];
+
+// ドラッグ選択管理用オブジェクト
+let selection = {
+    isSelecting: false,
+    startRow: -1,
+    startCol: -1,
+    endRow: -1,
+    endCol: -1
+};
+
+window.onload = function() {
+    initializeGrid();
+    setupFileImport();
+    setupPasteHandler();
+    setupGridSelectionEvents(); // ドラッグ複数選択およびキーイベントの設定
+    analyzeAndPlot();
+};
+
+// ==========================================
+// 表（グリッド）入力の実装ロジック
+// ==========================================
+function initializeGrid() {
+    const tbody = document.getElementById('inputGridBody');
+    tbody.innerHTML = '';
+    
+    // 最初は20行生成する
+    const initialRows = Math.max(defaultData1.length, defaultData2.length, 20);
+    for (let i = 0; i < initialRows; i++) {
+        const val1 = defaultData1[i] !== undefined ? defaultData1[i] : '';
+        const val2 = defaultData2[i] !== undefined ? defaultData2[i] : '';
+        appendRowHTML(i + 1, val1, val2);
+    }
+}
+
+function appendRowHTML(rowNum, val1 = '', val2 = '') {
+    const tbody = document.getElementById('inputGridBody');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+        <td class="grid-row-num">${rowNum}</td>
+        <td class="selectable-td" data-col="0"><input type="number" class="grid-cell-input col-1" value="${val1}" step="any" placeholder="-"></td>
+        <td class="selectable-td" data-col="1"><input type="number" class="grid-cell-input col-2" value="${val2}" step="any" placeholder="-"></td>
+        <td><button class="delete-row-btn" onclick="deleteRow(buttonClick(event, this))">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+}
+
+// ボタンクリック時のイベントバブリングを止めるヘルパー
+function buttonClick(event, button) {
+    event.stopPropagation();
+    return button;
+}
+
+function addNewRow() {
+    const tbody = document.getElementById('inputGridBody');
+    const nextNum = tbody.children.length + 1;
+    appendRowHTML(nextNum);
+}
+
+function deleteRow(button) {
+    const tr = button.parentElement.parentElement;
+    tr.remove();
+    reindexRows();
+    analyzeAndPlot();
+}
+
+function reindexRows() {
+    const tbody = document.getElementById('inputGridBody');
+    Array.from(tbody.children).forEach((tr, index) => {
+        tr.querySelector('.grid-row-num').innerText = index + 1;
+    });
+}
+
+// クリア
+function clearGrid() {
+    const tbody = document.getElementById('inputGridBody');
+    tbody.innerHTML = '';
+    // クリアした後は最低5行残す
+    for (let i = 0; i < 5; i++) {
+        appendRowHTML(i + 1);
+    }
+    clearSelection();
+    analyzeAndPlot();
+    showToast("表の内容をクリアしました。新しい数値を入力、またはペーストしてください。");
+}
+
+// ==========================================
+// 表のドラッグ範囲選択 & キーイベント(Delete/Enter)の実装
+// ==========================================
+function setupGridSelectionEvents() {
+    const tbody = document.getElementById('inputGridBody');
+
+    // mousedown: 選択開始
+    tbody.addEventListener('mousedown', function(e) {
+        const td = e.target.closest('.selectable-td');
+        if (!td) return;
+
+        selection.isSelecting = true;
+        const tr = td.parentElement;
+        selection.startRow = Array.from(tbody.children).indexOf(tr);
+        selection.startCol = parseInt(td.getAttribute('data-col'));
+        selection.endRow = selection.startRow;
+        selection.endCol = selection.startCol;
+
+        updateSelectionVisuals();
+    });
+
+    // mouseenter: 選択範囲を拡げる
+    tbody.addEventListener('mouseover', function(e) {
+        if (!selection.isSelecting) return;
+        const td = e.target.closest('.selectable-td');
+        if (!td) return;
+
+        const tr = td.parentElement;
+        selection.endRow = Array.from(tbody.children).indexOf(tr);
+        selection.endCol = parseInt(td.getAttribute('data-col'));
+
+        updateSelectionVisuals();
+    });
+
+    // mouseup: 選択終了
+    document.addEventListener('mouseup', function() {
+        selection.isSelecting = false;
+    });
+
+    // どこでもクリック（選択リセット）
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('#inputGrid')) {
+            clearSelection();
+        }
+    });
+
+    // Enterキーでの下移動 & Delete/Backspace での消去
+    document.addEventListener('keydown', function(e) {
+        const activeInput = document.activeElement;
+        const isInputField = activeInput && activeInput.classList.contains('grid-cell-input');
+
+        // ① Enterキーで下のセルにフォーカスを移す
+        if (e.key === 'Enter') {
+            if (isInputField) {
+                e.preventDefault(); // 改行や送信のデフォルト動作を防ぐ
+                
+                const currentTd = activeInput.parentElement;
+                const currentTr = currentTd.parentElement;
+                const colClass = activeInput.classList.contains('col-1') ? '.col-1' : '.col-2';
+                
+                let nextTr = currentTr.nextElementSibling;
+                if (!nextTr) {
+                    // 最終行でEnterが押された場合は新しく行を追加する
+                    addNewRow();
+                    nextTr = currentTr.nextElementSibling;
+                }
+                
+                if (nextTr) {
+                    const nextInput = nextTr.querySelector(colClass);
+                    if (nextInput) {
+                        nextInput.focus();
+                        nextInput.select(); // 値を入力しやすいように全選択状態にする
+                    }
+                }
+            }
+        }
+
+        // ② Delete / Backspace で選択セルの値をクリア
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+            const selectedTds = document.querySelectorAll('.selectable-td.selected-cell');
+            if (selectedTds.length > 0) {
+                // 1セル内で編集中(1文字だけ消したい場合)はデフォルト挙動を妨げない
+                if (isInputField && selectedTds.length === 1) {
+                    return; 
+                }
+
+                e.preventDefault();
+                selectedTds.forEach(td => {
+                    const input = td.querySelector('.grid-cell-input');
+                    if (input) {
+                        input.value = '';
+                    }
+                });
+                analyzeAndPlot();
+                showToast("選択したセルをクリアしました。");
+            }
+        }
+    });
+}
+
+// 選択状態をUIに反映
+function updateSelectionVisuals() {
+    const tbody = document.getElementById('inputGridBody');
+    const minR = Math.min(selection.startRow, selection.endRow);
+    const maxR = Math.max(selection.startRow, selection.endRow);
+    const minC = Math.min(selection.startCol, selection.endCol);
+    const maxC = Math.max(selection.startCol, selection.endCol);
+
+    Array.from(tbody.children).forEach((tr, rIdx) => {
+        Array.from(tr.querySelectorAll('.selectable-td')).forEach(td => {
+            const cIdx = parseInt(td.getAttribute('data-col'));
+            if (rIdx >= minR && rIdx <= maxR && cIdx >= minC && cIdx <= maxC) {
+                td.classList.add('selected-cell');
+            } else {
+                td.classList.remove('selected-cell');
+            }
+        });
+    });
+}
+
+// 選択解除
+function clearSelection() {
+    selection.startRow = -1;
+    selection.startCol = -1;
+    selection.endRow = -1;
+    selection.endCol = -1;
+    document.querySelectorAll('.selectable-td').forEach(td => {
+        td.classList.remove('selected-cell');
+    });
+}
+
+// クリップボードからの貼り付け(ペースト)をキャッチして表に自動展開する機能
+function setupPasteHandler() {
+    const grid = document.getElementById('inputGrid');
+    grid.addEventListener('paste', function(e) {
+        const activeElement = document.activeElement;
+        if (!activeElement || !activeElement.classList.contains('grid-cell-input')) {
+            return;
+        }
+
+        e.preventDefault();
+        const clipboardData = e.clipboardData || window.clipboardData;
+        const text = clipboardData.getData('text');
+        
+        const rows = text.trim().split(/\r\n|\r|\n/).map(row => row.split(/[\t,]/));
+        
+        const currentTr = activeElement.parentElement.parentElement;
+        const tbody = document.getElementById('inputGridBody');
+        const startRowIndex = Array.from(tbody.children).indexOf(currentTr);
+        const startColIndex = activeElement.parentElement.getAttribute('data-col') === '0' ? 0 : 1;
+
+        rows.forEach((rowData, rOffset) => {
+            const rowIndex = startRowIndex + rOffset;
+            
+            while (tbody.children.length <= rowIndex) {
+                addNewRow();
+            }
+            
+            const tr = tbody.children[rowIndex];
+            rowData.forEach((cellValue, cOffset) => {
+                const colIndex = startColIndex + cOffset;
+                if (colIndex < 2) {
+                    const cellClass = colIndex === 0 ? '.col-1' : '.col-2';
+                    const input = tr.querySelector(cellClass);
+                    const cleanVal = parseFloat(cellValue.trim());
+                    if (input && !isNaN(cleanVal)) {
+                        input.value = cleanVal;
+                    }
+                }
+            });
+        });
+
+        analyzeAndPlot();
+        showToast("コピーしたデータをグリッドに展開しました！");
+    });
+}
+
+// 表の入力値を配列として取得
+function getGridData() {
+    const tbody = document.getElementById('inputGridBody');
+    const data1 = [];
+    const data2 = [];
+    
+    Array.from(tbody.children).forEach(tr => {
+        const input1 = tr.querySelector('.col-1');
+        const input2 = tr.querySelector('.col-2');
+        if (!input1 || !input2) return;
+
+        const val1 = parseFloat(input1.value);
+        const val2 = parseFloat(input2.value);
+        
+        if (!isNaN(val1)) data1.push(val1);
+        if (!isNaN(val2)) data2.push(val2);
+    });
+
+    return { data1, data2 };
+}
+
+// ==========================================
+// システム用汎用モジュール
+// ==========================================
+function showToast(message) {
+    const toast = document.getElementById('toast');
+    toast.innerText = message;
+    toast.style.display = 'block';
+    setTimeout(() => { toast.style.display = 'none'; }, 3000);
+}
+
+// 分析モードの切り替え
+function switchMode(mode) {
+    currentAnalysisMode = mode;
+    document.querySelectorAll('.mode-tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.getElementById(`tab-${mode}`).classList.add('active');
+
+    const yScaleContainer = document.getElementById('yScaleContainer');
+    const binAdjustmentContainer = document.getElementById('binAdjustmentContainer');
+    const binCountContainer = document.getElementById('binCountContainer');
+    const binWidthContainer = document.getElementById('binWidthContainer');
+    const scatterOptionsContainer = document.getElementById('scatterOptionsContainer');
+
+    const statsSection = document.getElementById('stats-section');
+    const scatterSection = document.getElementById('scatter-section');
+    const ttestSection = document.getElementById('ttest-section');
+    const commonExplanation = document.getElementById('common-explanation');
+
+    if (mode === 'histogram') {
+        yScaleContainer.style.display = 'flex';
+        binAdjustmentContainer.style.display = 'flex';
+        toggleBinMode();
+        scatterOptionsContainer.style.display = 'none';
+
+        statsSection.style.display = 'block';
+        scatterSection.style.display = 'none';
+        ttestSection.style.display = 'none';
+        commonExplanation.style.display = 'block';
+        
+        document.getElementById('result-card-title').innerText = '📈 計算されたパラメーター（統計量）';
+        document.getElementById('chart-card-title').innerText = '📊 ヒストグラム ＆ 正規分布フィッティング';
+    } else if (mode === 'scatter') {
+        yScaleContainer.style.display = 'none';
+        binAdjustmentContainer.style.display = 'none';
+        binCountContainer.style.display = 'none';
+        binWidthContainer.style.display = 'none';
+        scatterOptionsContainer.style.display = 'flex';
+
+        statsSection.style.display = 'none';
+        scatterSection.style.display = 'block';
+        ttestSection.style.display = 'none';
+        commonExplanation.style.display = 'none';
+
+        document.getElementById('result-card-title').innerText = '📈 相関係数と分析結果';
+        document.getElementById('chart-card-title').innerText = '📈 散布図と回帰直線';
+    } else if (mode === 'ttest') {
+        yScaleContainer.style.display = 'flex';
+        binAdjustmentContainer.style.display = 'flex';
+        toggleBinMode();
+        scatterOptionsContainer.style.display = 'none';
+
+        statsSection.style.display = 'none';
+        scatterSection.style.display = 'none';
+        ttestSection.style.display = 'block';
+        commonExplanation.style.display = 'none';
+
+        document.getElementById('result-card-title').innerText = '🧪 差の検定 (t検定) 計算結果';
+        document.getElementById('chart-card-title').innerText = '📊 2群のヒストグラムの比較';
+    }
+
+    analyzeAndPlot();
+}
+
+// 階級調整方法（数 or 幅）
+function toggleBinMode() {
+    if (currentAnalysisMode === 'scatter') return;
+
+    const binMode = document.querySelector('input[name="binMode"]:checked').value;
+    const countContainer = document.getElementById('binCountContainer');
+    const widthContainer = document.getElementById('binWidthContainer');
+    
+    if (binMode === 'count') {
+        countContainer.style.display = 'block';
+        widthContainer.style.display = 'none';
+    } else {
+        countContainer.style.display = 'none';
+        widthContainer.style.display = 'block';
+    }
+}
+
+// 入力モードの切り替え
+function switchInputTab(mode) {
+    currentInputMode = mode;
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+    if (mode === 'manual') {
+        document.querySelector('.tab-btn:nth-child(1)').classList.add('active');
+        document.getElementById('manual-tab').classList.add('active');
+    } else {
+        document.querySelector('.tab-btn:nth-child(2)').classList.add('active');
+        document.getElementById('file-tab').classList.add('active');
+    }
+    analyzeAndPlot();
+}
+
+// 統計基本量の算出
+function calculateStats(data) {
+    const n = data.length;
+    if (n < 2) return null;
+    const mean = data.reduce((a, b) => a + b, 0) / n;
+    // 高校数学仕様：分散の分母はn
+    const variance = data.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / n;
+    const stdDev = Math.sqrt(variance);
+    return { n, mean, stdDev, variance };
+}
+
+// 不偏分散 (t検定で使用)
+function calculateUnbiasedVariance(data, mean) {
+    const n = data.length;
+    return data.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / (n - 1);
+}
+
+// 正規分布確率密度関数
+function normalPDF(x, mean, stdDev) {
+    if (stdDev === 0) return 0;
+    return (1 / (stdDev * Math.sqrt(2 * Math.PI))) * Math.exp(-Math.pow(x - mean, 2) / (2 * Math.pow(stdDev, 2)));
+}
+
+// ドラッグ＆ドロップExcel/CSV読込
+function setupFileImport() {
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+        dropZone.addEventListener(eventName, (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        }, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+        }, false);
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        if (files.length) handleFile(files[0]);
+    });
+
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length) handleFile(e.target.files[0]);
+    });
+}
+
+function handleFile(file) {
+    const reader = new FileReader();
+    document.getElementById('file-info').innerText = `ファイル読込中...`;
+    document.getElementById('file-info').style.display = 'block';
+
+    reader.onload = function(e) {
+        try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[firstSheetName];
+            const json = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+            
+            if (json.length === 0) {
+                showToast("ファイルが空のようです。");
+                return;
+            }
+
+            const firstRow = json[0];
+            const columns = [];
+            const maxCols = Math.max(...json.map(row => row.length));
+            parsedExcelData = [];
+
+            for (let c = 0; c < maxCols; c++) {
+                let colName = firstRow[c] ? String(firstRow[c]).trim() : `列 ${c + 1}`;
+                let colData = [];
+                
+                for (let r = 1; r < json.length; r++) {
+                    if (json[r] && json[r][c] !== undefined && json[r][c] !== null) {
+                        const val = parseFloat(json[r][c]);
+                        if (!isNaN(val)) {
+                            colData.push(val);
+                        }
+                    }
+                }
+                
+                if (colData.length > 0) {
+                    columns.push({ index: c, name: colName, count: colData.length });
+                    parsedExcelData.push({ index: c, name: colName, data: colData });
+                }
+            }
+
+            if (columns.length === 0) {
+                showToast("有効な数値データ列がありませんでした。");
+                return;
+            }
+
+            updateSelectOptions('selectCol1', columns, 0);
+            updateSelectOptions('selectCol2', columns, columns.length > 1 ? 1 : -1);
+
+            document.getElementById('colSelector1').style.display = 'block';
+            document.getElementById('colSelector2').style.display = 'block';
+
+            document.getElementById('file-info').innerHTML = `✅ 読込成功: <strong>${file.name}</strong> (${columns.length}個の数値列を検出)`;
+            showToast("ファイルを読み込みました！列を設定してください。");
+
+            mapExcelData();
+
+        } catch (err) {
+            console.error(err);
+            showToast("ファイルの解析に失敗しました。ファイル形式を確認してください。");
+        }
+    };
+    reader.readAsArrayBuffer(file);
+}
+
+function updateSelectOptions(selectId, columns, selectedIndex) {
+    const select = document.getElementById(selectId);
+    select.innerHTML = '<option value="">-- 使わない --</option>';
+    
+    columns.forEach((col, idx) => {
+        const option = document.createElement('option');
+        option.value = col.index;
+        option.text = `${col.name} (データ: ${col.count}個)`;
+        if (idx === selectedIndex) {
+            option.selected = true;
+        }
+        select.appendChild(option);
+    });
+}
+
+let excelMappedDatasets = [];
+
+function mapExcelData() {
+    if (!parsedExcelData) return;
+    
+    excelMappedDatasets = [];
+    
+    const colIds = ['selectCol1', 'selectCol2'];
+    const colors = [
+        { color: 'rgba(79, 70, 229, 0.4)', borderColor: 'rgba(79, 70, 229, 1)' },
+        { color: 'rgba(239, 68, 68, 0.4)', borderColor: 'rgba(239, 68, 68, 1)' }
+    ];
+
+    colIds.forEach((id, idx) => {
+        const val = document.getElementById(id).value;
+        if (val !== "") {
+            const colIndex = parseInt(val);
+            const found = parsedExcelData.find(d => d.index === colIndex);
+            if (found && found.data.length > 0) {
+                const stats = calculateStats(found.data);
+                if (stats) {
+                    excelMappedDatasets.push({
+                        name: found.name,
+                        values: found.data,
+                        stats: stats,
+                        color: colors[idx].color,
+                        borderColor: colors[idx].borderColor
+                    });
+                }
+            }
+        }
+    });
+
+    analyzeAndPlot();
+}
+
+// 統計処理（回帰式）
+function calculateRegression(xVals, yVals) {
+    const n = xVals.length;
+    if (n < 2) return null;
+    const xMean = xVals.reduce((a, b) => a + b, 0) / n;
+    const yMean = yVals.reduce((a, b) => a + b, 0) / n;
+    
+    let num = 0;
+    let den = 0;
+    for (let i = 0; i < n; i++) {
+        num += (xVals[i] - xMean) * (yVals[i] - yMean);
+        den += Math.pow(xVals[i] - xMean, 2);
+    }
+    
+    if (den === 0) return null;
+    const a = num / den;
+    const b = yMean - a * xMean;
+    return { a, b };
+}
+
+// t分布 累積確率
+function tDistP(t, df) {
+    t = Math.abs(t);
+    const theta = Math.atan(t / Math.sqrt(df));
+    let p = 0;
+    if (df === 1) {
+        return 1 - theta / (Math.PI / 2);
+    }
+    if (df % 2 === 1) {
+        let sum = 0;
+        let term = Math.sin(theta);
+        let coef = 1;
+        for (let i = 1; i <= (df - 3) / 2; i++) {
+            coef *= (2 * i) / (2 * i + 1);
+            term *= Math.pow(Math.cos(theta), 2);
+            sum += coef * term;
+        }
+        p = 1 - (theta + Math.sin(theta) * Math.cos(theta) * (1 + sum)) / (Math.PI / 2);
+    } else {
+        let sum = 0;
+        let term = Math.sin(theta) * Math.cos(theta);
+        let coef = 1;
+        for (let i = 1; i <= (df - 2) / 2 - 1; i++) {
+            coef *= (2 * i - 1) / (2 * i);
+            term *= Math.pow(Math.cos(theta), 2);
+            sum += coef * term;
+        }
+        p = 1 - Math.sin(theta) * (1 + sum);
+    }
+    return p;
+}
+
+// Welchのt検定
+function welchTTest(group1, group2) {
+    const n1 = group1.stats.n;
+    const n2 = group2.stats.n;
+    if (n1 < 2 || n2 < 2) return null;
+
+    const mean1 = group1.stats.mean;
+    const mean2 = group2.stats.mean;
+
+    const s1_sq = calculateUnbiasedVariance(group1.values, mean1);
+    const s2_sq = calculateUnbiasedVariance(group2.values, mean2);
+
+    const se1 = s1_sq / n1;
+    const se2 = s2_sq / n2;
+
+    const t = (mean1 - mean2) / Math.sqrt(se1 + se2);
+
+    const num = Math.pow(se1 + se2, 2);
+    const den = (Math.pow(se1, 2) / (n1 - 1)) + (Math.pow(se2, 2) / (n2 - 1));
+    const df = num / den;
+
+    const oneSidedP = tDistP(t, df);
+    const pValue = Math.min(1.0, 2.0 * oneSidedP);
+
+    return { t, df, pValue };
+}
+
+// メイン計算＆プロット更新
+function analyzeAndPlot() {
+    let activeDatasets = [];
+    let allValues = [];
+    const scaleMode = document.getElementById('yScaleMode').value;
+    const binMode = document.querySelector('input[name="binMode"]:checked').value;
+
+    if (currentInputMode === 'manual') {
+        const { data1, data2 } = getGridData();
+        const datasetsRaw = [
+            { name: '系列 1', values: data1, color: 'rgba(79, 70, 229, 0.4)', borderColor: 'rgba(79, 70, 229, 1)' },
+            { name: '系列 2', values: data2, color: 'rgba(239, 68, 68, 0.4)', borderColor: 'rgba(239, 68, 68, 1)' }
+        ];
+
+        datasetsRaw.forEach(d => {
+            if (d.values.length >= 2) {
+                const stats = calculateStats(d.values);
+                if (stats) {
+                    activeDatasets.push({ ...d, stats: stats });
+                    allValues = allValues.concat(d.values);
+                }
+            }
+        });
+    } else {
+        activeDatasets = excelMappedDatasets;
+        activeDatasets.forEach(d => {
+            allValues = allValues.concat(d.values);
+        });
+    }
+
+    if (activeDatasets.length === 0) {
+        document.getElementById('statsTable').getElementsByTagName('tbody')[0].innerHTML = `
+            <tr><td colspan="4" style="text-align:center; color:var(--text-muted);">データがまだ入力されていないか、各系列に2つ以上の数値を指定してください。</td></tr>
+        `;
+        if (myChart) myChart.destroy();
+        return;
+    }
+
+    if (currentAnalysisMode === 'histogram') {
+        renderHistogram(activeDatasets, allValues, scaleMode, binMode);
+    } else if (currentAnalysisMode === 'scatter') {
+        renderScatter(activeDatasets);
+    } else if (currentAnalysisMode === 'ttest') {
+        renderTTest(activeDatasets, allValues, scaleMode, binMode);
+    }
+}
+
+// 1. ヒストグラムレンダラー
+function renderHistogram(activeDatasets, allValues, scaleMode, binMode) {
+    const minVal = Math.min(...allValues);
+    const maxVal = Math.max(...allValues);
+    const range = maxVal - minVal;
+    const safeRange = range === 0 ? 1 : range;
+    
+    let binCount = 10;
+    let binWidth = safeRange / binCount;
+
+    if (binMode === 'count') {
+        binCount = parseInt(document.getElementById('binCount').value) || 10;
+        binWidth = safeRange / binCount;
+    } else {
+        let inputWidth = parseFloat(document.getElementById('binWidth').value);
+        if (isNaN(inputWidth) || inputWidth <= 0) {
+            inputWidth = safeRange / 10;
+            document.getElementById('binWidth').value = inputWidth.toFixed(2);
+        }
+        binWidth = inputWidth;
+        binCount = Math.ceil(safeRange / binWidth);
+        
+        if (binCount > 150) {
+            binCount = 150;
+            binWidth = safeRange / binCount;
+            document.getElementById('binWidth').value = binWidth.toFixed(4);
+        }
+    }
+    
+    let binEdges = [];
+    for (let i = 0; i <= binCount; i++) {
+        binEdges.push(minVal + i * binWidth);
+    }
+
+    const curvePoints = 200;
+    const margin = safeRange * 0.15;
+    const plotMin = minVal - margin;
+    const plotMax = minVal + (binCount * binWidth) + margin;
+    const plotStep = (plotMax - plotMin) / curvePoints;
+    
+    let xCurveVals = [];
+    for (let i = 0; i <= curvePoints; i++) {
+        xCurveVals.push(plotMin + i * plotStep);
+    }
+
+    const chartDatasets = [];
+    const tableBody = [];
+
+    activeDatasets.forEach(d => {
+        let counts = new Array(binCount).fill(0);
+        d.values.forEach(v => {
+            let binIdx = Math.floor((v - minVal) / binWidth);
+            if (binIdx >= binCount) binIdx = binCount - 1;
+            if (binIdx < 0) binIdx = 0;
+            counts[binIdx]++;
+        });
+
+        let yValues = [];
+        if (scaleMode === 'frequency') {
+            yValues = counts;
+        } else {
+            yValues = counts.map(c => c / (d.stats.n * binWidth));
+        }
+
+        const barData = binEdges.slice(0, -1).map((edge, i) => {
+            return { x: edge + binWidth / 2, y: yValues[i] };
+        });
+
+        chartDatasets.push({
+            type: 'bar',
+            label: `${d.name} (ヒストグラム)`,
+            data: barData,
+            backgroundColor: d.color,
+            borderColor: d.borderColor,
+            borderWidth: 1.5,
+            barPercentage: 1.0,
+            categoryPercentage: 1.0,
+            order: 2
+        });
+
+        const lineData = xCurveVals.map(x => {
+            let y = normalPDF(x, d.stats.mean, d.stats.stdDev);
+            if (scaleMode === 'frequency') {
+                y = y * d.stats.n * binWidth;
+            }
+            return { x: x, y: y };
+        });
+
+        chartDatasets.push({
+            type: 'line',
+            label: `${d.name} (正規分布)`,
+            data: lineData,
+            borderColor: d.borderColor,
+            borderWidth: 3,
+            pointRadius: 0,
+            tension: 0.3,
+            fill: false,
+            order: 1
+        });
+
+        tableBody.push(`
+            <tr>
+                <td><span class="color-dot" style="background-color: ${d.borderColor};"></span><strong>${d.name}</strong></td>
+                <td>${d.stats.n} 個</td>
+                <td>${d.stats.mean.toFixed(2)}</td>
+                <td>${d.stats.stdDev.toFixed(2)}</td>
+            </tr>
+        `);
+    });
+
+    document.getElementById('statsTable').getElementsByTagName('tbody')[0].innerHTML = tableBody.join('');
+
+    if (myChart) myChart.destroy();
+
+    const yTitle = scaleMode === 'frequency' ? '度数 (データの個数)' : '確率密度 (相対頻度 ÷ 階級の幅)';
+
+    const ctx = document.getElementById('myChart').getContext('2d');
+    myChart = new Chart(ctx, {
+        type: 'scatter',
+        data: { datasets: chartDatasets },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: {
+                    type: 'linear',
+                    title: { display: true, text: '値', font: { size: 14, weight: 'bold' } },
+                    min: plotMin,
+                    max: plotMax
+                },
+                y: {
+                    type: 'linear',
+                    title: { display: true, text: yTitle, font: { size: 14, weight: 'bold' } },
+                    beginAtZero: true
+                }
+            },
+            plugins: {
+                legend: { labels: { font: { size: 12 } } },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const valX = context.parsed.x.toFixed(2);
+                            const valY = context.parsed.y.toFixed(scaleMode === 'frequency' ? 1 : 4);
+                            return `${context.dataset.label}: (値: ${valX}, ${scaleMode === 'frequency' ? '個数' : '密度'}: ${valY})`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+// 2. 散布図レンダラー
+function renderScatter(activeDatasets) {
+    if (activeDatasets.length < 2) {
+        document.getElementById('correlation-explanation').innerText = "相関を調べるには、2つのデータ系列が必要です。";
+        return;
+    }
+
+    const g1 = activeDatasets[0];
+    const g2 = activeDatasets[1];
+
+    const n = Math.min(g1.values.length, g2.values.length);
+    if (n < 2) {
+        document.getElementById('correlation-explanation').innerText = "十分なデータペアがありません。";
+        return;
+    }
+
+    const xVals = g1.values.slice(0, n);
+    const yVals = g2.values.slice(0, n);
+
+    const scatterPoints = [];
+    for (let i = 0; i < n; i++) {
+        scatterPoints.push({ x: xVals[i], y: yVals[i] });
+    }
+
+    const xMean = xVals.reduce((a, b) => a + b, 0) / n;
+    const yMean = yVals.reduce((a, b) => a + b, 0) / n;
+
+    let num = 0;
+    let denX = 0;
+    let denY = 0;
+
+    for (let i = 0; i < n; i++) {
+        const dx = xVals[i] - xMean;
+        const dy = yVals[i] - yMean;
+        num += dx * dy;
+        denX += dx * dx;
+        denY += dy * dy;
+    }
+
+    let r = 0;
+    if (denX !== 0 && denY !== 0) {
+        r = num / Math.sqrt(denX * denY);
+    }
+
+    document.getElementById('scatter-n').innerText = `${n} 組`;
+    document.getElementById('scatter-r').innerText = r.toFixed(4);
+
+    let alertMsg = "";
+    if (g1.values.length !== g2.values.length) {
+        alertMsg = `⚠️ <strong>注:</strong> 系列1と系列2のデータ数が異なるため、ペアになっている <strong>${n} 組</strong> で計算しました。<br><br>`;
+    }
+
+    let rAbs = Math.abs(r);
+    let strength = "";
+    let direction = r > 0 ? "正の相関" : "負の相関";
+    let explanation = "";
+
+    if (rAbs < 0.2) {
+        strength = "ほとんど相関がない（無相関）";
+        explanation = `2つのデータの間には、直接的な関連性がほぼ見られません。`;
+    } else if (rAbs < 0.4) {
+        strength = `弱い${direction}`;
+        explanation = `ゆるやかに一方に連動して増減する傾向がありますが、ばらつきが非常に大きいです。`;
+    } else if (rAbs < 0.7) {
+        strength = `中程度の${direction}`;
+        explanation = `明らかな関連性があります。一方が増えるともう一方も比較的そろって増減する関係です。`;
+    } else {
+        strength = `強い${direction}`;
+        explanation = `非常に強い結びつきがあります！データが綺麗な直線状に沿って並びます。`;
+    }
+
+    document.getElementById('correlation-explanation').innerHTML = `
+        ${alertMsg}
+        相関係数 <span class="math-symbol">r</span> は <strong>${r.toFixed(4)}</strong> です。<br>
+        これは <strong>「${strength}」</strong> と判断されます。<br><br>
+        📝 <strong>高校数学の視点:</strong><br>
+        ${explanation}
+    `;
+
+    const chartDatasets = [{
+        type: 'scatter',
+        label: `観測データ (${g1.name} vs ${g2.name})`,
+        data: scatterPoints,
+        backgroundColor: 'rgba(79, 70, 229, 0.7)',
+        borderColor: 'rgba(79, 70, 229, 1)',
+        pointRadius: 6,
+        pointHoverRadius: 8
+    }];
+
+    const showTrend = document.getElementById('showTrendLine').value === 'true';
+    if (showTrend) {
+        const reg = calculateRegression(xVals, yVals);
+        if (reg) {
+            const minX = Math.min(...xVals);
+            const maxX = Math.max(...xVals);
+            const pad = (maxX - minX) * 0.1 || 1;
+            const lineXStart = minX - pad;
+            const lineXEnd = maxX + pad;
+
+            const trendData = [
+                { x: lineXStart, y: reg.a * lineXStart + reg.b },
+                { x: lineXEnd, y: reg.a * lineXEnd + reg.b }
+            ];
+
+            chartDatasets.push({
+                type: 'line',
+                label: `回帰直線: Y = ${reg.a.toFixed(3)}X + (${reg.b.toFixed(3)})`,
+                data: trendData,
+                borderColor: 'rgba(239, 68, 68, 0.9)',
+                borderWidth: 2,
+                pointRadius: 0,
+                fill: false,
+                borderDash: [5, 5]
+            });
+        }
+    }
+
+    if (myChart) myChart.destroy();
+
+    const ctx = document.getElementById('myChart').getContext('2d');
+    myChart = new Chart(ctx, {
+        data: { datasets: chartDatasets },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: {
+                    type: 'linear',
+                    title: { display: true, text: `${g1.name} の値 (X軸)`, font: { size: 14, weight: 'bold' } }
+                },
+                y: {
+                    type: 'linear',
+                    title: { display: true, text: `${g2.name} の値 (Y軸)`, font: { size: 14, weight: 'bold' } }
+                }
+            }
+        }
+    });
+}
+
+// 3. t検定レンダラー
+function renderTTest(activeDatasets, allValues, scaleMode, binMode) {
+    if (activeDatasets.length < 2) {
+        document.getElementById('ttest-explanation').innerText = "比較を行うためには、系列1と系列2の両方にデータが必要です。";
+        return;
+    }
+
+    const g1 = activeDatasets[0];
+    const g2 = activeDatasets[1];
+
+    const testResult = welchTTest(g1, g2);
+
+    if (!testResult) {
+        document.getElementById('ttest-explanation').innerText = "t検定の実行に失敗しました。";
+        return;
+    }
+
+    const { t, df, pValue } = testResult;
+
+    document.getElementById('ttest-t-val').innerText = t.toFixed(4);
+    document.getElementById('ttest-df').innerText = df.toFixed(2);
+    document.getElementById('ttest-p-val').innerText = pValue.toFixed(6);
+
+    const isSignificant = pValue < 0.05;
+    const resultBox = document.getElementById('ttest-result-box');
+    
+    let resultHeading = "";
+    let explanationHTML = "";
+
+    if (isSignificant) {
+        resultBox.className = "result-box";
+        resultHeading = "🎉 偶然とは言えない「明らかな差」があります！";
+        explanationHTML = `
+            統計検定（有意水準5%）の結果、2つのグループの平均値の差は、単なる偶然ではなく<strong style="color:var(--success)">学術的・確率的に意味のある本質的な差（有意差）</strong>である可能性が高いと判断されます。<br><br>
+            ・<strong>p値 (= ${pValue.toFixed(6)}) &lt; 0.05</strong>：<br>
+            「差がないはずなのに偶然これほど大きな差が生じる確率」が <strong>${(pValue * 100).toFixed(4)}%</strong> 未満であることを示します。
+        `;
+    } else {
+        resultBox.className = "result-box danger-style";
+        resultHeading = "⚠️ 差があるとは言えません（有意差なし）";
+        explanationHTML = `
+            検定の結果、2つのグループに<strong>偶然ではない確かな差があるとは主張できません。</strong><br><br>
+            見た目の平均値が異なっていても、データのばらつきを考慮すると「たまたま生じた誤差の範囲内」である可能性が十分にあります。<br><br>
+            ・<strong>p値 (= ${pValue.toFixed(4)}) &ge; 0.05</strong>
+        `;
+    }
+
+    document.getElementById('ttest-explanation').innerHTML = `
+        <h4>${resultHeading}</h4>
+        <p>${explanationHTML}</p>
+    `;
+
+    const minVal = Math.min(...allValues);
+    const maxVal = Math.max(...allValues);
+    const range = maxVal - minVal;
+    const safeRange = range === 0 ? 1 : range;
+
+    let binCount = 10;
+    let binWidth = safeRange / binCount;
+
+    if (binMode === 'count') {
+        binCount = parseInt(document.getElementById('binCount').value) || 10;
+        binWidth = safeRange / binCount;
+    } else {
+        binWidth = parseFloat(document.getElementById('binWidth').value) || (safeRange / 10);
+        binCount = Math.ceil(safeRange / binWidth);
+    }
+
+    let binEdges = [];
+    for (let i = 0; i <= binCount; i++) {
+        binEdges.push(minVal + i * binWidth);
+    }
+
+    const chartDatasets = [];
+
+    activeDatasets.forEach(d => {
+        let counts = new Array(binCount).fill(0);
+        d.values.forEach(v => {
+            let binIdx = Math.floor((v - minVal) / binWidth);
+            if (binIdx >= binCount) binIdx = binCount - 1;
+            if (binIdx < 0) binIdx = 0;
+            counts[binIdx]++;
+        });
+
+        let yValues = [];
+        if (scaleMode === 'frequency') {
+            yValues = counts;
+        } else {
+            yValues = counts.map(c => c / (d.stats.n * binWidth));
+        }
+
+        const barData = binEdges.slice(0, -1).map((edge, i) => {
+            return { x: edge + binWidth / 2, y: yValues[i] };
+        });
+
+        chartDatasets.push({
+            type: 'bar',
+            label: `${d.name} (平均: ${d.stats.mean.toFixed(2)})`,
+            data: barData,
+            backgroundColor: d.color,
+            borderColor: d.borderColor,
+            borderWidth: 1.5,
+            barPercentage: 1.0,
+            categoryPercentage: 1.0
+        });
+    });
+
+    if (myChart) myChart.destroy();
+
+    const yTitle = scaleMode === 'frequency' ? '度数 (データの個数)' : '確率密度';
+    const margin = safeRange * 0.15;
+
+    const ctx = document.getElementById('myChart').getContext('2d');
+    myChart = new Chart(ctx, {
+        type: 'scatter',
+        data: { datasets: chartDatasets },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: {
+                    type: 'linear',
+                    title: { display: true, text: '値', font: { size: 14, weight: 'bold' } },
+                    min: minVal - margin,
+                    max: minVal + (binCount * binWidth) + margin
+                },
+                y: {
+                    type: 'linear',
+                    title: { display: true, text: yTitle, font: { size: 14, weight: 'bold' } },
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+// ==========================================
+// エクスポート（書き出し）機能の実装
+// ==========================================
+function exportToExcel() {
+    const filenameInput = document.getElementById('exportFilename').value.trim();
+    const rawFilename = filenameInput ? filenameInput : '統計分析レポート';
+    const filename = rawFilename + '.xlsx';
+
+    const { data1, data2 } = getGridData();
+    if (data1.length === 0 && data2.length === 0) {
+        showToast("エクスポートするデータがありません。表に数値を入力してください。");
+        return;
+    }
+
+    // 1. 入力データシートの作成
+    const maxLength = Math.max(data1.length, data2.length);
+    const dataSheetRows = [];
+    for (let i = 0; i < maxLength; i++) {
+        dataSheetRows.push({
+            "No.": i + 1,
+            "系列 1 (変数X)": data1[i] !== undefined ? data1[i] : "",
+            "系列 2 (変数Y)": data2[i] !== undefined ? data2[i] : ""
+        });
+    }
+    const wsData = XLSX.utils.json_to_sheet(dataSheetRows);
+
+    // 2. 統計レポートシートの作成
+    let modeText = "";
+    if (currentAnalysisMode === 'histogram') modeText = "ヒストグラム＆正規分布（独立する2群）";
+    else if (currentAnalysisMode === 'ttest') modeText = "平均値の差の検証＆Welchのt検定（独立する2群）";
+    else if (currentAnalysisMode === 'scatter') modeText = "散布図＆相関係数（関連する2群）";
+
+    const reportRows = [
+        ["■ 統計分析レポート", ""],
+        ["出力日時", new Date().toLocaleString()],
+        ["分析モード", modeText],
+        [],
+        ["■ 各データ系列の基本統計量", ""],
+        ["項目", "系列 1", "系列 2"]
+    ];
+
+    const stats1 = calculateStats(data1);
+    const stats2 = calculateStats(data2);
+
+    reportRows.push(["データ個数 (N)", stats1 ? stats1.n : 0, stats2 ? stats2.n : 0]);
+    reportRows.push(["平均値 (μ)", stats1 ? stats1.mean.toFixed(4) : "-", stats2 ? stats2.mean.toFixed(4) : "-"]);
+    reportRows.push(["標準偏差 (σ)", stats1 ? stats1.stdDev.toFixed(4) : "-", stats2 ? stats2.stdDev.toFixed(4) : "-"]);
+    reportRows.push([]);
+
+    // 分析モード別の特定レポートを追加
+    if (currentAnalysisMode === 'scatter') {
+        reportRows.push(["■ 散布図 ＆ 相関関係の解析結果", ""]);
+        const n = Math.min(data1.length, data2.length);
+        if (n >= 2) {
+            const xVals = data1.slice(0, n);
+            const yVals = data2.slice(0, n);
+            const xMean = xVals.reduce((a, b) => a + b, 0) / n;
+            const yMean = yVals.reduce((a, b) => a + b, 0) / n;
+            
+            let num = 0, denX = 0, denY = 0;
+            for (let i = 0; i < n; i++) {
+                const dx = xVals[i] - xMean;
+                const dy = yVals[i] - yMean;
+                num += dx * dy;
+                denX += dx * dx;
+                denY += dy * dy;
+            }
+            
+            let r = denX !== 0 && denY !== 0 ? num / Math.sqrt(denX * denY) : 0;
+            let rAbs = Math.abs(r);
+            let strength = "";
+            let direction = r > 0 ? "正の相関" : "負の相関";
+
+            if (rAbs < 0.2) strength = "ほとんど相関がない（無相関）";
+            else if (rAbs < 0.4) strength = `弱い${direction}`;
+            else if (rAbs < 0.7) strength = `中程度の${direction}`;
+            else strength = `強い${direction}`;
+
+            const reg = calculateRegression(xVals, yVals);
+
+            reportRows.push(["分析データペア数 (N)", `${n} 組`]);
+            reportRows.push(["相関係数 (r)", r.toFixed(6)]);
+            reportRows.push(["相関強度の判定", strength]);
+            if (reg) {
+                reportRows.push(["回帰直線方程式", `Y = ${reg.a.toFixed(4)} * X + (${reg.b.toFixed(4)})`]);
+            }
+        } else {
+            reportRows.push(["判定エラー", "ペアデータが不足しているため相関計算ができませんでした。"]);
+        }
+    } else if (currentAnalysisMode === 'ttest') {
+        reportRows.push(["■ 差の検定 (独立サンプルWelchのt検定) の解析結果", ""]);
+        if (stats1 && stats2 && stats1.n >= 2 && stats2.n >= 2) {
+            const testResult = welchTTest({values: data1, stats: stats1}, {values: data2, stats: stats2});
+            if (testResult) {
+                const { t, df, pValue } = testResult;
+                const isSignificant = pValue < 0.05;
+                
+                reportRows.push(["検定統計量 t", t.toFixed(6)]);
+                reportRows.push(["計算された自由度 df", df.toFixed(4)]);
+                reportRows.push(["p値 (両側有意確率)", pValue.toFixed(8)]);
+                reportRows.push(["判定結果 (有意水準 5%)", isSignificant ? "偶然とは言えない明らかな差（有意差あり）" : "差があるとは言えない（有意差なし）"]);
+                reportRows.push(["学術的解釈", isSignificant ? 
+                    "2群の真の平均値には本質的な違いがあると推定されます。" : 
+                    "観測された差はたまたま生じたサンプリング誤差の範囲内です。"]);
+            }
+        } else {
+            reportRows.push(["判定エラー", "各データ系列に最低2つ以上の数値が必要です。"]);
+        }
+    } else {
+        reportRows.push(["■ ヒストグラムの最適ビン設定", ""]);
+        const binMode = document.querySelector('input[name="binMode"]:checked').value;
+        if (binMode === 'count') {
+            const count = document.getElementById('binCount').value;
+            reportRows.push(["ビンの分割方法", "柱の数（個数）指定"]);
+            reportRows.push(["設定した柱の数", count]);
+        } else {
+            const width = document.getElementById('binWidth').value;
+            reportRows.push(["ビンの分割方法", "柱の幅（数値の間隔）指定"]);
+            reportRows.push(["設定した柱の幅", width]);
+        }
+    }
+
+    const wsReport = XLSX.utils.aoa_to_sheet(reportRows);
+
+    // ブックの構築とシート追加
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, wsData, "入力データ");
+    XLSX.utils.book_append_sheet(wb, wsReport, "統計解析レポート");
+
+    // Excelファイル保存の実行
+    XLSX.writeFile(wb, filename);
+    showToast(`Excelファイル 「${filename}」 の保存に成功しました！`);
+}
+
+function exportToPNG() {
+    if (!myChart) {
+        showToast("エクスポートするグラフが描画されていません。");
+        return;
+    }
+    const filenameInput = document.getElementById('exportFilename').value.trim();
+    const rawFilename = filenameInput ? filenameInput : '統計分析レポート';
+    const filename = rawFilename + '.png';
+
+    const canvas = document.getElementById('myChart');
+
+    // Chart.jsのCanvasは背景が透過になっているため、
+    // 白背景のオフスクリーンCanvasを作って合成してから書き出す（スライド等で使いやすくするため）
+    const tempCanvas = document.createElement('canvas');
+    tempCanvas.width = canvas.width;
+    tempCanvas.height = canvas.height;
+    const ctx = tempCanvas.getContext('2d');
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+    ctx.drawImage(canvas, 0, 0);
+
+    // 保存処理
+    const imageURL = tempCanvas.toDataURL('image/png');
+    const link = document.createElement('a');
+    link.download = filename;
+    link.href = imageURL;
+    link.click();
+
+    showToast(`グラフ画像 「${filename}」 をエクスポートしました！`);
+}
+</script>
+
+</body>
+</html>

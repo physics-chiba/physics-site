@@ -110,6 +110,13 @@ function drawCyl3D(c, o){
    状態：n〔mol〕、T〔K〕、V〔×10⁻² m³〕。p＝nRT/V。自由のとき p＝1.0×10⁵ Pa（下の止め具に乗っているときを除く） */
 var S11 = {
   VMAX:6.0, VMIN:0.5, PF:1.0, MPM:20, G:5/3,
+  /* 第40回：右の列が左の列と横に並ぶとき、「理想気体の状態方程式」のカードの上端を、p・V・T・n のパネル（.gpanel）の上端にそろえる。
+     たたんだカードを開いて下へ押されたときは、すき間を先に使う（すき間 0 より小さくはしない）。縦に並ぶ（せまい画面）ときは何もしない */
+  alignEq:function(){ var sec=this.sec; if(!sec) return; var card=sec.querySelector(".sR .eqc11"), pan=sec.querySelector(".ctrls .gpanel"), sL=sec.querySelector(".sL"), sR=sec.querySelector(".sR");
+    if(!card || !pan || !sL || !sR) return; var side=sR.getBoundingClientRect().left > sL.getBoundingClientRect().left+60;
+    var cur=parseFloat(card.style.marginTop)||0; if(!side){ if(cur) card.style.marginTop=""; return; }
+    var nat=card.getBoundingClientRect().top-cur, want=Math.max(0, Math.round(pan.getBoundingClientRect().top-nat));
+    if(Math.abs(want-cur)>=1) card.style.marginTop=want? want+"px" : ""; },
   init:function(sec){
     var self=this; this.sec=sec; this.cv=sec.querySelector("canvas.main"); this.msg=sec.querySelector(".msgbox");
     var ctr=sec.querySelector(".ctrls");
@@ -126,7 +133,11 @@ var S11 = {
     sec.querySelectorAll(".hbtn").forEach(function(b){ b.addEventListener("click", function(){ self.heat(parseFloat(b.dataset.h)); }); });
     sec.querySelectorAll('.seg2 .pb').forEach(function(b){ b.addEventListener("click", function(){ var g=b.parentElement.dataset.g; if(g==="pis") self.setPis(b.dataset.v); else { self.cont=b.dataset.v; self.note=(self.cont==="bath")? "恒温槽に入れた。気体の温度は恒温槽の温度（"+Math.round(self.T)+" K）に保たれる。" : "断熱材で囲んだ。外との熱の出入りはない。"; } syncPrep(sec, self.pis, self.cont); self.draw(); }); });
     sec.querySelector(".resetall").addEventListener("click", function(){ self.reset0(); self.d3=false; self.dt.set(2); self.draw(); });
-    onResize(this.cv.parentElement, function(){ self.draw(); });
+    onResize(this.cv.parentElement, function(){ self.draw(); self.alignEq(); });
+    /* 第40回：たたんだ 2 枚（n, p, V, T とは何か／準備の意味）を開け閉めしたら、状態方程式のカードの位置を合わせ直す */
+    sec.querySelectorAll(".sR details.qdet").forEach(function(d){ d.addEventListener("toggle", function(){ self.alignEq(); }); });
+    [0, 200, 800, 2000].forEach(function(ms){ setTimeout(function(){ self.alignEq(); }, ms); });
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ self.alignEq(); });
     idleLoop(sec, function(dt){ self.tick(dt); self.draw(); });
     this.draw();
   },

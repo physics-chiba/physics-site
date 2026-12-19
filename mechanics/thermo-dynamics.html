@@ -768,6 +768,26 @@ details.di26 .katex{font-size:1em}
 .secpin.compact.tight{padding:0 5px;font-size:.62rem;letter-spacing:0}
 @media (max-width:767.98px){.secpin{display:none}}
 @media print{.secpin{display:none}}
+/* 第40回：①-1 の右の列。「n, p, V, T とは何か」「準備（ピストン固定や容器）の意味」はクリックで開くカード */
+details.qcard.qdet>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;flex-wrap:wrap;gap:.2em .5em;margin:0}
+details.qcard.qdet>summary::-webkit-details-marker{display:none}
+details.qcard.qdet>summary::before{content:"▶";display:inline-block;color:#e07b18;font-size:.8em;transition:transform .2s;margin-right:.1em}
+details.qcard.qdet[open]>summary::before{transform:rotate(90deg)}
+details.qcard.qdet>summary .qdh{font-size:.72rem;font-weight:700;color:var(--ink-3)}
+details.qcard.qdet[open]>summary .qdh{display:none}
+details.qcard.qdet[open]>summary{margin-bottom:.5em}
+/* 第40回：③-1 の「操作」パネル（ピストンのすぐ上。図の上に重ねる） */
+#s31 .prepbox.op31{position:absolute;z-index:3;margin:0;display:block;width:max-content}
+#s31 .prepbox.op31>.pgrp{background:rgba(245,243,238,.96);box-shadow:0 1px 2px rgba(20,23,28,.06),0 8px 22px -10px rgba(20,23,28,.28);gap:5px 6px;padding:.45em .6em}
+#s31 .prepbox.op31>.pgrp{display:flex;flex-direction:column;align-items:flex-start;flex-wrap:nowrap}
+#s31 .prepbox.op31 .oprow{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px}
+#s31 .prepbox.op31 button.b{font-size:.8rem;padding:.32em .65em;gap:.3em}
+#s31 .prepbox.op31 button.b svg{width:15px;height:15px}
+#s31 .prepbox.op31 .pl2{margin-left:0}
+@media (max-width:619px){ #s31 .prepbox.op31 button.b{font-size:.74rem;padding:.3em .5em;gap:.2em} #s31 .prepbox.op31 button.b svg{width:13px;height:13px} #s31 .prepbox.op31 .oprow{flex-wrap:nowrap} }
+#s31 .prepbox.op31 button.b{white-space:nowrap}
+@media (max-width:370px){ #s31 .prepbox.op31 button.b{font-size:.68rem;padding:.28em .42em} #s31 .prepbox.op31 .pl2,#s31 .prepbox.op31 .ph{font-size:.7rem} }
+#s31 .prepbox.op31 .pl2,#s31 .prepbox.op31 .ph{white-space:nowrap}
 </style>
 </head>
 <body id="top">
@@ -2239,6 +2259,13 @@ function drawCyl3D(c, o){
    状態：n〔mol〕、T〔K〕、V〔×10⁻² m³〕。p＝nRT/V。自由のとき p＝1.0×10⁵ Pa（下の止め具に乗っているときを除く） */
 var S11 = {
   VMAX:6.0, VMIN:0.5, PF:1.0, MPM:20, G:5/3,
+  /* 第40回：右の列が左の列と横に並ぶとき、「理想気体の状態方程式」のカードの上端を、p・V・T・n のパネル（.gpanel）の上端にそろえる。
+     たたんだカードを開いて下へ押されたときは、すき間を先に使う（すき間 0 より小さくはしない）。縦に並ぶ（せまい画面）ときは何もしない */
+  alignEq:function(){ var sec=this.sec; if(!sec) return; var card=sec.querySelector(".sR .eqc11"), pan=sec.querySelector(".ctrls .gpanel"), sL=sec.querySelector(".sL"), sR=sec.querySelector(".sR");
+    if(!card || !pan || !sL || !sR) return; var side=sR.getBoundingClientRect().left > sL.getBoundingClientRect().left+60;
+    var cur=parseFloat(card.style.marginTop)||0; if(!side){ if(cur) card.style.marginTop=""; return; }
+    var nat=card.getBoundingClientRect().top-cur, want=Math.max(0, Math.round(pan.getBoundingClientRect().top-nat));
+    if(Math.abs(want-cur)>=1) card.style.marginTop=want? want+"px" : ""; },
   init:function(sec){
     var self=this; this.sec=sec; this.cv=sec.querySelector("canvas.main"); this.msg=sec.querySelector(".msgbox");
     var ctr=sec.querySelector(".ctrls");
@@ -2255,7 +2282,11 @@ var S11 = {
     sec.querySelectorAll(".hbtn").forEach(function(b){ b.addEventListener("click", function(){ self.heat(parseFloat(b.dataset.h)); }); });
     sec.querySelectorAll('.seg2 .pb').forEach(function(b){ b.addEventListener("click", function(){ var g=b.parentElement.dataset.g; if(g==="pis") self.setPis(b.dataset.v); else { self.cont=b.dataset.v; self.note=(self.cont==="bath")? "恒温槽に入れた。気体の温度は恒温槽の温度（"+Math.round(self.T)+" K）に保たれる。" : "断熱材で囲んだ。外との熱の出入りはない。"; } syncPrep(sec, self.pis, self.cont); self.draw(); }); });
     sec.querySelector(".resetall").addEventListener("click", function(){ self.reset0(); self.d3=false; self.dt.set(2); self.draw(); });
-    onResize(this.cv.parentElement, function(){ self.draw(); });
+    onResize(this.cv.parentElement, function(){ self.draw(); self.alignEq(); });
+    /* 第40回：たたんだ 2 枚（n, p, V, T とは何か／準備の意味）を開け閉めしたら、状態方程式のカードの位置を合わせ直す */
+    sec.querySelectorAll(".sR details.qdet").forEach(function(d){ d.addEventListener("toggle", function(){ self.alignEq(); }); });
+    [0, 200, 800, 2000].forEach(function(ms){ setTimeout(function(){ self.alignEq(); }, ms); });
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ self.alignEq(); });
     idleLoop(sec, function(dt){ self.tick(dt); self.draw(); });
     this.draw();
   },
@@ -3224,6 +3255,14 @@ var S31 = {
     this.path="P"; this.focus="gas"; this.gas=new Gas(28, 31); this.clk=0; this.run={state:"idle"};
     this.reset0();
     var ctr=sec.querySelector(".ctrls"); ctr.querySelector(".row1b").insertAdjacentHTML("afterend", H_prep(true,true)); ctr.querySelector(".prepbox").classList.add("one");
+    /* 第40回：「① 準備」→「準備」。「操作」は独立したパネルにして、図の中のピストンのすぐ上へ（押したあと、すぐピストンに目が行くように）。
+       「手の動き」の前で折り返す。パネルにも .prepbox を付けて、ボタンを暗くする仕組み（prepLock）や操作後のスクロールはそのまま使う */
+    (function(){ var pb=ctr.querySelector(".prepbox"), gs=pb.querySelectorAll(".pgrp"), ph=gs[0].querySelector(".ph"); if(ph) ph.textContent="準備";
+      var og=gs[1]; if(!og) return; var op=document.createElement("div"); op.className="prepbox op31"; op.appendChild(og);
+      var oh=og.querySelector(".ph"); if(oh) oh.textContent="操作";
+      var r1=document.createElement("div"), r2=document.createElement("div"); r1.className="oprow"; r2.className="oprow";   /* 2 段：操作＋加熱・冷却／手の動き＋押す・引く */
+      var hl=og.querySelector(".pl2"), mv=false; [].slice.call(og.childNodes).forEach(function(n){ if(n===hl) mv=true; (mv? r2 : r1).appendChild(n); }); og.appendChild(r1); if(r2.childNodes.length) og.appendChild(r2);
+      pb.classList.add("prep31"); self.cv.parentElement.appendChild(op); self.op31=op; })();
     sec.querySelectorAll(".prepbox .hbtn").forEach(function(b){ b.addEventListener("click", function(){ self.go(parseFloat(b.dataset.h)); }); });
     sec.querySelectorAll(".prepbox .mbtn").forEach(function(b){ b.addEventListener("click", function(){ self.go(parseFloat(b.dataset.m)); }); });
     this.s1=wireSeg(sec,"path",function(v){ self.path=v; kindPrep(sec, v); self.draw(); });
@@ -3244,6 +3283,13 @@ var S31 = {
     this.draw();
   },
   reset0:function(){ this.V=PV3.VA; this.p=PV3.pA; this.segs=[]; this.cur=null; this.note=""; },
+  /* 第40回：「操作」のパネルを、シリンダーの上（広い画面は温度計の右、せまい画面は「注目」ボタンの下に全幅）に置く。座標は canvas の CSS px */
+  placeOp:function(narrow, W, ox, cy, h, aw){ var op=this.op31, cv=this.cv; if(!op) return;
+    var x0=cv.offsetLeft, y0=cv.offsetTop, left, maxw;
+    if(narrow){ left=8; maxw=W-16; } else { left=ox+58; maxw=Math.max(200, aw-left-4); }
+    op.style.left=(x0+left)+"px"; op.style.maxWidth=maxw+"px";
+    var oh=op.offsetHeight; if(oh && Math.abs(oh-(this._oph||86))>1) this._oph=oh;
+    var top=narrow? 62 : cy-h/2-34-oh;   /* 恒温槽のふち・「↔ ドラッグ」の文字とすき間をあける */ op.style.top=(y0+top)+"px"; },
   T:function(V,p){ return p*V*1e3/NR3; },
   /* 1 回の変化の終わりの状態 */
   target:function(k, d){ var V=this.V, p=this.p, T=this.T(V,p);
@@ -3269,10 +3315,13 @@ var S31 = {
       if(cu.u>=1){ this.segs.push(cu); this.last=cu; this.cur=null; this.run.state="idle"; } }
     if(this.g2) this.gas.step(dt, this.g2.L, this.g2.h, 55*Math.sqrt(this.T(this.V,this.p)/300), 4); },
   draw:function(){
-    var self=this, f=fitCanvas(this.cv, function(W){ return W<620? clamp(W*1.15+64, 514, 604) : clamp(W*0.40, 340, 420); }), c=f.c, W=f.W, H=f.H;
+    /* 第40回：「操作」のパネル（.op31）の高さ oph の分だけ、シリンダーを下げる（せまい画面は図も高くする：exn） */
+    var oph=this._oph||86, exn=Math.max(0, Math.round(62+oph+72-128));
+    var self=this, f=fitCanvas(this.cv, function(W){ return W<620? clamp(W*1.15+64, 514, 604)+exn : clamp(W*0.40, 340, 420); }), c=f.c, W=f.W, H=f.H;
     c.clearRect(0,0,W,H);
-    var narrow=W<620, aw=narrow? W : W*0.46, ah=narrow? H*0.46 : H, V=this.V, p=this.p, Tk=this.T(V,p), k=this.path, cfg=KINDCFG[k], cu=this.cur, sh=cu||this.last;
-    var ox=46, h=narrow? 74 : 92, Lmax=aw-ox-110, L=Lmax*V/6.2, cy=narrow? 128+h/2 : ah*0.52;   /* 幅がせまいときは「注目」ボタンの下から描く */
+    var narrow=W<620, aw=narrow? W : W*0.46, ah=narrow? (H-exn)*0.46+exn : H, V=this.V, p=this.p, Tk=this.T(V,p), k=this.path, cfg=KINDCFG[k], cu=this.cur, sh=cu||this.last;
+    var ox=46, h=narrow? 74 : 92, Lmax=aw-ox-110, L=Lmax*V/6.2, cy=narrow? 128+exn+h/2 : Math.max(ah*0.52, 62+oph+40+h/2);   /* 幅がせまいときは「注目」ボタンと「操作」の下から描く */
+    this.placeOp(narrow, W, ox, cy, h, aw);
     this.g2={L:L, h:h}; this.geo={ox:ox, cy:cy, h:h, L:L, Lmax:Lmax}; this._pb=cy+h/2+44;   /* 第33回：シリンダーと「断熱材」「定圧変化」の文字の下 */
     var F=new CylFrame(ox, cy, "right"), act=!!cu && !cu.drag, kk=cu? cu.k : k, cf=KINDCFG[kk];
     drawCylinder(c, F, {L:L, Lmax:Lmax, h:h, T:Tk, gas:this.gas, r:4, pt:14, rod:36, hand:(cf.pis==="hand"), lock:(cf.pis==="lock"), cont:cf.cont, noInsLab:true, bathT:Tk,
@@ -3313,7 +3362,7 @@ var S31 = {
     eqMarks(c);   /* 第11回：同じ大きさの力に「｜」 */
     notebook(c,W,H);
     var w=sh? this.Wst(sh, cu? cu.u : 1) : 0, wr=Math.round(w);
-    var mh=this.note? this.note : !sh? '点 A から始める。「変化」を選び、② 操作のボタンを押そう。押すたびに、いまの状態から続けて変化する。' :
+    var mh=this.note? this.note : !sh? '点 A から始める。「変化」を選び、ピストンの上の「操作」のボタンを押そう。押すたびに、いまの状態から続けて変化する。' :
       (this.focus==="gas"? 'この変化で気体がした仕事 '+tex(WS)+' = <span class="num">'+(wr>0? "+" : wr<0? "−" : "")+Math.abs(wr)+'</span> J' : 'この変化で外力がした仕事 '+tex(WD)+' = <span class="num">'+(wr<0? "+" : wr>0? "−" : "")+Math.abs(wr)+'</span> J')+
       '（'+this.NM[sh.k]+'）<br>'+({V:"体積が変わらないので、仕事は 0。", P:tex(WS+"=p\\Delta V")+'（グラフは横軸に平行な直線）', T:'等温変化。グラフは反比例の曲線（点線は点 A を通る等温線）', A:'断熱変化。グラフは等温の曲線より傾きが急'}[sh.k]);
     if(this._mh!==mh){ this.msg.innerHTML=mh; this._mh=mh; }
@@ -5345,16 +5394,17 @@ var CYCCMP='<div class="qcard cyccmp"><p class="qt">4 つのサイクルの比�
 var DEFS = {
   s11:{num:1, mode:0, title:"気体の <i>n</i>, <i>p</i>, <i>V</i>, <i>T</i> と状態方程式", short:"n, p, V, T と状態方程式", sim:S11, noplay:true,
     desc:'シリンダーに閉じ込めた気体の状態は、物質量 '+tex("n")+'・圧力 '+tex("p")+'・体積 '+tex("V")+'・温度 '+tex("T")+' で表せる。<span class="todo">ポンプを押して分子を入れ、① 準備を選んでから ② 加熱・冷却をしてみよう。</span><br>注目点：どんな操作をしても、'+tex("pV")+' と '+tex("nRT")+' はいつも等しい（右の列）。',
-    right:function(){ return '<div class="qcard"><p class="qt">理想気体の状態方程式</p><div class="qeq">'+tex("pV=nRT",true)+'</div><p>'+tex("R=8.31\\,\\mathrm{J/(mol\\cdot K)}")+'：気体定数</p>'+
-      '<p>いまの値を入れると</p><div class="eqlive"></div><p>どんな操作をしても、両辺はいつも等しい。</p></div>'+
-      '<div class="qcard"><p class="qt">4 つの量</p><table class="nstab">'+
+    /* 第40回：「n, p, V, T とは何か」「準備（ピストン固定や容器）の意味」はたたんで上に。状態方程式のカードは p・V・T・n のパネルと同じ高さに（S11.alignEq） */
+    right:function(){ return '<details class="qcard qdet"><summary class="qt">'+tex("n,\\ p,\\ V,\\ T")+' とは何か<span class="qdh">（クリックで開く）</span></summary><table class="nstab">'+
       '<tr><td>物質量 '+tex("n")+'〔mol〕</td><td>分子の数の目安。'+tex("6.02\\times10^{23}")+' 個で 1 mol（アボガドロ定数 '+tex("N_\\mathrm{A}")+'）。分子の数は '+tex("N=nN_\\mathrm{A}")+'</td></tr>'+
       '<tr><td>圧力 '+tex("p")+'〔Pa〕</td><td>気体が面を押す、単位面積あたりの力。分子が壁に次々に衝突して生まれる（→ <a href="#2-1-2">②-1-2</a>）。'+tex("1\\,\\mathrm{Pa}=1\\,\\mathrm{N/m^2}")+'</td></tr>'+
       '<tr><td>体積 '+tex("V")+'〔m³〕</td><td>気体が占める空間の大きさ。気体は容器いっぱいに広がる</td></tr>'+
-      '<tr><td>温度 '+tex("T")+'〔K〕</td><td>絶対温度。分子の熱運動の激しさを表す（→ <a href="#2-2">②-2</a>）。'+tex("T=t+273")+'</td></tr></table></div>'+
-      '<div class="qcard"><p class="qt">準備の意味</p><table class="nstab">'+
+      '<tr><td>温度 '+tex("T")+'〔K〕</td><td>絶対温度。分子の熱運動の激しさを表す（→ <a href="#2-2">②-2</a>）。'+tex("T=t+273")+'</td></tr></table></details>'+
+      '<details class="qcard qdet"><summary class="qt">準備（ピストン固定や容器）の意味<span class="qdh">（クリックで開く）</span></summary><table class="nstab">'+
       '<tr><td>ピストン 固定</td><td>体積が変わらない</td></tr><tr><td>ピストン 自由</td><td>気体の圧力が大気圧と同じになる位置で止まる（圧力が変わらない）</td></tr>'+
-      '<tr><td>断熱材</td><td>外との熱の出入りがない（ヒーターの熱だけが出入りする）</td></tr><tr><td>恒温槽</td><td>温度が一定に保たれる</td></tr></table></div>'; }},
+      '<tr><td>断熱材</td><td>外との熱の出入りがない（ヒーターの熱だけが出入りする）</td></tr><tr><td>恒温槽</td><td>温度が一定に保たれる</td></tr></table></details>'+
+      '<div class="qcard eqc11"><p class="qt">理想気体の状態方程式</p><div class="qeq">'+tex("pV=nRT",true)+'</div><p>'+tex("R=8.31\\,\\mathrm{J/(mol\\cdot K)}")+'：気体定数</p>'+
+      '<p>いまの値を入れると</p><div class="eqlive"></div><p>どんな操作をしても、両辺はいつも等しい。</p></div>'; }},
   s12:{num:2, mode:0, title:"ピストンの力のつり合い", short:"力のつり合い", sim:S12, noplay:true, resetInRow:true,
     desc:'質量 '+tex("m")+' のピストンが、力がつり合って止まっている。変化は全て等温変化とする。<span class="todo">シリンダーの向きを切り替えて、ピストンにはたらく力を見よう。</span><br>注目点：向きによって、気体の圧力 '+tex("p")+' は大気圧 '+tex("p_0")+' より大きくなったり小さくなったりする。',
     opts: H_seg("dir","シリンダーの向き",[["h","水平"],["u","鉛直上向き"],["uw","鉛直上向き（おもりあり）"],["d","鉛直下向き"]],"h")+
@@ -5458,7 +5508,7 @@ var DEFS = {
       '<tr><td>固定か自由・恒温槽</td><td>加熱しても、熱は恒温槽に逃げて、気体の温度は変わらない</td></tr></table>'+
       '<p>ピストンを押しているときは、近づいてくるピストンにぶつかった分子がはね返って速くなる（'+tex("U")+' が増える）。引いているときは、遠ざかるピストンにぶつかった分子が遅くなる。この先の <a href="#3-1">③ 章</a> で、4 つの変化をくわしく調べる。</p></div>'; }},
   s31:{num:1, mode:2, title:"気体がする仕事と p-V 図", short:"仕事と p-V 図", sim:S31, noplay:true, full:true,
-    desc:'気体が膨張すると、ピストンを押して外に仕事をする。<span class="todo">「変化」を選び、② 操作のボタン（加熱・冷却、または 押す・引く）を押そう。</span><br>注目点：気体がした仕事 '+tex(WS)+' は、p-V 図のグラフと '+tex("V")+' 軸の間の面積に等しい（圧縮のときは負）。',
+    desc:'気体が膨張すると、ピストンを押して外に仕事をする。<span class="todo">「変化」を選び、ピストンの上の「操作」のボタン（加熱・冷却、または 押す・引く）を押そう。</span><br>注目点：気体がした仕事 '+tex(WS)+' は、p-V 図のグラフと '+tex("V")+' 軸の間の面積に等しい（圧縮のときは負）。',
     opts: H_seg("path","変化",[["V","定積"],["P","定圧"],["T","等温"],["A","断熱"]],"P"),
     right:function(){ return ''; }},   /* 第5回：右の解説はなし（千葉さん） */
   s32:{num:2, mode:2, title:"4 つの状態変化", short:"4 つの状態変化", sim:S32, noplay:true, full:true,

@@ -162,6 +162,14 @@ var S31 = {
     this.path="P"; this.focus="gas"; this.gas=new Gas(28, 31); this.clk=0; this.run={state:"idle"};
     this.reset0();
     var ctr=sec.querySelector(".ctrls"); ctr.querySelector(".row1b").insertAdjacentHTML("afterend", H_prep(true,true)); ctr.querySelector(".prepbox").classList.add("one");
+    /* 第40回：「① 準備」→「準備」。「操作」は独立したパネルにして、図の中のピストンのすぐ上へ（押したあと、すぐピストンに目が行くように）。
+       「手の動き」の前で折り返す。パネルにも .prepbox を付けて、ボタンを暗くする仕組み（prepLock）や操作後のスクロールはそのまま使う */
+    (function(){ var pb=ctr.querySelector(".prepbox"), gs=pb.querySelectorAll(".pgrp"), ph=gs[0].querySelector(".ph"); if(ph) ph.textContent="準備";
+      var og=gs[1]; if(!og) return; var op=document.createElement("div"); op.className="prepbox op31"; op.appendChild(og);
+      var oh=og.querySelector(".ph"); if(oh) oh.textContent="操作";
+      var r1=document.createElement("div"), r2=document.createElement("div"); r1.className="oprow"; r2.className="oprow";   /* 2 段：操作＋加熱・冷却／手の動き＋押す・引く */
+      var hl=og.querySelector(".pl2"), mv=false; [].slice.call(og.childNodes).forEach(function(n){ if(n===hl) mv=true; (mv? r2 : r1).appendChild(n); }); og.appendChild(r1); if(r2.childNodes.length) og.appendChild(r2);
+      pb.classList.add("prep31"); self.cv.parentElement.appendChild(op); self.op31=op; })();
     sec.querySelectorAll(".prepbox .hbtn").forEach(function(b){ b.addEventListener("click", function(){ self.go(parseFloat(b.dataset.h)); }); });
     sec.querySelectorAll(".prepbox .mbtn").forEach(function(b){ b.addEventListener("click", function(){ self.go(parseFloat(b.dataset.m)); }); });
     this.s1=wireSeg(sec,"path",function(v){ self.path=v; kindPrep(sec, v); self.draw(); });
@@ -182,6 +190,13 @@ var S31 = {
     this.draw();
   },
   reset0:function(){ this.V=PV3.VA; this.p=PV3.pA; this.segs=[]; this.cur=null; this.note=""; },
+  /* 第40回：「操作」のパネルを、シリンダーの上（広い画面は温度計の右、せまい画面は「注目」ボタンの下に全幅）に置く。座標は canvas の CSS px */
+  placeOp:function(narrow, W, ox, cy, h, aw){ var op=this.op31, cv=this.cv; if(!op) return;
+    var x0=cv.offsetLeft, y0=cv.offsetTop, left, maxw;
+    if(narrow){ left=8; maxw=W-16; } else { left=ox+58; maxw=Math.max(200, aw-left-4); }
+    op.style.left=(x0+left)+"px"; op.style.maxWidth=maxw+"px";
+    var oh=op.offsetHeight; if(oh && Math.abs(oh-(this._oph||86))>1) this._oph=oh;
+    var top=narrow? 62 : cy-h/2-34-oh;   /* 恒温槽のふち・「↔ ドラッグ」の文字とすき間をあける */ op.style.top=(y0+top)+"px"; },
   T:function(V,p){ return p*V*1e3/NR3; },
   /* 1 回の変化の終わりの状態 */
   target:function(k, d){ var V=this.V, p=this.p, T=this.T(V,p);
@@ -207,10 +222,13 @@ var S31 = {
       if(cu.u>=1){ this.segs.push(cu); this.last=cu; this.cur=null; this.run.state="idle"; } }
     if(this.g2) this.gas.step(dt, this.g2.L, this.g2.h, 55*Math.sqrt(this.T(this.V,this.p)/300), 4); },
   draw:function(){
-    var self=this, f=fitCanvas(this.cv, function(W){ return W<620? clamp(W*1.15+64, 514, 604) : clamp(W*0.40, 340, 420); }), c=f.c, W=f.W, H=f.H;
+    /* 第40回：「操作」のパネル（.op31）の高さ oph の分だけ、シリンダーを下げる（せまい画面は図も高くする：exn） */
+    var oph=this._oph||86, exn=Math.max(0, Math.round(62+oph+72-128));
+    var self=this, f=fitCanvas(this.cv, function(W){ return W<620? clamp(W*1.15+64, 514, 604)+exn : clamp(W*0.40, 340, 420); }), c=f.c, W=f.W, H=f.H;
     c.clearRect(0,0,W,H);
-    var narrow=W<620, aw=narrow? W : W*0.46, ah=narrow? H*0.46 : H, V=this.V, p=this.p, Tk=this.T(V,p), k=this.path, cfg=KINDCFG[k], cu=this.cur, sh=cu||this.last;
-    var ox=46, h=narrow? 74 : 92, Lmax=aw-ox-110, L=Lmax*V/6.2, cy=narrow? 128+h/2 : ah*0.52;   /* 幅がせまいときは「注目」ボタンの下から描く */
+    var narrow=W<620, aw=narrow? W : W*0.46, ah=narrow? (H-exn)*0.46+exn : H, V=this.V, p=this.p, Tk=this.T(V,p), k=this.path, cfg=KINDCFG[k], cu=this.cur, sh=cu||this.last;
+    var ox=46, h=narrow? 74 : 92, Lmax=aw-ox-110, L=Lmax*V/6.2, cy=narrow? 128+exn+h/2 : Math.max(ah*0.52, 62+oph+40+h/2);   /* 幅がせまいときは「注目」ボタンと「操作」の下から描く */
+    this.placeOp(narrow, W, ox, cy, h, aw);
     this.g2={L:L, h:h}; this.geo={ox:ox, cy:cy, h:h, L:L, Lmax:Lmax}; this._pb=cy+h/2+44;   /* 第33回：シリンダーと「断熱材」「定圧変化」の文字の下 */
     var F=new CylFrame(ox, cy, "right"), act=!!cu && !cu.drag, kk=cu? cu.k : k, cf=KINDCFG[kk];
     drawCylinder(c, F, {L:L, Lmax:Lmax, h:h, T:Tk, gas:this.gas, r:4, pt:14, rod:36, hand:(cf.pis==="hand"), lock:(cf.pis==="lock"), cont:cf.cont, noInsLab:true, bathT:Tk,
@@ -251,7 +269,7 @@ var S31 = {
     eqMarks(c);   /* 第11回：同じ大きさの力に「｜」 */
     notebook(c,W,H);
     var w=sh? this.Wst(sh, cu? cu.u : 1) : 0, wr=Math.round(w);
-    var mh=this.note? this.note : !sh? '点 A から始める。「変化」を選び、② 操作のボタンを押そう。押すたびに、いまの状態から続けて変化する。' :
+    var mh=this.note? this.note : !sh? '点 A から始める。「変化」を選び、ピストンの上の「操作」のボタンを押そう。押すたびに、いまの状態から続けて変化する。' :
       (this.focus==="gas"? 'この変化で気体がした仕事 '+tex(WS)+' = <span class="num">'+(wr>0? "+" : wr<0? "−" : "")+Math.abs(wr)+'</span> J' : 'この変化で外力がした仕事 '+tex(WD)+' = <span class="num">'+(wr<0? "+" : wr>0? "−" : "")+Math.abs(wr)+'</span> J')+
       '（'+this.NM[sh.k]+'）<br>'+({V:"体積が変わらないので、仕事は 0。", P:tex(WS+"=p\\Delta V")+'（グラフは横軸に平行な直線）', T:'等温変化。グラフは反比例の曲線（点線は点 A を通る等温線）', A:'断熱変化。グラフは等温の曲線より傾きが急'}[sh.k]);
     if(this._mh!==mh){ this.msg.innerHTML=mh; this._mh=mh; }
