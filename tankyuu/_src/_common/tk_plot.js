@@ -1,0 +1,159 @@
+/* =========================================================================
+   探究ページ共通：グラフを描く（ヒストグラム・箱ひげ図・散布図）（2026-12-20）
+   どれも、TK.canvas() で用意した ctx（CSS の px で描く）に描く。
+   目もりはきりのよい数（TK.nice.range）。
+   ========================================================================= */
+(function (TK) {
+  'use strict';
+  var C = { axis: '#8a929c', grid: '#ece8df', ink: '#14171c', ink2: '#3a424d', ink3: '#6a7380' };
+  TK.COL = C;
+  function f(px, b) { return TK.font(px, b); }
+  function rgba(hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+  TK.rgba = rgba;
+
+  /* 目もりと軸。area = 描く四角（軸の線が乗る四角）。xr・yr = {lo,hi,ticks,step} */
+  function frame(ctx, area, xr, yr, o) {
+    o = o || {};
+    var X = function (v) { return area.x + (v - xr.lo) / (xr.hi - xr.lo) * area.w; };
+    var Y = function (v) { return area.y + area.h - (v - yr.lo) / (yr.hi - yr.lo) * area.h; };
+    ctx.save(); ctx.lineWidth = 1;
+    ctx.font = f(o.tickPx || 12); ctx.fillStyle = C.ink3;
+    if (o.ygrid !== false) yr.ticks.forEach(function (v) {
+      var y = Math.round(Y(v)) + .5; ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(area.x, y); ctx.lineTo(area.x + area.w, y); ctx.stroke();
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(o.yfmt ? o.yfmt(v) : TK.nice.tick(v, yr.step), area.x - 6, y);
+    });
+    if (o.xticks !== false) xr.ticks.forEach(function (v) {
+      var x = Math.round(X(v)) + .5;
+      if (o.xgrid) { ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(x, area.y); ctx.lineTo(x, area.y + area.h); ctx.stroke(); }
+      ctx.strokeStyle = C.axis; ctx.beginPath(); ctx.moveTo(x, area.y + area.h); ctx.lineTo(x, area.y + area.h + 4); ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(o.xfmt ? o.xfmt(v) : TK.nice.tick(v, xr.step), x, area.y + area.h + 6);
+    });
+    ctx.strokeStyle = C.axis; ctx.lineWidth = 1.2; ctx.beginPath();
+    ctx.moveTo(area.x + .5, area.y); ctx.lineTo(area.x + .5, area.y + area.h + .5); ctx.lineTo(area.x + area.w, area.y + area.h + .5); ctx.stroke();
+    ctx.fillStyle = C.ink2; ctx.font = f(o.labelPx || 13, true);
+    if (o.xlabel) { ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillText(o.xlabel, area.x + area.w / 2, area.y + area.h + (o.xlabelGap || 38)); }
+    if (o.ylabel) { ctx.save(); ctx.translate(area.x - (o.ylabelGap || 44), area.y + area.h / 2); ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillText(o.ylabel, 0, 0); ctx.restore(); }
+    ctx.restore();
+    return { X: X, Y: Y };
+  }
+
+  /* 階級を決める：start（左はし）・width（階級幅）・bins（本数） */
+  function bins(values, o) {
+    o = o || {};
+    var v = values.filter(function (x) { return isFinite(x); });
+    var lo = o.lo != null ? o.lo : Math.min.apply(null, v), hi = o.hi != null ? o.hi : Math.max.apply(null, v);
+    if (!v.length && (o.lo == null || o.hi == null)) { lo = 0; hi = 10; }
+    var width = o.width || TK.nice.step(Math.max(hi - lo, 1e-9), o.count || 8);
+    var start = o.start != null ? o.start : Math.floor(lo / width + 1e-9) * width;
+    var n = o.bins || Math.max(1, Math.ceil((hi - start) / width + 1e-9));
+    if (o.bins == null && start + n * width <= hi + 1e-9) n++;          /* 最大値がちょうど境目なら 1 本足す（右はしを含む） */
+    var counts = new Array(n).fill(0);
+    v.forEach(function (x) { var i = Math.floor((x - start) / width + 1e-9); if (o.clamp !== false) i = Math.max(0, Math.min(n - 1, i)); if (i >= 0 && i < n) counts[i]++; });
+    return { start: start, width: width, n: n, counts: counts, end: start + n * width };
+  }
+
+  /* ヒストグラム（柱どうしはすきまなく並べる。目もりは階級の境目） */
+  function hist(ctx, area, b, o) {
+    o = o || {};
+    var cmax = Math.max.apply(null, b.counts.concat([1]));
+    var yr = TK.nice.range(0, o.ymax || Math.max(cmax, 4), 4);
+    var xr = { lo: b.start, hi: b.end, ticks: [], step: b.width };
+    var every = Math.max(1, Math.ceil(b.n / Math.max(2, Math.floor(area.w / (o.minTickPx || 34)))));
+    for (var i = 0; i <= b.n; i += every) xr.ticks.push(b.start + i * b.width);
+    var g = frame(ctx, area, xr, yr, { xlabel: o.xlabel, ylabel: o.ylabel || '度数（人数）', yfmt: function (v) { return String(Math.round(v)); },
+      xfmt: o.xfmt, tickPx: o.tickPx, labelPx: o.labelPx, ylabelGap: o.ylabelGap, xlabelGap: o.xlabelGap, xticks: !o.centerLabels });
+    if (o.centerLabels) {                                    /* 目もりを柱の真ん中に（例：0, 1, …, 12時間以上） */
+      ctx.save(); ctx.font = f(o.tickPx || 12); ctx.fillStyle = C.ink3; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      var bw = area.w / b.n, ev = Math.max(1, Math.ceil(30 / bw));
+      for (var k = 0; k < b.n; k++) { var lab = o.centerLabels(k); if (!lab) continue; var lines = String(lab).split('\n');
+        if (k % ev && lines.length < 2 && k !== b.n - 1) continue;
+        var cxk = area.x + bw * (k + .5); lines.forEach(function (t, li) { ctx.fillText(t, cxk, area.y + area.h + 6 + li * 14); }); }
+      ctx.restore();
+    }
+    var col = o.color || TK.COLORS[0];
+    ctx.save();
+    b.counts.forEach(function (n, i) {
+      var x0 = g.X(b.start + i * b.width), x1 = g.X(b.start + (i + 1) * b.width), y = g.Y(n), y0 = g.Y(0);
+      if (n > 0) { ctx.fillStyle = rgba(col, .28); ctx.fillRect(x0, y, x1 - x0, y0 - y); ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.strokeRect(x0 + .5, y + .5, x1 - x0 - 1, y0 - y - .5);
+        if (o.counts !== false && x1 - x0 >= 12) { ctx.fillStyle = C.ink; ctx.font = f(o.countPx || 12, true); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(String(n), (x0 + x1) / 2, y - 2); } }
+    });
+    if (o.marks) o.marks.forEach(function (m) {            /* 平均値・中央値などの縦線 */
+      if (!isFinite(m.v)) return; var x = g.X(m.v); ctx.strokeStyle = m.color; ctx.lineWidth = 2; ctx.setLineDash(m.dash || []);
+      ctx.beginPath(); ctx.moveTo(x, area.y); ctx.lineTo(x, area.y + area.h); ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = f(11.5, true); ctx.textAlign = m.align || 'left'; ctx.textBaseline = 'top';
+      var tw = ctx.measureText(m.label).width, tx = x + (m.align === 'right' ? -4 : 4), bx0 = m.align === 'right' ? tx - tw - 3 : tx - 3;
+      ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.fillRect(bx0, area.y + (m.dy || 0) - 1, tw + 6, 15);
+      ctx.fillStyle = m.color; ctx.fillText(m.label, tx, area.y + (m.dy || 0));
+    });
+    if (o.curve) {                                           /* 正規分布の曲線（度数にそろえる） */
+      var mu = o.curve.mean, s = o.curve.sd, N = o.curve.n;
+      if (s > 0) { ctx.strokeStyle = o.curve.color || C.ink2; ctx.lineWidth = 2; ctx.beginPath();
+        for (var k = 0; k <= 120; k++) { var xv = b.start + (b.end - b.start) * k / 120, dens = Math.exp(-.5 * Math.pow((xv - mu) / s, 2)) / (s * Math.sqrt(2 * Math.PI));
+          var yy = g.Y(Math.min(yr.hi, dens * N * b.width)); if (k) ctx.lineTo(g.X(xv), yy); else ctx.moveTo(g.X(xv), yy); } ctx.stroke(); }
+    }
+    ctx.restore();
+    return g;
+  }
+
+  /* 箱ひげ図（たて向き）＋ 1 つ 1 つの値の点 ＋ 平均値（×） */
+  function boxes(ctx, area, groups, o) {
+    o = o || {};
+    var all = []; groups.forEach(function (gp) { all = all.concat(gp.values); });
+    var yr = o.yr || TK.nice.range(Math.min.apply(null, all.length ? all : [0]), Math.max.apply(null, all.length ? all : [1]), 5);
+    var n = groups.length, slot = area.w / n;
+    var xr = { lo: 0, hi: n, ticks: [], step: 1 };
+    var g = frame(ctx, area, xr, yr, { xticks: false, ylabel: o.ylabel, tickPx: o.tickPx, ylabelGap: o.ylabelGap });
+    ctx.save();
+    groups.forEach(function (gp, i) {
+      var cx = area.x + slot * (i + .5), bw = Math.min(90, slot * .42), q = TK.stat.quartiles(gp.values), col = gp.color || TK.COLORS[i % 2];
+      ctx.fillStyle = C.ink; ctx.font = f(13, true); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText(gp.name, cx, area.y + area.h + 8);
+      if (o.sub) { ctx.font = f(11.5); ctx.fillStyle = C.ink3; ctx.fillText(o.sub(gp), cx, area.y + area.h + 26); }
+      if (!q) return;
+      if (o.dots !== false) {                                /* 点：同じ値が重ならないよう、左右に少しずらす（決まったずらし方） */
+        var seen = {};
+        gp.values.forEach(function (v) { var k = String(v); seen[k] = (seen[k] || 0) + 1; var j = seen[k] - 1, dx = (j % 2 ? 1 : -1) * Math.ceil(j / 2) * 7;
+          ctx.beginPath(); ctx.arc(cx + bw * .9 + 12 + dx, g.Y(v), 3.6, 0, Math.PI * 2); ctx.fillStyle = rgba(col, .55); ctx.fill(); });
+      }
+      ctx.strokeStyle = col; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx, g.Y(q.max)); ctx.lineTo(cx, g.Y(q.q3)); ctx.moveTo(cx, g.Y(q.q1)); ctx.lineTo(cx, g.Y(q.min));
+      ctx.moveTo(cx - bw * .3, g.Y(q.max)); ctx.lineTo(cx + bw * .3, g.Y(q.max)); ctx.moveTo(cx - bw * .3, g.Y(q.min)); ctx.lineTo(cx + bw * .3, g.Y(q.min)); ctx.stroke();
+      ctx.fillStyle = rgba(col, .14); ctx.fillRect(cx - bw / 2, g.Y(q.q3), bw, g.Y(q.q1) - g.Y(q.q3));
+      ctx.strokeRect(cx - bw / 2, g.Y(q.q3), bw, g.Y(q.q1) - g.Y(q.q3));
+      ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - bw / 2, g.Y(q.q2)); ctx.lineTo(cx + bw / 2, g.Y(q.q2)); ctx.stroke();
+      if (o.mean !== false) { var m = TK.stat.mean(gp.values), y = g.Y(m); ctx.strokeStyle = C.ink; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(cx - 6, y - 6); ctx.lineTo(cx + 6, y + 6); ctx.moveTo(cx + 6, y - 6); ctx.lineTo(cx - 6, y + 6); ctx.stroke(); }
+      if (o.labels) {                                         /* 5 つの数の名前（箱の左） */
+        ctx.font = f(11); ctx.fillStyle = C.ink3; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        var lx = cx - bw / 2 - 8, items = [['最大値', q.max], ['第3四分位数', q.q3], ['中央値', q.q2], ['第1四分位数', q.q1], ['最小値', q.min]], lastY = -1e9;
+        items.forEach(function (it) { var yy = g.Y(it[1]); if (Math.abs(yy - lastY) < 13) yy = lastY + 13; lastY = yy; ctx.fillText(it[0] + ' ' + TK.nice.fmt(it[1], o.digits == null ? 1 : o.digits), lx, yy); });
+      }
+    });
+    ctx.restore();
+    return g;
+  }
+
+  /* 散布図（回帰直線・名前・選んだ点） */
+  function scatter(ctx, area, pts, o) {
+    o = o || {};
+    var xs = pts.map(function (p) { return p.x; }), ys = pts.map(function (p) { return p.y; });
+    function padRange(v, cnt) { var lo = Math.min.apply(null, v.length ? v : [0]), hi = Math.max.apply(null, v.length ? v : [1]), m = (hi - lo) * 0.05 || 1; return TK.nice.range(lo - m, hi + m, cnt); }
+    var xr = o.xr || padRange(xs, 6);
+    var yr = o.yr || padRange(ys, 5);
+    var g = frame(ctx, area, xr, yr, { xlabel: o.xlabel, ylabel: o.ylabel, xgrid: true, tickPx: o.tickPx, ylabelGap: o.ylabelGap });
+    ctx.save(); ctx.beginPath(); ctx.rect(area.x, area.y - 2, area.w + 2, area.h + 4); ctx.clip();
+    if (o.reg) { var r = o.reg; ctx.strokeStyle = TK.COLORS[3]; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(g.X(xr.lo), g.Y(r.a * xr.lo + r.b)); ctx.lineTo(g.X(xr.hi), g.Y(r.a * xr.hi + r.b)); ctx.stroke(); }
+    var col = o.color || TK.COLORS[0];
+    pts.forEach(function (p, i) { var sel = o.sel === i; ctx.beginPath(); ctx.arc(g.X(p.x), g.Y(p.y), sel ? 8 : 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = sel ? TK.COLORS[2] : rgba(p.color || col, .85); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); });
+    if (o.names) { ctx.font = f(11); ctx.fillStyle = C.ink2; ctx.textBaseline = 'middle';
+      pts.forEach(function (p) { if (!p.name) return; var x = g.X(p.x) + 8, w = ctx.measureText(p.name).width; ctx.textAlign = (x + w > area.x + area.w) ? 'right' : 'left';
+        ctx.fillText(p.name, ctx.textAlign === 'right' ? g.X(p.x) - 8 : x, g.Y(p.y)); }); }
+    ctx.restore();
+    g.xr = xr; g.yr = yr;
+    return g;
+  }
+  TK.COLORS = ['#1663b5', '#d1352b', '#e07b18', '#1c8f4a'];
+  TK.plot = { frame: frame, bins: bins, hist: hist, boxes: boxes, scatter: scatter };
+})(window.TK || (window.TK = {}));

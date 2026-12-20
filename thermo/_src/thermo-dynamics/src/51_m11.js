@@ -73,13 +73,14 @@ function drawCyl3D(c, o){
     /* 底に置いた、うず巻きの電熱線（斜めから見るので上下につぶれた形） */
     c.strokeStyle=hc; c.lineWidth=2.4; c.lineCap="round"; c.beginPath();
     for(var a=0;a<=160;a++){ var th=a/160*Math.PI*2*2.6, rr=R*(0.16+0.58*a/160), x=cx+rr*Math.cos(th), y=yB-5+rr*k*Math.sin(th); if(a) c.lineTo(x,y); else c.moveTo(x,y); } c.stroke(); c.restore();
-    var ph=((o.clk||0)*0.9)%1;
-    if(o.heat>0 && L>60) heatFlow(c, cx+R*0.45, yB-16, cx+R*0.45, Math.max(yP+8, yB-62), 10, ph, {k:0.75});
-    if(o.heat<0) heatFlow(c, cx+R*0.25, yB-Math.min(L*0.45, 70), cx+R+wt+34, yB-Math.min(L*0.45, 70), 10, ph, {k:0.8, cool:true}); }
+  }   /* 第47回：熱の矢印は分子のあとに太く描く（下） */
   /* 分子（奥から順に） */
   if(o.gas && L>6){ var r=o.r||4.2, ms=o.gas.m.map(function(q){ var u=2*q.y-1, w=2*(q.z===undefined? 0.5 : q.z)-1, d=Math.hypot(u,w); if(d>0.92){ u*=0.92/d; w*=0.92/d; }
       return {X:cx+u*R, Y:yB-r-(L-2*r)*q.x-w*ry, w:w}; }).sort(function(a,b){ return b.w-a.w; });
     ms.forEach(function(m){ ball(c, m.X, m.Y, r*(1-0.12*m.w), 0, heatCol(gasLv(o.T))); }); }
+  if(o.heater && o.heat){ var ph=((o.clk||0)*0.9)%1, lwA=Math.min(17, R*0.3);   /* 第47回：加熱・冷却の矢印を太く白ふちで、分子の上に */
+    if(o.heat>0 && L>50) heatFlow(c, cx+R*0.45, yB-14, cx+R*0.45, Math.max(yP+8, yB-72), lwA, ph, {k:1, halo:true});
+    if(o.heat<0 && L>50) heatFlow(c, cx+R*0.45, Math.max(yP+8, yB-72), cx+R*0.45, yB-14, lwA, ph, {k:1, cool:true, halo:true}); }
   /* ピストン（円板） */
   var pc=pistonCols(o.pr);
   c.fillStyle=pc[1]; c.fillRect(cx-R, yP-pt, 2*R, pt); ell(yP, R, pc[1], "#3a4654", 1);

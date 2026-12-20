@@ -170,7 +170,8 @@ function heatFlow(c, x1, y1, x2, y2, lw, ph, o){
   c.save(); if(o.a!==undefined) c.globalAlpha=o.a;
   c.beginPath(); c.moveTo(x1+px*h,y1+py*h); c.lineTo(x2-ux*hl+px*h,y2-uy*hl+py*h); c.lineTo(x2-ux*hl+px*hw,y2-uy*hl+py*hw); c.lineTo(x2,y2);
   c.lineTo(x2-ux*hl-px*hw,y2-uy*hl-py*hw); c.lineTo(x2-ux*hl-px*h,y2-uy*hl-py*h); c.lineTo(x1-px*h,y1-py*h); c.closePath();
-  c.fillStyle=gr; c.fill(); c.strokeStyle=o.cool? "rgba(20,70,150,.5)" : "rgba(150,60,0,.45)"; c.lineWidth=1; c.stroke();
+  if(o.halo){ c.save(); c.strokeStyle="rgba(255,255,255,.95)"; c.lineWidth=5; c.lineJoin="round"; c.stroke(); c.restore(); }   /* 第47回：白いふちどり（分子の上でも見える） */
+  c.fillStyle=gr; c.fill(); c.strokeStyle=o.cool? "rgba(20,70,150,"+(o.halo? ".85" : ".5")+")" : "rgba(150,60,0,"+(o.halo? ".8" : ".45")+")"; c.lineWidth=o.halo? 1.6 : 1; c.stroke();
   c.restore();
 }
 /* 氷のかたまり（立方体を斜め上から見た形）。x,y … 正面の左上、s … 1 辺 */

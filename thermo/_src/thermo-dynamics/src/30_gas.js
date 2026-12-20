@@ -116,11 +116,7 @@ function drawCylinder(c, F, o){
     if(o.heat){ c.shadowColor=hc; c.shadowBlur=12; }
     c.strokeStyle=hc; c.lineWidth=2.6; c.lineJoin="round"; c.beginPath(); var n=Math.max(4,Math.round((h-18)/9));
     for(var k=0;k<=n;k++){ var y=-hh+9+(h-18)*k/n, x=(k%2)? 13 : 5; if(k) c.lineTo(x,y); else c.moveTo(x,y); } c.stroke(); c.restore();
-    var ph=((o.clk||0)*0.9)%1;
-    if(o.heat>0 && L>26 && !o.bathEsc) heatFlow(c, 18, 0, Math.max(24,Math.min(46,L-6)), 0, 10, ph, {k:0.75});
-    /* 第5回：冷却は加熱の逆向き。気体の中から冷却器へ向かう青い矢印 */
-    if(o.heat<0 && L>26 && !o.bathEsc) heatFlow(c, Math.max(26,Math.min(50,L-6)), 0, 16, 0, 10, ph, {k:0.8, cool:true});
-  }
+  }   /* 第47回：加熱・冷却の矢印は、分子・壁のあとに、温度計の上に太く描く（下の「温度計」のあと） */
   /* 恒温槽の中でヒーターを使ったとき：熱は壁をまたいで恒温槽へ逃げる（冷却なら恒温槽から入る） */
   if(cont==="bath" && o.bathEsc){ var ph2=((o.clk||0)*0.9)%1;
     if(o.bathEsc>0) heatFlow(c, 10, 0, -wt-18, 0, 10, ph2, {k:0.75}); else heatFlow(c, -wt-18, 0, 10, 0, 10, ph2, {k:0.6, cool:true}); }
@@ -159,6 +155,13 @@ function drawCylinder(c, F, o){
   if(o.thermo){ var tx=o.thx||(o.heater? 30 : 18), tl=o.thLen||58;
     thermometer(c, tx, -hh+Math.min(h*0.42, 26), -hh-wt-tl, clamp(o.T||300,100,700), 100, 700, {noVal:true, noNum:true, tw:8, br:6});
     out.thermoTop=F.to(tx, -hh-wt-tl); }
+  /* 第47回：加熱・冷却の矢印。温度計のすぐ上（温度計の差しこんだ部分の真上）に、太く白ふちで描く。
+     加熱はヒーターから気体へ（閉じた端から離れる向き）、冷却は気体からヒーターへ（逆向き） */
+  if(o.heater && o.heat && !o.bathEsc && L>26){ var ph=((o.clk||0)*0.9)%1, tx2=o.thx||30, tip=Math.min(h*0.42, 26),
+      a0=(o.thermo? tx2+13 : 16), len=clamp(L-a0-6, 0, 62), yA=o.thermo? -hh+tip/2+1 : 0, lwA=Math.min(17, h*0.22);
+    if(len<26){ a0=12; len=clamp(L-a0-6, 0, 50); yA=o.thermo? hh*0.35 : 0; }   /* 気体がうすいときは閉じた端の近く（温度計の反対がわ） */
+    if(len>=16){ out.heatArr=true; if(o.heat>0) heatFlow(c, a0, yA, a0+len, yA, lwA, ph, {k:1, halo:true});
+      else heatFlow(c, a0+len, yA, a0, yA, lwA, ph, {k:1, cool:true, halo:true}); } }
   F.end(c);
   out.rodEnd=F.to(L+pt+(o.rod||0), 0);
   /* 手：棒の先をにぎる（腕は外向き） */
@@ -166,7 +169,7 @@ function drawCylinder(c, F, o){
   /* 固定具の鍵 */
   if(lock && !o.noPiston){ var kp=F.to(L+pt/2, -hh-wt-16); c.save(); c.globalAlpha=0.3+0.7*lkA; T(c, o.lockMsg||"固定", kp[0], kp[1], {size:12, bold:true, col:o.lockMsg? "#c9670c" : "#3a414c", align:"center", halo:true}); c.restore(); }
   /* 気体の部分に p, V, T、ピストンの外に p₀（大気圧） */
-  if(o.pvt!==false && !o.noGas && L>44){ var gq=F.to(L*0.56, 0); T(c, "p, V, T", gq[0], gq[1], {size:15, bold:true, it:true, serif:true, col:"#1f3b57", align:"center", halo:true}); }
+  if(o.pvt!==false && !o.noGas && L>44){ var gq=F.to(L*0.56, out.heatArr? hh*0.45 : 0);   /* 第47回：熱の矢印があるときは反対がわへ */ T(c, "p, V, T", gq[0], gq[1], {size:15, bold:true, it:true, serif:true, col:"#1f3b57", align:"center", halo:true}); }
   /* 第5回：p₀ の文字はあまり動かさない。開いた口の近くの決まった位置に置き、ピストンが近づいたら外へ（行き来しないよう余裕をもたせる） */
   if(o.p0!==false && !o.noPiston){ var free=Lm-(L+pt), key=o.gas||o, ins=(key._p0in===undefined)? (free>60) : key._p0in;
     if(ins && free<34) ins=false; else if(!ins && free>78) ins=true; key._p0in=ins;

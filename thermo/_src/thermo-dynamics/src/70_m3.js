@@ -190,7 +190,9 @@ function makeOpPanel(sec, sim, id, hideDis){ var ctr=sec.querySelector(".ctrls")
 function placeOpPanel(sim, x, maxw, y, yBot){ var op=sim.op3, cv=sim.cv; if(!op) return 0; if(sim._opW!==cv.width){ sim._opW=cv.width; sim._ophMax=0; }
   var L=cv.offsetLeft+x, tb=cv.parentElement.querySelector(":scope > .tvbtn");
   if(tb && tb.offsetWidth){ var T0=cv.offsetTop+(yBot!=null? yBot-(op.offsetHeight||0) : y);   /* 第43回：「T-V 図」のボタンと横に重なるときは、パネルの幅をボタンの手前までにする */
-    if(tb.offsetTop<T0+(op.offsetHeight||0)+6 && tb.offsetTop+tb.offsetHeight>T0-6 && tb.offsetLeft>L) maxw=Math.min(maxw, tb.offsetLeft-L-10); }
+    if(tb.offsetTop<T0+(op.offsetHeight||0)+6 && tb.offsetTop+tb.offsetHeight>T0-6 && tb.offsetLeft>L){ var av=tb.offsetLeft-L-10;
+      if(yBot==null){ op.style.maxWidth=maxw+"px"; var nw=op.offsetWidth; if(nw>av){ y=tb.offsetTop+tb.offsetHeight+6-cv.offsetTop; op.style.maxWidth="none"; maxw=Math.max(maxw, op.offsetWidth); } else maxw=Math.min(maxw, av); }   /* 第46回：入りきらないときは、ボタンの下にずらす（③-3） */
+      else maxw=Math.min(maxw, av); } }
   op.style.left=L+"px"; op.style.maxWidth=maxw+"px"; op.classList.toggle("tight", maxw<330 && !op.classList.contains("hidedis"));   /* 第44回：幅がせまいときはボタンを少し小さく */
   var oh=op.hidden? 0 : op.offsetHeight; if(oh>(sim._ophMax||0)) sim._ophMax=oh;
   op.style.top=(cv.offsetTop+(yBot!=null? yBot-oh : y))+"px"; return oh; }
@@ -442,8 +444,13 @@ var S3C = {
     /* 第17回：「手の動き」の前で改行。欄は数字だけ・スピンボタンつき・行ける範囲だけ（範囲は sync で決める） */
     /* 第25回：「手の動き」は「冷却する」の右（改行しない）。縦をつめる */
     if(mb1) mb1.insertAdjacentHTML("beforebegin", '<label class="tgtw"><input class="tgt" data-t="V" type="number" step="0.1" inputmode="decimal" autocomplete="off" aria-label="目標の体積（×10⁻² m³）"><span>×10⁻² m³ まで</span></label>');
-    /* 第45回：欄には今の値を灰色で入れておく（.dflt）。生徒がさわったら黒字にし、そのときだけ「そこまで」動かす */
-    sec.querySelectorAll(".tgt").forEach(function(inp){ inp.addEventListener("input", function(){ inp.classList.remove("dflt"); }); });
+    /* 第46回：欄はふだん空。クリックしたときだけ今の値を灰色で入れる（.dflt）。数を変えたら黒字にし、そのときだけ「そこまで」動かす。
+       変えずに欄から出たら空にもどす */
+    var selfC=this;
+    sec.querySelectorAll(".tgt").forEach(function(inp){
+      inp.addEventListener("focus", function(){ if(inp.value===""){ var c=selfC._cur&&selfC._cur[inp.dataset.t]; if(c!=null){ inp.value=c; inp.classList.add("dflt"); } } });
+      inp.addEventListener("blur", function(){ if(inp.classList.contains("dflt")){ inp.value=""; inp.classList.remove("dflt"); } });
+      inp.addEventListener("input", function(){ inp.classList.remove("dflt"); }); });
     sec.querySelectorAll(".tgt").forEach(function(inp){ inp.addEventListener("change", function(){ var v=parseFloat(inp.value); if(!isFinite(v)){ inp.value=""; return; }
         var lo=parseFloat(inp.min), hi=parseFloat(inp.max), u=inp.dataset.t==="T"? " K" : "×10⁻² m³";
         if(v<lo){ inp.value=inp.min; toast(sec, "いまの変化で行けるのは "+inp.min+u+" から "+inp.max+u+" まで。"+inp.min+u+" にした。"); }
@@ -473,7 +480,11 @@ var S3C = {
     kindPrep(sec, this.kind);
     var rs=sec.querySelector(".rsrow"); if(rs){ ctr.querySelector(".row1b").appendChild(rs.querySelector(".resetall")); rs.remove(); }
     sec.querySelector(".resetall").addEventListener("click", function(){ self.kind="V"; self.s1.set("V"); kindPrep(sec,"V"); self.reset0(); self.sync(); self.draw(); });
-    this.op3=makeOpPanel(sec, this, "3c", true);   /* 第42回：「操作」を「現在」の上のパネルに。押せないボタンは初めから出さない。⚠ の文は前と同じ位置 */
+    this.op3=makeOpPanel(sec, this, "3c", true);
+    (function(op){ /* 第46回：「○ K まで」の欄は「操作」と同じ行に。行（加熱・冷却）が隠れたら欄も隠す */
+      var ti=op.querySelector('.tgt[data-t="T"]'), hd=op.querySelector(".ophd"); if(!ti || !hd) return;
+      var tw=ti.closest(".tgtw"), r1=tw.closest(".oprow"); if(!r1) return; hd.appendChild(tw);
+      var upd=function(){ tw.hidden=r1.hidden; }; upd(); new MutationObserver(upd).observe(r1,{attributes:true,attributeFilter:["hidden"]}); })(this.op3);   /* 第42回：「操作」を「現在」の上のパネルに。押せないボタンは初めから出さない。⚠ の文は前と同じ位置 */
     wireOpScroll(sec, this);   /* 第33回：操作の直後に「変化」の行〜変化後のパネルが見えるようにスクロール */
     onResize(this.cv.parentElement, function(){ self.draw(); });
     idleLoop(sec, function(dt){ self.clk+=dt; self.tick(dt); self.draw(); });
@@ -603,8 +614,11 @@ var S3C = {
       if(this.kind==="T"){ lo=Math.max(0.5, pn2*Vn/3.25); hi=Math.min(5.5, pn2*Vn/0.25); } else { lo=Math.max(0.5, Vn*Math.pow(pn2/3.25,1/g)); hi=Math.min(5.5, Vn*Math.pow(pn2/0.25,1/g)); }
       vI.min=(Math.ceil(lo*10-1e-6)/10).toFixed(1); vI.max=(Math.floor(hi*10+1e-6)/10).toFixed(1); }
     /* 第45回：変化を切り替えたとき・状態が変わったときは、欄を今の値（灰色）にもどす */
-    if(tI){ tI.value=String(Math.round(this.Tof(Vn,pn2))); tI.classList.add("dflt"); }
-    if(vI){ vI.value=Vn.toFixed(2); vI.classList.add("dflt"); } },
+    /* 第46回：今の値はおぼえておくだけ（欄をクリックしたときに灰色で出す）。状態が変わったら欄は空にもどす。クリック中なら灰色の値を入れかえる */
+    this._cur={T:String(Math.round(this.Tof(Vn,pn2))), V:Vn.toFixed(2)};
+    var self2=this; [tI,vI].forEach(function(e){ if(!e) return; var foc=(document.activeElement===e);
+      if(foc && (e.value==="" || e.classList.contains("dflt"))){ e.value=self2._cur[e.dataset.t]; e.classList.add("dflt"); }
+      else if(!foc){ e.value=""; e.classList.remove("dflt"); } }); },
   tick:function(dt){ var cu=this.cur; if(cu && !cu.drag){ cu.u=Math.min(1, cu.u+dt/this.SD); var q=this.at(cu, cu.u); this.V=q[0]; this.p=q[1];
       if(cu.u>=1){ if(this.snapTo0){ cu.b=[this.V0,this.p0]; this.snapTo0=false; } this.V=cu.b[0]; this.p=cu.b[1]; this.steps.push(cu); this.cur=null; this.run.state="idle"; this.check(); this.sync(); } }
     if(this.gg) this.gas.step(dt, this.gg.L, this.gg.h, 50*Math.sqrt(this.Tof(this.V,this.p)/300), 4);
