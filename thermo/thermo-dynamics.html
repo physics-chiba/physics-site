@@ -823,6 +823,12 @@ details.qcard.qdet[open]>summary{margin-bottom:.5em}
 .prepbox.opp.tight button.b{font-size:.74rem;padding:.3em .5em;gap:.2em}
 .prepbox.opp.tight button.b svg{width:13px;height:13px}
 .prepbox.opp.tight .oprow>.ph,.prepbox.opp.tight .oprow>.pl2{min-width:3.9em;font-size:.74rem}
+/* 第45回：目標の欄は 3 けた（375、2.50）まで見えるように。今の値のままのときは灰色 */
+#s3c .prepbox .tgtw input.tgt,#s3c .prepbox.opp .tgtw input.tgt{width:4.9em;min-width:4.9em}
+#s3c .tgtw input.tgt.dflt{color:#9aa1ab}
+#s3c .tgtw input.tgt.dflt:not(:focus){background:#fff}
+/* 第46回：③-3 の「準備」も ③-2 と同じく 1 列に（2 段の grid をやめる。入らない幅では折り返す） */
+#s3c .prepbox.one>.pgrp:first-child{display:flex;flex-wrap:wrap;align-items:center}
 </style>
 </head>
 <body id="top">
@@ -3562,7 +3568,7 @@ var S3C = {
     /* ② 操作の右に、おもりのボタン */
     var mg=ctr.querySelector(".prepbox .pgrp:last-child");
     /* 第10回：「容器」と「おもり」の前で改行して、並びを見やすく */
-    var pl=ctr.querySelectorAll(".prepbox .pgrp:first-child .pl2"); if(pl[1]) pl[1].insertAdjacentHTML("beforebegin", '<span class="segbr"></span>');
+    /* 第46回：「準備」は ③-2 と同じく 1 列に（「容器」の前の改行はやめた） */
     mg.insertAdjacentHTML("beforeend", '<span class="segbr"></span><span class="pl2">おもり</span><button type="button" class="b wbtn" data-w="1">'+ICON.wOn+'おもりを乗せる</button><button type="button" class="b wbtn" data-w="-1">'+ICON.wOff+'取り去る</button><span class="pnote" hidden></span>');
     /* 第16回：目標の温度・体積を入れる欄（空なら 1 回ぶんだけ動かす） */
     var hb1=ctr.querySelector(".prepbox .hbtn"), mb1=ctr.querySelector(".prepbox .mbtn");
@@ -3570,6 +3576,8 @@ var S3C = {
     /* 第17回：「手の動き」の前で改行。欄は数字だけ・スピンボタンつき・行ける範囲だけ（範囲は sync で決める） */
     /* 第25回：「手の動き」は「冷却する」の右（改行しない）。縦をつめる */
     if(mb1) mb1.insertAdjacentHTML("beforebegin", '<label class="tgtw"><input class="tgt" data-t="V" type="number" step="0.1" inputmode="decimal" autocomplete="off" aria-label="目標の体積（×10⁻² m³）"><span>×10⁻² m³ まで</span></label>');
+    /* 第45回：欄には今の値を灰色で入れておく（.dflt）。生徒がさわったら黒字にし、そのときだけ「そこまで」動かす */
+    sec.querySelectorAll(".tgt").forEach(function(inp){ inp.addEventListener("input", function(){ inp.classList.remove("dflt"); }); });
     sec.querySelectorAll(".tgt").forEach(function(inp){ inp.addEventListener("change", function(){ var v=parseFloat(inp.value); if(!isFinite(v)){ inp.value=""; return; }
         var lo=parseFloat(inp.min), hi=parseFloat(inp.max), u=inp.dataset.t==="T"? " K" : "×10⁻² m³";
         if(v<lo){ inp.value=inp.min; toast(sec, "いまの変化で行けるのは "+inp.min+u+" から "+inp.max+u+" まで。"+inp.min+u+" にした。"); }
@@ -3669,7 +3677,8 @@ var S3C = {
   /* 1 回の操作の終わりの状態 */
   target:function(k, d){ var V=this.V, p=this.p; this._used=null;
     /* 第16回：「○○ K まで」「○○ ×10⁻² m³ まで」に数が入っていれば、そこまで動かす */
-    var tT=parseFloat((this.sec.querySelector('.tgt[data-t="T"]')||{}).value), tV=parseFloat((this.sec.querySelector('.tgt[data-t="V"]')||{}).value), Tn=this.Tof(V,p);
+    var uv=function(q){ var e=this.sec.querySelector('.tgt[data-t="'+q+'"]'); return (e && !e.classList.contains("dflt"))? parseFloat(e.value) : NaN; }.bind(this);   /* 灰色（今の値のまま）は空と同じ */
+    var tT=uv("T"), tV=uv("V"), Tn=this.Tof(V,p);
     if((k==="V" || k==="P") && isFinite(tT) && tT>0){ if((tT-Tn)*d<=0.4){ toast(this.sec, (d>0? "加熱" : "冷却")+"では "+Math.round(tT)+" K にできない（いまは "+Math.round(Tn)+" K）。"+(d>0? "今より高い" : "今より低い")+"温度を入れよう。"); return null; }
       this._used="T";
       if(k==="V"){ var p2=NR3*tT/(V*1e3); if(Math.abs(p2-this.pw())<0.01) p2=this.pw();   /* 温度を整数にしたぶんのずれは、つり合いの圧力にそろえる */ return [V, p2]; }
@@ -3726,7 +3735,10 @@ var S3C = {
       tI.min=Math.ceil(lo/10)*10; tI.max=Math.floor(hi/10)*10; }
     if(vI){ var offV=!(this.kind==="T" || this.kind==="A"); vI.disabled=offV; vI.parentElement.classList.toggle("off", offV);
       if(this.kind==="T"){ lo=Math.max(0.5, pn2*Vn/3.25); hi=Math.min(5.5, pn2*Vn/0.25); } else { lo=Math.max(0.5, Vn*Math.pow(pn2/3.25,1/g)); hi=Math.min(5.5, Vn*Math.pow(pn2/0.25,1/g)); }
-      vI.min=(Math.ceil(lo*10-1e-6)/10).toFixed(1); vI.max=(Math.floor(hi*10+1e-6)/10).toFixed(1); } },
+      vI.min=(Math.ceil(lo*10-1e-6)/10).toFixed(1); vI.max=(Math.floor(hi*10+1e-6)/10).toFixed(1); }
+    /* 第45回：変化を切り替えたとき・状態が変わったときは、欄を今の値（灰色）にもどす */
+    if(tI){ tI.value=String(Math.round(this.Tof(Vn,pn2))); tI.classList.add("dflt"); }
+    if(vI){ vI.value=Vn.toFixed(2); vI.classList.add("dflt"); } },
   tick:function(dt){ var cu=this.cur; if(cu && !cu.drag){ cu.u=Math.min(1, cu.u+dt/this.SD); var q=this.at(cu, cu.u); this.V=q[0]; this.p=q[1];
       if(cu.u>=1){ if(this.snapTo0){ cu.b=[this.V0,this.p0]; this.snapTo0=false; } this.V=cu.b[0]; this.p=cu.b[1]; this.steps.push(cu); this.cur=null; this.run.state="idle"; this.check(); this.sync(); } }
     if(this.gg) this.gas.step(dt, this.gg.L, this.gg.h, 50*Math.sqrt(this.Tof(this.V,this.p)/300), 4);
