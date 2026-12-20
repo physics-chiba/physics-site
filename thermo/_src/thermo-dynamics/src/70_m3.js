@@ -162,21 +162,26 @@ function handVrange(k, a, g, Vlo, Vhi, plo, phi){ var f=function(pp){ return k==
    ・hideDis：押せないボタンは初めから出さない（③-3）。ボタンが 1 つも出ない行はかくし、全部かくれたらパネルもかくす */
 function makeOpPanel(sec, sim, id, hideDis){ var ctr=sec.querySelector(".ctrls"), pb=ctr.querySelector(".prepbox"), gs=pb.querySelectorAll(".pgrp"), ph=gs[0].querySelector(".ph"); if(ph) ph.textContent="準備";
   var og=gs[1]; if(!og) return null; var msg=document.createElement("div"); msg.className="pgrp pmsg"; pb.appendChild(msg);
-  og.querySelectorAll(".renote, .pnote").forEach(function(n){ msg.appendChild(n); });
+  og.querySelectorAll(".renote, .pnote").forEach(function(n){ if(!(hideDis && n.classList.contains("pnote"))) msg.appendChild(n); });   /* 第43回：③-3 の ⚠ の文は「操作」のパネルの中に出す */
   var op=document.createElement("div"); op.className="prepbox opp op"+id+(hideDis? " hidedis" : ""); op.appendChild(og);
   var oh=og.querySelector(".ph"); if(oh) oh.textContent="操作";
   var rows=[], cur=null; [].slice.call(og.childNodes).forEach(function(n){ if(n.classList && n.classList.contains("segbr")){ n.remove(); return; }
     if(!cur || (n.classList && n.classList.contains("pl2"))){ cur=document.createElement("div"); cur.className="oprow"; rows.push(cur); } cur.appendChild(n); });
-  if(hideDis){ var hd=document.createElement("div"); hd.className="ophd"; if(oh) hd.appendChild(oh); var box=document.createElement("div"); box.className="oprows"; rows.forEach(function(r){ box.appendChild(r); }); og.appendChild(hd); og.appendChild(box); }
+  var pn=null; if(hideDis) rows.forEach(function(r){ var q=r.querySelector(".pnote"); if(q){ pn=q; q.remove(); } });   /* 行はまだ og の外にあるので、行の中から探す */
+  if(hideDis){ var hd=document.createElement("div"); hd.className="ophd"; if(oh) hd.appendChild(oh); var box=document.createElement("div"); box.className="oprows"; rows.forEach(function(r){ box.appendChild(r); }); if(pn) box.appendChild(pn); og.appendChild(hd); og.appendChild(box); }
   else rows.forEach(function(r){ og.appendChild(r); });
   if(!msg.childNodes.length) msg.remove();
   sim.cv.parentElement.appendChild(op);
-  if(hideDis){ var upd=function(){ var any=false; op.querySelectorAll(".oprow").forEach(function(r){ var on=[].some.call(r.querySelectorAll("button.b"), function(b){ return !b.disabled; }); r.hidden=!on; if(on) any=true; }); op.hidden=!any; };
-    new MutationObserver(upd).observe(op, {subtree:true, attributes:true, attributeFilter:["disabled","class"]}); upd(); }
+  if(hideDis){ var upd=function(){ var any=false; op.querySelectorAll(".oprow").forEach(function(r){ var on=[].some.call(r.querySelectorAll("button.b"), function(b){ return !b.disabled; }); if(r.hidden!==!on) r.hidden=!on; if(on) any=true; });
+      var p2=op.querySelector(".pnote"); if(p2 && !p2.hidden) any=true; if(op.hidden!==!any) op.hidden=!any; };   /* 同じ値を入れ直すと hidden の変化として見張りにかかり、止まらなくなる。変わるときだけ入れる */
+    new MutationObserver(upd).observe(op, {subtree:true, attributes:true, attributeFilter:["disabled","class","hidden"]}); upd(); }
   return op; }
 /* パネルを置く：x・y は canvas の CSS px（canvas の左上から）。y はパネルの上端、yBot を渡すと下端をそこにそろえる。高さは sim._oph に覚える（大きいほうを残す。幅が変わったら測り直す） */
 function placeOpPanel(sim, x, maxw, y, yBot){ var op=sim.op3, cv=sim.cv; if(!op) return 0; if(sim._opW!==cv.width){ sim._opW=cv.width; sim._ophMax=0; }
-  op.style.left=(cv.offsetLeft+x)+"px"; op.style.maxWidth=maxw+"px";
+  var L=cv.offsetLeft+x, tb=cv.parentElement.querySelector(":scope > .tvbtn");
+  if(tb && tb.offsetWidth){ var T0=cv.offsetTop+(yBot!=null? yBot-(op.offsetHeight||0) : y);   /* 第43回：「T-V 図」のボタンと横に重なるときは、パネルの幅をボタンの手前までにする */
+    if(tb.offsetTop<T0+(op.offsetHeight||0)+6 && tb.offsetTop+tb.offsetHeight>T0-6 && tb.offsetLeft>L) maxw=Math.min(maxw, tb.offsetLeft-L-10); }
+  op.style.left=L+"px"; op.style.maxWidth=maxw+"px";
   var oh=op.hidden? 0 : op.offsetHeight; if(oh>(sim._ophMax||0)) sim._ophMax=oh;
   op.style.top=(cv.offsetTop+(yBot!=null? yBot-oh : y))+"px"; return oh; }
 var S31 = {
@@ -329,7 +334,7 @@ var S32 = {
     if(this.gg0 && this.gas0 && !this.touched) this.gas0.step(dt, this.gg0.L, this.gg0.h, 52*Math.sqrt(this.Tof(this.VA,this.pA)/300), 4); },   /* 第11回：変化させたら「初め」は止める */
   draw:function(){
     /* 第42回：「操作」のパネルを、変化の矢印と「変化後」のあいだに入れる。入りきらないときは ex だけ図を高くする（下の図の位置を下げる） */
-    var self=this, f=fitCanvas(this.cv, function(W){ var nar=W<700, oph=(self._ophMax||74), exOf=function(H0){ var hf=(nar? H0*0.36 : H0)/2, hh=Math.min(64, hf*0.40); return Math.max(0, Math.round(hh/2+66+84+oph-hf)); };
+    var self=this, f=fitCanvas(this.cv, function(W){ var nar=W<700, oph=(self._ophMax||74), exOf=function(H0){ var hf=(nar? H0*0.36 : H0)/2, hh=Math.min(64, hf*0.40); return Math.max(0, Math.round(nar? hh/2+66+84+oph-hf : hh+92+oph-hf)); };   /* 第43回：広い画面はピストンの右上（③-1 と同じ）に置くぶん */
       if(nar){ var Hn=clamp(W*3.1, 1150, 1280); self._ex=exOf(Hn); return OYW+Hn+self._ex; }
       /* 画面の高さに合わせる上限（m3Cap）は、ex もふくめた全体にかける */
       var full=clamp(W*0.46, 480, 560), ex=exOf(full), tot=m3Cap(self, full+ex+OYW), H0=tot-OYW-ex; ex=exOf(H0); H0=tot-OYW-ex; self._ex=ex; return OYW+H0+ex; }), c=f.c, W=f.W, H=f.H;
@@ -356,9 +361,13 @@ var S32 = {
     drawCylinder(c, new CylFrame(ox, cy0, "right"), o0);
     cvPanel(c, top[0]+10, cy0-62, pw, this.pA, this.VA, TA, {hc:31, lab:"初め", U:true});
     /* 太い下向きの矢印 */
-    var ax=ox+Lmax*0.30, oh32=placeOpPanel(this, top[0]+10, top[2]-top[0]-20, 0, OYW+cy1-62-22), ay0=cy0+h/2+24, ay1=Math.max(ay0+20, cy1-62-22-oh32-8);   /* 第42回：矢印は「操作」のパネルの上まで */
-    blockArrow(c, ax, ay0, ax, ay1, 14, "#9aa1ab");
-    T(c, this.NM[kind]+({V:"（ピストン固定）", A:"（断熱材・手で動かす）", P:"（ピストンは自由に動ける）", T:"（恒温槽・手で動かす）"})[kind], ax+20, (ay0+ay1)/2, {size:12, bold:true, col:"#3a414c", halo:true});
+    var knm=this.NM[kind]+({V:"（ピストン固定）", A:"（断熱材・手で動かす）", P:"（ピストンは自由に動ける）", T:"（恒温槽・手で動かす）"})[kind];
+    if(narrow){   /* 第42回：せまい画面は、矢印と「変化後」のあいだに全幅で */
+      var ax=ox+Lmax*0.30, oh32=placeOpPanel(this, top[0]+10, top[2]-top[0]-20, 0, OYW+cy1-62-22), ay0=cy0+h/2+24, ay1=Math.max(ay0+20, cy1-62-22-oh32-8);
+      blockArrow(c, ax, ay0, ax, ay1, 14, "#9aa1ab"); T(c, knm, ax+20, (ay0+ay1)/2, {size:12, bold:true, col:"#3a414c", halo:true});
+    } else {   /* 第43回：広い画面は ③-1 と同じく、変化後のピストンの右上（温度計の右）に。矢印はシリンダーの左へ寄せ、変化の名前は矢印の右上に */
+      var ax2=ox-18, ay0=cy0+h/2+18, ay1=cy1-h/2-18; placeOpPanel(this, ox+58, Math.max(200, top[2]-ox-58+30), 0, OYW+cy1-h/2-44);
+      blockArrow(c, ax2, ay0, ax2, ay1, 14, "#9aa1ab"); T(c, knm, ax2+14, ay0+12, {size:12, bold:true, col:"#3a414c", halo:true}); }
     /* 変化後（いまの状態） */
     var L=Lof(V); this.gg={L:L, h:h};
     drawCylinder(c, new CylFrame(ox, cy1, "right"), opt(L, Tk, this.gas, true));
@@ -616,28 +625,31 @@ var S3C = {
       cont:(k==="T"? "bath" : "ins"), bathT:Tk, noInsLab:true, heater:(k!==null), heat:(live && (k==="V"||k==="P"||k==="L")? heat : 0), bathFlow:(live && k==="T"? heat : 0), clk:this.clk, thermo:true, thLen:16, p0:false, pvt:false});
     /* おもり（ピストンの上に積む） */
     var top=by-6-L-9; for(var i=0;i<wk;i++){ c.save(); c.fillStyle="#6d747d"; c.strokeStyle="#2b323c"; c.lineWidth=1; rrect(c, cx-cw*0.30, top-11*(i+1), cw*0.60, 10, 2); c.fill(); c.stroke(); c.restore(); }
-    if(wk) T(c, "おもり ×"+wk, cx+cw/2+10, top-6, {size:10, bold:true, col:"#3a414c", halo:true});
+    if(wk){ if(narrow) T(c, "おもり ×"+wk, cx+cw/2+10, top-6, {size:10, bold:true, col:"#3a414c", halo:true});
+      else T(c, "おもり ×"+wk, cx, top-11*wk-7, {size:9.5, bold:true, col:"#3a414c", halo:true, align:"center"}); }   /* 第43回：広い画面は右に「操作」のパネルがあるので、おもりの上に */
     cvPanel(c, x0+6, yT+24, pw, p, V, Tk, {hc:29, lab:lab, labCol:labCol, U:true}); if(lab==="現在"){ this._pb=yT+24+4*33+OYW; if(!(this.done && this.done.length)) this._pr=this._pb/(this.cv._H||1); }   /* 第33回 */
-    if((k==="T" || k==="A") && lab==="現在") T(c, "↕ ドラッグ", cx+cw/2+12, by-6-L-34, {size:11, bold:true, col:"#9c4e06", halo:true});   /* 第26回 */
+    if((k==="T" || k==="A") && lab==="現在"){ if(narrow) T(c, "↕ ドラッグ", cx+cw/2+12, by-6-L-34, {size:11, bold:true, col:"#9c4e06", halo:true});   /* 第26回 */
+      else T(c, "↕ ドラッグ", cx, by-6-Lmax-18, {size:11, bold:true, col:"#9c4e06", halo:true, align:"center"}); }   /* 第43回：広い画面はシリンダーの上に */
     return {L:L, h:cw, cx:cx, yB:by-6, Lmax:Lmax}; },
   draw:function(){
     var self=this, done=this.done, nF=done? done.length : 0;
     /* 第42回：「操作」のパネルを、変化の矢印と「現在」のあいだに入れる（exS だけ下げ、図を高くする） */
-    var exS=Math.round((this._ophMax||40)+12); this._exS=exS;
+    var exS=(this.cv.clientWidth||0)<700? Math.round((this._ophMax||40)+12) : 0; this._exS=exS;   /* 第43回：広い画面はピストンの右上に置くので下げない */
     var f=fitCanvas(this.cv, function(W){ var nar=W<700, main=nar? clamp(W*4.1, 1480, 1640) : (nF? clamp(W*0.46, 500, 550) : m3Cap(self, OYW+clamp(W*0.46, 500, 550)+exS)-OYW-exS), extra=0;   /* 第13回：U のタイルのぶん高く。第42回：上限は exS もふくめた全体にかける */
       if(nF){ var cols=nar? 2 : nF, rows=Math.ceil(nF/cols); extra=rows*(nar? 210 : 230)+70+(nF+5)*24+120; } return OYW+main+extra+exS; }), c=f.c, W=f.W, H=f.H;
     c.clearRect(0,0,W,H); c.translate(0,OYW); H-=OYW;   /* 第16回：上に「表示 気体の仕事」のぶんのすき間 */
     var narrow=W<700, mainH=narrow? clamp(W*4.1, 1480, 1640) : (nF? clamp(W*0.46, 500, 550) : H-exS), cu=this.cur, live=!!cu, kNow=cu? cu.k : this.kind, V=this.V, p=this.p, Tk=this.Tof(V,p);
     var e=cu? this.en({k:cu.k, a:cu.a, b:this.at(cu,cu.u)}) : null, heat=e? (e[0]>1? 1 : e[0]<-1? -1 : 0) : 0;
     /* 区画：左＝初めと現在のシリンダー、まん中＝p-V 図、右＝熱力学第一法則の棒 */
-    var L1=narrow? [0,0,W,mainH*0.33] : [0,0,W*0.32,mainH], PVr=narrow? [0,mainH*0.33+exS,W,mainH*0.67+exS] : [W*0.32,0,W*0.70,mainH], Br=narrow? [0,mainH*0.68+exS,W,mainH+exS] : [W*0.71,mainH*0.04,W,mainH];
+    var L1=narrow? [0,0,W,mainH*0.33] : [0,0,W*0.36,mainH], PVr=narrow? [0,mainH*0.33+exS,W,mainH*0.67+exS] : [W*0.36,0,W*0.70,mainH],   /* 第43回：左の列を 0.32→0.36（ピストンの右上に「操作」） */ Br=narrow? [0,mainH*0.68+exS,W,mainH+exS] : [W*0.71,mainH*0.04,W,mainH];
     var hB=(L1[3]-L1[1]-40)/2, T0=this.Tof(this.V0,this.p0);
     /* 第11回：上の図は「変化前」…いまの変化（同じ操作を続けたまとまり）が始まる前の状態。静止図で、手などはかかない */
     var cc0=this.curChange(), Vb=cc0? cc0.a[0] : this.V0, pb=cc0? cc0.a[1] : this.p0, wb=cc0? (cc0.wk||0) : this.wk;
     var g0=this.cyl(c, L1[0], L1[1], L1[2]-L1[0], hB, Vb, pb, this.Tof(Vb,pb), this.gas0, false, "変化前", "#14171c", null, 0, wb, narrow); this.gg0=g0;
     var ax=L1[0]+(narrow? 84 : 94)+80; blockArrow(c, ax, L1[1]+hB+2, ax, L1[1]+hB+36, 13, "#9aa1ab");
-    placeOpPanel(this, L1[0]+6, narrow? W-12 : L1[2]-L1[0]+24, OYW+L1[1]+hB+42);   /* 広い画面は p-V 図の左の余白まで使ってよい（T-V 図のボタンより左） */   /* 第42回：矢印のすぐ下・「現在」の上 */
+    if(narrow) placeOpPanel(this, L1[0]+6, W-12, OYW+L1[1]+hB+42);   /* 第42回：せまい画面は矢印のすぐ下・「現在」の上 */
     var g1=this.cyl(c, L1[0], L1[1]+hB+40+exS, L1[2]-L1[0], hB, V, p, Tk, this.gas, live, "現在", "#c0392b", kNow, heat, this.wk, narrow); this.gg=g1;
+    if(!narrow) placeOpPanel(this, g1.cx+g1.h/2+16, L1[2]-(g1.cx+g1.h/2+16)+34, OYW+g1.yB-g1.Lmax-6);   /* 第43回：「現在」のピストンの右上（シリンダーの上端から） */
     T(c, cu? (cu.k==="L"? this.knm({k:"L", a:cu.a, b:cu.b})+"の変化" : this.NM[cu.k])+"中" : this.NM[this.kind]+"を選んでいる", ax+22, L1[1]+hB+20, {size:11.5, bold:true, col:cu? this.CC[cu.k] : "#3a414c", halo:true});
     /* p-V 図 */
     graphTitle(c, "p-V 図（変化の記録）", PVr[0]+20, PVr[1]+20);
