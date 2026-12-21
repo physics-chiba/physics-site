@@ -155,13 +155,11 @@ function drawCylinder(c, F, o){
   if(o.thermo){ var tx=o.thx||(o.heater? 30 : 18), tl=o.thLen||58;
     thermometer(c, tx, -hh+Math.min(h*0.42, 26), -hh-wt-tl, clamp(o.T||300,100,700), 100, 700, {noVal:true, noNum:true, tw:8, br:6});
     out.thermoTop=F.to(tx, -hh-wt-tl); }
-  /* 第47回：加熱・冷却の矢印。温度計のすぐ上（温度計の差しこんだ部分の真上）に、太く白ふちで描く。
-     加熱はヒーターから気体へ（閉じた端から離れる向き）、冷却は気体からヒーターへ（逆向き） */
-  if(o.heater && o.heat && !o.bathEsc && L>26){ var ph=((o.clk||0)*0.9)%1, tx2=o.thx||30, tip=Math.min(h*0.42, 26),
-      a0=(o.thermo? tx2+13 : 16), len=clamp(L-a0-6, 0, 62), yA=o.thermo? -hh+tip/2+1 : 0, lwA=Math.min(17, h*0.22);
-    if(len<26){ a0=12; len=clamp(L-a0-6, 0, 50); yA=o.thermo? hh*0.35 : 0; }   /* 気体がうすいときは閉じた端の近く（温度計の反対がわ） */
-    if(len>=16){ out.heatArr=true; if(o.heat>0) heatFlow(c, a0, yA, a0+len, yA, lwA, ph, {k:1, halo:true});
-      else heatFlow(c, a0+len, yA, a0, yA, lwA, ph, {k:1, cool:true, halo:true}); } }
+  /* 第48回：加熱・冷却の矢印。位置は前のまま（閉じた端の中央、ヒーターから軸にそって）。温度計に隠れないよう、温度計のあと（前面）に、太く白ふちで描く。
+     加熱はヒーターから気体へ、冷却は気体からヒーターへ */
+  if(o.heater && o.heat && !o.bathEsc && L>26){ var ph=((o.clk||0)*0.9)%1, lwA=Math.min(16, h*0.2); out.heatArr=true;
+    if(o.heat>0) heatFlow(c, 18, 0, Math.max(30,Math.min(52,L-6)), 0, lwA, ph, {k:1, halo:true});
+    else heatFlow(c, Math.max(30,Math.min(54,L-6)), 0, 16, 0, lwA, ph, {k:1, cool:true, halo:true}); }
   F.end(c);
   out.rodEnd=F.to(L+pt+(o.rod||0), 0);
   /* 手：棒の先をにぎる（腕は外向き） */

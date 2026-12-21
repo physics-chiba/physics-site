@@ -1713,13 +1713,11 @@ function drawCylinder(c, F, o){
   if(o.thermo){ var tx=o.thx||(o.heater? 30 : 18), tl=o.thLen||58;
     thermometer(c, tx, -hh+Math.min(h*0.42, 26), -hh-wt-tl, clamp(o.T||300,100,700), 100, 700, {noVal:true, noNum:true, tw:8, br:6});
     out.thermoTop=F.to(tx, -hh-wt-tl); }
-  /* 第47回：加熱・冷却の矢印。温度計のすぐ上（温度計の差しこんだ部分の真上）に、太く白ふちで描く。
-     加熱はヒーターから気体へ（閉じた端から離れる向き）、冷却は気体からヒーターへ（逆向き） */
-  if(o.heater && o.heat && !o.bathEsc && L>26){ var ph=((o.clk||0)*0.9)%1, tx2=o.thx||30, tip=Math.min(h*0.42, 26),
-      a0=(o.thermo? tx2+13 : 16), len=clamp(L-a0-6, 0, 62), yA=o.thermo? -hh+tip/2+1 : 0, lwA=Math.min(17, h*0.22);
-    if(len<26){ a0=12; len=clamp(L-a0-6, 0, 50); yA=o.thermo? hh*0.35 : 0; }   /* 気体がうすいときは閉じた端の近く（温度計の反対がわ） */
-    if(len>=16){ out.heatArr=true; if(o.heat>0) heatFlow(c, a0, yA, a0+len, yA, lwA, ph, {k:1, halo:true});
-      else heatFlow(c, a0+len, yA, a0, yA, lwA, ph, {k:1, cool:true, halo:true}); } }
+  /* 第48回：加熱・冷却の矢印。位置は前のまま（閉じた端の中央、ヒーターから軸にそって）。温度計に隠れないよう、温度計のあと（前面）に、太く白ふちで描く。
+     加熱はヒーターから気体へ、冷却は気体からヒーターへ */
+  if(o.heater && o.heat && !o.bathEsc && L>26){ var ph=((o.clk||0)*0.9)%1, lwA=Math.min(16, h*0.2); out.heatArr=true;
+    if(o.heat>0) heatFlow(c, 18, 0, Math.max(30,Math.min(52,L-6)), 0, lwA, ph, {k:1, halo:true});
+    else heatFlow(c, Math.max(30,Math.min(54,L-6)), 0, 16, 0, lwA, ph, {k:1, cool:true, halo:true}); }
   F.end(c);
   out.rodEnd=F.to(L+pt+(o.rod||0), 0);
   /* 手：棒の先をにぎる（腕は外向き） */
@@ -2277,8 +2275,9 @@ function drawCyl3D(c, o){
       return {X:cx+u*R, Y:yB-r-(L-2*r)*q.x-w*ry, w:w}; }).sort(function(a,b){ return b.w-a.w; });
     ms.forEach(function(m){ ball(c, m.X, m.Y, r*(1-0.12*m.w), 0, heatCol(gasLv(o.T))); }); }
   if(o.heater && o.heat){ var ph=((o.clk||0)*0.9)%1, lwA=Math.min(17, R*0.3);   /* 第47回：加熱・冷却の矢印を太く白ふちで、分子の上に */
-    if(o.heat>0 && L>50) heatFlow(c, cx+R*0.45, yB-14, cx+R*0.45, Math.max(yP+8, yB-72), lwA, ph, {k:1, halo:true});
-    if(o.heat<0 && L>50) heatFlow(c, cx+R*0.45, Math.max(yP+8, yB-72), cx+R*0.45, yB-14, lwA, ph, {k:1, cool:true, halo:true}); }
+    /* 第48回：位置は前のまま（加熱は底のヒーターから上へ、冷却は横へ） */
+    if(o.heat>0 && L>60) heatFlow(c, cx+R*0.45, yB-16, cx+R*0.45, Math.max(yP+8, yB-62), lwA, ph, {k:1, halo:true});
+    if(o.heat<0) heatFlow(c, cx+R*0.25, yB-Math.min(L*0.45, 70), cx+R+wt+34, yB-Math.min(L*0.45, 70), lwA, ph, {k:1, cool:true, halo:true}); }
   /* ピストン（円板） */
   var pc=pistonCols(o.pr);
   c.fillStyle=pc[1]; c.fillRect(cx-R, yP-pt, 2*R, pt); ell(yP, R, pc[1], "#3a4654", 1);
@@ -3840,7 +3839,12 @@ var S3C = {
       if(uu>=1){ var m=self.at(sg,0.45), n2=self.at(sg,0.6); arrow(c, P.X(m[0]),P.Y(m[1]),P.X(n2[0]),P.Y(n2[1]), self.CC[sg.k], 1.6, 8); } });
     /* 頂点（まとめた変化の終わり）と温度 */
     var ch=this.changes(), used=[];
-    var lab=function(V2,p2,Tq,txt){ var X=P.X(V2), Y=P.Y(p2), dy=-12; used.forEach(function(u2){ if(Math.abs(u2[0]-X)<40 && Math.abs(u2[1]-(Y+dy))<14) dy=+16; }); used.push([X,Y+dy]);
+    /* 第48回：温度の文字は、すぐ上（下）に別の点があれば反対がわに置く（A の 300 K も動かす）。定積で加熱すると、新しい点は A の真上に来るため */
+    var pts=[[P.X(this.V0),P.Y(this.p0)],[P.X(V),P.Y(p)]]; ch.forEach(function(c2){ pts.push([P.X(c2.b[0]),P.Y(c2.b[1])]); });
+    var lab=function(V2,p2,Tq,txt){ var X=P.X(V2), Y=P.Y(p2), up=false, dn=false;
+      pts.forEach(function(q){ var dX=Math.abs(q[0]-X), dY=q[1]-Y; if(dX<40 && Math.abs(dY)>2 && Math.abs(dY)<40){ if(dY<0) up=true; else dn=true; } });
+      var dy=(up && !dn)? +16 : -12;
+      used.forEach(function(u2){ if(Math.abs(u2[0]-X)<40 && Math.abs(u2[1]-(Y+dy))<14) dy=(dy<0)? +16 : -12; }); used.push([X,Y+dy]);
       dot(c, X, Y, 4, "#3a414c"); if(self.showT) ptTemp(c, X, Y, Tq, {dy:dy}); if(txt) T(c, txt, X-8, Y+14, {size:12, bold:true, align:"right", halo:true}); };
     lab(this.V0, this.p0, T0, "A");
     ch.forEach(function(c2,i){ if(i===ch.length-1 && self.eq(c2.b[0],self.V0) && self.eq(c2.b[1],self.p0)) return; lab(c2.b[0], c2.b[1], self.Tof(c2.b[0],c2.b[1]), self.done? self.NMS[i+1] : ""); });

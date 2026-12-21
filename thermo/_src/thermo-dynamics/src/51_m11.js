@@ -79,8 +79,9 @@ function drawCyl3D(c, o){
       return {X:cx+u*R, Y:yB-r-(L-2*r)*q.x-w*ry, w:w}; }).sort(function(a,b){ return b.w-a.w; });
     ms.forEach(function(m){ ball(c, m.X, m.Y, r*(1-0.12*m.w), 0, heatCol(gasLv(o.T))); }); }
   if(o.heater && o.heat){ var ph=((o.clk||0)*0.9)%1, lwA=Math.min(17, R*0.3);   /* 第47回：加熱・冷却の矢印を太く白ふちで、分子の上に */
-    if(o.heat>0 && L>50) heatFlow(c, cx+R*0.45, yB-14, cx+R*0.45, Math.max(yP+8, yB-72), lwA, ph, {k:1, halo:true});
-    if(o.heat<0 && L>50) heatFlow(c, cx+R*0.45, Math.max(yP+8, yB-72), cx+R*0.45, yB-14, lwA, ph, {k:1, cool:true, halo:true}); }
+    /* 第48回：位置は前のまま（加熱は底のヒーターから上へ、冷却は横へ） */
+    if(o.heat>0 && L>60) heatFlow(c, cx+R*0.45, yB-16, cx+R*0.45, Math.max(yP+8, yB-62), lwA, ph, {k:1, halo:true});
+    if(o.heat<0) heatFlow(c, cx+R*0.25, yB-Math.min(L*0.45, 70), cx+R+wt+34, yB-Math.min(L*0.45, 70), lwA, ph, {k:1, cool:true, halo:true}); }
   /* ピストン（円板） */
   var pc=pistonCols(o.pr);
   c.fillStyle=pc[1]; c.fillRect(cx-R, yP-pt, 2*R, pt); ell(yP, R, pc[1], "#3a4654", 1);

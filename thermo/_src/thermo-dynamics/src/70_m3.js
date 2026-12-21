@@ -697,7 +697,12 @@ var S3C = {
       if(uu>=1){ var m=self.at(sg,0.45), n2=self.at(sg,0.6); arrow(c, P.X(m[0]),P.Y(m[1]),P.X(n2[0]),P.Y(n2[1]), self.CC[sg.k], 1.6, 8); } });
     /* 頂点（まとめた変化の終わり）と温度 */
     var ch=this.changes(), used=[];
-    var lab=function(V2,p2,Tq,txt){ var X=P.X(V2), Y=P.Y(p2), dy=-12; used.forEach(function(u2){ if(Math.abs(u2[0]-X)<40 && Math.abs(u2[1]-(Y+dy))<14) dy=+16; }); used.push([X,Y+dy]);
+    /* 第48回：温度の文字は、すぐ上（下）に別の点があれば反対がわに置く（A の 300 K も動かす）。定積で加熱すると、新しい点は A の真上に来るため */
+    var pts=[[P.X(this.V0),P.Y(this.p0)],[P.X(V),P.Y(p)]]; ch.forEach(function(c2){ pts.push([P.X(c2.b[0]),P.Y(c2.b[1])]); });
+    var lab=function(V2,p2,Tq,txt){ var X=P.X(V2), Y=P.Y(p2), up=false, dn=false;
+      pts.forEach(function(q){ var dX=Math.abs(q[0]-X), dY=q[1]-Y; if(dX<40 && Math.abs(dY)>2 && Math.abs(dY)<40){ if(dY<0) up=true; else dn=true; } });
+      var dy=(up && !dn)? +16 : -12;
+      used.forEach(function(u2){ if(Math.abs(u2[0]-X)<40 && Math.abs(u2[1]-(Y+dy))<14) dy=(dy<0)? +16 : -12; }); used.push([X,Y+dy]);
       dot(c, X, Y, 4, "#3a414c"); if(self.showT) ptTemp(c, X, Y, Tq, {dy:dy}); if(txt) T(c, txt, X-8, Y+14, {size:12, bold:true, align:"right", halo:true}); };
     lab(this.V0, this.p0, T0, "A");
     ch.forEach(function(c2,i){ if(i===ch.length-1 && self.eq(c2.b[0],self.V0) && self.eq(c2.b[1],self.p0)) return; lab(c2.b[0], c2.b[1], self.Tof(c2.b[0],c2.b[1]), self.done? self.NMS[i+1] : ""); });
