@@ -154,6 +154,26 @@
     g.xr = xr; g.yr = yr;
     return g;
   }
+  /* 散布図を、x と y の平均の線で 4 つに分ける（r の符号のしくみ。2026-12-21）
+     g は scatter() の戻り値、pts は [{x,y}]。右上・左下（＋）と左上・右下（−）の点の数を返す。 */
+  function quadrants(ctx, area, g, pts) {
+    var mx = TK.stat.mean(pts.map(function (p) { return p.x; })), my = TK.stat.mean(pts.map(function (p) { return p.y; }));
+    var X = Math.max(area.x, Math.min(area.x + area.w, g.X(mx))), Y = Math.max(area.y, Math.min(area.y + area.h, g.Y(my))), pos = 0, neg = 0;
+    pts.forEach(function (p) { var s = (p.x - mx) * (p.y - my); if (s > 0) pos++; else if (s < 0) neg++; });
+    ctx.save();
+    ctx.fillStyle = 'rgba(22,99,181,.09)'; ctx.fillRect(X, area.y, area.x + area.w - X, Y - area.y); ctx.fillRect(area.x, Y, X - area.x, area.y + area.h - Y);
+    ctx.fillStyle = 'rgba(209,53,43,.08)'; ctx.fillRect(area.x, area.y, X - area.x, Y - area.y); ctx.fillRect(X, Y, area.x + area.w - X, area.y + area.h - Y);
+    ctx.strokeStyle = C.ink2; ctx.lineWidth = 1.3; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(X, area.y); ctx.lineTo(X, area.y + area.h); ctx.moveTo(area.x, Y); ctx.lineTo(area.x + area.w, Y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = f(12, true); ctx.textBaseline = 'top';
+    var lab = function (t, x, y, al, col) { ctx.textAlign = al; var w = ctx.measureText(t).width; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(al === 'right' ? x - w - 3 : x - 3, y - 1, w + 6, 16); ctx.fillStyle = col; ctx.fillText(t, x, y); };
+    lab('＋', area.x + area.w - 6, area.y + 4, 'right', TK.COLORS[0]); lab('＋', area.x + 6, area.y + area.h - 20, 'left', TK.COLORS[0]);
+    lab('−', area.x + 6, area.y + 4, 'left', TK.COLORS[1]); lab('−', area.x + area.w - 6, area.y + area.h - 20, 'right', TK.COLORS[1]);
+    ctx.font = f(11); ctx.fillStyle = C.ink2; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    if (X + 4 < area.x + area.w - 60) ctx.fillText('x の平均', X + 4, area.y + area.h - 4);
+    ctx.textBaseline = 'bottom'; ctx.fillText('y の平均', area.x + 26, Y - 3);
+    ctx.restore();
+    return { pos: pos, neg: neg, mx: mx, my: my };
+  }
   TK.COLORS = ['#1663b5', '#d1352b', '#e07b18', '#1c8f4a'];
-  TK.plot = { frame: frame, bins: bins, hist: hist, boxes: boxes, scatter: scatter };
+  TK.plot = { frame: frame, bins: bins, hist: hist, boxes: boxes, scatter: scatter, quadrants: quadrants };
 })(window.TK || (window.TK = {}));

@@ -74,7 +74,8 @@
     <h4 class="subh">r を動かしてみよう</h4>
     <p class="desc"><span class="todo">スライダーで r を変えて、点の並び方を見よう。「点を作り直す」を押すと、同じ r のまま別の点になります。</span></p>
     <div class="slider"><label class="lbl" for="rSl">相関係数 r</label><input type="range" id="rSl" min="-1" max="1" step="0.05" value="0.6"><output id="rOut">0.60</output>
-      <button type="button" class="btn" id="rNew">点を作り直す</button></div>
+      <button type="button" class="btn" id="rNew">点を作り直す</button>
+      <label class="chk"><input type="checkbox" id="rsQuad"> 平均の線で 4 つに分ける（r の＋・− のしくみ）</label></div>
     <div class="grid2 g125">
       <div class="fig" style="height:340px"><canvas id="cvRs" role="img" aria-label="r を変えた散布図"></canvas></div>
       <div><div class="metrics" id="rsMetrics"></div><div id="rsBar"></div><p class="callout blue" id="rsRead"></p></div>
@@ -112,15 +113,21 @@
   </div>
 
   <div class="sec" id="s2-4">
-    <div class="sec-head"><span class="secnum">②-4</span><h3>p 値の意味を、くり返して確かめる</h3></div>
-    <p class="desc">「もし本当は差がない」なら、どちらのグループの人かという名札は、得点と関係ありません。そこで、②-3 の全員の名札をまぜて配り直し、平均の差を計算します。これを何度もくり返すと、<b>偶然だけで出る平均の差</b>のヒストグラムができます。実際の差（赤い線）より外側になった割合が、だいたい p 値です。</p>
-    <p class="desc"><span class="todo">「100 回まぜる」を何回か押して、ヒストグラムがどんな形になるか見よう。②-3 の A・B・C を変えてもためそう。</span></p>
+    <div class="sec-head"><span class="secnum">②-4</span><h3>p 値の意味：差がない世界で、何度もくじを引いてみる</h3></div>
+    <p class="desc">選挙の出口調査で、投票した人の一部だけに聞くと、全体の結果と少しずれます。だれに聞いたかという<b>選び方の偶然</b>で、結果がぶれるからです。②-3 の平均の差も、この偶然のぶれかもしれません。そこで、<b>勉強法の効果がまったくない学年</b>（試しても試さなくても、得点の分布が同じ）を考えます。そこから 2 つのグループを何度も取り出して、偶然だけでどのくらいの差が出るかを確かめます。</p>
+    <p class="desc"><span class="todo">まず「1 回取り出す」で、何をしているかを見よう。次に「10 回」「100 回」で、偶然の差がどのくらいばらつくかを見よう。②-3 の A・B・C を変えてもためそう。</span></p>
     <div class="row" style="margin-top:8px"><span class="lbl" id="sCaseLbl"></span>
-      <button type="button" class="btn" id="sh1">1 回まぜる</button><button type="button" class="btn" id="sh100">100 回まぜる</button><button type="button" class="btn primary" id="sh1000">1000 回まぜる</button>
+      <button type="button" class="btn" id="sh1">1 回取り出す</button><button type="button" class="btn" id="sh10">10 回取り出す</button><button type="button" class="btn primary" id="sh100">100 回取り出す</button>
       <button type="button" class="btn" id="shReset">やり直す</button></div>
-    <div class="fig" style="height:320px;margin-top:10px"><canvas id="cvSh" role="img" aria-label="名札をまぜたときの平均の差のヒストグラム"></canvas></div>
+    <div class="grid2">
+      <div><div class="fig" style="height:360px;margin-top:10px"><canvas id="cvPop" role="img" aria-label="効果がない学年から 2 つのグループを取り出す図"></canvas></div><p class="figcap">上：勉強法の効果がない学年 400 人（点 1 つが 1 人）。下：取り出した 2 つのグループと、それぞれの平均値（縦の線）。</p></div>
+      <div><div class="fig" style="height:360px;margin-top:10px"><canvas id="cvSh" role="img" aria-label="取り出したときの平均の差を積み上げた図"></canvas></div><p class="figcap">取り出すたびに、平均の差を 1 つの四角にして積み上げます。赤い線は ②-3 の実際の差。</p></div>
+    </div>
+    <h4 class="subh">取り出した結果（新しい順に 10 回分）</h4>
+    <div class="drawgrid" id="drawGrid"></div>
     <div class="metrics" id="shMetrics"></div>
     <p class="callout blue" id="shRead"></p>
+    <p class="note">実際の研究では、学年全体（母集団）の得点は分かりません。t 検定では、手元の 2 つのグループの散らばりと人数から、この「偶然だけで出る差のばらつき」を計算で求めて、p 値を出しています。</p>
   </div>
 </section>
 
@@ -132,7 +139,7 @@
     <p class="desc">値をいくつかの区間（階級）に分け、区間に入る人数（度数）を柱の高さで表すのがヒストグラムです。柱はすきまなく並べます。<span class="todo">階級幅を変えて、山の形がどう変わるか見よう。</span></p>
     <p class="note"><b>注目点：</b>階級幅が広すぎると形がつぶれ、狭すぎるとでこぼこになって、どちらも全体の形が読みにくくなる。</p>
     <div class="row" style="margin-top:8px"><span class="lbl">データ</span><span class="seg" id="hData"><button type="button" data-k="x" aria-pressed="true">学習時間（40 人）</button><button type="button" data-k="y" aria-pressed="false">テスト得点（40 人）</button></span></div>
-    <div class="row" style="margin-top:8px"><span class="lbl">階級幅</span><span class="seg" id="hWidth"></span></div>
+    <div class="row" style="margin-top:8px"><span class="lbl">階級幅</span><span class="seg" id="hWidth"></span><label class="chk"><input type="checkbox" id="hDots"> 1 人 1 人を点で表示</label></div>
     <div class="fig" style="height:330px;margin-top:10px"><canvas id="cvH" role="img" aria-label="ヒストグラム"></canvas></div>
     <p class="callout blue" id="hRead"></p>
   </div>
@@ -152,6 +159,12 @@
     <div class="sec-head"><span class="secnum">③-3</span><h3>箱ひげ図と四分位数</h3></div>
     <p class="desc">データを小さい順に並べて 4 つに分ける区切りが四分位数です（第 1 四分位数・中央値・第 3 四分位数）。箱の中に、真ん中の半分の人が入ります。<span class="todo">2 つのクラスの箱の長さをくらべよう。点を表示して、箱との対応も確かめよう。</span></p>
     <p class="note"><b>注目点：</b>中央値が同じでも、箱の長さ（四分位範囲）がちがえば、散らばり方がちがう。</p>
+    <h4 class="subh">箱ひげ図のつくり方（12 人の例）</h4>
+    <p class="desc"><span class="todo">「次へ」を押して、12 人の得点から箱ひげ図ができるまでを順に見よう。</span></p>
+    <div class="row"><button type="button" class="btn" id="bxPrev">◀ もどる</button><button type="button" class="btn primary" id="bxNext">次へ ▶</button><span class="lbl" id="bxStep"></span></div>
+    <div class="fig" style="height:300px;margin-top:8px"><canvas id="cvBx" role="img" aria-label="箱ひげ図のつくり方"></canvas></div>
+    <p class="callout blue" id="bxRead"></p>
+    <h4 class="subh">2 つのクラスをくらべる</h4>
     <div class="row" style="margin-top:8px"><label class="chk"><input type="checkbox" id="bDots" checked> 1 人 1 人の点を表示</label><label class="chk"><input type="checkbox" id="bLabels" checked> 5 つの数の名前を表示</label></div>
     <div class="fig" style="height:380px;margin-top:10px"><canvas id="cvB" role="img" aria-label="2 つのクラスの箱ひげ図"></canvas></div>
     <div id="bTable" style="margin-top:10px"></div>
@@ -192,7 +205,10 @@
     <div class="sec-head"><span class="secnum">④-3</span><h3>相関と因果</h3></div>
     <p class="desc">ある町の 12 か月の「アイスクリームの売上」と「水の事故の件数」には、強い正の相関があります。では、アイスを食べると事故が増えるのでしょうか。<span class="todo">3 つの組み合わせを順に見て、本当の理由を考えよう。</span>（説明のために作ったデータです）</p>
     <div class="row" style="margin-top:8px"><span class="seg" id="cData"><button type="button" data-k="ia" aria-pressed="true">アイスの売上 と 水の事故</button><button type="button" data-k="ti" aria-pressed="false">気温 と アイスの売上</button><button type="button" data-k="ta" aria-pressed="false">気温 と 水の事故</button></span></div>
-    <div class="fig" style="height:340px;margin-top:10px"><canvas id="cvC" role="img" aria-label="相関と因果の散布図"></canvas></div>
+    <div class="grid2">
+      <div class="fig" style="height:340px"><canvas id="cvC" role="img" aria-label="相関と因果の散布図"></canvas></div>
+      <div class="cause" id="cDiag"></div>
+    </div>
     <p class="callout" id="cRead"></p>
   </div>
 </section>

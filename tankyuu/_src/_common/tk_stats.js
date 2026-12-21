@@ -94,6 +94,9 @@ var TK = window.TK || (window.TK = {});
     if (!isFinite(t) || !(df > 0)) return NaN;
     return Math.min(1, Math.max(0, betai(df / 2, 0.5, df / (df + t * t))));
   }
+  function tpdf(x, df) {               /* t 分布の確率密度（図にかくため。2026-12-21） */
+    return Math.exp(lgamma((df + 1) / 2) - lgamma(df / 2) - 0.5 * Math.log(df * Math.PI) - (df + 1) / 2 * Math.log(1 + x * x / df));
+  }
   function welch(a, b) {
     a = nums(a); b = nums(b); var n1 = a.length, n2 = b.length;
     if (n1 < 2 || n2 < 2) return null;
@@ -126,7 +129,7 @@ var TK = window.TK || (window.TK = {});
     return fmt(v, d);
   }
   TK.stat = { nums: nums, mean: mean, median: median, quartiles: quartiles, modes: modes, variance: variance, sd: sd, uvar: uvar,
-    describe: describe, pairs: pairs, corr: corr, regression: regression, welch: welch, tTwoSidedP: tTwoSidedP, betai: betai };
+    describe: describe, pairs: pairs, corr: corr, regression: regression, welch: welch, tTwoSidedP: tTwoSidedP, betai: betai, tpdf: tpdf };
   TK.nice = { step: niceStep, range: niceRange, fmt: fmt, tick: fmtTick };
   TK.corrWord = function (r) {        /* 相関の強さのめやす */
     if (!isFinite(r)) return '計算できません';

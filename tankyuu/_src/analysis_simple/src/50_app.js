@@ -225,11 +225,38 @@
     var chance = w.p < 0.0001 ? '1 万回に 1 回より少ない' : w.p >= 0.5 ? '2 回に 1 回以上' : '約 ' + Math.max(2, inv2) + ' 回に 1 回';
     if (sig) h += '<div class="verdict"><h4>平均には差がある、と考えてよい（p &lt; 0.05）</h4><p>' + TK.esc(big) + ' の方が、平均で ' + f1(Math.abs(w.diff)) + ' 大きい。</p><p>もし本当は差がないとしたら、偶然これだけの差が出るのは ' + chance + '。めったに起きないので「差がある」と判断します。</p><p>ただし、差の大きさ（' + f1(Math.abs(w.diff)) + '）が意味のある大きさかどうかは、別に考えよう。</p></div>';
     else h += '<div class="verdict no"><h4>差がある、とは言えない（p ≧ 0.05）</h4><p>平均は ' + f1(Math.abs(w.diff)) + ' ちがいますが、もし本当は差がないとしても、偶然これくらいの差が出るのは ' + chance + '。偶然の範囲と区別できません。</p><p>「差がない」と証明できたわけではありません。データを増やすと差が見えてくることもあります。</p></div>';
+    /* p 値の図：もし差がなければ、t の値はこの山のように散らばる。外側（色をぬった所）の面積が p 値 */
+    h += '<div class="fig" style="height:230px;margin-top:12px"><canvas id="cvT" role="img" aria-label="t 分布と p 値の図"></canvas></div>' +
+      '<p class="figcap">もし本当は差がないとしたら、偶然だけで出る t の値は、この山のように散らばります（t 分布）。あなたのデータの t より外側の、オレンジの部分の面積が p 値です（差の向きはどちらでも数えるので、左右両方の外側を合わせます。差が大きいと、とても細くて見えにくくなります）。考え方は「<a href="statistics.html#2-4">データ分析を学ぼう ②-4</a>」。</p>';
     var warn = [];
     if (w.n1 < 10 || w.n2 < 10) warn.push('データが 10 個より少ないグループがあります。結果は大きく変わりやすいので、できればデータを増やしましょう。');
     warn.push('この検定（Welch の t 検定）は、2 つのグループが別々の人・物のときに使います。同じ人の「前」と「後」をくらべるときには使えません。');
     h += '<p class="note" style="margin-top:10px">' + warn.join('<br>') + '</p>';
     box.innerHTML = h;
+    drawTdist(w);
+  }
+
+  function drawTdist(w) {
+    var cv = TK.canvas($('cvT')), ctx = cv.ctx, at = Math.abs(w.t), L = Math.max(4, Math.min(8, Math.ceil(at + 1))), df = w.df;
+    var A = { x: 30, y: 30, w: cv.w - 50, h: cv.h - 72 }, ymax = TK.stat.tpdf(0, df) * 1.1;
+    var xr = { lo: -L, hi: L, ticks: [], step: 1 }; for (var v = -L; v <= L; v += (L > 5 ? 2 : 1)) xr.ticks.push(v);
+    var g = TK.plot.frame(ctx, A, xr, { lo: 0, hi: ymax, ticks: [], step: 1 }, { xlabel: 't の値', ygrid: false });
+    var path = function (a, b) { ctx.beginPath(); ctx.moveTo(g.X(a), g.Y(0)); for (var k = 0; k <= 80; k++) { var x = a + (b - a) * k / 80; ctx.lineTo(g.X(x), g.Y(TK.stat.tpdf(x, df))); } ctx.lineTo(g.X(b), g.Y(0)); ctx.closePath(); };
+    ctx.save(); ctx.fillStyle = TK.rgba(TK.COLORS[2], .75);
+    if (at < L) { path(at, L); ctx.fill(); path(-L, -at); ctx.fill(); }
+    ctx.strokeStyle = TK.COL.ink2; ctx.lineWidth = 2; ctx.beginPath();
+    for (var k = 0; k <= 200; k++) { var x = -L + 2 * L * k / 200, y = g.Y(TK.stat.tpdf(x, df)); if (k) ctx.lineTo(g.X(x), y); else ctx.moveTo(g.X(x), y); } ctx.stroke();
+    var tx = g.X(Math.max(-L, Math.min(L, w.t)));
+    ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(tx, A.y); ctx.lineTo(tx, A.y + A.h); ctx.stroke();
+    ctx.font = TK.font(12, true); ctx.fillStyle = '#c0392b'; ctx.textBaseline = 'bottom'; ctx.textAlign = tx > A.x + A.w / 2 ? 'right' : 'left';
+    ctx.fillText('あなたのデータの t = ' + N.fmt(w.t, 2) + (at > L ? '（もっと外側）' : ''), tx + (tx > A.x + A.w / 2 ? -4 : 4), A.y - 6);
+    var tx2 = g.X(Math.max(-L, Math.min(L, -w.t)));                /* 反対側（両側検定なので、−t より外側も数える） */
+    ctx.setLineDash([5, 4]); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(tx2, A.y + 18); ctx.lineTo(tx2, A.y + A.h); ctx.stroke(); ctx.setLineDash([]);
+    if (at < L) { ctx.font = TK.font(11.5, true); ctx.fillStyle = '#9c4e06'; ctx.textBaseline = 'bottom';
+      ctx.textAlign = 'left'; ctx.fillText('外側 →', g.X(at) + 4, A.y + A.h - 8); ctx.textAlign = 'right'; ctx.fillText('← 外側', g.X(-at) - 4, A.y + A.h - 8); }
+    ctx.font = TK.font(12, true); ctx.fillStyle = TK.COL.ink2; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText('オレンジの面積 = p 値 ' + (w.p < 0.0001 ? '< 0.0001' : N.fmt(w.p, w.p < 0.01 ? 4 : 3)), A.x + 6, A.y + 4);
+    ctx.restore();
   }
 
   /* ---------- ③ 関係 ---------- */
@@ -239,7 +266,9 @@
     var skipped = rows.filter(function (r) { var x = numOf(r[0]), y = numOf(r[1]); return ((x != null && !isNaN(x)) !== (y != null && !isNaN(y))); }).length;
     if (P.length < 2) { cv.ctx.font = TK.font(15); cv.ctx.fillStyle = TK.COL.ink3; cv.ctx.textAlign = 'center'; cv.ctx.fillText('同じ行の A と B に数を入れると、散布図が出ます', cv.w / 2, cv.h / 2); box.innerHTML = ''; lastG = null; return; }
     var reg = S.regression(P), r = S.corr(P);
-    TK.plot.scatter(cv.ctx, { x: 66, y: 16, w: cv.w - 86, h: cv.h - 66 }, P.map(function (p) { return { x: p[0], y: p[1] }; }), { xlabel: xn, ylabel: yn, reg: $('regOn').checked ? reg : null });
+    var SA = { x: 66, y: 16, w: cv.w - 86, h: cv.h - 66 }, spts = P.map(function (p) { return { x: p[0], y: p[1] }; });
+    var sg = TK.plot.scatter(cv.ctx, SA, spts, { xlabel: xn, ylabel: yn, reg: $('regOn').checked ? reg : null });
+    var qd = $('quadOn').checked ? TK.plot.quadrants(cv.ctx, SA, sg, spts) : null;
     lastG = { canvas: $('cvSc'), title: xn + ' と ' + yn + ' の散布図' };
     var pos = isFinite(r) ? (r + 1) / 2 * 100 : 50;
     var h = '<div class="metrics">' + metric('組の数', P.length, '組') + metric('相関係数 r', N.fmt(r, 2)) +
@@ -249,6 +278,7 @@
     var word = TK.corrWord(r), trend = r >= 0.2 ? TK.esc(xn) + ' が大きいほど、' + TK.esc(yn) + ' も大きい傾向があります。' : r <= -0.2 ? TK.esc(xn) + ' が大きいほど、' + TK.esc(yn) + ' は小さい傾向があります。' : '一方が大きくなっても、もう一方がどうなるかに、はっきりした傾向はありません。';
     h += '<div class="callout blue"><b>読み取り方：</b>r = ' + N.fmt(r, 2) + '（' + word + '）。' + trend +
       (reg && Math.abs(r) >= 0.2 ? '<br>回帰直線の傾き ' + N.fmt(reg.a, 3) + '：' + TK.esc(xn) + ' が 1 ふえると、' + TK.esc(yn) + ' は平均して ' + N.fmt(Math.abs(reg.a), 3) + (reg.a >= 0 ? ' ふえる' : ' へる') + '関係です。' : '') +
+      (qd ? '<br><b>4 つに分けると：</b>右上と左下（＋）に ' + qd.pos + ' 個、左上と右下（−）に ' + qd.neg + ' 個。＋の区域の点が多いほど r は＋、−の区域が多いほど r は−になります。' : '') +
       '<br><b>注目点：</b>相関があっても、一方がもう一方の原因だとは限りません。ほかの理由が両方に効いているかもしれません。' +
       (P.length < 10 ? '<br><b style="color:var(--red)">注意：</b>組の数が 10 より少ないと、相関係数は偶然で大きく変わります。' : '') +
       (skipped ? '<br>片方しか数がない ' + skipped + ' 行は使っていません。' : '') + '</div>';
@@ -274,7 +304,7 @@
     b.addEventListener('click', function () { colPick = b.dataset.k; draw(); });
   });
   $('normal').addEventListener('change', draw);
-  $('regOn').addEventListener('change', draw);
+  $('regOn').addEventListener('change', draw); $('quadOn').addEventListener('change', draw);
   [].forEach.call(document.querySelectorAll('#axSeg button'), function (b) {
     b.addEventListener('click', function () { axisAB = b.dataset.k === 'ab'; [].forEach.call(document.querySelectorAll('#axSeg button'), function (x) { x.setAttribute('aria-pressed', String(x === b)); }); draw(); });
   });
