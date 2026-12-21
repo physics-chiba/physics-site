@@ -703,11 +703,11 @@
   function wilson(k, n) { var z = 1.96, p = k / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d; return [Math.max(0, c - h), Math.min(1, c + h)]; }
   function pct(v, d) { return N.fmt(v * 100, d == null ? 0 : d); }
 
-  /* ⑥-1 学年 1000 人（40 列 × 25 行）。右の列ほど「はい」が多い（仲のよい人は近くにいて、考えが似ている）。ちょうど 600 人が「はい」 */
+  /* ⑥-1 2 年生 1000 人（40 列 × 25 行）。右の列ほど「はい」が多い（仲のよい人は近くにいて、考えが似ている）。ちょうど 650 人（65%）が「はい」 */
   var SV1 = (function () {
     var R = rng(777), cols = 40, rows = 25, key = [];
     for (var i = 0; i < cols * rows; i++) { var c = i % cols; key.push({ i: i, k: R() - (0.12 + 0.95 * c / (cols - 1)) * 0.9 }); }
-    key.sort(function (a, b) { return a.k - b.k; }); var yes = new Array(cols * rows).fill(false); for (var j = 0; j < 600; j++) yes[key[j].i] = true;
+    key.sort(function (a, b) { return a.k - b.k; }); var yes = new Array(cols * rows).fill(false); for (var j = 0; j < 650; j++) yes[key[j].i] = true;
     return { cols: cols, rows: rows, yes: yes, me: { c: 6, r: 12 } };
   })();
   var sv1 = { R: rng(31), sel: null, kind: null, t: 1, res: [], busy: false };
@@ -727,7 +727,7 @@
   }
   function drawSv1() {
     var cv = TK.canvas($('cvSv1')), ctx = cv.ctx, cw = (cv.w - 20) / SV1.cols, ch = (cv.h - 34) / SV1.rows, r = Math.max(1.6, Math.min(cw, ch) * .36);
-    ctx.font = TK.font(12, true); ctx.fillStyle = TK.COL.ink2; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('学年 1000 人（母集団）', 10, 6);
+    ctx.font = TK.font(12, true); ctx.fillStyle = TK.COL.ink2; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('2 年生 1000 人（母集団）', 10, 6);
     var X = function (c) { return 10 + (c + .5) * cw; }, Y = function (rw) { return 26 + (rw + .5) * ch; };
     var selSet = {}, order = {}; if (sv1.sel) sv1.sel.forEach(function (i, k) { selSet[i] = 1; order[i] = k; });
     for (var i = 0; i < SV1.cols * SV1.rows; i++) {
@@ -740,21 +740,26 @@
     for (var k = 0; k < 10; k++) { var a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 1.4 : r * 3.2; ctx.lineTo(mx + rr * Math.cos(a), my + rr * Math.sin(a)); } ctx.closePath(); ctx.fill();
     ctx.font = TK.font(11, true); ctx.fillStyle = '#9c4e06'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('あなた', mx, my + r * 3.4);
     /* 右：結果の記録 */
-    var cr = TK.canvas($('cvSv1r')), c2 = cr.ctx, A = { x: 20, y: 30, w: cr.w - 40, h: cr.h - 80 }, Xp = function (v) { return A.x + v * A.w; };
-    var fr = P.frame(c2, A, { lo: 0, hi: 1, ticks: [0, .2, .4, .6, .8, 1], step: .2 }, { lo: 0, hi: 1, ticks: [], step: 1 }, { xlabel: '「はい」の割合', ygrid: false, xfmt: function (v) { return Math.round(v * 100) + '%'; } });
-    var rowY = { rand: A.y + A.h * .3, friend: A.y + A.h * .75 };
-    c2.font = TK.font(12, true); c2.textAlign = 'left'; c2.textBaseline = 'bottom'; c2.fillStyle = TK.COL.ink; c2.fillText('無作為に 40 人', A.x + 4, rowY.rand - 26); c2.fillStyle = '#9c4e06'; c2.fillText('近くの友だち 40 人', A.x + 4, rowY.friend - 26);
-    c2.strokeStyle = '#c0392b'; c2.lineWidth = 2.5; c2.beginPath(); c2.moveTo(Xp(.6), A.y - 6); c2.lineTo(Xp(.6), A.y + A.h); c2.stroke();
-    c2.font = TK.font(11.5, true); c2.fillStyle = '#c0392b'; c2.textAlign = 'center'; c2.textBaseline = 'bottom'; c2.fillText('本当は 60%', Xp(.6), A.y - 8);
+    /* 右：結果の記録。上（無作為）と下（近くの友だち）に分け、それぞれに横軸をかく */
+    var cr = TK.canvas($('cvSv1r')), c2 = cr.ctx, ph = (cr.h - 8) / 2, panels = [['rand', '無作為に 40 人に聞いた結果', TK.COL.ink, C0], ['friend', '近くの友だち 40 人に聞いた結果', '#9c4e06', TK.COLORS[2]]], base = {}, XP = null;
+    panels.forEach(function (pn, k) {
+      var top = k * (ph + 8), A = { x: 20, y: top + 34, w: cr.w - 40, h: ph - 82 };
+      var fr = P.frame(c2, A, { lo: 0, hi: 1, ticks: [0, .2, .4, .6, .8, 1], step: .2 }, { lo: 0, hi: 1, ticks: [], step: 1 }, { xlabel: '「はい」の割合', ygrid: false, xlabelGap: 34, xfmt: function (v) { return Math.round(v * 100) + '%'; } });
+      c2.font = TK.font(12, true); c2.textAlign = 'left'; c2.textBaseline = 'top'; c2.fillStyle = pn[2]; c2.fillText(pn[1], A.x, top + 6);
+      c2.strokeStyle = '#c0392b'; c2.lineWidth = 2.5; c2.beginPath(); c2.moveTo(fr.X(.65), A.y - 4); c2.lineTo(fr.X(.65), A.y + A.h); c2.stroke();
+      c2.font = TK.font(11.5, true); c2.fillStyle = '#c0392b'; c2.textAlign = 'left'; c2.textBaseline = 'top'; c2.fillText('正しい答え 65%', fr.X(.65) + 4, A.y - 2);
+      base[pn[0]] = { y: A.y + A.h - 6, col: pn[3], X: fr.X, top: A.y };
+      if (k === 1) { c2.strokeStyle = TK.COL.grid; c2.lineWidth = 1; c2.beginPath(); c2.moveTo(8, top - 4); c2.lineTo(cr.w - 8, top - 4); c2.stroke(); }
+    });
     var stack = {};
-    sv1.res.forEach(function (o, i) { var key = o.kind + Math.round(o.p * 40); stack[key] = (stack[key] || 0) + 1; var y = rowY[o.kind] - (stack[key] - 1) * 9;
-      c2.beginPath(); c2.arc(Xp(o.p), y, 4.5, 0, Math.PI * 2); c2.fillStyle = o.kind === 'rand' ? C0 : TK.COLORS[2]; c2.fill(); if (i === sv1.res.length - 1) { c2.strokeStyle = '#14171c'; c2.lineWidth = 2; c2.stroke(); } });
+    sv1.res.forEach(function (o, i) { var b = base[o.kind], key = o.kind + Math.round(o.p * 40); stack[key] = (stack[key] || 0) + 1; var y = Math.max(b.top + 6, b.y - (stack[key] - 1) * 9);
+      c2.beginPath(); c2.arc(b.X(o.p), y, 4.5, 0, Math.PI * 2); c2.fillStyle = b.col; c2.fill(); if (i === sv1.res.length - 1) { c2.strokeStyle = '#14171c'; c2.lineWidth = 2; c2.stroke(); } });
     var R1 = sv1.res.filter(function (o) { return o.kind === 'rand'; }).map(function (o) { return o.p; }), F1 = sv1.res.filter(function (o) { return o.kind === 'friend'; }).map(function (o) { return o.p; });
     var last = sv1.res[sv1.res.length - 1];
     $('svRead1').innerHTML = '<b>読み取り方：</b>' + (!last ? 'ボタンを押すと、選ばれた 40 人が光り、その中の「はい」の割合が右に記録されます。' :
       '今回は ' + (last.kind === 'rand' ? '無作為に' : '近くの友だち') + ' 40 人に聞いて、「はい」は ' + pct(last.p) + '%。') +
-      (R1.length ? '<br>無作為に選んだとき（' + R1.length + ' 回）：' + (R1.length === 1 ? pct(R1[0]) + '%。何回か押すと、' : pct(Math.min.apply(null, R1)) + '%〜' + pct(Math.max.apply(null, R1)) + '%。') + '本当の 60% のまわりに散らばります。このぶれが<b>標本誤差</b>です。' : '') +
-      (F1.length ? '<br>近くの友だちだけのとき（' + F1.length + ' 回）：平均 ' + pct(S.mean(F1)) + '%。何回聞いても本当の 60% からずれたままです。これが<b>偏り</b>で、人数を増やしても直りません。' : '');
+      (R1.length ? '<br>無作為に選んだとき（' + R1.length + ' 回）：' + (R1.length === 1 ? pct(R1[0]) + '%。何回か押すと、' : pct(Math.min.apply(null, R1)) + '%〜' + pct(Math.max.apply(null, R1)) + '%。') + '正しい答えの 65% のまわりに散らばります。このぶれが<b>標本誤差</b>です。' : '') +
+      (F1.length ? '<br>近くの友だちだけのとき（' + F1.length + ' 回）：平均 ' + pct(S.mean(F1)) + '%。何回聞いても正しい答えの 65% からずれたままです。これが<b>偏り</b>で、人数を増やしても直りません。' : '');
   }
   $('svRand').addEventListener('click', function () { sv1Run('rand'); });
   $('svFriend').addEventListener('click', function () { sv1Run('friend'); });
@@ -762,8 +767,9 @@
 
   /* ⑥-2 同じ調査を 100 回（本当の割合 50%） */
   var sv2 = { R: rng(99), res: [], busy: false, grow: 1 };
+  var SV2P = 0.65;                      /* 本当の割合（⑥-1 と同じ 65%） */
   function sv2N() { return Number(pressed('svN')); }
-  function sv2Survey() { var n = sv2N(), k = 0; for (var i = 0; i < n; i++) if (sv2.R() < 0.5) k++; return k / n; }
+  function sv2Survey() { var n = sv2N(), k = 0; for (var i = 0; i < n; i++) if (sv2.R() < SV2P) k++; return k / n; }
   function sv2Btns(dis) { ['sv2one', 'sv2run', 'sv2reset'].forEach(function (id) { $(id).disabled = dis; }); }
   function sv2Run(m) {
     if (sv2.busy) return; var room = 100 - sv2.res.length; if (room <= 0) { TK.toast('100 回になりました。「やり直す」で最初から'); return; }
@@ -778,20 +784,20 @@
       { xlabel: '調査の結果（「はい」の割合）と 95% の範囲', ygrid: false, xfmt: function (v) { return Math.round(v * 100) + '%'; } });
     var rh = A.h / 100, hit = 0;
     sv2.res.forEach(function (p, i) {
-      var m = moe(p, n), lo = Math.max(0, p - m), hi = Math.min(1, p + m), ok = lo <= .5 && .5 <= hi; if (ok) hit++;
+      var m = moe(p, n), lo = Math.max(0, p - m), hi = Math.min(1, p + m), ok = lo <= SV2P && SV2P <= hi; if (ok) hit++;
       var g = i === sv2.res.length - 1 ? sv2.grow : 1, y = A.y + A.h - (i + .5) * rh, xc = fr.X(p);
       ctx.strokeStyle = ok ? TK.rgba(C0, .75) : '#d1352b'; ctx.lineWidth = Math.max(1, Math.min(2.4, rh * .7));
       ctx.beginPath(); ctx.moveTo(xc - (xc - fr.X(lo)) * g, y); ctx.lineTo(xc + (fr.X(hi) - xc) * g, y); ctx.stroke();
       ctx.fillStyle = ok ? '#0f4a8a' : '#a3241a'; ctx.fillRect(xc - 1.5, y - Math.max(1, rh * .45), 3, Math.max(2, rh * .9));
     });
-    ctx.strokeStyle = '#14171c'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(fr.X(.5), A.y - 6); ctx.lineTo(fr.X(.5), A.y + A.h); ctx.stroke(); ctx.setLineDash([]);
-    ctx.font = TK.font(11.5, true); ctx.fillStyle = '#14171c'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('本当の割合 50%', fr.X(.5), A.y - 8);
+    ctx.strokeStyle = '#14171c'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(fr.X(SV2P), A.y - 6); ctx.lineTo(fr.X(SV2P), A.y + A.h); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = TK.font(11.5, true); ctx.fillStyle = '#14171c'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('本当の割合 65%', fr.X(SV2P), A.y - 8);
     if (!sv2.res.length) { ctx.font = TK.font(13); ctx.fillStyle = TK.COL.ink3; ctx.textBaseline = 'middle'; ctx.fillText('「100 回調査する」を押そう', A.x + A.w / 2, A.y + A.h / 2); }
-    var cnt = sv2.res.length, m50 = moe(.5, n);
-    $('sv2Metrics').innerHTML = metric('95% の範囲（50% のとき）', '±' + pct(m50, 1), '%') + metric('調査した回数', cnt, '回') + metric('本当の値をふくんだ回数', hit, '回') + metric('はずれた回数（赤）', cnt - hit, '回');
-    $('svRead2').innerHTML = '<b>読み取り方：</b>' + n + ' 人に聞くと、1 回 1 回の結果は 50% から最大で ±' + pct(m50, 1) + '% くらいぶれます。' +
-      (cnt >= 20 ? cnt + ' 回のうち ' + hit + ' 回（' + Math.round(hit / cnt * 100) + '%）で、95% の範囲が本当の 50% をふくんでいます。だいたい 95% になるはずです。' : '') +
-      '<br>人数を 4 倍にすると、線の長さ（不確かさ）は半分になります。' + (n <= 100 ? '<b>' + n + ' 人では、「はい」が 4 割か 6 割かも、はっきり言えないことがあります。</b>' : n >= 1000 ? '1000 人をこえると、線がとても短くなります。' : '');
+    var cnt = sv2.res.length, m50 = moe(SV2P, n);
+    $('sv2Metrics').innerHTML = metric('95% の範囲のめやす', '±' + pct(m50, 1), '%') + metric('調査した回数', cnt, '回') + metric('本当の値をふくんだ回数', hit, '回') + metric('はずれた回数（赤）', cnt - hit, '回');
+    $('svRead2').innerHTML = '<b>読み取り方：</b>' + n + ' 人に聞くと、1 回 1 回の結果は 65% から ±' + pct(m50, 1) + '% くらいの範囲でぶれます。' +
+      (cnt >= 20 ? cnt + ' 回のうち ' + hit + ' 回（' + Math.round(hit / cnt * 100) + '%）で、95% の範囲が本当の 65% をふくんでいます。だいたい 95% になるはずです。' : '') +
+      '<br>人数を 4 倍にすると、線の長さ（不確かさ）は半分になります。' + (n <= 100 ? '<b>' + n + ' 人では、「はい」が 5 割くらいか 8 割くらいかも、はっきり言えないことがあります。</b>' : n >= 1000 ? '1000 人をこえると、線がとても短くなります。' : '');
   }
   seg('svN', function () { sv2 = { R: rng(99 + sv2N()), res: [], busy: false, grow: 1 }; sv2Btns(false); drawSv2(); });
   $('sv2one').addEventListener('click', function () { sv2Run(1); });
