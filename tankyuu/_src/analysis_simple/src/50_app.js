@@ -194,6 +194,7 @@
       t += '<br>【' + TK.esc(c[1]) + '】平均値 ' + f1(d.mean) + '、中央値 ' + f1(d.median) + '。' + shape + '平均値 ± 標準偏差（' + f1(d.mean - d.sd) + '〜' + f1(d.mean + d.sd) + '）の中に、' + d.n + ' 個のうち ' + inside + ' 個（' + Math.round(inside / d.n * 100) + '%）が入っています。';
     });
     if (showCurve && cols.some(function (c) { return c[0].length < 30; })) t += '<br><b style="color:var(--red)">注意：</b>データが 30 個より少ないと、正規分布の曲線に合うかどうかは判断しにくいです。曲線は「もし正規分布なら」の目安です。';
+    if (cols.length > 1 && autoPick() !== 'ab') t += '<br><b style="color:var(--red)">注意：</b>2 つの列は、値の大きさ（単位）がかなりちがいます。同じ目もりで並べるとくらべにくいので、1 列ずつ見よう。';
     if (cols.length > 1) t += '<br>2 つをくらべたいときは、② で箱ひげ図と t 検定を使いましょう。';
     read.innerHTML = t;
   }
@@ -255,7 +256,7 @@
     if (at < L) { ctx.font = TK.font(11.5, true); ctx.fillStyle = '#9c4e06'; ctx.textBaseline = 'bottom';
       ctx.textAlign = 'left'; ctx.fillText('外側 →', g.X(at) + 4, A.y + A.h - 8); ctx.textAlign = 'right'; ctx.fillText('← 外側', g.X(-at) - 4, A.y + A.h - 8); }
     ctx.font = TK.font(12, true); ctx.fillStyle = TK.COL.ink2; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.fillText('オレンジの面積 = p 値 ' + (w.p < 0.0001 ? '< 0.0001' : N.fmt(w.p, w.p < 0.01 ? 4 : 3)), A.x + 6, A.y + 4);
+    if (cv.w >= 520) ctx.fillText('オレンジの面積 = p 値 ' + (w.p < 0.0001 ? '< 0.0001' : N.fmt(w.p, w.p < 0.01 ? 4 : 3)), A.x + 6, A.y + 4);   /* せまい画面では、山とぶつかるので出さない（p 値は上の箱にある） */
     ctx.restore();
   }
 

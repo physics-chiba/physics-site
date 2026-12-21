@@ -1,6 +1,6 @@
 /* =========================================================================
    データ分析を学ぼう（2026-12-20 作り直し）
-   章：① 基礎：グラフの選び方　② 基礎：相関の程度（相関係数・検定）　③ 1 つの量の分布　④ 2 つの量の関係　⑤ 実際にデータをとると　⑥ まとめ（2026-12-21 に 6 章へ）
+   章：① 基礎：グラフの選び方　② 基礎：相関係数と検定（p 値）　③ 1 つの量の分布　④ 2 つの量の関係　⑤ 実際にデータをとると　⑥ アンケートの人数と不確かさ　⑦ まとめ（2026-12-21 に 7 章へ）
    図はすべて自前の canvas（TK.plot）。画面に出ている大きさで描く。
    ========================================================================= */
 (function () {
@@ -38,6 +38,18 @@
   }
   function msg(ctx, w, h, text) { ctx.font = TK.font(15); ctx.fillStyle = TK.COL.ink3; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     String(text).split('\n').forEach(function (t, i, a) { ctx.fillText(t, w / 2, h / 2 + (i - (a.length - 1) / 2) * 22); }); }
+
+
+  /* ---------- 右に出す実際のデータの表（2026-12-21） ----------
+     heads：列の名前、rows：行（文字か数）、o.hx・o.hy：色をつける列（横軸・縦軸／見ている列）、o.rowCls(i)：行の class */
+  function dtable(id, heads, rows, o) {
+    o = o || {};
+    var cl = function (j) { return (j === o.hx ? 'hx' : j === o.hy ? 'hy' : '') + (o.left && o.left.indexOf(j) >= 0 ? ' l' : ''); };
+    var h = '<div class="tblwrap"><table class="tbl"><thead><tr>' + heads.map(function (t, j) { return '<th class="' + cl(j) + '">' + t + '</th>'; }).join('') + '</tr></thead><tbody>';
+    rows.forEach(function (r, i) { var rc = o.rowCls ? o.rowCls(i) : ''; h += '<tr' + (rc ? ' class="' + rc + '"' : '') + '>' + r.map(function (v, j) { return '<td class="' + cl(j) + '">' + v + '</td>'; }).join('') + '</tr>'; });
+    $(id).innerHTML = h + '</tbody></table></div>';
+  }
+  function people(cols) { return NAMES.map(function (nm, i) { return [i + 1, nm].concat(cols.map(function (c) { return c[i]; })); }); }
 
   /* ================= ①-1 データの種類とグラフ ================= */
   var JUDGE = {
@@ -107,10 +119,14 @@
     }
     $('gJudge').innerHTML = '<div class="judge ' + j[0] + '"><span class="mark">' + (j[0] === 'good' ? '◎' : j[0] === 'mid' ? '△' : '×') + '</span><h4>' + j[1] + '</h4><p>' + j[2] + '</p></div>' +
       '<p class="note" style="margin-top:10px">どのデータにも「合う」グラフが 1 つあります。4 つのデータすべてで探してみよう。</p>';
+    if (d === 'temp') dtable('gTbl', ['月', '気温（℃）'], MONTHS.map(function (m, i) { return [m, TEMP[i]]; }), { hx: 1 });
+    else if (d === 'subj') dtable('gTbl', ['教科', '人数（人）'], SUBJ.map(function (x) { return [x[0], x[1]]; }), { hx: 1, left: [0] });
+    else if (d === 'hours') dtable('gTbl', ['No.', '名前', '学習時間（時間/週）'], people([STUDY.xv]), { hx: 2, left: [1] });
+    else dtable('gTbl', ['No.', '名前', '学習時間（時間/週）', 'テスト得点（点）'], people([STUDY.xv, STUDY.yv]), { hx: 2, hy: 3, left: [1] });
   }
   seg('gData', drawG); seg('gType', drawG);
 
-  /* ================= ② 基礎：相関の程度とは？（2026-12-21） ================= */
+  /* ================= ② 基礎：相関係数と検定（p 値）（2026-12-21） ================= */
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function gauss(R) { var u = 0; while (!u) u = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * R()); }
   function zs(a) { var m = S.mean(a), s = Math.sqrt(S.variance(a)) || 1; return a.map(function (v) { return (v - m) / s; }); }
@@ -158,6 +174,7 @@
       '点がばらばらで、' + (a === 0 ? '' : 'ほぼ') + '傾向はありません（ほとんど相関がない）。') +
       '<br>同じ r でも「点を作り直す」と点の並びは変わります。r は並び方の<b>そろい方</b>を 1 つの数にまとめたものです。' +
       (qd ? '<br><b>4 つに分けると：</b>右上と左下（＋の区域）に ' + qd.pos + ' 個、左上と右下（−の区域）に ' + qd.neg + ' 個。r は、1 つ 1 つの点の「x の平均からのずれ × y の平均からのずれ」を合計して求めます。＋の区域の点が多いほど r は＋に、−の区域が多いほど r は−になります。' : '<br>「平均の線で 4 つに分ける」を入れると、r の＋・− が決まるしくみが見えます。');
+    dtable('rsTbl', ['No.', 'x', 'y'], pts.map(function (p, i) { return [i + 1, N.fmt(p.x, 1), N.fmt(p.y, 1)]; }), { hx: 1, hy: 2 });
   }
   $('rSl').addEventListener('input', drawRs); $('rsQuad').addEventListener('change', drawRs);
   $('rNew').addEventListener('click', function () { rsSeed += 13; drawRs(); });
@@ -173,7 +190,7 @@
       ['気温 と アイスの売上（12 か月）', rOf(TEMP, ICE), '4-3'],
       ['アイスの売上 と 水の事故（12 か月）', rOf(ICE, ACC), '4-3']];
     $('rList').innerHTML = '<thead><tr><th class="l">データ</th><th>r</th><th class="l">めやす</th><th>見る節</th></tr></thead><tbody>' +
-      L.map(function (x) { var no = '①②③④⑤⑥'.charAt(+x[2].charAt(0) - 1) + x[2].slice(1); return '<tr><td class="l">' + x[0] + '</td><td>' + N.fmt(x[1], 2) + '</td><td class="l">' + TK.corrWord(x[1]) + '</td><td><a href="#' + x[2] + '">' + no + '</a></td></tr>'; }).join('') + '</tbody>';
+      L.map(function (x) { var no = '①②③④⑤⑥⑦'.charAt(+x[2].charAt(0) - 1) + x[2].slice(1); return '<tr><td class="l">' + x[0] + '</td><td>' + N.fmt(x[1], 2) + '</td><td class="l">' + TK.corrWord(x[1]) + '</td><td><a href="#' + x[2] + '">' + no + '</a></td></tr>'; }).join('') + '</tbody>';
   }
 
   /* ②-2 r だけで判断しない */
@@ -290,14 +307,15 @@
     var cnt = {}, maxc = 0; sh.pop.forEach(function (v) { cnt[v] = (cnt[v] || 0) + 1; if (cnt[v] > maxc) maxc = cnt[v]; });
     var popTop = 26, popBase = Math.round(h * 0.52), r = Math.max(1.6, Math.min(3.2, (popBase - popTop) / maxc / 2, A.w / 80 / 2.2));
     var seen = {}, pos = sh.pop.map(function (v) { seen[v] = (seen[v] || 0) + 1; return { x: X(v), y: popBase - (seen[v] - .5) * r * 2 }; });
-    return { X: X, A: A, pos: pos, r: r, popBase: popBase, row1: Math.round(h * 0.70), row2: Math.round(h * 0.86) };
+    var row2 = h - 50, row1 = row2 - Math.max(34, (row2 - popBase - 40) / 2);   /* 下の 2 段と「平均の差」の文字が、図の中に入るように */
+    return { X: X, A: A, pos: pos, r: r, popBase: popBase, row1: Math.round(row1), row2: Math.round(row2) };
   }
   function ease(t) { return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
   function drawPop() {
     var cv = TK.canvas($('cvPop')), ctx = cv.ctx, L = popLayout(cv), d = sh.cur, t = sh.t;
     var g = TCASE[sh.k], n1 = g[0].length;
     ctx.font = TK.font(12, true); ctx.fillStyle = TK.COL.ink2; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    ctx.fillText('勉強法の効果がない学年（' + POPN + ' 人・平均 62 点）', L.A.x, 16);
+    ctx.fillText(cv.w < 400 ? '効果がない学年（' + POPN + ' 人）' : '勉強法の効果がない学年（' + POPN + ' 人・平均 62 点）', L.A.x, 16);
     /* 目もり */
     ctx.strokeStyle = TK.COL.axis; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L.A.x, L.popBase + .5); ctx.lineTo(L.A.x + L.A.w, L.popBase + .5); ctx.stroke();
     ctx.font = TK.font(11); ctx.fillStyle = TK.COL.ink3; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
@@ -317,7 +335,7 @@
       ctx.font = TK.font(11.5, true); ctx.fillStyle = rw[2]; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
       ctx.fillText('グループ' + rw[0] + '（' + g[rw[0] - 1].length + ' 人）', L.A.x, rw[1] - 9);
     });
-    if (!d) { ctx.font = TK.font(13); ctx.fillStyle = TK.COL.ink3; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('「1 回取り出す」を押そう', L.A.x + L.A.w / 2, (L.row1 + L.row2) / 2); return; }
+    if (!d) return;
     if (tMove > 0) [[d.g1, L.row1, C0], [d.g2, L.row2, C1]].forEach(function (gr) {
       var seen = {};
       gr[0].forEach(function (i) { var v = sh.pop[i]; seen[v] = (seen[v] || 0) + 1; var p = L.pos[i], ty = gr[1] - (seen[v] - 1) * L.r * 1.6 - L.r;
@@ -328,7 +346,7 @@
       ctx.globalAlpha = tMean;
       [[d.m1, L.row1, C0], [d.m2, L.row2, C1]].forEach(function (m) { var x = L.X(m[0]); ctx.strokeStyle = m[2]; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, m[1] - 20); ctx.lineTo(x, m[1] + 4); ctx.stroke();
         ctx.font = TK.font(11, true); ctx.fillStyle = m[2]; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('平均 ' + N.fmt(m[0], 1), x + 4, m[1] + 3); });
-      var xa = L.X(d.m1), xb = L.X(d.m2), ym = L.row2 + 26;
+      var xa = L.X(d.m1), xb = L.X(d.m2), ym = L.row2 + 30;
       ctx.strokeStyle = TK.COL.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(xb, ym); ctx.lineTo(xa, ym); ctx.stroke();
       ctx.font = TK.font(12, true); ctx.fillStyle = TK.COL.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
       ctx.fillText('平均の差 ' + (d.d >= 0 ? '+' : '−') + N.fmt(Math.abs(d.d), 1) + ' 点', Math.max(L.A.x + 50, Math.min(L.A.x + L.A.w - 50, (xa + xb) / 2)), ym + 3);
@@ -349,9 +367,9 @@
       ctx.fillStyle = i === sh.flash ? '#14171c' : out ? TK.rgba(TK.COLORS[2], .85) : TK.rgba('#6a7380', .45); ctx.fillRect(x, y + .5, sz, sz - 1);
     });
     [-obs, obs].forEach(function (v, i) { var x = fr.X(v); ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, A.y); ctx.lineTo(x, A.y + A.h); ctx.stroke();
-      ctx.font = TK.font(11.5, true); ctx.fillStyle = '#c0392b'; ctx.textBaseline = 'bottom'; var tl = i ? '実際の差 +' + N.fmt(obs, 1) : '−' + N.fmt(obs, 1), tw = ctx.measureText(tl).width;
+      ctx.font = TK.font(11.5, true); ctx.fillStyle = '#c0392b'; ctx.textBaseline = 'bottom'; var tl = i ? (cv.w < 480 ? '+' : '実際の差 +') + N.fmt(obs, 1) : '−' + N.fmt(obs, 1), tw = ctx.measureText(tl).width;
       var right = i ? (x + 3 + tw > cv.w - 4) : !(x - 3 - tw < 4); ctx.textAlign = right ? 'right' : 'left'; ctx.fillText(tl, x + (right ? -3 : 3), A.y - 4); });
-    ctx.font = TK.font(11); ctx.fillStyle = TK.COL.ink3; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('差なし', fr.X(0), A.y - 4);
+    ctx.font = TK.font(11); ctx.fillStyle = TK.COL.ink3; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; if (cv.w >= 480) ctx.fillText('差なし', fr.X(0), A.y - 4);
     if (!sh.draws.length) { ctx.font = TK.font(13); ctx.textBaseline = 'middle'; ctx.fillText('取り出すと、ここに積み上がります', A.x + A.w / 2, A.y + A.h / 2); }
   }
   function drawMinis() {               /* 新しい順に 10 回分の小さな図 */
@@ -375,8 +393,8 @@
     $('shMetrics').innerHTML = metric('取り出した回数', n, '回') + metric('差の大きさが ' + N.fmt(obs, 1) + ' 点以上', k2, '回') + metric('その割合', n ? N.fmt(k2 / n, 2) : '—') + metric('②-3 の p 値（t 検定）', pText(w.p));
     $('shRead').innerHTML = '<b>読み取り方：</b>' + (!n ? '同じ学年から選んでいるので、本当は差がありません。それでも、だれが選ばれるかの偶然で、2 つのグループの平均は少しずつちがいます。' :
       n + ' 回取り出したうち、②-3 の実際の差（' + N.fmt(obs, 1) + ' 点）と同じかそれより大きい差が偶然出たのは ' + k2 + ' 回（割合 ' + N.fmt(k2 / n, 2) + '）。' +
-      (k2 === 0 && n >= 30 ? '効果がない学年では、これだけの差は偶然ではまず出ません。だから ②-3 の差は「偶然とは考えにくい＝差がある」と判断します。' :
-       k2 / n >= 0.05 && n >= 30 ? '効果がなくても、これくらいの差は偶然でときどき出ます。だから ②-3 の差は「偶然かもしれない＝差があるとは言えない」となります。' : 'もっと取り出して、割合がどのくらいに落ち着くか見よう。')) +
+      (k2 === 0 && n >= 30 ? '<b>効果がない学年では、これだけの差は偶然ではまず出ません。だから ②-3 の差は「偶然とは考えにくい＝差がある」と判断します。</b>' :
+       k2 / n >= 0.05 && n >= 30 ? '<b>効果がなくても、これくらいの差は偶然でときどき出ます。だから ②-3 の差は「偶然かもしれない＝差があるとは言えない」となります。</b>' : 'もっと取り出して、割合がどのくらいに落ち着くか見よう。')) +
       '<br>この「効果がないのに、偶然これだけの差が出る割合」が p 値です。割合は ②-3 の p 値（' + pText(w.p) + '）とだいたい同じになります（取り出す回数が少ないと、ずれます）。';
   }
   function drawSh() { if (!sh || sh.k !== pressed('tCase')) { shReset(); return; } drawPop(); drawShHist(); drawMinis(); drawShText(); }
@@ -410,6 +428,7 @@
       (b.n > 12 ? '階級が ' + b.n + ' 個と多く、柱がでこぼこして全体の形がつかみにくくなっています。' : b.n < 5 ? '階級が ' + b.n + ' 個しかなく、山の形がつぶれています。' : '階級が ' + b.n + ' 個なので、山の形が読み取りやすい幅です。') +
       '<br>階級は「' + N.fmt(b.start, 0) + ' 以上 ' + N.fmt(b.start + b.width, 0) + ' 未満」のように、左はしを含み右はしを含まない区切り方をしています。' +
       ($('hDots').checked ? '<br>点 1 つが 1 人です。その階級に入る人を積み上げた高さが、柱の高さ（度数）になっています。' : '');
+    dtable('hTbl', ['No.', '名前', '学習時間（時間/週）', 'テスト得点（点）'], people([STUDY.xv, STUDY.yv]), { hx: k === 'x' ? 2 : 3, left: [1] });
   }
   seg('hData', function () { setWidths(); drawH(); }); seg('hWidth', drawH); setWidths(); $('hDots').addEventListener('change', drawH);
 
@@ -433,6 +452,11 @@
     $('mMetrics').innerHTML = metric('平均値', N.fmt(d.mean, 1), '千円') + metric('中央値', N.fmt(d.median, 1), '千円') + metric('最頻値', d.modes.join('・'), '千円');
     $('mRead').innerHTML = '<b>読み取り方：</b>' + (rich <= 10 ? 'いまは飛びぬけた人がいないので、平均値と中央値は近い値です。' :
       'いちばん多い人が ' + rich + ' 千円になると、平均値は ' + N.fmt(d.mean, 1) + ' 千円まで上がりましたが、中央値は ' + N.fmt(d.median, 1) + ' 千円のままです。11 人のうち 10 人は平均値より少ないので、「ふつうの人」を表すには中央値の方が合っています。');
+    var srt = vals.map(function (v, i) { return { v: v, rich: i === vals.length - 1 }; }).sort(function (a, b) { return a.v - b.v || a.rich - b.rich; });
+    dtable('mTbl', ['順番', 'おこづかい（千円）'], srt.map(function (x, i) { var tags = [];
+        if (i === 5) tags.push('中央値（6 番目）'); if (d.modes.indexOf(x.v) >= 0) tags.push('最頻値'); if (x.rich) tags.push('いちばん多い人');
+        return [i + 1, x.v + tags.map(function (t) { return '<span class="tag">' + t + '</span>'; }).join('')]; }),
+      { hx: 1, rowCls: function (i) { return srt[i].rich ? 'sel' : i === 5 ? 'mk' : ''; } });
   }
   $('rich').addEventListener('input', drawM);
 
@@ -448,6 +472,10 @@
     $('bRead').innerHTML = '<b>読み取り方：</b>中央値は 1 組 ' + N.fmt(q1.q2, 0) + ' 点、2 組 ' + N.fmt(q2.q2, 0) + ' 点とほぼ同じです。でも四分位範囲（箱の長さ）は 1 組 ' + N.fmt(q1.q3 - q1.q1, 1) + ' 点、2 組 ' + N.fmt(q2.q3 - q2.q1, 1) + ' 点。2 組は真ん中の半分の人がせまい範囲に集まり、1 組は得点が大きく散らばっています。' +
       '<br>四分位数の求め方：小さい順に並べて、全体の中央値（第 2 四分位数）で前半と後半に分け、前半の中央値が第 1 四分位数、後半の中央値が第 3 四分位数（データの数が奇数なら、真ん中の値はどちらにも入れない）。' +
       '<br>2 つのグループの平均の差が偶然かどうかは、<a href="#2-3">②-3 の検定</a>で調べられます。';
+    var s1 = CL1.slice().sort(function (a, b) { return a - b; }), s2 = CL2.slice().sort(function (a, b) { return a - b; });
+    var memo = { 4: '5・6 番目の平均 → 第1四分位数', 9: '10・11 番目の平均 → 中央値', 14: '15・16 番目の平均 → 第3四分位数' };
+    dtable('bDTbl', ['順番', '1 組', '2 組', 'メモ'], s1.map(function (v, i) { return [i + 1, v, s2[i], memo[i] ? '<small>' + memo[i] + '</small>' : '']; }),
+      { hx: 1, hy: 2, left: [3], rowCls: function (i) { return [4, 5, 9, 10, 14, 15].indexOf(i) >= 0 ? 'mk' : ''; } });
   }
   $('bDots').addEventListener('change', drawB); $('bLabels').addEventListener('change', drawB);
 
@@ -523,19 +551,35 @@
   }
   function drawS() {
     var xi = +$('sx').value, yi = +$('sy').value, xn = socCols[xi - 1], yn = socCols[yi - 1], cv = TK.canvas($('cvS'));
-    var pts = SOC.rows.map(function (r) { return { x: r[xi], y: r[yi], name: r[0].replace(/(FC|サンフレッチェ|アルビレックス|ヴァンフォーレ|ジュビロ|サガン|ベガルタ|セレッソ|浦和|鹿島|清水|柏|名古屋|大宮|横浜|川崎|湘南)/, function (m) { return m; }) }; });
+    var SHORT = { 'サンフレッチェ広島': '広島', '横浜F・マリノス': '横浜FM', '川崎フロンターレ': '川崎', 'セレッソ大阪': 'C大阪', '浦和レッズ': '浦和', '鹿島アントラーズ': '鹿島', 'アルビレックス新潟': '新潟',
+      'FC東京': 'FC東京', '清水エスパルス': '清水', '柏レイソル': '柏', '名古屋グランパス': '名古屋', 'サガン鳥栖': '鳥栖', 'ベガルタ仙台': '仙台', '大宮アルディージャ': '大宮', 'ジュビロ磐田': '磐田',
+      'ヴァンフォーレ甲府': '甲府', '湘南ベルマーレ': '湘南', '大分トリニータ': '大分' };
+    var shortName = cv.w < 760;                 /* せまい画面では、チーム名を短くして重なりを減らす */
+    var pts = SOC.rows.map(function (r) { return { x: r[xi], y: r[yi], name: shortName && SHORT[r[0]] ? SHORT[r[0]] : r[0] }; });
     var P2 = pts.map(function (p) { return [p.x, p.y]; }), r = S.corr(P2), reg = S.regression(P2);
     P.scatter(cv.ctx, { x: 66, y: 16, w: cv.w - 86, h: cv.h - 66 }, pts, { xlabel: xn, ylabel: yn, reg: $('sReg').checked ? reg : null, names: $('sNames').checked, sel: socSel });
     $('sMetrics').innerHTML = metric('相関係数 r', N.fmt(r, 2)) + metric('相関の強さ', TK.corrWord(r));
     $('sBar').innerHTML = rbar(r);
-    var t = $('sTbl'), h = '<thead><tr><th>順位</th><th class="l">チーム</th><th>' + TK.esc(xn) + '</th><th>' + TK.esc(yn) + '</th></tr></thead><tbody>';
-    SOC.rows.forEach(function (row, i) { h += '<tr data-i="' + i + '"' + (i === socSel ? ' class="sel"' : '') + ' style="cursor:pointer"><td>' + (i + 1) + '</td><td class="l">' + TK.esc(row[0]) + '</td><td>' + row[xi] + '</td><td>' + row[yi] + '</td></tr>'; });
-    t.innerHTML = h + '</tbody>';
+    /* 全部のデータ：横にスクロールしないよう、入る列の数ごとに表を分けて縦に並べる。横軸・縦軸の列と選んだチームに色 */
+    var box = $('sTbl'), W = box.clientWidth || 400, sn = W < 600, nameW = sn ? 50 : 118, colW = 34, nc = socCols.length;
+    var per = Math.max(3, Math.floor((W - nameW - 28) / colW)), nb = Math.ceil(nc / per); per = Math.ceil(nc / nb);
+    var th = '';
+    for (var bI = 0; bI < nb; bI++) {
+      var js = []; for (var j = bI * per + 1; j <= Math.min(nc, (bI + 1) * per); j++) js.push(j);
+      var hc = function (j) { return j === xi ? 'hx' : j === yi ? 'hy' : ''; };
+      th += '<table class="socblk"><colgroup><col style="width:28px"><col style="width:' + nameW + 'px">' + js.map(function () { return '<col>'; }).join('') + '</colgroup>' +
+        '<thead><tr><th>順位</th><th>チーム</th>' + js.map(function (j) { return '<th class="' + hc(j) + '" data-j="' + j + '" title="押すと縦軸にする"><span class="vt">' + TK.esc(socCols[j - 1]) + '</span></th>'; }).join('') + '</tr></thead><tbody>' +
+        SOC.rows.map(function (row, i) { return '<tr data-i="' + i + '"' + (i === socSel ? ' class="sel"' : '') + '><td>' + (i + 1) + '</td><td class="nm" title="' + TK.esc(row[0]) + '">' + TK.esc(sn && SHORT[row[0]] ? SHORT[row[0]] : row[0]) + '</td>' +
+          js.map(function (j) { return '<td class="' + hc(j) + '">' + row[j] + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+    }
+    box.innerHTML = th;
     $('sRead').innerHTML = '<b>読み取り方：</b>' + TK.esc(xn) + ' と ' + TK.esc(yn) + ' の相関係数は r = ' + N.fmt(r, 2) + '（' + TK.corrWord(r) + '）。' +
       (Math.abs(r) >= 0.4 ? (r > 0 ? TK.esc(xn) + ' が多いチームほど、' + TK.esc(yn) + ' も多い傾向があります。' : TK.esc(xn) + ' が多いチームほど、' + TK.esc(yn) + ' は少ない傾向があります。') : 'はっきりした傾向は見られません。') +
       (socSel >= 0 ? '<br>選んだチーム：' + TK.esc(SOC.rows[socSel][0]) + '（' + (socSel + 1) + ' 位）、' + TK.esc(xn) + ' ' + SOC.rows[socSel][xi] + '、' + TK.esc(yn) + ' ' + SOC.rows[socSel][yi] + '。' : '');
   }
-  $('sTbl').addEventListener('click', function (e) { var tr = e.target.closest('tr[data-i]'); if (!tr) return; socSel = socSel === +tr.dataset.i ? -1 : +tr.dataset.i; drawS(); });
+  $('sTbl').addEventListener('click', function (e) {
+    var hd = e.target.closest('th[data-j]'); if (hd) { $('sy').value = hd.dataset.j; drawS(); return; }   /* 列の名前を押すと縦軸に */
+    var tr = e.target.closest('tr[data-i]'); if (!tr) return; socSel = socSel === +tr.dataset.i ? -1 : +tr.dataset.i; drawS(); });
   ['sx', 'sy'].forEach(function (id) { $(id).addEventListener('change', drawS); });
   ['sReg', 'sNames'].forEach(function (id) { $(id).addEventListener('change', drawS); });
   fillSel();
@@ -550,6 +594,7 @@
     $('eRead').innerHTML = '<b>読み取り方：</b>' + (k === 'study' ? '右上がりに並んでいます（正の相関）。学習時間が長い人ほど、得点が高い傾向があります。ただし、ばらつきも大きいので「必ず高い」わけではありません。' :
       k === 'sprint' ? '右下がりに並んでいます（負の相関）。練習時間が長い人ほど、100m 走の記録（秒）が小さい、つまり速い傾向があります。「記録の数字が小さいほどよい」ことに注意。' :
       '点がばらばらに散らばっています（ほとんど相関がない）。誕生月と通学時間には関係がない、という予想どおりです。');
+    dtable('eTbl', ['No.', '名前', D.x, D.y], people([D.xv, D.yv]), { hx: 2, hy: 3, left: [1] });
   }
   seg('eData', drawE);
 
@@ -587,6 +632,8 @@
       k === 'ti' ? '気温が高い月ほど、アイスがよく売れます。' : '気温が高い月ほど、海や川に行く人が増えて、水の事故も増えます。') +
       (k !== 'ia' ? '<br><b>まとめ：</b>アイスの売上と水の事故は、どちらも「気温」によって増えるので、見かけ上の相関が出ていました。このように、2 つの量の両方に効いている別の理由（第 3 の要因）があると、原因と結果の関係がなくても相関が出ます。' : '');
     $('cDiag').innerHTML = causeSVG(k);
+    dtable('cTbl', ['月', '気温（℃）', 'アイスの売上（万個）', '水の事故（件）'], MONTHS.map(function (m, i) { return [m, TEMP[i], ICE[i], ACC[i]]; }),
+      { hx: k === 'ia' ? 2 : 1, hy: k === 'ti' ? 2 : 3 });
   }
   seg('cData', drawC);
 
@@ -650,8 +697,184 @@
   }
   seg('recType', drawR);
 
+  /* ================= ⑥ アンケートの人数と不確かさ（2026-12-21） ================= */
+  function Phi(z) { var t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2), q = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - q : q; }
+  function moe(p, n) { return 1.96 * Math.sqrt(p * (1 - p) / n); }                 /* 95% の範囲の半分（ふつうの近似） */
+  function wilson(k, n) { var z = 1.96, p = k / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d; return [Math.max(0, c - h), Math.min(1, c + h)]; }
+  function pct(v, d) { return N.fmt(v * 100, d == null ? 0 : d); }
+
+  /* ⑥-1 学年 1000 人（40 列 × 25 行）。右の列ほど「はい」が多い（仲のよい人は近くにいて、考えが似ている）。ちょうど 600 人が「はい」 */
+  var SV1 = (function () {
+    var R = rng(777), cols = 40, rows = 25, key = [];
+    for (var i = 0; i < cols * rows; i++) { var c = i % cols; key.push({ i: i, k: R() - (0.12 + 0.95 * c / (cols - 1)) * 0.9 }); }
+    key.sort(function (a, b) { return a.k - b.k; }); var yes = new Array(cols * rows).fill(false); for (var j = 0; j < 600; j++) yes[key[j].i] = true;
+    return { cols: cols, rows: rows, yes: yes, me: { c: 6, r: 12 } };
+  })();
+  var sv1 = { R: rng(31), sel: null, kind: null, t: 1, res: [], busy: false };
+  function sv1Pick(kind) {
+    var n = SV1.cols * SV1.rows, idx = [];
+    if (kind === 'rand') { var used = {}; while (idx.length < 40) { var j = Math.floor(sv1.R() * n); if (!used[j]) { used[j] = 1; idx.push(j); } } }
+    else { var cx = SV1.me.c + (sv1.R() - .5) * 4, cy = SV1.me.r + (sv1.R() - .5) * 6, all = [];
+      for (var i = 0; i < n; i++) all.push({ i: i, d: Math.pow(i % SV1.cols - cx, 2) + Math.pow(Math.floor(i / SV1.cols) - cy, 2) * 1.3 });
+      all.sort(function (a, b) { return a.d - b.d; }); idx = all.slice(0, 40).map(function (a) { return a.i; }); }
+    return idx;
+  }
+  function sv1Run(kind) {
+    if (sv1.busy) return; sv1.busy = true; sv1.kind = kind; sv1.sel = sv1Pick(kind); ['svRand', 'svFriend', 'svReset1'].forEach(function (id) { $(id).disabled = true; });
+    animate(900, function (t) { sv1.t = t; drawSv1(); }, function () {
+      var k = sv1.sel.filter(function (i) { return SV1.yes[i]; }).length; sv1.res.push({ kind: kind, p: k / 40 }); sv1.busy = false;
+      ['svRand', 'svFriend', 'svReset1'].forEach(function (id) { $(id).disabled = false; }); drawSv1(); });
+  }
+  function drawSv1() {
+    var cv = TK.canvas($('cvSv1')), ctx = cv.ctx, cw = (cv.w - 20) / SV1.cols, ch = (cv.h - 34) / SV1.rows, r = Math.max(1.6, Math.min(cw, ch) * .36);
+    ctx.font = TK.font(12, true); ctx.fillStyle = TK.COL.ink2; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('学年 1000 人（母集団）', 10, 6);
+    var X = function (c) { return 10 + (c + .5) * cw; }, Y = function (rw) { return 26 + (rw + .5) * ch; };
+    var selSet = {}, order = {}; if (sv1.sel) sv1.sel.forEach(function (i, k) { selSet[i] = 1; order[i] = k; });
+    for (var i = 0; i < SV1.cols * SV1.rows; i++) {
+      var c = i % SV1.cols, rw = Math.floor(i / SV1.cols), on = selSet[i] && order[i] / 40 <= sv1.t * 1.4;
+      ctx.beginPath(); ctx.arc(X(c), Y(rw), on ? r * 1.35 : r, 0, Math.PI * 2); ctx.fillStyle = SV1.yes[i] ? TK.rgba(C0, on ? 1 : .55) : (on ? '#4a5260' : 'rgba(106,115,128,.28)'); ctx.fill();
+      if (on) { ctx.strokeStyle = sv1.kind === 'rand' ? '#14171c' : TK.COLORS[2]; ctx.lineWidth = 1.6; ctx.stroke(); }
+    }
+    /* あなた */
+    var mx = X(SV1.me.c), my = Y(SV1.me.r); ctx.fillStyle = TK.COLORS[2]; ctx.beginPath();
+    for (var k = 0; k < 10; k++) { var a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 1.4 : r * 3.2; ctx.lineTo(mx + rr * Math.cos(a), my + rr * Math.sin(a)); } ctx.closePath(); ctx.fill();
+    ctx.font = TK.font(11, true); ctx.fillStyle = '#9c4e06'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('あなた', mx, my + r * 3.4);
+    /* 右：結果の記録 */
+    var cr = TK.canvas($('cvSv1r')), c2 = cr.ctx, A = { x: 20, y: 30, w: cr.w - 40, h: cr.h - 80 }, Xp = function (v) { return A.x + v * A.w; };
+    var fr = P.frame(c2, A, { lo: 0, hi: 1, ticks: [0, .2, .4, .6, .8, 1], step: .2 }, { lo: 0, hi: 1, ticks: [], step: 1 }, { xlabel: '「はい」の割合', ygrid: false, xfmt: function (v) { return Math.round(v * 100) + '%'; } });
+    var rowY = { rand: A.y + A.h * .3, friend: A.y + A.h * .75 };
+    c2.font = TK.font(12, true); c2.textAlign = 'left'; c2.textBaseline = 'bottom'; c2.fillStyle = TK.COL.ink; c2.fillText('無作為に 40 人', A.x + 4, rowY.rand - 26); c2.fillStyle = '#9c4e06'; c2.fillText('近くの友だち 40 人', A.x + 4, rowY.friend - 26);
+    c2.strokeStyle = '#c0392b'; c2.lineWidth = 2.5; c2.beginPath(); c2.moveTo(Xp(.6), A.y - 6); c2.lineTo(Xp(.6), A.y + A.h); c2.stroke();
+    c2.font = TK.font(11.5, true); c2.fillStyle = '#c0392b'; c2.textAlign = 'center'; c2.textBaseline = 'bottom'; c2.fillText('本当は 60%', Xp(.6), A.y - 8);
+    var stack = {};
+    sv1.res.forEach(function (o, i) { var key = o.kind + Math.round(o.p * 40); stack[key] = (stack[key] || 0) + 1; var y = rowY[o.kind] - (stack[key] - 1) * 9;
+      c2.beginPath(); c2.arc(Xp(o.p), y, 4.5, 0, Math.PI * 2); c2.fillStyle = o.kind === 'rand' ? C0 : TK.COLORS[2]; c2.fill(); if (i === sv1.res.length - 1) { c2.strokeStyle = '#14171c'; c2.lineWidth = 2; c2.stroke(); } });
+    var R1 = sv1.res.filter(function (o) { return o.kind === 'rand'; }).map(function (o) { return o.p; }), F1 = sv1.res.filter(function (o) { return o.kind === 'friend'; }).map(function (o) { return o.p; });
+    var last = sv1.res[sv1.res.length - 1];
+    $('svRead1').innerHTML = '<b>読み取り方：</b>' + (!last ? 'ボタンを押すと、選ばれた 40 人が光り、その中の「はい」の割合が右に記録されます。' :
+      '今回は ' + (last.kind === 'rand' ? '無作為に' : '近くの友だち') + ' 40 人に聞いて、「はい」は ' + pct(last.p) + '%。') +
+      (R1.length ? '<br>無作為に選んだとき（' + R1.length + ' 回）：' + (R1.length === 1 ? pct(R1[0]) + '%。何回か押すと、' : pct(Math.min.apply(null, R1)) + '%〜' + pct(Math.max.apply(null, R1)) + '%。') + '本当の 60% のまわりに散らばります。このぶれが<b>標本誤差</b>です。' : '') +
+      (F1.length ? '<br>近くの友だちだけのとき（' + F1.length + ' 回）：平均 ' + pct(S.mean(F1)) + '%。何回聞いても本当の 60% からずれたままです。これが<b>偏り</b>で、人数を増やしても直りません。' : '');
+  }
+  $('svRand').addEventListener('click', function () { sv1Run('rand'); });
+  $('svFriend').addEventListener('click', function () { sv1Run('friend'); });
+  $('svReset1').addEventListener('click', function () { sv1 = { R: rng(31), sel: null, kind: null, t: 1, res: [], busy: false }; drawSv1(); });
+
+  /* ⑥-2 同じ調査を 100 回（本当の割合 50%） */
+  var sv2 = { R: rng(99), res: [], busy: false, grow: 1 };
+  function sv2N() { return Number(pressed('svN')); }
+  function sv2Survey() { var n = sv2N(), k = 0; for (var i = 0; i < n; i++) if (sv2.R() < 0.5) k++; return k / n; }
+  function sv2Btns(dis) { ['sv2one', 'sv2run', 'sv2reset'].forEach(function (id) { $(id).disabled = dis; }); }
+  function sv2Run(m) {
+    if (sv2.busy) return; var room = 100 - sv2.res.length; if (room <= 0) { TK.toast('100 回になりました。「やり直す」で最初から'); return; }
+    m = Math.min(m, room); sv2.busy = true; sv2Btns(true); var my = sv2, list = []; for (var i = 0; i < m; i++) list.push(sv2Survey());
+    var done = 0;
+    animate(m === 1 ? 700 : 2000, function (t) { if (my !== sv2) return; if (m === 1) { if (!done) { sv2.res.push(list[0]); done = 1; } sv2.grow = t; } else { var want = Math.round(t * m); while (done < want) { sv2.res.push(list[done]); done++; } sv2.grow = 1; } drawSv2(); },
+      function () { if (my !== sv2) return; sv2.busy = false; sv2.grow = 1; sv2Btns(false); drawSv2(); });
+  }
+  function drawSv2() {
+    var cv = TK.canvas($('cvSv2')), ctx = cv.ctx, n = sv2N(), A = { x: 20, y: 30, w: cv.w - 40, h: cv.h - 80 };
+    var fr = P.frame(ctx, A, { lo: 0, hi: 1, ticks: [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1].filter(function (v, i) { return cv.w >= 480 || i % 2 === 0; }), step: .1 }, { lo: 0, hi: 1, ticks: [], step: 1 },
+      { xlabel: '調査の結果（「はい」の割合）と 95% の範囲', ygrid: false, xfmt: function (v) { return Math.round(v * 100) + '%'; } });
+    var rh = A.h / 100, hit = 0;
+    sv2.res.forEach(function (p, i) {
+      var m = moe(p, n), lo = Math.max(0, p - m), hi = Math.min(1, p + m), ok = lo <= .5 && .5 <= hi; if (ok) hit++;
+      var g = i === sv2.res.length - 1 ? sv2.grow : 1, y = A.y + A.h - (i + .5) * rh, xc = fr.X(p);
+      ctx.strokeStyle = ok ? TK.rgba(C0, .75) : '#d1352b'; ctx.lineWidth = Math.max(1, Math.min(2.4, rh * .7));
+      ctx.beginPath(); ctx.moveTo(xc - (xc - fr.X(lo)) * g, y); ctx.lineTo(xc + (fr.X(hi) - xc) * g, y); ctx.stroke();
+      ctx.fillStyle = ok ? '#0f4a8a' : '#a3241a'; ctx.fillRect(xc - 1.5, y - Math.max(1, rh * .45), 3, Math.max(2, rh * .9));
+    });
+    ctx.strokeStyle = '#14171c'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(fr.X(.5), A.y - 6); ctx.lineTo(fr.X(.5), A.y + A.h); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = TK.font(11.5, true); ctx.fillStyle = '#14171c'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('本当の割合 50%', fr.X(.5), A.y - 8);
+    if (!sv2.res.length) { ctx.font = TK.font(13); ctx.fillStyle = TK.COL.ink3; ctx.textBaseline = 'middle'; ctx.fillText('「100 回調査する」を押そう', A.x + A.w / 2, A.y + A.h / 2); }
+    var cnt = sv2.res.length, m50 = moe(.5, n);
+    $('sv2Metrics').innerHTML = metric('95% の範囲（50% のとき）', '±' + pct(m50, 1), '%') + metric('調査した回数', cnt, '回') + metric('本当の値をふくんだ回数', hit, '回') + metric('はずれた回数（赤）', cnt - hit, '回');
+    $('svRead2').innerHTML = '<b>読み取り方：</b>' + n + ' 人に聞くと、1 回 1 回の結果は 50% から最大で ±' + pct(m50, 1) + '% くらいぶれます。' +
+      (cnt >= 20 ? cnt + ' 回のうち ' + hit + ' 回（' + Math.round(hit / cnt * 100) + '%）で、95% の範囲が本当の 50% をふくんでいます。だいたい 95% になるはずです。' : '') +
+      '<br>人数を 4 倍にすると、線の長さ（不確かさ）は半分になります。' + (n <= 100 ? '<b>' + n + ' 人では、「はい」が 4 割か 6 割かも、はっきり言えないことがあります。</b>' : n >= 1000 ? '1000 人をこえると、線がとても短くなります。' : '');
+  }
+  seg('svN', function () { sv2 = { R: rng(99 + sv2N()), res: [], busy: false, grow: 1 }; sv2Btns(false); drawSv2(); });
+  $('sv2one').addEventListener('click', function () { sv2Run(1); });
+  $('sv2run').addEventListener('click', function () { sv2Run(100); });
+  $('sv2reset').addEventListener('click', function () { sv2 = { R: rng(99 + sv2N()), res: [], busy: false, grow: 1 }; sv2Btns(false); drawSv2(); });
+
+  /* ⑥-3 人数と不確かさのグラフ（横軸は対数の目もり） */
+  function svSlN() { var v = Number($('svSl').value), n = Math.pow(10, 1 + 3 * v / 1000), st = n < 100 ? 1 : n < 1000 ? 10 : 100; return Math.round(n / st) * st; }   /* きりのよい人数に */
+  function drawSv3() {
+    var n = svSlN(); $('svSlOut').textContent = n + ' 人';
+    var cv = TK.canvas($('cvSv3')), ctx = cv.ctx, A = { x: 56, y: 22, w: cv.w - 76, h: cv.h - 72 };
+    var L = function (v) { return Math.log(v) / Math.LN10; }, xr = { lo: 1, hi: 4, ticks: cv.w < 480 ? [1, 2, 3, 4] : [1, L(30), 2, L(300), 3, L(3000), 4], step: 1 };
+    var fr = P.frame(ctx, A, xr, N.range(0, 35, 7), { xlabel: '聞く人数（人）', ylabel: '不確かさ ±（%）', ylabelGap: 40, xfmt: function (v) { return String(Math.round(Math.pow(10, v))); }, yfmt: function (v) { return String(Math.round(v)); } });
+    var Y = function (m) { return fr.Y(m * 100); };
+    ctx.strokeStyle = C0; ctx.lineWidth = 2.5; ctx.beginPath();
+    for (var k = 0; k <= 200; k++) { var lv = 1 + 3 * k / 200, m = moe(.5, Math.pow(10, lv)), y = Math.max(A.y, Y(m)); if (k) ctx.lineTo(fr.X(lv), y); else ctx.moveTo(fr.X(lv), y); } ctx.stroke();
+    var placed = [], hitR = function (r) { return r.x < A.x || r.x + r.w > A.x + A.w || r.y < A.y - 4 || r.y + r.h > A.y + A.h ||
+      placed.some(function (q) { return r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h; }); };
+    /* いまの人数の点と名前を先に置き、印の名前は重ならない場所（右上・左上・右下・左下）にだけ出す */
+    var xn = fr.X(L(n)), yn = Math.max(A.y, Y(moe(.5, n)));
+    ctx.font = TK.font(13, true); var lab = n + ' 人：±' + pct(moe(.5, n), 1) + '%', tw = ctx.measureText(lab).width, right = xn + 12 + tw > A.x + A.w;
+    var lr = { x: right ? xn - 12 - tw : xn + 12, y: Math.max(A.y + 2, yn - 24), w: tw, h: 16 }; placed.push(lr);
+    [30, 100, 400, 1000, 2000, 10000].forEach(function (v) { var x = fr.X(L(v)), y = Y(moe(.5, v)); ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = C0; ctx.lineWidth = 2; ctx.stroke();
+      if (Math.abs(L(v) - L(n)) < 0.15) return;
+      ctx.font = TK.font(11, true); var t = v + ' 人 ±' + pct(moe(.5, v), 1), w = ctx.measureText(t).width;
+      var cand = [[x + 5, y - 17], [x - 5 - w, y - 17], [x + 5, y + 4], [x - 5 - w, y + 4], [x - w / 2, y - 20], [x - w / 2, y + 6]];
+      for (var c = 0; c < cand.length; c++) { var r = { x: cand[c][0], y: cand[c][1], w: w, h: 14 }; if (!hitR(r)) { placed.push(r); ctx.fillStyle = TK.COL.ink2; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(t, r.x, r.y); return; } }
+    });
+    /* 4 倍で半分 */
+    var xa = fr.X(L(500)), xb = fr.X(L(2000)), ya = Y(moe(.5, 500)), yb = Y(moe(.5, 2000));
+    ctx.strokeStyle = TK.COLORS[3]; ctx.lineWidth = 1.8; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xa, yb); ctx.lineTo(xb, yb); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = TK.font(11.5, true); ctx.fillStyle = TK.COLORS[3]; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; var t4 = '人数 4 倍で、半分に', w4 = ctx.measureText(t4).width, r4 = { x: xa - 4 - w4, y: (ya + yb) / 2 - 7, w: w4, h: 14 }; if (!hitR(r4)) ctx.fillText(t4, xa - 4, (ya + yb) / 2);
+    /* いまの人数 */
+    ctx.beginPath(); ctx.arc(xn, yn, 7, 0, Math.PI * 2); ctx.fillStyle = TK.COLORS[2]; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.font = TK.font(13, true); ctx.fillStyle = '#9c4e06'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(lab, lr.x, lr.y);
+    var cost = function (v) { return v < 100 ? N.fmt(v / 100, 1) : String(Math.round(v / 100)); };
+    dtable('sv3Tbl', ['人数', '±（95%）', '50% と出たときの範囲', '費用（100 人を 1）'], [30, 100, 400, 1000, 2000, 10000].map(function (v) { var m = moe(.5, v); return [v + '&nbsp;人', '±' + pct(m, 1) + '%', pct(.5 - m, 1) + '〜' + pct(.5 + m, 1) + '%', cost(v)]; }),
+      { hx: 1, rowCls: function (i) { return i === 4 ? 'mk' : ''; } });
+  }
+  $('svSl').addEventListener('input', drawSv3);
+
+  /* ⑥-4 自分のアンケートの不確かさ */
+  function svInt(id) { var v = Number($(id).value); return isFinite(v) ? Math.round(v) : NaN; }
+  function drawSv4() {
+    var two = pressed('svMode') === 'two';
+    [].forEach.call(document.querySelectorAll('.sv2only'), function (e) { e.hidden = !two; });
+    $('svL1').textContent = two ? 'グループ 1 の人数' : '答えた人数'; $('svL2').textContent = two ? 'グループ 1 の「はい」' : '「はい」の人数';
+    var G = [[svInt('svN1'), svInt('svK1')]]; if (two) G.push([svInt('svN2'), svInt('svK2')]);
+    var bad = G.some(function (g) { return !(g[0] >= 1) || !(g[1] >= 0) || g[1] > g[0]; });
+    var cv = TK.canvas($('cvSv4')), ctx = cv.ctx, A = { x: 20, y: 18, w: cv.w - 40, h: cv.h - 64 };
+    var fr = P.frame(ctx, A, { lo: 0, hi: 1, ticks: [0, .2, .4, .6, .8, 1], step: .2 }, { lo: 0, hi: 1, ticks: [], step: 1 }, { xlabel: '「はい」の割合と 95% の範囲', ygrid: false, xfmt: function (v) { return Math.round(v * 100) + '%'; } });
+    if (bad) { $('sv4Metrics').innerHTML = ''; $('svRead4').innerHTML = '人数は 1 以上、「はい」の人数は 0 以上で、答えた人数より多くならないように入れてください。'; ctx.font = TK.font(13); ctx.fillStyle = TK.COL.ink3; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('数を確かめてください', A.x + A.w / 2, A.y + A.h / 2); return; }
+    var info = G.map(function (g, i) { var p = g[1] / g[0], w = wilson(g[1], g[0]); return { n: g[0], k: g[1], p: p, lo: w[0], hi: w[1], col: i ? C1 : C0, name: two ? 'グループ ' + (i + 1) : '結果' }; });
+    info.forEach(function (o, i) {
+      var y = A.y + A.h * (two ? (i ? .72 : .3) : .5);
+      ctx.fillStyle = TK.rgba(o.col, .18); ctx.fillRect(fr.X(o.lo), y - 12, fr.X(o.hi) - fr.X(o.lo), 24);
+      ctx.strokeStyle = o.col; ctx.lineWidth = 2; ctx.strokeRect(fr.X(o.lo), y - 12, fr.X(o.hi) - fr.X(o.lo), 24);
+      ctx.beginPath(); ctx.arc(fr.X(o.p), y, 6, 0, Math.PI * 2); ctx.fillStyle = o.col; ctx.fill();
+      ctx.font = TK.font(12, true); ctx.fillStyle = o.col; ctx.textBaseline = 'bottom'; var t = o.name + '：' + pct(o.p) + '%（' + pct(o.lo) + '〜' + pct(o.hi) + '%）', tw = ctx.measureText(t).width;
+      var tx = Math.max(A.x, Math.min(A.x + A.w - tw, fr.X(o.p) - tw / 2)); ctx.textAlign = 'left'; ctx.fillText(t, tx, y - 15);
+    });
+    var o1 = info[0];
+    if (!two) {
+      $('sv4Metrics').innerHTML = metric('「はい」の割合', pct(o1.p, 1), '%') + metric('95% の範囲', pct(o1.lo) + '〜' + pct(o1.hi), '%') + metric('不確かさ（およそ）', o1.p === 0 || o1.p === 1 ? '—' : '±' + pct(moe(o1.p, o1.n), 0), o1.p === 0 || o1.p === 1 ? '' : '%');
+      $('svRead4').innerHTML = '<b>読み取り方：</b>' + o1.n + ' 人中 ' + o1.k + ' 人（' + pct(o1.p) + '%）が「はい」。同じやり方で母集団から選び直したら、母集団での本当の割合は<b>だいたい ' + pct(o1.lo) + '%〜' + pct(o1.hi) + '% のどこか</b>、としか言えません。' +
+        (o1.n < 100 ? '<br>人数が ' + o1.n + ' 人だと、不確かさはかなり大きいです。報告では「' + pct(o1.p) + '%（' + o1.n + ' 人中 ' + o1.k + ' 人、95% の範囲で ' + pct(o1.lo) + '〜' + pct(o1.hi) + '%）」のように書こう。' : '') +
+        '<br>この範囲は、無作為に選んだときの偶然のぶれだけです。<b>選び方の偏りは入っていません。</b>';
+    } else {
+      var o2 = info[1], pp = (o1.k + o2.k) / (o1.n + o2.n), se = Math.sqrt(pp * (1 - pp) * (1 / o1.n + 1 / o2.n)), z = se > 0 ? (o1.p - o2.p) / se : 0, pv = se > 0 ? 2 * (1 - Phi(Math.abs(z))) : 1;
+      $('sv4Metrics').innerHTML = metric('割合の差（1 − 2）', (o1.p - o2.p >= 0 ? '+' : '−') + pct(Math.abs(o1.p - o2.p), 1), '%') + metric('p 値（偶然この差が出る確率）', pv < 0.001 ? '0.001 未満' : N.fmt(pv, 3));
+      $('svRead4').innerHTML = '<b>読み取り方：</b>グループ 1 は ' + pct(o1.p) + '%、グループ 2 は ' + pct(o2.p) + '%。' +
+        (pv < 0.05 ? '<b>差がある、と考えてよい（p &lt; 0.05）。</b>もし本当は差がないとしたら、偶然これだけの差が出ることはめったにありません。' :
+          '<b>差がある、とは言えない（p ≧ 0.05）。</b>2 つの範囲が大きく重なっていて、この差は偶然でも出る大きさです。「差がない」と証明できたわけではありません。') +
+        '<br>考え方は <a href="#2-3">②-3</a>・<a href="#2-4">②-4</a> の検定と同じです（ここでは割合の差の検定を使っています）。人数が少ないとき（どちらかの「はい」か「いいえ」が 5 人未満）は、めやすです。';
+    }
+    dtable('sv4Tbl', ['人数', '「はい」50%', '20% か 80%', '10% か 90%'], [10, 20, 30, 40, 50, 100].map(function (v) { return [v + '&nbsp;人', '±' + pct(moe(.5, v)) + '%', '±' + pct(moe(.2, v)) + '%', '±' + pct(moe(.1, v)) + '%']; }),
+      { rowCls: function (i) { return info.some(function (o) { return o.n === [10, 20, 30, 40, 50, 100][i]; }) ? 'sel' : ''; } });
+  }
+  seg('svMode', drawSv4);
+  ['svN1', 'svK1', 'svN2', 'svK2'].forEach(function (id) { $(id).addEventListener('input', drawSv4); });
+
   /* ---------- 章を開いたときに描く ---------- */
-  var DRAW = { '1': [drawG], '2': [drawRGrid, drawRs, drawRList, drawP, drawT, drawSh], '3': [drawH, drawM, drawBx, drawB], '4': [drawS, drawE, drawC], '5': [drawR], '6': [] };
+  var DRAW = { '1': [drawG], '2': [drawRGrid, drawRs, drawRList, drawP, drawT, drawSh], '3': [drawH, drawM, drawBx, drawB], '4': [drawS, drawE, drawC], '5': [drawR], '6': [drawSv1, drawSv2, drawSv3, drawSv4], '7': [] };
   var cur = '1';
   TK.chapters({ alias: { recordLab: '5-1' }, onShow: function (ch) { cur = ch; DRAW[ch].forEach(function (f) { f(); }); } });
   recRender(false); drawR();

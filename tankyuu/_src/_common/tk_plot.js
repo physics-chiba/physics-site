@@ -57,7 +57,9 @@
   function hist(ctx, area, b, o) {
     o = o || {};
     var cmax = Math.max.apply(null, b.counts.concat([1]));
-    var yr = TK.nice.range(0, o.ymax || Math.max(cmax, 4), 4);
+    var top = o.ymax || Math.max(cmax, 4);
+    if (o.counts !== false && cmax > 0.9 * TK.nice.range(0, top, 4).hi) top = Math.max(top, cmax * 1.15);   /* 柱の上の数が、上の文字とぶつからないように余白をとる */
+    var yr = TK.nice.range(0, top, 4);
     var xr = { lo: b.start, hi: b.end, ticks: [], step: b.width };
     var every = Math.max(1, Math.ceil(b.n / Math.max(2, Math.floor(area.w / (o.minTickPx || 34)))));
     for (var i = 0; i <= b.n; i += every) xr.ticks.push(b.start + i * b.width);
@@ -73,18 +75,25 @@
     }
     var col = o.color || TK.COLORS[0];
     ctx.save();
+    var cnt = [];                                            /* 柱の上の数の場所（平均値などの名前とぶつからないようにするため） */
     b.counts.forEach(function (n, i) {
       var x0 = g.X(b.start + i * b.width), x1 = g.X(b.start + (i + 1) * b.width), y = g.Y(n), y0 = g.Y(0);
       if (n > 0) { ctx.fillStyle = rgba(col, .28); ctx.fillRect(x0, y, x1 - x0, y0 - y); ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.strokeRect(x0 + .5, y + .5, x1 - x0 - 1, y0 - y - .5);
-        if (o.counts !== false && x1 - x0 >= 12) { ctx.fillStyle = C.ink; ctx.font = f(o.countPx || 12, true); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(String(n), (x0 + x1) / 2, y - 2); } }
+        if (o.counts !== false && x1 - x0 >= 12) { ctx.fillStyle = C.ink; ctx.font = f(o.countPx || 12, true); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(String(n), (x0 + x1) / 2, y - 2);
+          var cw = ctx.measureText(String(n)).width; cnt.push({ x: (x0 + x1) / 2 - cw / 2 - 2, y: y - 16, w: cw + 4, h: 15 }); } }
     });
     if (o.marks) o.marks.forEach(function (m) {            /* 平均値・中央値などの縦線 */
       if (!isFinite(m.v)) return; var x = g.X(m.v); ctx.strokeStyle = m.color; ctx.lineWidth = 2; ctx.setLineDash(m.dash || []);
       ctx.beginPath(); ctx.moveTo(x, area.y); ctx.lineTo(x, area.y + area.h); ctx.stroke(); ctx.setLineDash([]);
-      ctx.font = f(11.5, true); ctx.textAlign = m.align || 'left'; ctx.textBaseline = 'top';
-      var tw = ctx.measureText(m.label).width, tx = x + (m.align === 'right' ? -4 : 4), bx0 = m.align === 'right' ? tx - tw - 3 : tx - 3;
-      ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.fillRect(bx0, area.y + (m.dy || 0) - 1, tw + 6, 15);
-      ctx.fillStyle = m.color; ctx.fillText(m.label, tx, area.y + (m.dy || 0));
+      ctx.font = f(11.5, true); ctx.textBaseline = 'top';
+      var tw = ctx.measureText(m.label).width, al = m.align || 'left', dy = m.dy || 0, tx, bx0;
+      var box = function () { tx = x + (al === 'right' ? -4 : 4); bx0 = al === 'right' ? tx - tw - 3 : tx - 3; return { x: bx0, y: area.y + dy - 1, w: tw + 6, h: 15 }; };
+      var clash = function (r) { return r.x < area.x || r.x + r.w > area.x + area.w + 2 || cnt.some(function (q) { return r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h; }); };
+      for (var tries = 0; tries < 8 && clash(box()); tries++) { if (tries % 2 === 0) al = al === 'right' ? 'left' : 'right'; else dy += 15; }   /* 左右を入れかえ、だめなら下へずらす */
+      box(); ctx.textAlign = al;
+      ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.fillRect(bx0, area.y + dy - 1, tw + 6, 15);
+      ctx.fillStyle = m.color; ctx.fillText(m.label, tx, area.y + dy);
+      cnt.push({ x: bx0, y: area.y + dy - 1, w: tw + 6, h: 15 });
     });
     if (o.curve) {                                           /* 正規分布の曲線（度数にそろえる） */
       var mu = o.curve.mean, s = o.curve.sd, N = o.curve.n;
@@ -107,9 +116,13 @@
     ctx.save();
     groups.forEach(function (gp, i) {
       var cx = area.x + slot * (i + .5), bw = Math.min(90, slot * .42), q = TK.stat.quartiles(gp.values), col = gp.color || TK.COLORS[i % 2];
-      ctx.fillStyle = C.ink; ctx.font = f(13, true); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-      ctx.fillText(gp.name, cx, area.y + area.h + 8);
-      if (o.sub) { ctx.font = f(11.5); ctx.fillStyle = C.ink3; ctx.fillText(o.sub(gp), cx, area.y + area.h + 26); }
+      ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      var fs = 13; ctx.font = f(fs, true); while (fs > 10 && ctx.measureText(gp.name).width > slot - 8) { fs -= 0.5; ctx.font = f(fs, true); }   /* 名前が長いときは字を小さく */
+      var two = ctx.measureText(gp.name).width > slot - 8 && gp.name.indexOf('（') > 0;
+      if (two) {                                                       /* それでも入らなければ「（」の前で 2 行に */
+        var k2 = gp.name.indexOf('（'); ctx.fillText(gp.name.slice(0, k2), cx, area.y + area.h + 4); ctx.fillText(gp.name.slice(k2), cx, area.y + area.h + 4 + fs + 1);
+      } else ctx.fillText(gp.name, cx, area.y + area.h + 8);
+      if (o.sub) { ctx.font = f(11.5); ctx.fillStyle = C.ink3; ctx.fillText(o.sub(gp), cx, area.y + area.h + (two ? 34 : 26)); }
       if (!q) return;
       if (o.dots !== false) {                                /* 点：同じ値が重ならないよう、左右に少しずらす（決まったずらし方） */
         var seen = {};
@@ -124,8 +137,10 @@
       ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - bw / 2, g.Y(q.q2)); ctx.lineTo(cx + bw / 2, g.Y(q.q2)); ctx.stroke();
       if (o.mean !== false) { var m = TK.stat.mean(gp.values), y = g.Y(m); ctx.strokeStyle = C.ink; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(cx - 6, y - 6); ctx.lineTo(cx + 6, y + 6); ctx.moveTo(cx + 6, y - 6); ctx.lineTo(cx - 6, y + 6); ctx.stroke(); }
-      if (o.labels) {                                         /* 5 つの数の名前（箱の左） */
-        ctx.font = f(11); ctx.fillStyle = C.ink3; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.font = f(11);
+      var needW = ctx.measureText('第3四分位数 ' + TK.nice.fmt(q.max, o.digits == null ? 1 : o.digits)).width;
+      if (o.labels && cx - bw / 2 - 8 - needW >= area.x + 4) {    /* 5 つの数の名前（箱の左。入りきらないときは出さない） */
+        ctx.fillStyle = C.ink3; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
         var lx = cx - bw / 2 - 8, items = [['最大値', q.max], ['第3四分位数', q.q3], ['中央値', q.q2], ['第1四分位数', q.q1], ['最小値', q.min]], lastY = -1e9;
         items.forEach(function (it) { var yy = g.Y(it[1]); if (Math.abs(yy - lastY) < 13) yy = lastY + 13; lastY = yy; ctx.fillText(it[0] + ' ' + TK.nice.fmt(it[1], o.digits == null ? 1 : o.digits), lx, yy); });
       }
@@ -147,9 +162,18 @@
     var col = o.color || TK.COLORS[0];
     pts.forEach(function (p, i) { var sel = o.sel === i; ctx.beginPath(); ctx.arc(g.X(p.x), g.Y(p.y), sel ? 8 : 5.5, 0, Math.PI * 2);
       ctx.fillStyle = sel ? TK.COLORS[2] : rgba(p.color || col, .85); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); });
-    if (o.names) { ctx.font = f(11); ctx.fillStyle = C.ink2; ctx.textBaseline = 'middle';
-      pts.forEach(function (p) { if (!p.name) return; var x = g.X(p.x) + 8, w = ctx.measureText(p.name).width; ctx.textAlign = (x + w > area.x + area.w) ? 'right' : 'left';
-        ctx.fillText(p.name, ctx.textAlign === 'right' ? g.X(p.x) - 8 : x, g.Y(p.y)); }); }
+    if (o.names) {                                           /* 名前：右・左・上・下の順に、ほかの名前や点と重ならない場所を探す */
+      ctx.font = f(11); ctx.fillStyle = C.ink2; ctx.textBaseline = 'middle';
+      var placed = [], dots = pts.map(function (p) { return { x: g.X(p.x) - 5, y: g.Y(p.y) - 5, w: 10, h: 10 }; });
+      var hit = function (r) { if (r.x < area.x + 2 || r.x + r.w > area.x + area.w - 1 || r.y < area.y || r.y + r.h > area.y + area.h) return true;
+        return placed.concat(dots).some(function (q) { return r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h; }); };
+      pts.map(function (p, i) { return i; }).sort(function (a, b) { return (b === o.sel) - (a === o.sel) || pts[a].y - pts[b].y; }).forEach(function (i) {   /* 選んだ点の名前を先に置く */
+        var p = pts[i]; if (!p.name) return; var px = g.X(p.x), py = g.Y(p.y), w = ctx.measureText(p.name).width, hh = 13;
+        var cand = [[px + 8, py - hh / 2], [px - 8 - w, py - hh / 2], [px - w / 2, py - 8 - hh], [px - w / 2, py + 8], [px + 6, py - 16], [px - 6 - w, py - 16], [px + 6, py + 3], [px - 6 - w, py + 3]];
+        for (var k = 0; k < cand.length; k++) { var r = { x: cand[k][0], y: cand[k][1], w: w, h: hh }; if (!hit(r)) { placed.push(r); ctx.textAlign = 'left'; ctx.fillText(p.name, r.x, r.y + hh / 2); return; } }
+        /* どこにも入らないときは、名前を出さない（点の色は変えない） */
+      });
+    }
     ctx.restore();
     g.xr = xr; g.yr = yr;
     return g;
