@@ -1,6 +1,6 @@
 /* =========================================================================
    データ分析を学ぼう（2026-12-20 作り直し）
-   章：① グラフを選ぶ　② 1 つの量の分布　③ 2 つの量の関係　④ 集めて分析　⑤ 考えよう
+   章：① 基礎：グラフの選び方　② 基礎：相関の程度（相関係数・検定）　③ 1 つの量の分布　④ 2 つの量の関係　⑤ 実際にデータをとると　⑥ まとめ（2026-12-21 に 6 章へ）
    図はすべて自前の canvas（TK.plot）。画面に出ている大きさで描く。
    ========================================================================= */
 (function () {
@@ -110,7 +110,175 @@
   }
   seg('gData', drawG); seg('gType', drawG);
 
-  /* ================= ②-1 ヒストグラムと階級幅 ================= */
+  /* ================= ② 基礎：相関の程度とは？（2026-12-21） ================= */
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function gauss(R) { var u = 0; while (!u) u = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * R()); }
+  function zs(a) { var m = S.mean(a), s = Math.sqrt(S.variance(a)) || 1; return a.map(function (v) { return (v - m) / s; }); }
+  /* 相関係数がちょうど r になる n 個の点（x と、x と無関係な成分を r : √(1−r²) で混ぜる） */
+  function makeR(r, n, seed) {
+    var R = rng(seed), x = [], e = [], i;
+    for (i = 0; i < n; i++) { x.push(gauss(R)); e.push(gauss(R)); }
+    var zx = zs(x), me = S.mean(e); e = e.map(function (v) { return v - me; });
+    var dot = 0; for (i = 0; i < n; i++) dot += e[i] * zx[i]; dot /= n;
+    var ze = zs(e.map(function (v, k) { return v - dot * zx[k]; })), k2 = Math.sqrt(Math.max(0, 1 - r * r));
+    return zx.map(function (v, k) { return { x: v, y: r * v + k2 * ze[k] }; });
+  }
+  function rColor(r) { return r > 0.001 ? C0 : r < -0.001 ? C1 : '#6a7380'; }
+  function fmtR(r) { return (r < 0 ? '−' : '') + N.fmt(Math.abs(r), Math.abs(r) === 1 || r === 0 ? 0 : 1); }
+
+  /* ②-1 9 つの散布図 */
+  var R9 = [-1, -0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9, 1];
+  $('rGrid').innerHTML = R9.map(function (r, i) {
+    return '<div class="rcell"><b style="color:' + rColor(r) + '">r = ' + fmtR(r) + '</b><small>' + (Math.abs(r) === 1 ? 'すべての点が直線上' : TK.corrWord(r)) + '</small>' +
+      '<div class="fig"><canvas id="cvR9' + i + '" role="img" aria-label="相関係数 ' + r + ' の散布図"></canvas></div></div>';
+  }).join('');
+  function drawMini(cv, pts, col) {
+    var ctx = cv.ctx, pad = Math.max(6, cv.w * .07), xs = pts.map(function (p) { return p.x; }), ys = pts.map(function (p) { return p.y; });
+    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    var X = function (v) { return pad + (v - x0) / (x1 - x0 || 1) * (cv.w - 2 * pad); }, Y = function (v) { return cv.h - pad - (v - y0) / (y1 - y0 || 1) * (cv.h - 2 * pad); };
+    var rad = Math.max(2, Math.min(4, cv.w / 40));
+    pts.forEach(function (p) { ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), rad, 0, Math.PI * 2); ctx.fillStyle = TK.rgba(col, .85); ctx.fill(); });
+  }
+  function drawRGrid() { R9.forEach(function (r, i) { drawMini(TK.canvas($('cvR9' + i)), makeR(r, 30, 101 + i * 7), rColor(r)); }); }
+
+  /* ②-1 スライダー */
+  var rsSeed = 7;
+  function drawRs() {
+    var r = Number($('rSl').value); $('rOut').textContent = N.fmt(r, 2);
+    var pts = makeR(r, 40, rsSeed).map(function (p) { return { x: 50 + 10 * p.x, y: 50 + 10 * p.y }; }), cv = TK.canvas($('cvRs'));
+    P.scatter(cv.ctx, { x: 62, y: 16, w: cv.w - 82, h: cv.h - 66 }, pts, { xlabel: 'x（ある量）', ylabel: 'y（もう 1 つの量）', color: rColor(r), xr: N.range(20, 80, 6), yr: N.range(20, 80, 6) });
+    $('rsMetrics').innerHTML = metric('相関係数 r', N.fmt(r, 2)) + metric('相関の強さ', Math.abs(r) === 1 ? '直線上' : TK.corrWord(r));
+    $('rsBar').innerHTML = rbar(r);
+    var a = Math.abs(r), dir = r > 0 ? '右上がり' : '右下がり';
+    $('rsRead').innerHTML = '<b>読み取り方：</b>' + (a === 1 ? 'すべての点が' + dir + 'の直線の上にあります。実際のデータでは、まず見られません。' :
+      a >= 0.7 ? '点が' + dir + 'の直線のまわりに、まとまって並んでいます（強い相関）。' :
+      a >= 0.4 ? dir + 'の傾向が見えますが、直線からのずれも大きいです（中程度の相関）。' :
+      a >= 0.2 ? 'よく見ると' + dir + 'ですが、散布図だけでは関係がはっきりしません（弱い相関）。' :
+      '点がばらばらで、' + (a === 0 ? '' : 'ほぼ') + '傾向はありません（ほとんど相関がない）。') +
+      '<br>同じ r でも「点を作り直す」と点の並びは変わります。r は並び方の<b>そろい方</b>を 1 つの数にまとめたものです。';
+  }
+  $('rSl').addEventListener('input', drawRs);
+  $('rNew').addEventListener('click', function () { rsSeed += 13; drawRs(); });
+
+  /* ②-1 このページの例の r */
+  function drawRList() {
+    function rOf(x, y) { return S.corr(x.map(function (v, i) { return [v, y[i]]; })); }
+    var si = SOC.headers.indexOf('シュート数'), gi = SOC.headers.indexOf('ゴール数');
+    var L = [['サッカー 18 チームの シュート数 と ゴール数', rOf(SOC.rows.map(function (r) { return r[si]; }), SOC.rows.map(function (r) { return r[gi]; })), '4-1'],
+      ['学習時間 と テスト得点（40 人）', rOf(STUDY.xv, STUDY.yv), '4-2'],
+      ['練習時間 と 100m 走の記録（40 人）', rOf(SPRINT.xv, SPRINT.yv), '4-2'],
+      ['誕生月 と 通学時間（40 人）', rOf(BIRTH.xv, BIRTH.yv), '4-2'],
+      ['気温 と アイスの売上（12 か月）', rOf(TEMP, ICE), '4-3'],
+      ['アイスの売上 と 水の事故（12 か月）', rOf(ICE, ACC), '4-3']];
+    $('rList').innerHTML = '<thead><tr><th class="l">データ</th><th>r</th><th class="l">めやす</th><th>見る節</th></tr></thead><tbody>' +
+      L.map(function (x) { var no = '①②③④⑤⑥'.charAt(+x[2].charAt(0) - 1) + x[2].slice(1); return '<tr><td class="l">' + x[0] + '</td><td>' + N.fmt(x[1], 2) + '</td><td class="l">' + TK.corrWord(x[1]) + '</td><td><a href="#' + x[2] + '">' + no + '</a></td></tr>'; }).join('') + '</tbody>';
+  }
+
+  /* ②-2 r だけで判断しない */
+  var GRIP = [28,35,31,40,26,33,38,30,36,29,42,34,27,37,32], WORDS = [55,44,59,48,57,68,70,66,50,52,63,61,62,73,71];
+  var ELEC = [380,354,301,248,261,285,357,379,314,248,266,325];
+  function drawP() {
+    var k = pressed('pData'), cv = TK.canvas($('cvP')), A = { x: 66, y: 16, w: cv.w - 86, h: cv.h - 66 };
+    $('pOutBox').hidden = k !== 'out';
+    if (k === 'out') {
+      var withO = $('pOut').checked, pts = GRIP.map(function (x, i) { return { x: x, y: WORDS[i] }; });
+      var r0 = S.corr(pts.map(function (p) { return [p.x, p.y]; }));
+      if (withO) pts.push({ x: 60, y: 98, color: TK.COLORS[2], name: '外れた 1 人' });
+      var r = S.corr(pts.map(function (p) { return [p.x, p.y]; }));
+      P.scatter(cv.ctx, A, pts, { xlabel: '握力（kg）', ylabel: '英単語テスト（点）', xr: N.range(20, 65, 5), yr: N.range(40, 100, 6), names: withO, reg: S.regression(pts.map(function (p) { return [p.x, p.y]; })) });
+      $('pMetrics').innerHTML = metric('相関係数 r', N.fmt(r, 2)) + metric('人数', pts.length, '人');
+      $('pRead').innerHTML = '<b>' + (withO ? '外れた 1 人を入れると r = ' + N.fmt(r, 2) + '（' + TK.corrWord(r) + '）' : '外れた 1 人を外すと r = ' + N.fmt(r0, 2) + '（' + TK.corrWord(r0) + '）') + '。</b>' +
+        '15 人だけなら、握力と英単語テストの得点には関係がありません。そこに、握力も得点も飛びぬけて大きい 1 人が入るだけで、r は ' + N.fmt(r0, 2) + ' から ' + N.fmt(S.corr(GRIP.concat([60]).map(function (x, i) { return [x, WORDS.concat([98])[i]]; })), 2) + ' に変わります。' +
+        '<br><b>注目点：</b>データが少ないほど、1 つの外れた値で r は大きく変わる。散布図で外れた点を見つけたら、その点がなぜ外れているか（入力ミスではないか）を確かめよう。';
+    } else {
+      var pts2 = TEMP.map(function (t, i) { return { x: t, y: ELEC[i], name: MONTHS[i] }; }), r2 = S.corr(pts2.map(function (p) { return [p.x, p.y]; }));
+      P.scatter(cv.ctx, A, pts2, { xlabel: '月平均気温（℃）', ylabel: '家の電気の使用量（kWh）', xr: N.range(0, 30, 6), yr: N.range(200, 450, 5), names: cv.w > 420 });
+      $('pMetrics').innerHTML = metric('相関係数 r', N.fmt(r2, 2)) + metric('相関の強さ', TK.corrWord(r2));
+      $('pRead').innerHTML = '<b>r = ' + N.fmt(r2, 2) + '（' + TK.corrWord(r2) + '）。</b>でも散布図を見ると、気温が低い月（暖房）と高い月（冷房）に電気をたくさん使う「U の字」の関係がはっきりあります。' +
+        '<br><b>注目点：</b>r は「直線的な関係」の強さだけを表す。曲がった関係があっても、r は 0 に近くなることがある。r を求める前に、必ず散布図をかこう。';
+    }
+  }
+  seg('pData', drawP); $('pOut').addEventListener('change', drawP);
+
+  /* ②-3 検定（3 つの場合） */
+  var TCASE = {
+    A: [[65,74,70,54,71,70,72,62,72,62,66,59,59,63,61,64,76,61,72,67], [61,63,56,62,57,63,53,64,52,57,56,51,51,56,60,54,60,55,51,76]],
+    B: [[69,88,60,56,69,70,58,50,51,99,76,60,81,79,53,24,64,49,66,98], [97,62,50,75,55,63,73,42,54,46,86,46,40,74,29,60,70,57,56,24]],
+    C: [[74,70,61,60,65], [56,49,59,64,62]]
+  };
+  var GN = ['試したグループ', '試さなかったグループ'];
+  function pText(p) { return p < 0.0001 ? '0.0001 未満' : p < 0.01 ? String(Number(p.toPrecision(2))) : N.fmt(p, 3); }
+  function drawT() {
+    var k = pressed('tCase'), g = TCASE[k], w = S.welch(g[0], g[1]), d0 = S.describe(g[0]), d1 = S.describe(g[1]);
+    /* ヒストグラム（上下に 2 つ。横軸をそろえる） */
+    var cv = TK.canvas($('cvTh')), ctx = cv.ctx, hh = (cv.h - 24) / 2;
+    var b0 = P.bins(g[0], { start: 20, width: 10, bins: 8 }), b1 = P.bins(g[1], { start: 20, width: 10, bins: 8 });
+    var ym = Math.max(4, Math.ceil(Math.max.apply(null, b0.counts.concat(b1.counts)) * 1.35));
+    [[b0, d0, C0, 0], [b1, d1, C1, 1]].forEach(function (x) {
+      var top = 22 + x[3] * (hh + 2);
+      P.hist(ctx, { x: 50, y: top, w: cv.w - 68, h: hh - 58 }, x[0], { xlabel: x[3] ? 'テスト得点（点）' : '', ylabel: '人数', ylabelGap: 32, color: x[2], ymax: ym, xlabelGap: 34,
+        marks: [{ v: x[1].mean, color: '#c0392b', label: '平均値 ' + N.fmt(x[1].mean, 1), dy: 2, align: x[3] ? 'right' : 'left' }] });
+      ctx.font = TK.font(13, true); ctx.fillStyle = x[2]; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(GN[x[3]] + '（' + x[1].n + ' 人）', 50, top - 6);
+    });
+    /* 箱ひげ図 */
+    var cb = TK.canvas($('cvTb'));
+    P.boxes(cb.ctx, { x: 64, y: 16, w: cb.w - 84, h: cb.h - 64 }, [{ values: g[0], name: '試した', color: C0 }, { values: g[1], name: '試さなかった', color: C1 }],
+      { ylabel: 'テスト得点（点）', yr: N.range(20, 100, 8), labels: cb.w > 460, digits: 1, sub: function (gp) { return gp.values.length + ' 人'; } });
+    $('tMetrics').innerHTML = metric('平均の差', N.fmt(w.diff, 1), '点') + metric('標準偏差（散らばり）', N.fmt(d0.sd, 1) + '・' + N.fmt(d1.sd, 1), '点') + metric('人数', d0.n + '・' + d1.n, '人') + metric('p 値', pText(w.p));
+    var inv = 1 / w.p, chance = w.p < 0.0001 ? '1 万回に 1 回より少ない' : '約 ' + Math.max(2, inv >= 100 ? Number(inv.toPrecision(2)) : Math.round(inv)) + ' 回に 1 回';
+    $('tVerdict').innerHTML = w.p < 0.05 ?
+      '<div class="verdict"><h4>差がある、と考えてよい（p &lt; 0.05）</h4><p>もし本当は差がないとしたら、偶然これだけの差が出るのは ' + chance + '。めったに起きないので「差がある」と判断します。</p></div>' :
+      '<div class="verdict no"><h4>差がある、とは言えない（p ≧ 0.05）</h4><p>もし本当は差がないとしても、偶然これくらいの差が出るのは ' + chance + '。偶然の範囲と区別できません。「差がない」と証明できたわけではありません。</p></div>';
+    var t = '<b>読み取り方：</b>';
+    if (k === 'A') t += '2 つの山がはっきり分かれ、箱もほとんど重なっていません。平均の差（' + N.fmt(w.diff, 1) + ' 点）が、散らばり（標準偏差 約 ' + N.fmt((d0.sd + d1.sd) / 2, 0) + ' 点）にくらべて大きいので、偶然では起こりにくい差です。';
+    else if (k === 'B') t += '平均の差は A とほぼ同じ ' + N.fmt(w.diff, 1) + ' 点ですが、散らばりが大きく（標準偏差 約 ' + N.fmt((d0.sd + d1.sd) / 2, 0) + ' 点）、2 つの山と箱が大きく重なっています。このくらいの差は、たまたまの人の選ばれ方でも出てしまいます。';
+    else t += '平均の差も散らばりも A とほぼ同じですが、' + d0.n + ' 人ずつしかいません。人数が少ないと、たまたま得点の高い人・低い人が入っただけで平均が大きく動くので、同じ差でも偶然と区別しにくくなります。';
+    t += '<br><b>まとめ：</b>p 値は「平均の差の大きさ」「散らばり」「人数」の 3 つで決まります。差が大きいほど、散らばりが小さいほど、人数が多いほど、p 値は小さくなります。だから、平均値だけでなく、ヒストグラムや箱ひげ図で散らばりを見ることが大切です。';
+    $('tRead').innerHTML = t;
+  }
+  seg('tCase', function () { drawT(); shReset(); });
+
+  /* ②-4 名札をまぜてくり返す（並べかえ検定） */
+  var sh = { diffs: [], R: rng(2026) };
+  function shReset() { sh = { diffs: [], R: rng(2026) }; drawSh(); }
+  function shRun(n) {
+    var g = TCASE[pressed('tCase')], all = g[0].concat(g[1]), n1 = g[0].length;
+    for (var t = 0; t < n; t++) {
+      for (var i = all.length - 1; i > 0; i--) { var j = Math.floor(sh.R() * (i + 1)), x = all[i]; all[i] = all[j]; all[j] = x; }
+      var s1 = 0, s2 = 0; for (i = 0; i < all.length; i++) { if (i < n1) s1 += all[i]; else s2 += all[i]; }
+      sh.diffs.push(s1 / n1 - s2 / (all.length - n1));
+    }
+    drawSh();
+  }
+  function drawSh() {
+    var k = pressed('tCase'), g = TCASE[k], w = S.welch(g[0], g[1]), obs = Math.abs(w.diff), cv = TK.canvas($('cvSh')), ctx = cv.ctx;
+    $('sCaseLbl').textContent = '使うデータ：②-3 の ' + k;
+    var se = Math.sqrt(S.uvar(g[0]) / g[0].length + S.uvar(g[1]) / g[1].length), L = Math.max(obs * 1.3, se * 4);
+    var xr = N.range(-L, L, 6), A = { x: 56, y: 26, w: cv.w - 76, h: cv.h - 76 }, nb = cv.w < 480 ? 24 : 36, bw = (xr.hi - xr.lo) / nb;
+    var cnt = new Array(nb).fill(0); sh.diffs.forEach(function (d) { var i = Math.floor((d - xr.lo) / bw); if (i >= 0 && i < nb) cnt[i]++; });
+    var yr = N.range(0, Math.max(4, Math.max.apply(null, cnt)), 4);
+    var fr = P.frame(ctx, A, xr, yr, { xlabel: '名札をまぜたときの平均の差（点）', ylabel: '回数', ylabelGap: 40, yfmt: function (v) { return String(Math.round(v)); } });
+    ctx.save();
+    cnt.forEach(function (c, i) { if (!c) return; var a = xr.lo + i * bw, mid = a + bw / 2, x0 = fr.X(a), x1 = fr.X(a + bw), out = Math.abs(mid) >= obs;
+      ctx.fillStyle = out ? TK.rgba(TK.COLORS[2], .75) : TK.rgba('#6a7380', .35); ctx.fillRect(x0, fr.Y(c), x1 - x0 - .5, fr.Y(0) - fr.Y(c)); });
+    [-obs, obs].forEach(function (v, i) { if (v < xr.lo || v > xr.hi) return; var x = fr.X(v); ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, A.y); ctx.lineTo(x, A.y + A.h); ctx.stroke();
+      ctx.font = TK.font(12, true); ctx.fillStyle = '#c0392b'; ctx.textBaseline = 'bottom'; ctx.textAlign = i ? 'right' : 'left'; ctx.fillText(i ? '実際の差 +' + N.fmt(obs, 1) : '−' + N.fmt(obs, 1), x + (i ? -4 : 4), A.y - 4); });
+    if (!sh.diffs.length) { ctx.font = TK.font(14); ctx.fillStyle = TK.COL.ink3; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('「まぜる」を押すと、ここにヒストグラムができます', A.x + A.w / 2, A.y + A.h / 2); }
+    ctx.restore();
+    var n = sh.diffs.length, k2 = sh.diffs.filter(function (d) { return Math.abs(d) >= obs - 1e-9; }).length;
+    $('shMetrics').innerHTML = metric('まぜた回数', n, '回') + metric('実際の差より外側', k2, '回') + metric('外側の割合', n ? N.fmt(k2 / n, 3) : '—') + metric('②-3 の p 値（t 検定）', pText(w.p));
+    $('shRead').innerHTML = '<b>読み取り方：</b>' + (!n ? '名札をまぜて配り直すと、偶然だけでも少しは平均に差が出ます。その差がどのくらいの大きさになるかを、くり返して調べます。' :
+      n + ' 回まぜたうち、実際の差（' + N.fmt(obs, 1) + ' 点）以上に差が開いたのは ' + k2 + ' 回（割合 ' + N.fmt(k2 / n, 3) + '）。' +
+      (k2 === 0 ? n + ' 回まぜても 1 回も出ません。偶然だけでは、まず起きない差です。' : 'この割合が、t 検定の p 値（' + pText(w.p) + '）とだいたい同じになります。') +
+      (n < 300 ? 'まぜる回数を増やすと、割合が落ち着いてきます。' : '')) +
+      '<br>灰色の柱が「偶然だけで出る差」の分布です。0 のまわりに山ができます。オレンジの柱が、実際の差より外側に出た回です。';
+  }
+  $('sh1').addEventListener('click', function () { shRun(1); });
+  $('sh100').addEventListener('click', function () { shRun(100); });
+  $('sh1000').addEventListener('click', function () { shRun(1000); });
+  $('shReset').addEventListener('click', shReset);
+
+  /* ================= ③-1 ヒストグラムと階級幅 ================= */
   var HW = { x: [1, 2, 3, 4], y: [5, 10, 20, 25] };
   function setWidths() {
     var k = pressed('hData'), ws = HW[k], def = k === 'x' ? 1 : 10;
@@ -131,7 +299,7 @@
   }
   seg('hData', function () { setWidths(); drawH(); }); seg('hWidth', drawH); setWidths();
 
-  /* ================= ②-2 平均値・中央値・最頻値 ================= */
+  /* ================= ③-2 平均値・中央値・最頻値 ================= */
   var POCKET = [2, 3, 3, 3, 4, 4, 5, 5, 6, 7];
   function drawM() {
     var rich = Number($('rich').value); $('richOut').textContent = rich + ' 千円';
@@ -154,7 +322,7 @@
   }
   $('rich').addEventListener('input', drawM);
 
-  /* ================= ②-3 箱ひげ図と四分位数 ================= */
+  /* ================= ③-3 箱ひげ図と四分位数 ================= */
   var CL1 = [35,42,48,52,55,58,60,62,64,66,68,70,72,75,78,82,86,90,94,98], CL2 = [52,56,58,60,61,62,63,64,65,66,67,67,68,69,70,71,73,75,78,82];
   function drawB() {
     var cv = TK.canvas($('cvB'));
@@ -164,11 +332,12 @@
     $('bTable').innerHTML = '<table class="mini"><thead><tr><th class="l"></th><th>最小値</th><th>第1四分位数</th><th>中央値</th><th>第3四分位数</th><th>最大値</th><th>四分位範囲</th></tr></thead><tbody>' +
       [['1 組', q1, C0], ['2 組', q2, C1]].map(function (r) { var q = r[1]; return '<tr><td class="l" style="color:' + r[2] + ';font-weight:800">' + r[0] + '</td>' + [q.min, q.q1, q.q2, q.q3, q.max, q.q3 - q.q1].map(function (v) { return '<td>' + N.fmt(v, 1).replace(/\.0$/, '') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
     $('bRead').innerHTML = '<b>読み取り方：</b>中央値は 1 組 ' + N.fmt(q1.q2, 0) + ' 点、2 組 ' + N.fmt(q2.q2, 0) + ' 点とほぼ同じです。でも四分位範囲（箱の長さ）は 1 組 ' + N.fmt(q1.q3 - q1.q1, 1) + ' 点、2 組 ' + N.fmt(q2.q3 - q2.q1, 1) + ' 点。2 組は真ん中の半分の人がせまい範囲に集まり、1 組は得点が大きく散らばっています。' +
-      '<br>四分位数の求め方：小さい順に並べて、全体の中央値（第 2 四分位数）で前半と後半に分け、前半の中央値が第 1 四分位数、後半の中央値が第 3 四分位数（データの数が奇数なら、真ん中の値はどちらにも入れない）。';
+      '<br>四分位数の求め方：小さい順に並べて、全体の中央値（第 2 四分位数）で前半と後半に分け、前半の中央値が第 1 四分位数、後半の中央値が第 3 四分位数（データの数が奇数なら、真ん中の値はどちらにも入れない）。' +
+      '<br>2 つのグループの平均の差が偶然かどうかは、<a href="#2-3">②-3 の検定</a>で調べられます。';
   }
   $('bDots').addEventListener('change', drawB); $('bLabels').addEventListener('change', drawB);
 
-  /* ================= ③-1 散布図と相関係数（サッカー） ================= */
+  /* ================= ④-1 散布図と相関係数（サッカー） ================= */
   var socSel = -1, socCols = SOC.headers.slice(2);
   function fillSel() {
     [$('sx'), $('sy')].forEach(function (sel, si) { sel.innerHTML = socCols.map(function (hd, i) { return '<option value="' + (i + 1) + '">' + hd + '</option>'; }).join(''); });
@@ -193,7 +362,7 @@
   ['sReg', 'sNames'].forEach(function (id) { $(id).addEventListener('change', drawS); });
   fillSel();
 
-  /* ================= ③-2 正・負・なし ================= */
+  /* ================= ④-2 正・負・なし ================= */
   var EX = { study: STUDY, sprint: SPRINT, birth: BIRTH };
   function drawE() {
     var k = pressed('eData'), D = EX[k], cv = TK.canvas($('cvE'));
@@ -206,7 +375,7 @@
   }
   seg('eData', drawE);
 
-  /* ================= ③-3 相関と因果 ================= */
+  /* ================= ④-3 相関と因果 ================= */
   function drawC() {
     var k = pressed('cData'), cv = TK.canvas($('cvC'));
     var X = k === 'ia' ? ICE : TEMP, Y = k === 'ti' ? ICE : ACC, xn = k === 'ia' ? 'アイスの売上（万個）' : '月平均気温（℃）', yn = k === 'ti' ? 'アイスの売上（万個）' : '水の事故（件）';
@@ -218,7 +387,7 @@
   }
   seg('cData', drawC);
 
-  /* ================= ④-1 1 人ずつ記録 ================= */
+  /* ================= ⑤-1 1 人ずつ記録 ================= */
   var rec = STUDY.xv.map(function (x, i) { return { x: x, y: STUDY.yv[i], name: NAMES[i] }; }), recN = 0;
   function recRender(focus) {
     var tb = $('recRows'), h = '';
@@ -279,11 +448,13 @@
   seg('recType', drawR);
 
   /* ---------- 章を開いたときに描く ---------- */
-  var DRAW = { '1': [drawG], '2': [drawH, drawM, drawB], '3': [drawS, drawE, drawC], '4': [drawR], '5': [] };
+  var DRAW = { '1': [drawG], '2': [drawRGrid, drawRs, drawRList, drawP, drawT, drawSh], '3': [drawH, drawM, drawB], '4': [drawS, drawE, drawC], '5': [drawR], '6': [] };
   var cur = '1';
-  TK.chapters({ alias: { recordLab: '4-1' }, onShow: function (ch) { cur = ch; DRAW[ch].forEach(function (f) { f(); }); } });
+  TK.chapters({ alias: { recordLab: '5-1' }, onShow: function (ch) { cur = ch; DRAW[ch].forEach(function (f) { f(); }); } });
   recRender(false); drawR();
   TK.secpin();
+  TK.splitters('.grid2', { bp: 900 });
+  window.addEventListener('tk-split', function () { DRAW[cur].forEach(function (f) { f(); }); });
   var rt = null; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { DRAW[cur].forEach(function (f) { f(); }); }, 150); });
   window.TEST = { rec: function () { return recN; }, corr: S.corr };
 })();

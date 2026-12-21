@@ -32,6 +32,7 @@
       tabs.forEach(function (a) { var on = a.dataset.chap === ch; a.classList.toggle('on', on); a.setAttribute('aria-current', on ? 'page' : 'false');
         if (on && a.scrollIntoView) { var p = a.parentElement; p.scrollLeft = Math.max(0, a.offsetLeft - p.clientWidth / 2 + a.clientWidth / 2); } });
       if (opt && opt.onShow) opt.onShow(ch);
+      if (TK.splitUpdate) TK.splitUpdate();
       if (scroll) {
         var target = document.getElementById(secId) || document.querySelector('.chap.on');
         var head = target && target.querySelector ? (target.querySelector('.sec-head') || target) : target;
@@ -65,6 +66,57 @@
     fromHash(true);
     return { show: show };
   };
+
+  /* ---------- 左右 2 列の仕切りをドラッグして、左右の幅の割合を変える（2026-12-21） ----------
+     sel の要素（2 つの子を左右に並べた grid）の間に、つまみ（.splitter）を置く。
+     opt.bp：この幅（px）以下の画面では 1 列なので、つまみを出さない。opt.isWide(g)：bp の代わりに 2 列かどうかを決める関数。
+     動かしたら window に 'tk-split' を送る（ページはそれで図をかき直す）。ダブルクリックで元の割合に戻す。 */
+  var splits = [];
+  TK.splitters = function (sel, opt) {
+    opt = opt || {};
+    [].forEach.call(document.querySelectorAll(sel), function (g) {
+      if (g.querySelector(':scope > .splitter')) return;
+      var kids = [].filter.call(g.children, function (c) { return !c.classList.contains('splitter'); });
+      if (kids.length !== 2) return;
+      var h = document.createElement('div'); h.className = 'splitter'; h.tabIndex = 0;
+      h.setAttribute('role', 'separator'); h.setAttribute('aria-orientation', 'vertical');
+      h.setAttribute('aria-label', '左右の幅を変える（ドラッグ、または ← → キー）');
+      h.title = 'ドラッグで左右の幅を変えられます（ダブルクリックで元に戻す）';
+      g.classList.add('has-split'); g.appendChild(h);
+      var sp = { g: g, h: h, a: kids[0], frac: null, opt: opt };
+      function wide() { return opt.isWide ? opt.isWide(g) : window.innerWidth > (opt.bp || 900); }
+      function gap() { return parseFloat(getComputedStyle(g).columnGap) || 18; }
+      sp.update = function () {
+        if (!wide() || !g.offsetWidth) { g.style.gridTemplateColumns = ''; h.hidden = true; return; }
+        if (sp.frac != null) g.style.gridTemplateColumns = 'minmax(0,' + sp.frac + 'fr) minmax(0,' + (1 - sp.frac) + 'fr)';
+        var gr = g.getBoundingClientRect(), ar = sp.a.getBoundingClientRect();
+        if (ar.width >= gr.width - 4) { h.hidden = true; return; }   /* 1 列に並んでいる */
+        h.hidden = false; h.style.left = (ar.right - gr.left + gap() / 2 - 7) + 'px';
+        h.setAttribute('aria-valuenow', String(Math.round((sp.frac != null ? sp.frac : (ar.width / (gr.width - gap()))) * 100)));
+      };
+      var raf = 0;
+      function setFrac(f) {
+        var W = g.getBoundingClientRect().width - gap(), min = Math.min(.45, (opt.min || 220) / Math.max(1, W));
+        sp.frac = Math.max(min, Math.min(1 - min, f)); sp.update();
+        if (!raf) raf = requestAnimationFrame(function () { raf = 0; window.dispatchEvent(new CustomEvent('tk-split')); });
+      }
+      h.addEventListener('pointerdown', function (e) {
+        if (e.button > 0) return; e.preventDefault(); h.setPointerCapture(e.pointerId); h.classList.add('drag'); document.body.classList.add('splitting');
+        function mv(ev) { var r = g.getBoundingClientRect(); setFrac((ev.clientX - r.left - gap() / 2) / (r.width - gap())); }
+        function up() { h.classList.remove('drag'); document.body.classList.remove('splitting'); h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); }
+        h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+      });
+      h.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault();
+        var gr = g.getBoundingClientRect(), cur = sp.frac != null ? sp.frac : sp.a.getBoundingClientRect().width / (gr.width - gap());
+        setFrac(cur + (e.key === 'ArrowRight' ? .03 : -.03));
+      });
+      h.addEventListener('dblclick', function () { sp.frac = null; g.style.gridTemplateColumns = ''; sp.update(); window.dispatchEvent(new CustomEvent('tk-split')); });
+      splits.push(sp); sp.update();
+    });
+    if (!TK._splitBound) { TK._splitBound = true; window.addEventListener('resize', function () { TK.splitUpdate(); }); }
+  };
+  TK.splitUpdate = function () { splits.forEach(function (sp) { sp.update(); }); };
 
   /* ---------- 節の番号を、見出しが見えなくなってもタブの帯の下の左上に残す ---------- */
   TK.secpin = function () {

@@ -1,7 +1,7 @@
 /* =========================================================================
    統計分析ツール（2026-12-20 作り直し）
    ・データの表（A 列・B 列）は 3 つの分析で共通。列の名前は書きかえられる。
-   ・① ばらつき：ヒストグラム（柱はすきまなく）＋代表値　② くらべる：箱ひげ図＋Welch の t 検定　③ 関係：散布図＋相関係数＋回帰直線
+   ・① 1 つの量の分布：ヒストグラム（柱はすきまなく）＋代表値　② 2 つの量の比較：箱ひげ図＋Welch の t 検定　③ 2 つの量の関係の分析：散布図＋相関係数＋回帰直線
    ・図はすべて自前の canvas（TK.plot）。Excel の読み書きは SheetJS（vendor）。
    ========================================================================= */
 (function () {
@@ -23,12 +23,13 @@
       B: [17.52,16.15,16.95,13.72,15.25,15.76,16.5,16.9,15.44,16.62,15.67,14.97,14.51,16.18,16.25,15.46,16.24,16.27,15.55,16.69,17.21,17.34,16.55,15.71,14.24,16.29,14.75,14.52,16.13,15.3,16.1,17.4,15.02,16.56,14.1,16.22,15.3,15.35,13.29,15.98] }
   };
   var HINT = {
-    '1': '<b>① ばらつき</b>：1 列だけでも分析できます。A・B の 2 列があれば、同じ目もりで並べてくらべます。',
-    '2': '<b>② くらべる</b>：A 列と B 列に、2 つのグループの値を入れます。人数がちがっても、行がそろっていなくてもかまいません。',
-    '3': '<b>③ 関係</b>：同じ行に、同じ人・物の 2 つの値を入れます。片方しかない行は使いません。'
+    '1': '<b>① 1 つの量の分布</b>：1 列だけでも分析できます。A・B の 2 列があれば、同じ目もりで並べてくらべます。',
+    '2': '<b>② 2 つの量の比較</b>：A 列と B 列に、2 つのグループの値を入れます。人数がちがっても、行がそろっていなくてもかまいません。',
+    '3': '<b>③ 2 つの量の関係の分析</b>：同じ行に、同じ人・物の 2 つの値を入れます。片方しかない行は使いません。'
   };
   var rows = [];                    /* [['7','72'], …] 文字のまま持つ */
-  var mode = '1', binAuto = true, axisAB = true, lastG = null, colPick = 'auto';
+  var mode = '1', binAuto = true, axisAB = true, lastG = null, colPick = 'auto', lastHist = null;
+  function sampleMark(on) { $('sampleMark').hidden = !on; }   /* 「これは見本データです」の薄い字 */
 
   /* ---------- データの表 ---------- */
   function numOf(s) { s = String(s == null ? '' : s).trim().replace(/[０-９．－]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/,/g, '');
@@ -53,7 +54,7 @@
   function changed() { clearTimeout(timer); timer = setTimeout(draw, 120); }
   $('rows').addEventListener('input', function (e) {
     var td = e.target.closest('td'); if (!td) return; var r = +td.dataset.r, c = +td.dataset.c;
-    rows[r][c] = e.target.value; var v = numOf(e.target.value); e.target.classList.toggle('bad', v !== null && isNaN(v)); changed();
+    rows[r][c] = e.target.value; var v = numOf(e.target.value); e.target.classList.toggle('bad', v !== null && isNaN(v)); sampleMark(false); changed();
   });
   $('rows').addEventListener('keydown', function (e) {
     var td = e.target.closest('td'); if (!td) return; var r = +td.dataset.r, c = +td.dataset.c;
@@ -80,7 +81,7 @@
     if (r0 === 0) rows = [];                 /* いちばん上のマスに貼ったときは、表を入れかえる */
     ensureRows(r0 + g.length + 1);
     g.forEach(function (line, i) { for (var j = 0; j < line.length && c0 + j < 2; j++) rows[r0 + i][c0 + j] = line[j]; });
-    colPick = 'auto'; renderTable(); changed(); TK.toast(g.length + ' 行を貼りつけました');
+    colPick = 'auto'; sampleMark(false); renderTable(); changed(); TK.toast(g.length + ' 行を貼りつけました');
   }
   /* ドラッグで選んで Delete */
   var selected = [], dragging = false, anchor = null;
@@ -92,17 +93,29 @@
   $('rows').addEventListener('mousedown', function (e) { var td = e.target.closest('td[data-r]'); if (!td) return; clearSel(); dragging = true; anchor = [+td.dataset.r, +td.dataset.c]; });
   $('rows').addEventListener('mouseover', function (e) { if (!dragging) return; var td = e.target.closest('td[data-r]'); if (td && (+td.dataset.r !== anchor[0] || +td.dataset.c !== anchor[1])) { selectTo(td); e.preventDefault(); } });
   document.addEventListener('mouseup', function () { dragging = false; });
-  $('nameA').addEventListener('input', changed); $('nameB').addEventListener('input', changed);
+  /* 列の名前：長い名前は折り返して、高さを中身に合わせる。Enter は改行せずに確定 */
+  function fitName(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
+  function fitNames() { fitName($('nameA')); fitName($('nameB')); var th = document.querySelector('#dataTbl thead'); if (th) $('sampleMark').style.top = (th.offsetHeight + 10) + 'px'; }
+  ['nameA', 'nameB'].forEach(function (id) {
+    var el = $(id);
+    el.addEventListener('input', function () { if (/[\r\n]/.test(el.value)) el.value = el.value.replace(/[\r\n]+/g, ' '); fitName(el); changed(); });
+    el.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); el.blur(); } });
+  });
   $('addRows').addEventListener('click', function () { ensureRows(rows.length + 10); renderTable(); });
   var clearArmed = 0;
   $('clearAll').addEventListener('click', function (e) {          /* 2 回押したら消す（まちがえて消さないように） */
     if (Date.now() - clearArmed > 3000) { clearArmed = Date.now(); e.currentTarget.textContent = 'もう一度押すと消えます'; var b = e.currentTarget; setTimeout(function () { b.textContent = 'すべて消す'; }, 3000); return; }
-    rows = []; ensureRows(20); $('nameA').value = 'A'; $('nameB').value = 'B'; $('sample').value = ''; renderTable(); draw(); e.currentTarget.textContent = 'すべて消す'; clearArmed = 0; TK.toast('表を空にしました');
+    rows = []; ensureRows(20); $('nameA').value = 'A'; $('nameB').value = 'B'; $('sample').value = ''; sampleMark(false); renderTable(); draw(); e.currentTarget.textContent = 'すべて消す'; clearArmed = 0; TK.toast('表を空にしました');
   });
-  $('sample').addEventListener('change', function () { var s = SAMPLES[this.value]; if (!s) return; loadSample(s); TK.toast('見本のデータを入れました'); });
+  $('sample').addEventListener('change', function () {
+    if (this.value === 'plain') {            /* 入力用（プレーン）：値も列の名前もまっさら */
+      rows = []; ensureRows(20); $('nameA').value = ''; $('nameB').value = ''; colPick = 'auto'; sampleMark(false); renderTable(); draw();
+      var f = $('nameA'); f.focus({ preventScroll: true }); TK.toast('まっさらな表にしました。列の名前（項目名）から入力しよう'); return;
+    }
+    var s = SAMPLES[this.value]; if (!s) return; loadSample(s); TK.toast('見本のデータを入れました'); });
   function loadSample(s) {
     rows = []; var n = Math.max(s.A.length, s.B.length); for (var i = 0; i < n; i++) rows.push([s.A[i] != null ? String(s.A[i]) : '', s.B[i] != null ? String(s.B[i]) : '']);
-    ensureRows(n + 2); $('nameA').value = s.a; $('nameB').value = s.b; colPick = 'auto'; renderTable(); draw();
+    ensureRows(n + 2); $('nameA').value = s.a; $('nameB').value = s.b; colPick = 'auto'; sampleMark(true); renderTable(); draw();
   }
   /* ファイル：CSV はそのまま、Excel は SheetJS で 1 枚目のシート */
   $('file').addEventListener('change', function () {
@@ -139,6 +152,7 @@
     [].forEach.call(document.querySelectorAll('#colSeg button'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.k === pick));
       if (x.dataset.k === 'a') x.textContent = nameA(); if (x.dataset.k === 'b') x.textContent = nameB(); });
     var box = $('histBox'), dbox = $('descBox'), read = $('read1');
+    $('h1grid').classList.toggle('side', $('s1-1').clientWidth >= 700);   /* 幅があれば、統計の表をヒストグラムの右に */
     if (!cols.length) { box.innerHTML = '<p class="note">表に数を入れると、ここにヒストグラムが出ます。</p>'; dbox.innerHTML = ''; read.innerHTML = '<b>読み取り方：</b>山がどこにあるか（平均値・中央値）、どのくらい広がっているか（標準偏差・範囲）を見ます。'; lastG = null; return; }
     var all = []; cols.forEach(function (c) { all = all.concat(c[0]); });
     var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
@@ -147,6 +161,7 @@
     if (binAuto) $('binW').value = +w.toPrecision(6);
     if ((hi - lo) / w > 60) { w = N.step(hi - lo, 30); $('binW').value = +w.toPrecision(6); TK.toast('階級幅が小さすぎるので、' + $('binW').value + ' にしました'); }
     var start = Math.floor(lo / w + 1e-9) * w, nb = Math.max(1, Math.floor((hi - start) / w + 1e-9) + 1);
+    lastHist = { w: w, start: start, nb: nb, pick: pick };   /* 「より勉強したい人に向けて」の Excel・Python でも同じ階級を使う */
     var cmax = 0, bs = cols.map(function (c) { var b = TK.plot.bins(c[0], { start: start, width: w, bins: nb }); cmax = Math.max(cmax, Math.max.apply(null, b.counts)); return b; });
     box.innerHTML = cols.map(function (c, i) { return '<div class="histwrap">' + fig('cvH' + i, cols.length > 1 ? 250 : 320, c[1] + ' のヒストグラム') + '</div>'; }).join('');
     var showCurve = $('normal').checked;
@@ -169,6 +184,7 @@
       h += '<tr><td class="l">' + row[0] + '</td>' + ds.map(function (d) { return '<td>' + row[1](d) + '</td>'; }).join('') + '</tr>';
     });
     dbox.innerHTML = '<div style="overflow-x:hidden">' + h + '</tbody></table></div><p class="note">標準偏差は、数学Ⅰと同じく、データの個数 n で割る式で計算しています。四分位数も数学Ⅰの決め方です。</p>';
+    if (TK.splitUpdate) TK.splitUpdate();
     /* 読み取り方 */
     var t = '<b>読み取り方：</b>';
     cols.forEach(function (c, i) {
@@ -241,7 +257,7 @@
 
   function draw() {
     if (mode === '1') drawHist(); else if (mode === '2') drawCmp(); else drawRel();
-    $('dataHint').innerHTML = HINT[mode];
+    $('dataHint').innerHTML = HINT[mode]; studyLabels(); fitNames();
     $('nameA').parentElement.className = 'ca'; $('nameB').parentElement.className = 'cb';
   }
 
@@ -267,7 +283,7 @@
   /* ---------- 保存 ---------- */
   function fname() { return ($('fname').value.trim() || '統計分析').replace(/[\\/:*?"<>|]/g, '_'); }
   function download(blob, name) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
-  function resultLines() {             /* いまの分析の結果を、文の行にする（Excel と発表用の画像で使う） */
+  function resultLines() {             /* いまの分析の結果を、文の行にする（Excel と統計データを含めた画像で使う） */
     var L = [];
     if (mode === '1') { [[colVals(0), nameA()], [colVals(1), nameB()]].forEach(function (c) { if (!c[0].length) return; var d = S.describe(c[0]);
       L.push(c[1] + '：' + d.n + ' 個、平均値 ' + f1(d.mean) + '、中央値 ' + f1(d.median) + '、標準偏差 ' + f1(d.sd) + '、最小値 ' + f1(d.min, null) + '、最大値 ' + f1(d.max, null)); }); }
@@ -301,18 +317,288 @@
       if (buf) { ctx.fillText(buf, x, y); y += 36; } y += 14;
     });
     ctx.fillStyle = '#6a7380'; ctx.font = TK.font(18); ctx.fillText('楽楽（らくらく）高校物理　統計分析ツールで作成', 60, H - 44);
-    cv.toBlob(function (b) { download(b, fname() + '_発表用.png'); });
+    cv.toBlob(function (b) { download(b, fname() + '_統計データ入り.png'); });
   });
   $('saveXlsx').addEventListener('click', function () {
     if (typeof XLSX === 'undefined') { TK.toast('Excel の部品が読みこめていません'); return; }
     var data = [[nameA(), nameB()]]; rows.forEach(function (r) { var a = numOf(r[0]), b = numOf(r[1]); if ((a == null || isNaN(a)) && (b == null || isNaN(b))) return; data.push([a == null || isNaN(a) ? '' : a, b == null || isNaN(b) ? '' : b]); });
-    var res = [['分析', mode === '1' ? '① ばらつきを見る' : mode === '2' ? '② 2 つのグループをくらべる' : '③ 2 つの量の関係を見る']].concat(resultLines().map(function (l) { return [l]; }));
+    var res = [['分析', mode === '1' ? '① 1 つの量の分布' : mode === '2' ? '② 2 つの量の比較' : '③ 2 つの量の関係の分析']].concat(resultLines().map(function (l) { return [l]; }));
     var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data), 'データ'); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(res), '結果');
     XLSX.writeFile(wb, fname() + '.xlsx'); TK.toast('Excel ファイルを保存しました');
+  });
+
+  /* ---------- より勉強したい人に向けて：同じ分析をする Excel と Python（2026-12-21） ----------
+     Excel：ひな形（tools/make_xlsx_templates.py で作った parts/xlsx_tpl.json）の「データ」シートだけを、いまの表から作り直して入れかえる。
+            「分析」シートの関数とグラフは、開いたときに Excel が計算する（fullCalcOnLoad）。
+     Python：いまの表のデータを書きこんだスクリプトを、その場で作る。 */
+  var XTPL = __XLSX_TPL__;
+  var MODE_NAME = { '1': '① 1 つの量の分布', '2': '② 2 つの量の比較', '3': '③ 2 つの量の関係の分析' }, MODE_WORD = { '1': '分布', '2': '比較', '3': '関係' };
+  function xesc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function colLetter(i) { return 'ABCDEFGH'.charAt(i); }
+  function autoBins(v) {               /* 1 つの列だけの、自動の階級（① の「自動」と同じ決め方） */
+    var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), w = N.step(Math.max(hi - lo, 1e-9), Math.max(5, Math.min(12, Math.round(Math.sqrt(v.length) + 2))));
+    var start = Math.floor(lo / w + 1e-9) * w; return { w: w, start: start, nb: Math.max(1, Math.floor((hi - start) / w + 1e-9) + 1) };
+  }
+  function binsFor(k, v) {             /* ① で表示している列は、画面と同じ階級。表示していない列は自動 */
+    if (!v.length) return { w: 1, start: 0, nb: 1 };
+    var shown = lastHist && (lastHist.pick === 'ab' || lastHist.pick === (k ? 'b' : 'a'));
+    var b = shown ? { w: lastHist.w, start: lastHist.start, nb: lastHist.nb } : autoBins(v);
+    var hi = Math.max.apply(null, v); while (b.start + b.nb * b.w <= hi + 1e-9 && b.nb < 61) b.nb++;
+    if (b.start + b.nb * b.w <= hi + 1e-9 || b.nb > 61) b = autoBins(v);
+    b.w = +b.w.toPrecision(10); b.start = +b.start.toPrecision(10); return b;
+  }
+  /* いまの分析に使うデータ：[[名前, 値の列], [名前, 値の列]]（③ は両方そろった組だけ、横軸の列が先） */
+  function studyData() {
+    if (mode === '3') { var P = S.pairs(axisAB ? colRaw(0) : colRaw(1), axisAB ? colRaw(1) : colRaw(0));
+      return [[axisAB ? nameA() : nameB(), P.map(function (p) { return p[0]; })], [axisAB ? nameB() : nameA(), P.map(function (p) { return p[1]; })]]; }
+    return [[nameA(), colVals(0)], [nameB(), colVals(1)]];
+  }
+  function b64u8(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function makeXlsx() {
+    var D = studyData(), cfb = XLSX.CFB.read(b64u8(XTPL[mode]), { type: 'array' }), enc = new TextEncoder(), dec = new TextDecoder();
+    function ent(p) { var i = cfb.FullPaths.indexOf('Root Entry/' + p); return i < 0 ? null : cfb.FileIndex[i]; }
+    function edit(p, fn) { var e = ent(p); if (!e) return; e.content = enc.encode(fn(dec.decode(e.content))); e.size = e.content.length; }
+    var cells = {};                    /* 行 → [[列番号, セルの XML]] */
+    function put(r, c, v, bold) {
+      var ref = colLetter(c) + r, x = typeof v === 'number' ? '<c r="' + ref + '"' + (bold ? ' s="1"' : '') + '><v>' + v + '</v></c>' :
+        '<c r="' + ref + '"' + (bold ? ' s="1"' : '') + ' t="inlineStr"><is><t xml:space="preserve">' + xesc(v) + '</t></is></c>';
+      (cells[r] = cells[r] || []).push([c, x]);
+    }
+    put(1, 0, D[0][0], true); put(1, 1, D[1][0], true);
+    D[0][1].forEach(function (v, i) { put(i + 2, 0, v); }); D[1][1].forEach(function (v, i) { put(i + 2, 1, v); });
+    var bA, bB;
+    if (mode === '1') {
+      bA = binsFor(0, D[0][1]); bB = binsFor(1, D[1][1]);
+      put(1, 3, '階級の設定', true); put(1, 4, 'A 列', true); put(1, 5, 'B 列', true);
+      put(2, 3, '階級幅'); put(2, 4, bA.w); put(2, 5, bB.w);
+      put(3, 3, '最初の階級の左はし'); put(3, 4, bA.start); put(3, 5, bB.start);
+      put(4, 3, '階級の数（61 まで）'); put(4, 4, bA.nb); put(4, 5, bB.nb);
+      put(6, 3, 'A 列・B 列の数を書きかえると、「分析」シートの結果とグラフも変わります。');
+    } else put(2, 3, 'A 列・B 列の数を書きかえると、「分析」シートの結果とグラフも変わります。（1000 行まで）');
+    var rowsXml = Object.keys(cells).map(Number).sort(function (a, b) { return a - b; }).map(function (r) {
+      return '<row r="' + r + '">' + cells[r].sort(function (a, b) { return a[0] - b[0]; }).map(function (c) { return c[1]; }).join('') + '</row>'; }).join('');
+    edit('xl/worksheets/sheet1.xml', function () {
+      return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"/></sheetViews>' +
+        '<sheetFormatPr defaultRowHeight="15"/><cols><col min="1" max="2" width="20" customWidth="1"/><col min="3" max="3" width="4" customWidth="1"/><col min="4" max="4" width="22" customWidth="1"/><col min="5" max="6" width="12" customWidth="1"/></cols>' +
+        '<sheetData>' + rowsXml + '</sheetData><pageMargins left="0.75" right="0.75" top="1" bottom="1" header="0.5" footer="0.5"/></worksheet>';
+    });
+    var nA = xesc(D[0][0]), nB = xesc(D[1][0]);
+    function axisR(v) { var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), m = (hi - lo) * 0.05 || 1; var R = N.range(lo - m, hi + m, 5); return { lo: +R.lo.toPrecision(12), hi: +R.hi.toPrecision(12) }; }
+    var yR = mode === '2' ? axisR(D[0][1].concat(D[1][1])) : mode === '3' ? axisR(D[1][1]) : null, xR = mode === '3' ? axisR(D[0][1]) : null;
+    ['xl/charts/chart1.xml', 'xl/charts/chart2.xml'].forEach(function (p, k) {
+      edit(p, function (x) {
+        x = x.replace(/__ANAME__/g, nA).replace(/__BNAME__/g, nB).replace('__HTITLE0__', nA + ' のヒストグラム').replace('__HNAME0__', nA).replace('__HTITLE1__', nB + ' のヒストグラム').replace('__HNAME1__', nB);
+        if (mode === '1') x = k === 0 ? x.replace(/\$80</g, '$' + (19 + bA.nb) + '<') : x.replace(/\$144</g, '$' + (83 + bB.nb) + '<');
+        if (yR) x = x.replace('<min val="-12345"/>', '<min val="' + yR.lo + '"/>').replace('<max val="12345"/>', '<max val="' + yR.hi + '"/>');      /* 軸の範囲をデータに合わせる */
+        if (xR) x = x.replace('<min val="-23456"/>', '<min val="' + xR.lo + '"/>').replace('<max val="23456"/>', '<max val="' + xR.hi + '"/>');
+        return x;
+      });
+    });
+    return new Blob([XLSX.CFB.write(cfb, { fileType: 'zip', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  function pyList(v) {                 /* Python のリスト（10 個ずつ改行） */
+    var out = [], i; for (i = 0; i < v.length; i += 10) out.push('    ' + v.slice(i, i + 10).map(function (x) { return String(x); }).join(', ') + ',');
+    return '[\n' + out.join('\n') + '\n]';
+  }
+  function pyStr(s) { return JSON.stringify(String(s)); }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function makePy() {
+    var D = studyData(), L = [];
+    var pkg = mode === '2' ? 'numpy・matplotlib・scipy' : 'numpy・matplotlib';
+    L.push('# -*- coding: utf-8 -*-',
+      '# ==========================================================================',
+      '#  統計分析ツール（楽楽高校物理）から書き出した Python スクリプト',
+      '#  分析：' + MODE_NAME[mode] + '（' + { '1': 'ヒストグラムと代表値', '2': '箱ひげ図と Welch の t 検定', '3': '散布図・相関係数・回帰直線' }[mode] + '）',
+      '#  書き出した日：' + today(),
+      '#',
+      '#  使い方',
+      '#   ・Python 3 と ' + pkg + ' が必要です（例：pip install ' + pkg.replace(/・/g, ' ') + '）。',
+      '#   ・Google Colaboratory などのセルに、このファイルの中身をはりつけて実行することもできます。',
+      '#   ・下の「データ」を書きかえると、自分のデータで同じ分析ができます。',
+      '#   ・グラフは画面に出し、同じフォルダに画像（.png）でも保存します。',
+      '# ==========================================================================',
+      'import logging',
+      'import numpy as np',
+      'import matplotlib.pyplot as plt',
+      '',
+      '# 日本語の文字が出るように、入っているフォントを順にためす',
+      'logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)',
+      'plt.rcParams["font.family"] = ["Yu Gothic", "Meiryo", "Hiragino Sans", "Noto Sans CJK JP", "IPAexGothic", "DejaVu Sans"]',
+      '',
+      '# ---- データ（統計分析ツールの表から） ----',
+      'name_a = ' + pyStr(D[0][0]),
+      'data_a = ' + pyList(D[0][1]),
+      'name_b = ' + pyStr(D[1][0]),
+      'data_b = ' + pyList(D[1][1]),
+      '',
+      '# 自分の Excel や CSV から読むときの例（pandas を使う。先頭の # を消して使う）',
+      '# import pandas as pd',
+      '# df = pd.read_excel("自分のデータ.xlsx")        # CSV なら pd.read_csv("自分のデータ.csv")',
+      '# name_a, name_b = df.columns[0], df.columns[1]');
+    if (mode === '3') L.push('# df = df.dropna(subset=[name_a, name_b])           # 両方そろった行だけ', '# data_a, data_b = df[name_a].tolist(), df[name_b].tolist()');
+    else L.push('# data_a = df[name_a].dropna().tolist()', '# data_b = df[name_b].dropna().tolist()');
+    L.push('', '',
+      'def quartiles(values):',
+      '    """四分位数（数学Ⅰの決め方）：全体の中央値で前半・後半に分け、それぞれの中央値。個数が奇数なら真ん中の値はどちらにも入れない"""',
+      '    s = sorted(values)',
+      '    n, h = len(s), len(s) // 2',
+      '    if n < 2:',
+      '        return float(s[0]), float(s[0]), float(s[0])',
+      '    return float(np.median(s[:h])), float(np.median(s)), float(np.median(s[n - h:]))',
+      '');
+    if (mode === '1') {
+      var bA = binsFor(0, D[0][1]), bB = binsFor(1, D[1][1]);
+      L.push('def modes(values):',
+        '    """最頻値（いちばん多く出る値。全部 1 回ずつなら空のリスト）"""',
+        '    vals, counts = np.unique(values, return_counts=True)',
+        '    if counts.max() <= 1:',
+        '        return []',
+        '    return [float(v) for v in vals[counts == counts.max()]]',
+        '',
+        '',
+        'def describe(name, values):',
+        '    v = np.array(values, dtype=float)',
+        '    q1, q2, q3 = quartiles(v)',
+        '    m = modes(v)',
+        '    print(f"【{name}】")',
+        '    print(f"  データの個数          {len(v)}")',
+        '    print(f"  平均値                {v.mean():.3f}")',
+        '    print(f"  中央値                {q2:.3f}")',
+        '    print("  最頻値                " + ("・".join(f"{x:g}" for x in m) if m else "なし"))',
+        '    print(f"  標準偏差（n で割る）  {v.std():.3f}")        # np.std は n で割る（数学Ⅰと同じ）',
+        '    print(f"  最小値・最大値        {v.min():g} ・ {v.max():g}")',
+        '    print(f"  範囲                  {v.max() - v.min():g}")',
+        '    print(f"  第1・第3四分位数      {q1:g} ・ {q3:g}（四分位範囲 {q3 - q1:g}）")',
+        '',
+        '',
+        '# ---- 階級（統計分析ツールと同じ。数を変えてためそう） ----',
+        '#  start：最初の階級の左はし　width：階級幅　count：階級の数',
+        'bins_a = dict(start=' + bA.start + ', width=' + bA.w + ', count=' + bA.nb + ')',
+        'bins_b = dict(start=' + bB.start + ', width=' + bB.w + ', count=' + bB.nb + ')',
+        '',
+        'columns = [(name_a, data_a, bins_a, "#1663b5"), (name_b, data_b, bins_b, "#d1352b")]',
+        'columns = [c for c in columns if len(c[1]) > 0]',
+        'for name, values, b, color in columns:',
+        '    describe(name, values)',
+        '',
+        'fig, axes = plt.subplots(len(columns), 1, figsize=(8, 3.8 * len(columns)), squeeze=False)',
+        'for ax, (name, values, b, color) in zip(axes[:, 0], columns):',
+        '    edges = b["start"] + b["width"] * np.arange(b["count"] + 1)',
+        '    ax.hist(values, bins=edges, color=color, alpha=0.3, edgecolor=color, linewidth=1.2)   # 柱はすきまなく',
+        '    v = np.array(values, dtype=float)',
+        '    ax.axvline(v.mean(), color="#c0392b", lw=2, label=f"平均値 {v.mean():.2f}")',
+        '    ax.axvline(np.median(v), color="#14171c", lw=2, ls="--", label=f"中央値 {np.median(v):.2f}")',
+        '    ax.set_xticks(edges if len(edges) <= 16 else edges[::2])',
+        '    ax.set_xlabel(name)',
+        '    ax.set_ylabel("度数")',
+        '    ax.set_title(f"{name} のヒストグラム（{len(v)} 個）")',
+        '    ax.legend()',
+        'fig.tight_layout()',
+        'fig.savefig("histogram.png", dpi=150)',
+        'plt.show()');
+    } else if (mode === '2') {
+      L.push('def describe(name, values):',
+        '    v = np.array(values, dtype=float)',
+        '    q1, q2, q3 = quartiles(v)',
+        '    print(f"【{name}】 個数 {len(v)}　平均値 {v.mean():.3f}　中央値 {q2:.3f}　標準偏差（n で割る）{v.std():.3f}　不偏分散（n−1 で割る）{v.var(ddof=1):.3f}")',
+        '',
+        '',
+        'a = np.array(data_a, dtype=float)',
+        'b = np.array(data_b, dtype=float)',
+        'describe(name_a, a)',
+        'describe(name_b, b)',
+        '',
+        '# ---- Welch の t 検定（2 つのグループの分散が等しいと考えない t 検定） ----',
+        'va, vb = a.var(ddof=1) / len(a), b.var(ddof=1) / len(b)',
+        't = (a.mean() - b.mean()) / np.sqrt(va + vb)',
+        'df = (va + vb) ** 2 / (va ** 2 / (len(a) - 1) + vb ** 2 / (len(b) - 1))   # 自由度（整数にならないことが多い）',
+        'print(f"平均の差（{name_a}−{name_b}） {a.mean() - b.mean():.3f}")',
+        'print(f"t = {t:.3f}　自由度 = {df:.2f}")',
+        'try:',
+        '    from scipy import stats',
+        '    p = stats.ttest_ind(a, b, equal_var=False).pvalue            # 両側の p 値',
+        '    print(f"p 値 = {p:.4g}")',
+        '    print("→ 平均には差がある（p < 0.05）" if p < 0.05 else "→ 差があるとは言えない（p ≧ 0.05）")',
+        'except ImportError:',
+        '    print("scipy が入っていないので、p 値は計算しません（pip install scipy）")',
+        '',
+        '# ---- 箱ひげ図（四分位数は数学Ⅰの決め方。ひげは最小値・最大値まで）＋ 1 つ 1 つの値 ----',
+        'fig, ax = plt.subplots(figsize=(7, 5))',
+        'boxes = []',
+        'for name, v in [(name_a, a), (name_b, b)]:',
+        '    q1, q2, q3 = quartiles(v)',
+        '    boxes.append(dict(label=name, q1=q1, med=q2, q3=q3, whislo=v.min(), whishi=v.max(), mean=v.mean(), fliers=[]))',
+        'ax.bxp(boxes, showmeans=True, meanprops=dict(marker="x", markeredgecolor="#14171c", markersize=10))',
+        'for i, (v, color) in enumerate([(a, "#1663b5"), (b, "#d1352b")], start=1):',
+        '    offset = (np.arange(len(v)) % 5 - 2) * 0.03                    # 点が重ならないよう、少し左右にずらす',
+        '    ax.scatter(i + 0.32 + offset, v, s=18, color=color, alpha=0.6)',
+        'ax.set_ylabel("値")',
+        'ax.set_title(f"{name_a} と {name_b} の比較")',
+        'fig.tight_layout()',
+        'fig.savefig("boxplot.png", dpi=150)',
+        'plt.show()');
+    } else {
+      L.push('x = np.array(data_a, dtype=float)     # 横軸',
+        'y = np.array(data_b, dtype=float)     # 縦軸',
+        'r = np.corrcoef(x, y)[0, 1]                      # 相関係数',
+        'a, b = np.polyfit(x, y, 1)                       # 回帰直線 y = a x + b（最小二乗法）',
+        '',
+        '',
+        'def strength(r):',
+        '    """相関の強さのめやす（統計分析ツールと同じ：0.2・0.4・0.7 を境にする）"""',
+        '    s = "正の" if r > 0 else "負の"',
+        '    if abs(r) < 0.2:',
+        '        return "ほとんど相関がない"',
+        '    return ("弱い" if abs(r) < 0.4 else "中程度の" if abs(r) < 0.7 else "強い") + s + "相関"',
+        '',
+        '',
+        'print(f"組の数 {len(x)}")',
+        'print(f"相関係数 r = {r:.3f}（{strength(r)}）")',
+        'print(f"回帰直線 y = {a:.4f} x + {b:.4f}")',
+        'print("注意：相関があっても、一方がもう一方の原因だとは限りません。")',
+        '',
+        'fig, ax = plt.subplots(figsize=(7, 5.5))',
+        'ax.scatter(x, y, s=36, color="#1663b5", edgecolor="white")',
+        'xs = np.linspace(x.min(), x.max(), 2)',
+        'ax.plot(xs, a * xs + b, color="#1c8f4a", lw=2.5, label=f"回帰直線 y = {a:.3g} x + {b:.3g}")',
+        'ax.set_xlabel(name_a)',
+        'ax.set_ylabel(name_b)',
+        'ax.set_title(f"{name_a} と {name_b} の散布図（r = {r:.2f}）")',
+        'ax.grid(alpha=0.3)',
+        'ax.legend()',
+        'fig.tight_layout()',
+        'fig.savefig("scatter.png", dpi=150)',
+        'plt.show()');
+    }
+    return new Blob([L.join('\n') + '\n'], { type: 'text/x-python;charset=utf-8' });
+  }
+  function studyOK() {               /* ダウンロードできるだけのデータがあるか */
+    var D = studyData();
+    if (mode === '1' && !D[0][1].length && !D[1][1].length) { TK.toast('表に数を入れてください'); return false; }
+    if (mode === '2' && (D[0][1].length < 2 || D[1][1].length < 2)) { TK.toast('A 列と B 列に、2 個以上ずつ数を入れてください'); return false; }
+    if (mode === '3' && D[0][1].length < 3) { TK.toast('同じ行の A と B に、3 組以上の数を入れてください'); return false; }
+    if (D[0][1].length > 1000 || D[1][1].length > 1000) { TK.toast('Excel のひな形は 1000 行までです'); return false; }
+    return true;
+  }
+  function studyLabels() {
+    $('studyMode').textContent = MODE_NAME[mode];
+    $('dlStudyX').textContent = '↓ ' + MODE_NAME[mode].charAt(0) + ' の Excel ファイル（関数とグラフ入り）';
+    $('dlStudyP').textContent = '↓ ' + MODE_NAME[mode].charAt(0) + ' の Python スクリプト（.py）';
+  }
+  $('dlStudyX').addEventListener('click', function () {
+    if (!studyOK()) return;
+    try { download(makeXlsx(), fname() + '_' + MODE_WORD[mode] + '.xlsx'); TK.toast('Excel ファイルを保存しました'); } catch (err) { TK.toast('作れませんでした（' + (err && err.message || err) + '）'); }
+  });
+  $('dlStudyP').addEventListener('click', function () {
+    if (!studyOK()) return;
+    download(makePy(), fname() + '_' + MODE_WORD[mode] + '.py'); TK.toast('Python のスクリプトを保存しました');
   });
 
   /* ---------- はじめ ---------- */
   loadSample(SAMPLES.study); $('sample').value = 'study';
   TK.chapters({ onShow: function (ch) { mode = ch; draw(); } });
+  TK.splitters('.work', { bp: 980, min: 260 });
+  TK.splitters('.h1grid', { isWide: function (g) { return g.classList.contains('side'); }, min: 200 });
+  window.addEventListener('tk-split', draw);
   window.TEST = { rows: function () { return rows; }, mode: function () { return mode; }, load: function (k) { loadSample(SAMPLES[k]); }, welch: function () { return S.welch(colVals(0), colVals(1)); } };
 })();

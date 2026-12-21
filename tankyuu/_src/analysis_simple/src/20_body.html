@@ -23,9 +23,9 @@
   <div class="tabbar-in">
     <a class="navhome" href="../index.html#tankyuu" aria-label="ホーム（探究のページ一覧へ）" title="ホーム（探究のページ一覧へ）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.8 12 4l8.5 6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></a>
     <nav class="tabs" aria-label="分析の種類">
-      <a href="#1-1" data-chap="1"><span class="no">①</span>ばらつきを見る</a>
-      <a href="#2-1" data-chap="2"><span class="no">②</span>2 つのグループをくらべる</a>
-      <a href="#3-1" data-chap="3"><span class="no">③</span>2 つの量の関係を見る</a>
+      <a href="#1-1" data-chap="1"><span class="no">①</span><span class="tl">1 つの量の分布</span><span class="ts">分布</span></a>
+      <a href="#2-1" data-chap="2"><span class="no">②</span><span class="tl">2 つの量の比較</span><span class="ts">比較</span></a>
+      <a href="#3-1" data-chap="3"><span class="no">③</span><span class="tl">2 つの量の関係の分析</span><span class="ts">関係</span></a>
     </nav>
   </div>
 </div>
@@ -40,6 +40,7 @@
         <label class="lbl" for="sample">見本のデータ</label>
         <select id="sample">
           <option value="">選ぶ…</option>
+          <option value="plain">入力用（プレーン）</option>
           <option value="study">学習時間とテスト得点（40 人）</option>
           <option value="club">部活あり・なしのテスト得点（各 20 人）</option>
           <option value="class">2 つのクラスの小テスト（各 20 人）</option>
@@ -47,17 +48,20 @@
         </select>
       </div>
       <div class="row" style="margin:0 0 8px">
-        <label class="btn" for="file">Excel・CSV を読みこむ</label><input type="file" id="file" accept=".csv,.txt,.xlsx,.xls" hidden>
         <button type="button" class="btn" id="addRows">行を 10 ふやす</button>
         <button type="button" class="btn" id="clearAll">すべて消す</button>
+        <label class="btn filebtn" for="file">自分の Excel・CSV を読みこむ</label><input type="file" id="file" accept=".csv,.txt,.xlsx,.xls" hidden>
       </div>
+      <div class="tblbox">
+      <div class="samplemark" id="sampleMark" aria-hidden="true">これは見本データです<br>あなたのデータを入れてみよう</div>
       <div class="tblwrap" id="tblwrap">
         <table class="tbl datatbl" id="dataTbl">
           <thead><tr><th class="no">No.</th>
-            <th><input class="colname" size="4" id="nameA" aria-label="A 列の名前（押すと変えられます）" value="A"></th>
-            <th><input class="colname" size="4" id="nameB" aria-label="B 列の名前（押すと変えられます）" value="B"></th></tr></thead>
+            <th><textarea class="colname" rows="1" id="nameA" aria-label="A 列の名前（押すと変えられます）" placeholder="項目名を入力" spellcheck="false">A</textarea></th>
+            <th><textarea class="colname" rows="1" id="nameB" aria-label="B 列の名前（押すと変えられます）" placeholder="項目名を入力" spellcheck="false">B</textarea></th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
+      </div>
       </div>
       <p class="note" style="margin-top:8px">表計算ソフトのセルをコピーして、表のマスを選んで貼りつけ（Ctrl+V）できます。1 行目に名前があれば列の名前になります。Enter で下のマスへ。ドラッグで選んで Delete でまとめて消せます。列の名前（A・B）は押して書きかえられます。</p>
     </section>
@@ -66,7 +70,7 @@
       <!-- ===== ① ばらつきを見る ===== -->
       <section class="chap" data-chap="1">
         <div class="sec" id="s1-1">
-          <div class="sec-head"><span class="secnum">①</span><h3>ばらつきを見る（分布）</h3></div>
+          <div class="sec-head"><span class="secnum">①</span><h3>1 つの量の分布（ヒストグラムと代表値）</h3></div>
           <p class="desc">ヒストグラムで、値がどこに集まり、どのくらい広がっているかを見ます。<span class="todo">階級幅を変えて、山の形がどう変わるか見よう。</span></p>
           <div class="row ctl">
             <span class="lbl">見る列</span>
@@ -78,8 +82,10 @@
             <input type="number" id="binW" class="numin" min="0" step="any" aria-label="階級幅" disabled>
             <label class="chk"><input type="checkbox" id="normal"> 正規分布の曲線を重ねる</label>
           </div>
-          <div id="histBox"></div>
-          <div id="descBox"></div>
+          <div class="h1grid" id="h1grid">
+            <div id="histBox"></div>
+            <div id="descBox"></div>
+          </div>
           <div class="callout blue" id="read1"></div>
         </div>
       </section>
@@ -87,7 +93,7 @@
       <!-- ===== ② くらべる ===== -->
       <section class="chap" data-chap="2">
         <div class="sec" id="s2-1">
-          <div class="sec-head"><span class="secnum">②</span><h3>2 つのグループをくらべる（平均の差と t 検定）</h3></div>
+          <div class="sec-head"><span class="secnum">②</span><h3>2 つの量の比較（箱ひげ図と t 検定）</h3></div>
           <p class="desc">A 列と B 列を、別々の 2 つのグループとしてくらべます。箱ひげ図で分布を見てから、平均の差が偶然で出る大きさかどうかを t 検定で調べます。<span class="todo">箱の位置と重なり方を見てから、下の結果を読もう。</span></p>
           <div class="fig" style="height:360px"><canvas id="cvBox" role="img" aria-label="2 つのグループの箱ひげ図"></canvas></div>
           <p class="figcap">箱＝真ん中の半分の人がいる範囲。箱の中の太い線＝中央値、×＝平均値、右の点＝1 つ 1 つの値。</p>
@@ -98,7 +104,7 @@
       <!-- ===== ③ 関係 ===== -->
       <section class="chap" data-chap="3">
         <div class="sec" id="s3-1">
-          <div class="sec-head"><span class="secnum">③</span><h3>2 つの量の関係を見る（散布図と相関係数）</h3></div>
+          <div class="sec-head"><span class="secnum">③</span><h3>2 つの量の関係の分析（散布図と相関係数）</h3></div>
           <p class="desc">同じ行の A と B を 1 つの点にして、散布図をかきます。<span class="todo">点の並び方を見てから、相関係数を読もう。</span></p>
           <div class="row ctl"><label class="chk"><input type="checkbox" id="regOn" checked> 回帰直線（データにいちばん近い直線）を表示</label>
             <span class="seg" id="axSeg"><button type="button" data-k="ab" aria-pressed="true">横軸 A・縦軸 B</button><button type="button" data-k="ba" aria-pressed="false">横軸 B・縦軸 A</button></span></div>
@@ -116,10 +122,26 @@
       <label class="lbl" for="fname">ファイル名</label><input id="fname" class="txtin" value="統計分析">
       <button type="button" class="btn" id="saveXlsx">Excel で保存（データと結果）</button>
       <button type="button" class="btn" id="savePng">グラフを画像で保存</button>
-      <button type="button" class="btn primary" id="saveSlide">発表用の画像を保存</button>
+      <button type="button" class="btn primary" id="saveSlide">統計データを含めた画像を保存</button>
     </div>
-    <p class="note">「発表用の画像」は、いま開いている分析のグラフと、結果の文を 1 枚にまとめた画像です。スライドやポスターにそのまま貼れます。</p>
+    <p class="note">「統計データを含めた画像」は、いま開いている分析のグラフと、計算した統計の値・結果の文を 1 枚にまとめた画像です。</p>
   </section>
+
+  <!-- ===== より勉強したい人に向けて（2026-12-21） ===== -->
+  <section class="sec studysec" aria-labelledby="studyTitle">
+    <div class="sec-head"><h3 id="studyTitle">より勉強したい人に向けて</h3></div>
+    <p class="desc">このツールでしていることは、表計算ソフトの Excel や、プログラミング言語の Python でもできます。いま開いている分析（<b id="studyMode">① 1 つの量の分布</b>）と同じことをする Excel ファイルと Python のスクリプトを、いまの表のデータを入れた形でダウンロードできます。</p>
+    <div class="row">
+      <button type="button" class="btn" id="dlStudyX">↓ ① の Excel ファイル（関数とグラフ入り）</button>
+      <button type="button" class="btn" id="dlStudyP">↓ ① の Python スクリプト（.py）</button>
+    </div>
+    <ul class="studylist">
+      <li><b>Excel</b>：「データ」シートに表のデータ、「分析」シートに関数（AVERAGE・MEDIAN・STDEV.P・T.TEST・CORREL など）とグラフが入っています。データを書きかえると、結果もグラフも変わります。どの関数を使っているかも書いてあります。</li>
+      <li><b>Python</b>：データを書きこんだスクリプトです。numpy と matplotlib（② では scipy も）を使います。自分のパソコンや Google Colaboratory で実行できます。</li>
+    </ul>
+    <p class="callout">実際は、これらのファイルをちゃんと使い、自分で分析することが、大学で求められることです。グラフをきれいに加工することも、分析を拡張することも、かえって容易なので、ぜひやってみてください。</p>
+  </section>
+
 </main>
 
 <footer class="foot">
