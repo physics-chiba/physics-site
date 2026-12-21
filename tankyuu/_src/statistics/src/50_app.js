@@ -1,6 +1,6 @@
 /* =========================================================================
    データ分析を学ぼう（2026-12-20 作り直し）
-   章：① 基礎：グラフの選び方　② 基礎：相関係数と検定（p 値）　③ 1 つの量の分布　④ 2 つの量の関係　⑤ 実際にデータをとると　⑥ アンケートの人数と不確かさ　⑦ まとめ（2026-12-21 に 7 章へ）
+   章：① 数学的背景とグラフの種類　② 相関係数と仮説検定（p 値）　③ 1 つの量の分布　④ 2 つの量の関係　⑤ 実際にデータをとると　⑥ アンケートの人数と不確かさ　⑦ まとめ（2026-12-21 に 7 章へ）
    図はすべて自前の canvas（TK.plot）。画面に出ている大きさで描く。
    ========================================================================= */
 (function () {
@@ -20,7 +20,7 @@
     yv: [32,19,52,16,53,40,14,10,31,9,15,35,59,32,50,56,51,41,31,35,22,34,28,21,60,8,13,18,59,44,54,18,46,27,33,8,40,51,43,16] };
   var MONTHS = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
   var TEMP = [5.4,6.1,9.4,14.3,18.8,21.9,25.7,26.9,23.3,18.0,12.5,7.7];
-  var ICE = [17,19,26,32,46,56,55,65,55,42,38,24], ACC = [0,1,3,4,6,7,9,10,7,6,3,2];
+  var ICE = [23,23,14,41,51,55,61,55,52,51,33,13], ACC = [2,0,2,4,6,5,10,9,5,5,3,0];   /* 相関係数が 0.9 前後になるように作った（2026-12-21） */
   var SUBJ = [['国語', 6], ['数学', 9], ['英語', 7], ['理科', 8], ['社会', 5], ['体育', 5]];
   var SOC = __SOCCER__;
   var C0 = TK.COLORS[0], C1 = TK.COLORS[1];
@@ -51,7 +51,7 @@
   }
   function people(cols) { return NAMES.map(function (nm, i) { return [i + 1, nm].concat(cols.map(function (c) { return c[i]; })); }); }
 
-  /* ================= ①-1 データの種類とグラフ ================= */
+  /* ================= ①-2 データの種類とグラフ（①-1 は「このページ全体で学ぶこと」） ================= */
   var JUDGE = {
     temp: { line: ['good', '合う', '時間とともにどう変わるかが、線の上がり下がりで読める。暑い月・寒い月と、その間の変化がひと目で分かる。'],
             bar: ['mid', 'まあまあ', '月ごとの大きさはくらべられるが、変化の流れは折れ線グラフの方が読みやすい。'],
@@ -126,7 +126,7 @@
   }
   seg('gData', drawG); seg('gType', drawG);
 
-  /* ================= ② 基礎：相関係数と検定（p 値）（2026-12-21） ================= */
+  /* ================= ② 相関係数と仮説検定（p 値）（2026-12-21） ================= */
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function gauss(R) { var u = 0; while (!u) u = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * R()); }
   function zs(a) { var m = S.mean(a), s = Math.sqrt(S.variance(a)) || 1; return a.map(function (v) { return (v - m) / s; }); }
@@ -173,7 +173,7 @@
       a >= 0.2 ? 'よく見ると' + dir + 'ですが、散布図だけでは関係がはっきりしません（弱い相関）。' :
       '点がばらばらで、' + (a === 0 ? '' : 'ほぼ') + '傾向はありません（ほとんど相関がない）。') +
       '<br>同じ r でも「点を作り直す」と点の並びは変わります。r は並び方の<b>そろい方</b>を 1 つの数にまとめたものです。' +
-      (qd ? '<br><b>4 つに分けると：</b>右上と左下（＋の区域）に ' + qd.pos + ' 個、左上と右下（−の区域）に ' + qd.neg + ' 個。r は、1 つ 1 つの点の「x の平均からのずれ × y の平均からのずれ」を合計して求めます。＋の区域の点が多いほど r は＋に、−の区域が多いほど r は−になります。' : '<br>「平均の線で 4 つに分ける」を入れると、r の＋・− が決まるしくみが見えます。');
+      (qd ? '<br><b>4 つに分けると：</b>右上と左下（＋の区域）に ' + qd.pos + ' 個、左上と右下（−の区域）に ' + qd.neg + ' 個。r は、1 つ 1 つの点の「x の平均からのずれ × y の平均からのずれ」を合計して求めます（その平均が<b>共分散</b>で、共分散を x と y の標準偏差で割ったものが r です）。＋の区域の点が多いほど r は＋に、−の区域が多いほど r は−になります。' : '<br>「平均の線で 4 つに分ける」を入れると、r の＋・− が決まるしくみが見えます。');
     dtable('rsTbl', ['No.', 'x', 'y'], pts.map(function (p, i) { return [i + 1, N.fmt(p.x, 1), N.fmt(p.y, 1)]; }), { hx: 1, hy: 2 });
   }
   $('rSl').addEventListener('input', drawRs); $('rsQuad').addEventListener('change', drawRs);
@@ -207,7 +207,7 @@
       P.scatter(cv.ctx, A, pts, { xlabel: '握力（kg）', ylabel: '英単語テスト（点）', xr: N.range(20, 65, 5), yr: N.range(40, 100, 6), names: withO, reg: S.regression(pts.map(function (p) { return [p.x, p.y]; })) });
       $('pMetrics').innerHTML = metric('相関係数 r', N.fmt(r, 2)) + metric('人数', pts.length, '人');
       $('pRead').innerHTML = '<b>' + (withO ? '外れた 1 人を入れると r = ' + N.fmt(r, 2) + '（' + TK.corrWord(r) + '）' : '外れた 1 人を外すと r = ' + N.fmt(r0, 2) + '（' + TK.corrWord(r0) + '）') + '。</b>' +
-        '15 人だけなら、握力と英単語テストの得点には関係がありません。そこに、握力も得点も飛びぬけて大きい 1 人が入るだけで、r は ' + N.fmt(r0, 2) + ' から ' + N.fmt(S.corr(GRIP.concat([60]).map(function (x, i) { return [x, WORDS.concat([98])[i]]; })), 2) + ' に変わります。' +
+        '15 人だけなら、握力と英単語テストの得点には関係がありません。そこに、握力も得点も飛びぬけて大きい 1 人（<b>外れ値</b>）が入るだけで、r は ' + N.fmt(r0, 2) + ' から ' + N.fmt(S.corr(GRIP.concat([60]).map(function (x, i) { return [x, WORDS.concat([98])[i]]; })), 2) + ' に変わります。' +
         '<br><b>注目点：</b>データが少ないほど、1 つの外れた値で r は大きく変わる。散布図で外れた点を見つけたら、その点がなぜ外れているか（入力ミスではないか）を確かめよう。';
     } else {
       var pts2 = TEMP.map(function (t, i) { return { x: t, y: ELEC[i], name: MONTHS[i] }; }), r2 = S.corr(pts2.map(function (p) { return [p.x, p.y]; }));
@@ -219,7 +219,7 @@
   }
   seg('pData', drawP); $('pOut').addEventListener('change', drawP);
 
-  /* ②-3 検定（3 つの場合） */
+  /* ②-3 仮説検定（3 つの場合） */
   var TCASE = {
     A: [[65,74,70,54,71,70,72,62,72,62,66,59,59,63,61,64,76,61,72,67], [61,63,56,62,57,63,53,64,52,57,56,51,51,56,60,54,60,55,51,76]],
     B: [[69,88,60,56,69,70,58,50,51,99,76,60,81,79,53,24,64,49,66,98], [97,62,50,75,55,63,73,42,54,46,86,46,40,74,29,60,70,57,56,24]],
@@ -246,8 +246,8 @@
     $('tMetrics').innerHTML = metric('平均の差', N.fmt(w.diff, 1), '点') + metric('標準偏差（散らばり）', N.fmt(d0.sd, 1) + '・' + N.fmt(d1.sd, 1), '点') + metric('人数', d0.n + '・' + d1.n, '人') + metric('p 値', pText(w.p));
     var inv = 1 / w.p, chance = w.p < 0.0001 ? '1 万回に 1 回より少ない' : '約 ' + Math.max(2, inv >= 100 ? Number(inv.toPrecision(2)) : Math.round(inv)) + ' 回に 1 回';
     $('tVerdict').innerHTML = w.p < 0.05 ?
-      '<div class="verdict"><h4>差がある、と考えてよい（p &lt; 0.05）</h4><p>もし本当は差がないとしたら、偶然これだけの差が出るのは ' + chance + '。めったに起きないので「差がある」と判断します。</p></div>' :
-      '<div class="verdict no"><h4>差がある、とは言えない（p ≧ 0.05）</h4><p>もし本当は差がないとしても、偶然これくらいの差が出るのは ' + chance + '。偶然の範囲と区別できません。「差がない」と証明できたわけではありません。</p></div>';
+      '<div class="verdict"><h4>差がある、と考えてよい（p &lt; 0.05）</h4><p>もし本当は差がない（帰無仮説が正しい）としたら、偶然これだけの差が出るのは ' + chance + '。めったに起きないので、帰無仮説を棄却して「差がある」と判断します。</p></div>' :
+      '<div class="verdict no"><h4>差がある、とは言えない（p ≧ 0.05）</h4><p>もし本当は差がない（帰無仮説が正しい）としても、偶然これくらいの差が出るのは ' + chance + '。偶然の範囲と区別できないので、帰無仮説は棄却できません。「差がない」と証明できたわけではありません。</p></div>';
     var t = '<b>読み取り方：</b>';
     if (k === 'A') t += '2 つの山がはっきり分かれ、箱もほとんど重なっていません。平均の差（' + N.fmt(w.diff, 1) + ' 点）が、散らばり（標準偏差 約 ' + N.fmt((d0.sd + d1.sd) / 2, 0) + ' 点）にくらべて大きいので、偶然では起こりにくい差です。';
     else if (k === 'B') t += '平均の差は A とほぼ同じ ' + N.fmt(w.diff, 1) + ' 点ですが、散らばりが大きく（標準偏差 約 ' + N.fmt((d0.sd + d1.sd) / 2, 0) + ' 点）、2 つの山と箱が大きく重なっています。このくらいの差は、たまたまの人の選ばれ方でも出てしまいます。';
@@ -471,7 +471,7 @@
       [['1 組', q1, C0], ['2 組', q2, C1]].map(function (r) { var q = r[1]; return '<tr><td class="l" style="color:' + r[2] + ';font-weight:800">' + r[0] + '</td>' + [q.min, q.q1, q.q2, q.q3, q.max, q.q3 - q.q1].map(function (v) { return '<td>' + N.fmt(v, 1).replace(/\.0$/, '') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
     $('bRead').innerHTML = '<b>読み取り方：</b>中央値は 1 組 ' + N.fmt(q1.q2, 0) + ' 点、2 組 ' + N.fmt(q2.q2, 0) + ' 点とほぼ同じです。でも四分位範囲（箱の長さ）は 1 組 ' + N.fmt(q1.q3 - q1.q1, 1) + ' 点、2 組 ' + N.fmt(q2.q3 - q2.q1, 1) + ' 点。2 組は真ん中の半分の人がせまい範囲に集まり、1 組は得点が大きく散らばっています。' +
       '<br>四分位数の求め方：小さい順に並べて、全体の中央値（第 2 四分位数）で前半と後半に分け、前半の中央値が第 1 四分位数、後半の中央値が第 3 四分位数（データの数が奇数なら、真ん中の値はどちらにも入れない）。' +
-      '<br>2 つのグループの平均の差が偶然かどうかは、<a href="#2-3">②-3 の検定</a>で調べられます。';
+      '<br>2 つのグループの平均の差が偶然かどうかは、<a href="#2-3">②-3 の仮説検定</a>で調べられます。';
     var s1 = CL1.slice().sort(function (a, b) { return a - b; }), s2 = CL2.slice().sort(function (a, b) { return a - b; });
     var memo = { 4: '5・6 番目の平均 → 第1四分位数', 9: '10・11 番目の平均 → 中央値', 14: '15・16 番目の平均 → 第3四分位数' };
     dtable('bDTbl', ['順番', '1 組', '2 組', 'メモ'], s1.map(function (v, i) { return [i + 1, v, s2[i], memo[i] ? '<small>' + memo[i] + '</small>' : '']; }),
@@ -557,22 +557,29 @@
     var shortName = cv.w < 760;                 /* せまい画面では、チーム名を短くして重なりを減らす */
     var pts = SOC.rows.map(function (r) { return { x: r[xi], y: r[yi], name: shortName && SHORT[r[0]] ? SHORT[r[0]] : r[0] }; });
     var P2 = pts.map(function (p) { return [p.x, p.y]; }), r = S.corr(P2), reg = S.regression(P2);
-    P.scatter(cv.ctx, { x: 66, y: 16, w: cv.w - 86, h: cv.h - 66 }, pts, { xlabel: xn, ylabel: yn, reg: $('sReg').checked ? reg : null, names: $('sNames').checked, sel: socSel });
+    P.scatter(cv.ctx, { x: 66, y: 16, w: cv.w - 86, h: cv.h - 66 }, pts, { xlabel: xn, ylabel: yn, reg: $('sReg').checked ? reg : null, names: $('sNames').checked, sel: socSel, selColor: '#7b3fbf' });   /* 選んだチームはむらさき（表の行と同じ色） */
     $('sMetrics').innerHTML = metric('相関係数 r', N.fmt(r, 2)) + metric('相関の強さ', TK.corrWord(r));
     $('sBar').innerHTML = rbar(r);
-    /* 全部のデータ：横にスクロールしないよう、入る列の数ごとに表を分けて縦に並べる。横軸・縦軸の列と選んだチームに色 */
+    /* 全部のデータを 1 つの表に。入りきらないときは、1 チームの行を 2 段・3 段に折り返す（横にスクロールしない）。横軸・縦軸の列と選んだチームに色 */
     var box = $('sTbl'), W = box.clientWidth || 400, sn = W < 600, nameW = sn ? 50 : 118, colW = 34, nc = socCols.length;
-    var per = Math.max(3, Math.floor((W - nameW - 28) / colW)), nb = Math.ceil(nc / per); per = Math.ceil(nc / nb);
-    var th = '';
-    for (var bI = 0; bI < nb; bI++) {
-      var js = []; for (var j = bI * per + 1; j <= Math.min(nc, (bI + 1) * per); j++) js.push(j);
-      var hc = function (j) { return j === xi ? 'hx' : j === yi ? 'hy' : ''; };
-      th += '<table class="socblk"><colgroup><col style="width:28px"><col style="width:' + nameW + 'px">' + js.map(function () { return '<col>'; }).join('') + '</colgroup>' +
-        '<thead><tr><th>順位</th><th>チーム</th>' + js.map(function (j) { return '<th class="' + hc(j) + '" data-j="' + j + '" title="押すと縦軸にする"><span class="vt">' + TK.esc(socCols[j - 1]) + '</span></th>'; }).join('') + '</tr></thead><tbody>' +
-        SOC.rows.map(function (row, i) { return '<tr data-i="' + i + '"' + (i === socSel ? ' class="sel"' : '') + '><td>' + (i + 1) + '</td><td class="nm" title="' + TK.esc(row[0]) + '">' + TK.esc(sn && SHORT[row[0]] ? SHORT[row[0]] : row[0]) + '</td>' +
-          js.map(function (j) { return '<td class="' + hc(j) + '">' + row[j] + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
-    }
-    box.innerHTML = th;
+    var per = Math.max(3, Math.min(nc, Math.floor((W - nameW - 28) / colW))), nl = Math.ceil(nc / per); per = Math.ceil(nc / nl);
+    var lines = []; for (var li = 0; li < nl; li++) { var js = []; for (var j = li * per + 1; j <= Math.min(nc, (li + 1) * per); j++) js.push(j); lines.push(js); }
+    var hc = function (j) { return j === xi ? 'hx' : j === yi ? 'hy' : ''; };
+    var th = '<table class="socblk' + (nl > 1 ? ' fold' : '') + '"><colgroup><col style="width:28px"><col style="width:' + nameW + 'px">' + lines[0].map(function () { return '<col>'; }).join('') + '</colgroup><thead>';
+    lines.forEach(function (js, l) {
+      th += '<tr class="ln' + l + (l === nl - 1 ? ' last' : '') + '">' + (l === 0 ? '<th rowspan="' + nl + '">順位</th><th rowspan="' + nl + '">チーム</th>' : '') +
+        js.map(function (j) { return '<th class="' + hc(j) + '" data-j="' + j + '" title="押すと縦軸にする"><span class="vt">' + TK.esc(socCols[j - 1]) + '</span></th>'; }).join('') +
+        (js.length < per ? '<th class="blank" colspan="' + (per - js.length) + '"></th>' : '') + '</tr>';
+    });
+    th += '</thead><tbody>';
+    SOC.rows.forEach(function (row, i) {
+      lines.forEach(function (js, l) {
+        th += '<tr data-i="' + i + '" class="ln' + l + (l === nl - 1 ? ' last' : '') + (i === socSel ? ' sel' : '') + '">' +
+          (l === 0 ? '<td rowspan="' + nl + '">' + (i + 1) + '</td><td class="nm" rowspan="' + nl + '" title="' + TK.esc(row[0]) + '">' + TK.esc(sn && SHORT[row[0]] ? SHORT[row[0]] : row[0]) + '</td>' : '') +
+          js.map(function (j) { return '<td class="' + hc(j) + '">' + row[j] + '</td>'; }).join('') + (js.length < per ? '<td class="blank" colspan="' + (per - js.length) + '"></td>' : '') + '</tr>';
+      });
+    });
+    box.innerHTML = th + '</tbody></table>';
     $('sRead').innerHTML = '<b>読み取り方：</b>' + TK.esc(xn) + ' と ' + TK.esc(yn) + ' の相関係数は r = ' + N.fmt(r, 2) + '（' + TK.corrWord(r) + '）。' +
       (Math.abs(r) >= 0.4 ? (r > 0 ? TK.esc(xn) + ' が多いチームほど、' + TK.esc(yn) + ' も多い傾向があります。' : TK.esc(xn) + ' が多いチームほど、' + TK.esc(yn) + ' は少ない傾向があります。') : 'はっきりした傾向は見られません。') +
       (socSel >= 0 ? '<br>選んだチーム：' + TK.esc(SOC.rows[socSel][0]) + '（' + (socSel + 1) + ' 位）、' + TK.esc(xn) + ' ' + SOC.rows[socSel][xi] + '、' + TK.esc(yn) + ' ' + SOC.rows[socSel][yi] + '。' : '');
@@ -628,7 +635,7 @@
     var X = k === 'ia' ? ICE : TEMP, Y = k === 'ti' ? ICE : ACC, xn = k === 'ia' ? 'アイスの売上（万個）' : '月平均気温（℃）', yn = k === 'ti' ? 'アイスの売上（万個）' : '水の事故（件）';
     var pts = X.map(function (x, i) { return { x: x, y: Y[i], name: MONTHS[i] }; }), r = S.corr(pts.map(function (p) { return [p.x, p.y]; }));
     P.scatter(cv.ctx, { x: 66, y: 16, w: cv.w - 86, h: cv.h - 66 }, pts, { xlabel: xn, ylabel: yn, names: cv.w > 420, reg: S.regression(pts.map(function (p) { return [p.x, p.y]; })) });
-    $('cRead').innerHTML = '<b>r = ' + N.fmt(r, 2) + '（' + TK.corrWord(r) + '）。</b>' + (k === 'ia' ? 'とても強い相関です。でも、アイスを食べると水の事故が増える、というのはおかしな話です。ほかの 2 つの組み合わせも見てみよう。' :
+    $('cRead').innerHTML = '<b>r = ' + N.fmt(r, 2) + '（' + TK.corrWord(r) + '）。</b>' + (k === 'ia' ? '強い相関です。でも、アイスを食べると水の事故が増える、というのはおかしな話です。ほかの 2 つの組み合わせも見てみよう。' :
       k === 'ti' ? '気温が高い月ほど、アイスがよく売れます。' : '気温が高い月ほど、海や川に行く人が増えて、水の事故も増えます。') +
       (k !== 'ia' ? '<br><b>まとめ：</b>アイスの売上と水の事故は、どちらも「気温」によって増えるので、見かけ上の相関が出ていました。このように、2 つの量の両方に効いている別の理由（第 3 の要因）があると、原因と結果の関係がなくても相関が出ます。' : '');
     $('cDiag').innerHTML = causeSVG(k);
@@ -787,7 +794,8 @@
       var m = moe(p, n), lo = Math.max(0, p - m), hi = Math.min(1, p + m), ok = lo <= SV2P && SV2P <= hi; if (ok) hit++;
       var g = i === sv2.res.length - 1 ? sv2.grow : 1, y = A.y + A.h - (i + .5) * rh, xc = fr.X(p);
       ctx.strokeStyle = ok ? TK.rgba(C0, .75) : '#d1352b'; ctx.lineWidth = Math.max(1, Math.min(2.4, rh * .7));
-      ctx.beginPath(); ctx.moveTo(xc - (xc - fr.X(lo)) * g, y); ctx.lineTo(xc + (fr.X(hi) - xc) * g, y); ctx.stroke();
+      var xa = xc - (xc - fr.X(lo)) * g, xb = xc + (fr.X(hi) - xc) * g, ch = Math.max(1.5, Math.min(4, rh * .45));   /* 両はしに小さい棒 */
+      ctx.beginPath(); ctx.moveTo(xa, y); ctx.lineTo(xb, y); ctx.moveTo(xa, y - ch); ctx.lineTo(xa, y + ch); ctx.moveTo(xb, y - ch); ctx.lineTo(xb, y + ch); ctx.stroke();
       ctx.fillStyle = ok ? '#0f4a8a' : '#a3241a'; ctx.fillRect(xc - 1.5, y - Math.max(1, rh * .45), 3, Math.max(2, rh * .9));
     });
     ctx.strokeStyle = '#14171c'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(fr.X(SV2P), A.y - 6); ctx.lineTo(fr.X(SV2P), A.y + A.h); ctx.stroke(); ctx.setLineDash([]);
@@ -853,8 +861,9 @@
     var info = G.map(function (g, i) { var p = g[1] / g[0], w = wilson(g[1], g[0]); return { n: g[0], k: g[1], p: p, lo: w[0], hi: w[1], col: i ? C1 : C0, name: two ? 'グループ ' + (i + 1) : '結果' }; });
     info.forEach(function (o, i) {
       var y = A.y + A.h * (two ? (i ? .72 : .3) : .5);
-      ctx.fillStyle = TK.rgba(o.col, .18); ctx.fillRect(fr.X(o.lo), y - 12, fr.X(o.hi) - fr.X(o.lo), 24);
-      ctx.strokeStyle = o.col; ctx.lineWidth = 2; ctx.strokeRect(fr.X(o.lo), y - 12, fr.X(o.hi) - fr.X(o.lo), 24);
+      /* 95% の範囲を、両はしに棒をつけた線で表す */
+      ctx.strokeStyle = o.col; ctx.lineWidth = 3; ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(fr.X(o.lo), y); ctx.lineTo(fr.X(o.hi), y);
+      ctx.moveTo(fr.X(o.lo), y - 11); ctx.lineTo(fr.X(o.lo), y + 11); ctx.moveTo(fr.X(o.hi), y - 11); ctx.lineTo(fr.X(o.hi), y + 11); ctx.stroke();
       ctx.beginPath(); ctx.arc(fr.X(o.p), y, 6, 0, Math.PI * 2); ctx.fillStyle = o.col; ctx.fill();
       ctx.font = TK.font(12, true); ctx.fillStyle = o.col; ctx.textBaseline = 'bottom'; var t = o.name + '：' + pct(o.p) + '%（' + pct(o.lo) + '〜' + pct(o.hi) + '%）', tw = ctx.measureText(t).width;
       var tx = Math.max(A.x, Math.min(A.x + A.w - tw, fr.X(o.p) - tw / 2)); ctx.textAlign = 'left'; ctx.fillText(t, tx, y - 15);
@@ -871,7 +880,7 @@
       $('svRead4').innerHTML = '<b>読み取り方：</b>グループ 1 は ' + pct(o1.p) + '%、グループ 2 は ' + pct(o2.p) + '%。' +
         (pv < 0.05 ? '<b>差がある、と考えてよい（p &lt; 0.05）。</b>もし本当は差がないとしたら、偶然これだけの差が出ることはめったにありません。' :
           '<b>差がある、とは言えない（p ≧ 0.05）。</b>2 つの範囲が大きく重なっていて、この差は偶然でも出る大きさです。「差がない」と証明できたわけではありません。') +
-        '<br>考え方は <a href="#2-3">②-3</a>・<a href="#2-4">②-4</a> の検定と同じです（ここでは割合の差の検定を使っています）。人数が少ないとき（どちらかの「はい」か「いいえ」が 5 人未満）は、めやすです。';
+        '<br>考え方は <a href="#2-3">②-3</a>・<a href="#2-4">②-4</a> の仮説検定と同じです（ここでは、帰無仮説「2 つのグループで割合は同じ」を調べる、割合の差の仮説検定を使っています）。人数が少ないとき（どちらかの「はい」か「いいえ」が 5 人未満）は、めやすです。';
     }
     dtable('sv4Tbl', ['人数', '「はい」50%', '20% か 80%', '10% か 90%'], [10, 20, 30, 40, 50, 100].map(function (v) { return [v + '&nbsp;人', '±' + pct(moe(.5, v)) + '%', '±' + pct(moe(.2, v)) + '%', '±' + pct(moe(.1, v)) + '%']; }),
       { rowCls: function (i) { return info.some(function (o) { return o.n === [10, 20, 30, 40, 50, 100][i]; }) ? 'sel' : ''; } });

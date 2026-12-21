@@ -224,8 +224,8 @@
     h += '<div class="metrics">' + metric('平均の差（' + TK.esc(nameA()) + '−' + TK.esc(nameB()) + '）', f1(w.diff)) + metric('t の値', N.fmt(w.t, 2)) + metric('自由度', N.fmt(w.df, 1)) + metric('p 値', pTxt) + '</div>';
     var inv = 1 / w.p, inv2 = inv >= 100 ? Number(inv.toPrecision(2)) : Math.round(inv);
     var chance = w.p < 0.0001 ? '1 万回に 1 回より少ない' : w.p >= 0.5 ? '2 回に 1 回以上' : '約 ' + Math.max(2, inv2) + ' 回に 1 回';
-    if (sig) h += '<div class="verdict"><h4>平均には差がある、と考えてよい（p &lt; 0.05）</h4><p>' + TK.esc(big) + ' の方が、平均で ' + f1(Math.abs(w.diff)) + ' 大きい。</p><p>もし本当は差がないとしたら、偶然これだけの差が出るのは ' + chance + '。めったに起きないので「差がある」と判断します。</p><p>ただし、差の大きさ（' + f1(Math.abs(w.diff)) + '）が意味のある大きさかどうかは、別に考えよう。</p></div>';
-    else h += '<div class="verdict no"><h4>差がある、とは言えない（p ≧ 0.05）</h4><p>平均は ' + f1(Math.abs(w.diff)) + ' ちがいますが、もし本当は差がないとしても、偶然これくらいの差が出るのは ' + chance + '。偶然の範囲と区別できません。</p><p>「差がない」と証明できたわけではありません。データを増やすと差が見えてくることもあります。</p></div>';
+    if (sig) h += '<div class="verdict"><h4>平均には差がある、と考えてよい（p &lt; 0.05）</h4><p>' + TK.esc(big) + ' の方が、平均で ' + f1(Math.abs(w.diff)) + ' 大きい。</p><p>もし本当は差がないとしたら、偶然これだけの差が出るのは ' + chance + '。めったに起きないので、帰無仮説（差がない）を棄却して「差がある」と判断します。</p><p>ただし、差の大きさ（' + f1(Math.abs(w.diff)) + '）が意味のある大きさかどうかは、別に考えよう。</p></div>';
+    else h += '<div class="verdict no"><h4>差がある、とは言えない（p ≧ 0.05）</h4><p>平均は ' + f1(Math.abs(w.diff)) + ' ちがいますが、もし本当は差がないとしても、偶然これくらいの差が出るのは ' + chance + '。偶然の範囲と区別できないので、帰無仮説（差がない）は棄却できません。</p><p>「差がない」と証明できたわけではありません。データを増やすと差が見えてくることもあります。</p></div>';
     /* p 値の図：もし差がなければ、t の値はこの山のように散らばる。外側（色をぬった所）の面積が p 値 */
     h += '<div class="fig" style="height:230px;margin-top:12px"><canvas id="cvT" role="img" aria-label="t 分布と p 値の図"></canvas></div>' +
       '<p class="figcap">もし本当は差がないとしたら、偶然だけで出る t の値は、この山のように散らばります（t 分布）。あなたのデータの t より外側の、オレンジの部分の面積が p 値です（差の向きはどちらでも数えるので、左右両方の外側を合わせます。差が大きいと、とても細くて見えにくくなります）。考え方は「<a href="statistics.html#2-4">データ分析を学ぼう ②-4</a>」。</p>';

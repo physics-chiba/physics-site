@@ -161,7 +161,7 @@
     if (o.reg) { var r = o.reg; ctx.strokeStyle = TK.COLORS[3]; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(g.X(xr.lo), g.Y(r.a * xr.lo + r.b)); ctx.lineTo(g.X(xr.hi), g.Y(r.a * xr.hi + r.b)); ctx.stroke(); }
     var col = o.color || TK.COLORS[0];
     pts.forEach(function (p, i) { var sel = o.sel === i; ctx.beginPath(); ctx.arc(g.X(p.x), g.Y(p.y), sel ? 8 : 5.5, 0, Math.PI * 2);
-      ctx.fillStyle = sel ? TK.COLORS[2] : rgba(p.color || col, .85); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); });
+      ctx.fillStyle = sel ? (o.selColor || TK.COLORS[2]) : rgba(p.color || col, .85); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); });
     if (o.names) {                                           /* 名前：右・左・上・下の順に、ほかの名前や点と重ならない場所を探す */
       ctx.font = f(11); ctx.fillStyle = C.ink2; ctx.textBaseline = 'middle';
       var placed = [], dots = pts.map(function (p) { return { x: g.X(p.x) - 5, y: g.Y(p.y) - 5, w: 10, h: 10 }; });
