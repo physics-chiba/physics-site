@@ -1,0 +1,13 @@
+// pythagorean-device.html を src/ から 1 枚にまとめる：node build.js（出力は ../../pythagorean-device.html。別の場所に出すときは node build.js <出力ファイル>）
+// 3D の部分を直したときは、先に npm i と npm run bundle（scene/scene3d.js → src/scene.bundle.js）。bundle 済みなので、ほかを直すだけなら npm は不要。
+const fs=require('fs'),path=require('path'),D=path.join(__dirname,'src');
+const r=n=>fs.readFileSync(path.join(D,n),'utf8').split('\r\n').join('\n');
+const sk='<div class="sk-page" role="status" aria-label="読みこみ中"></div>';
+const poster=r('poster_mode1.b64.txt').trim();   // 静止画は文字で持つ（jpg のままだと、PC へ写すときに来歴の情報がついて中身が変わるため）
+const JS=['10_core.js','30_physics.js','32_physics2.js','40_ebar.js','42_vec.js','45_graph.js','50_sim.js','52_modes.js','80_page.js','81_chapter2.js','84_sitenav.js','85_design.js','86_secpin.js'];
+const js=JS.map(r).join('\n').split('/*__POSTER__*/').join(poster).split('/*__POSTER2__*/').join(fs.existsSync(path.join(D,'poster_mode2.b64.txt'))? r('poster_mode2.b64.txt').trim() : '');
+const html=r('00_head.html')+'<style>'+r('katex.css')+'</style>\n<style>'+r('site.css')+r('15_page.css')+'</style>\n</head>\n<body id="top">\n'+
+  '<header class="hero" id="hero"></header><nav class="tabs" id="tabs" aria-label="モードの切りかえ"></nav><div class="wrap" id="wrap">'+sk+'</div>\n'+
+  '<script>'+r('katex.js')+'</script>\n<script>'+r('scene.bundle.js').split('</script').join('<\\/script')+'</script>\n<script>\n'+js+'</script>\n'+r('99_footer.html')+'\n</body>\n</html>\n';
+for(const t of ['physics-chiba.goatcounter.com','sg-glow']) if(!r('99_footer.html').includes(t)){ console.error('共通フッターがありません: '+t); process.exit(1); }
+const out=process.argv[2]||path.join(__dirname,'..','..','pythagorean-device.html'); fs.writeFileSync(out,html); console.log(out,Buffer.byteLength(html));
