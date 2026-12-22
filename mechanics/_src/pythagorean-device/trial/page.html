@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>斜面を転がる球（3D試作）</title>
+<meta name="theme-color" content="#0e1115">
+<style>
+:root{
+  --bg:#f3f5f8; --card:#ffffff; --ink:#18202a; --sub:#566271; --line:#d8dee6;
+  --blue:#2f6fd6; --hero:#0e1115; --heroInk:#e9eef5; --heroSub:#9fb3cc;
+  --U:#c99a62; --K:#3ccf86; --Kr:#36a3b8; --ball:#e2622e; --box:#3a72c9;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Noto Sans JP","Noto Sans CJK JP",sans-serif;line-height:1.7}
+header{background:var(--hero);color:var(--heroInk);padding:22px 20px 20px}
+header .in{max-width:980px;margin:0 auto}
+header .eyebrow{font-size:12px;letter-spacing:.12em;color:var(--heroSub)}
+header h1{margin:2px 0 4px;font-size:clamp(22px,3.4vw,30px);font-weight:700;text-wrap:balance}
+header p{margin:0;color:#c9d5e3;font-size:15px}
+main{max-width:980px;margin:0 auto;padding:18px 16px 40px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+#stage{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#dfe5ec}
+#cv{display:block;width:100%;touch-action:none;cursor:grab}
+#cv:active{cursor:grabbing}
+.lb{position:absolute;left:0;top:0;pointer-events:none;font-size:13px;font-weight:700;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.88);white-space:nowrap;margin-top:-4px}
+#lbBall{color:var(--ball)} #lbBox{color:var(--box)}
+.hud{position:absolute;top:10px;left:12px;font-variant-numeric:tabular-nums;background:rgba(14,17,21,.78);color:#fff;border-radius:8px;padding:4px 10px;font-size:14px;pointer-events:none}
+.hud b{font-size:18px}
+.arr{position:absolute;top:10px;right:12px;margin:0;padding:6px 10px;list-style:none;background:rgba(255,255,255,.9);border-radius:8px;font-size:13px;font-variant-numeric:tabular-nums;pointer-events:none}
+.arr li{display:flex;gap:10px;justify-content:space-between}
+.arr .k{font-weight:700}
+.dragtip{position:absolute;bottom:8px;right:12px;font-size:12px;color:var(--sub);background:rgba(255,255,255,.8);padding:1px 8px;border-radius:6px;pointer-events:none}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+button{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:#9fb0c4}
+button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#bPlay{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700;min-width:8.5em}
+.seg{display:inline-flex;gap:0}
+.seg button{border-radius:0;margin-left:-1px}
+.seg button:first-child{border-radius:8px 0 0 8px;margin-left:0}
+.seg button:last-child{border-radius:0 8px 8px 0}
+.seg button[aria-pressed="true"]{background:#e7effc;border-color:var(--blue);color:var(--blue);position:relative;font-weight:700}
+.grp{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--sub)}
+input[type=range]{width:180px;accent-color:var(--blue)}
+#thv{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:700;min-width:2.6em}
+#tf{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+.en{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+.en .nm{font-weight:700;font-size:14px}
+.bar{display:flex;height:22px;border-radius:5px;overflow:hidden;background:#eef1f5;border:1px solid var(--line)}
+.bar i{display:block;height:100%}
+.bar i:nth-child(1){background:var(--U)} .bar i:nth-child(2){background:var(--K)} .bar i:nth-child(3){background:var(--Kr)}
+.en .num{grid-column:2;font-size:12.5px;color:var(--sub);margin-top:-6px;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--sub);margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.note{font-size:14.5px;color:var(--ink);margin:0}
+.note small{color:var(--sub)}
+h2{font-size:16px;margin:0 0 8px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <div class="eyebrow">3D TRIAL ・ ブラウザの 3D（WebGL）</div>
+  <h1>斜面を転がる球（3D試作）</h1>
+  <p>すべる箱（摩擦なし）と転がる球、先に斜面の下につくのはどちら？</p>
+</div></header>
+<main>
+  <div id="stage">
+    <canvas id="cv" aria-label="斜面を転がる球とすべる箱の3D表示"></canvas>
+    <div class="lb" id="lbBall">転がる球</div>
+    <div class="lb" id="lbBox">すべる箱</div>
+    <div class="hud">t = <b id="tval">0.00</b> s</div>
+    <ul class="arr">
+      <li><span class="k" style="color:var(--box)">箱 下端</span><span id="arrBox">—</span></li>
+      <li><span class="k" style="color:var(--ball)">球 下端</span><span id="arrBall">—</span></li>
+    </ul>
+    <div class="dragtip">ドラッグ＝視点を回す ／ ピンチ・ホイール＝近づく</div>
+  </div>
+
+  <div class="card ctrl">
+    <button id="bPlay">▶ スタート</button>
+    <button id="bReset">↺ もどす</button>
+    <label class="grp">傾き θ <input id="th" type="range" min="5" max="30" step="1" value="15"><span id="thv">15°</span></label>
+    <span class="grp">速さ
+      <span class="seg"><button data-speed="1" aria-pressed="true">1倍</button><button data-speed="0.5" aria-pressed="false">1/2</button><button data-speed="0.25" aria-pressed="false">1/4</button></span>
+    </span>
+    <span class="grp">視点
+      <span class="seg"><button data-view="diag" aria-pressed="true">ななめ</button><button data-view="side" aria-pressed="false">横から</button><button data-view="top" aria-pressed="false">上から</button></span>
+    </span>
+    <label class="grp"><input id="cBox" type="checkbox" checked> 箱を並べる</label>
+    <span id="tf"></span>
+  </div>
+
+  <div class="card">
+    <h2>エネルギーの内わけ（はじめの位置エネルギーを 100% として）</h2>
+    <div class="en">
+      <span class="nm" style="color:var(--ball)">球</span><div class="bar" id="eBall"><i></i><i></i><i></i></div>
+      <span class="num" id="nBall"></span>
+      <span class="nm" style="color:var(--box)">箱</span><div class="bar" id="eBox"><i></i><i></i><i></i></div>
+      <span class="num" id="nBox"></span>
+    </div>
+    <div class="legend">
+      <span style="--c:var(--U)">位置エネルギー U</span>
+      <span style="--c:var(--K)">運動エネルギー（進む動き）</span>
+      <span style="--c:var(--Kr)">運動エネルギー（回る動き）</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="note">球は回りながら進むので、減った位置エネルギーの一部（2/7）が「回る動き」のエネルギーになります。そのぶん進む速さが小さくなり、摩擦のない箱よりおそく下につきます。<br><small>（試作のための説明文です。球はすべらずに転がるとし、加速度は球 <i>a</i> = (5/7)<i>g</i> sin<i>θ</i>、箱 <i>a</i> = <i>g</i> sin<i>θ</i> で計算しています。）</small></p>
+  </div>
+</main>
+<script>
+/*__BUNDLE__*/
+</script>
+</body>
+</html>
