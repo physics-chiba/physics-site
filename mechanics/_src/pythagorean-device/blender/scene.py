@@ -89,18 +89,19 @@ if not M2:dash(G['arc'],.011);dash([(-.35,G['h0'],-.55),(G['x1'],G['h0'],-.55)],
 else:g0=G['ghost'];dash([(g0[0]-.4,g0[1],0),(1.4,g0[1],0)],.009)
 # カメラ
 cd=bpy.data.cameras.new('c');cam=bpy.data.objects.new('c',cd);C.objects.link(cam);S.camera=cam;cd.sensor_fit='VERTICAL';cd.angle=math.radians(30);cd.clip_end=300;S.render.resolution_x=W;S.render.resolution_y=H
-sm=lambda x:(lambda u:u*u*(3-2*u))(max(0,min(1,x)))
-fps=G['fps'];n0=next(i for i,f in enumerate(FR) if f['t']>0);nE=next(i for i,f in enumerate(FR) if f['t']>=G['tEnd']-1e-9)
-OV=dict(az=-20,el=12,t=(11.0,1.3,.6),d=30) if not M2 else dict(az=-20,el=12,t=(7.0,.9,.6),d=27)
-slow=[f['slow'] for f in FR];k=int(fps*.45);SL=[sum(slow[max(0,i-k):i+k+1])/(2*k+1) for i in range(len(FR))]
+# カメラ：向き・高さ・距離は最初から最後まで変えない。場面が替わるときだけ、横に動く（34_camera.js）
+AZ,EL=math.radians(-20),math.radians(12);BX=G['camBox'];DV=Vector((math.sin(AZ)*math.cos(EL),math.sin(EL),math.cos(AZ)*math.cos(EL)));RV=Vector((0,1,0)).cross(DV).normalized();UV=DV.cross(RV)
+CT=Vector((0,(BX['y0']+BX['y1'])/2,(BX['z0']+BX['z1'])/2));TY=math.tan(math.radians(15));TX=TY*W/H
+def fits(d):
+    for x in(BX['x0'],BX['x1']):
+        for y in(BX['y0'],BX['y1']):
+            for z in(BX['z0'],BX['z1']):
+                p=Vector((x,y,z))-CT;q=d-p.dot(DV)
+                if q<.5 or abs(p.dot(RV))/q>TX*1.05 or abs(p.dot(UV))/q>TY*.94:return False
+    return True
+DC=next(k*.05 for k in range(40,2000) if fits(k*.05))
 def camera(i):
-    f=FR[i];w=sm((i-(n0-.5*fps))/(1.5*fps));u=i/len(FR)
-    az=OV['az']*(1-w)+(-30+16*math.sin(u*2*math.pi))*w;el=OV['el']*(1-w)+(13+3*math.sin(u*4*math.pi))*w;d=math.exp(math.log(OV['d'])*(1-w)+math.log(9.2)*w);F=f['f'];t=[OV['t'][j]*(1-w)+(F[0],F[1]*.75+.55,F[2])[j]*w for j in range(3)]
-    if M2 and SL[i]>0:
-        s=sm(SL[i]*1.6);q=G['rod'];az=az*(1-s)+(-14)*s;el=el*(1-s)+7*s;d=d*(1-s)+6.0*s;t=[t[j]*(1-s)+(q['x'],.62,q['z'])[j]*s for j in range(3)]
-    if i>nE-.8*fps:                                      # 最後は少し引いて、最初の高さと見くらべる
-        s=sm((i-(nE-.8*fps))/(2.2*fps));d=d*(1-s)+(11.5 if not M2 else 11)*s;t=[t[j]*(1-s)+((2.4,2.3,.2) if not M2 else (.2,1.7,.2))[j]*s for j in range(3)];az=az*(1-s)-20*s
-    A_,E_=math.radians(az),math.radians(el);D=Vector((math.sin(A_)*math.cos(E_),math.sin(E_),math.cos(A_)*math.cos(E_)));p=Vector(t)+D*d;cam.location=V(p);cam.rotation_euler=(V(t)-V(p)).to_track_quat('-Z','Y').to_euler();return d
+    t=CT+Vector((FR[i]['cx'],0,0));p=t+DV*DC;cam.location=V(p);cam.rotation_euler=(V(t)-V(p)).to_track_quat('-Z','Y').to_euler();return DC
 def pose(i):
     f=FR[i]
     if M2:

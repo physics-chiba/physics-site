@@ -136,15 +136,16 @@ export function create(host, opt){
   function resize(w,h,pr){ W=w; H=h; renderer.setPixelRatio(pr); renderer.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); }
   const dirOf = (az,el) => V3(Math.sin(az)*Math.cos(el), Math.sin(el), Math.cos(az)*Math.cos(el));
   /* 全体が入る距離。右の縦バーの分（padR px）だけ左へ寄せる */
-  function fit(az,el,padR,padL){ const f=dirOf(az,el), t=V3((box.x0+box.x1)/2,(box.y0+box.y1)/2,(box.z0+box.z1)/2);
+  function fit(az,el,padR,padL,box){ const f=dirOf(az,el), t=V3((box.x0+box.x1)/2,(box.y0+box.y1)/2,(box.z0+box.z1)/2);
     const up=V3(0,1,0), r=up.clone().cross(f).normalize(), u=f.clone().cross(r), ty=Math.tan(cam.fov*Math.PI/360), tx=ty*cam.aspect, fx=1-(padR+padL)/W;
     let lo=2,hi=140, ok=(d)=>{ for(let i=0;i<8;i++){ const p=V3(i&1?box.x1:box.x0,i&2?box.y1:box.y0,i&4?box.z1:box.z0).sub(t), z=d-p.dot(f); if(z<.5||Math.abs(p.dot(r))/z>tx*fx*.97||Math.abs(p.dot(u))/z>ty*.9) return false; } return true; };
     for(let i=0;i<30;i++){ const c=(lo+hi)/2; if(ok(c)) hi=c; else lo=c; } return { t, d:hi }; }
-  /* 視点：az・el は度。w＝0 全体、1 小球を追う */
+  /* 視点：az・el は度。w＝0 全体、1 小球のいる場面。focus.box があれば、その範囲がちょうど入る距離にする（34_camera.js の場面） */
   function view(c, focus, w){
-    const az=c.az*Math.PI/180, el=Math.max(1,Math.min(88,c.el))*Math.PI/180, F=fit(az,el,c.padR||0,c.padL||0), t=F.t.clone(); let d=F.d;
+    const az=c.az*Math.PI/180, el=Math.max(1,Math.min(88,c.el))*Math.PI/180, F=fit(az,el,c.padR||0,c.padL||0,box), t=F.t.clone(); let d=F.d;
     const dn=Math.max(vis/2/Math.tan(cam.fov*Math.PI/360), (cam.aspect<1.25? 1.25/cam.aspect : 1)*vis/2/Math.tan(cam.fov*Math.PI/360));
-    if(w>0){ t.lerp(V3(focus.x,focus.y,focus.z),w); d=Math.exp(Math.log(d)*(1-w)+Math.log(Math.min(dn,F.d))*w); }
+    if(w>0 && focus.box){ const Q=fit(az,el,c.padR||0,c.padL||0,focus.box); Q.t.x+=focus.x; t.lerp(Q.t,w); d=Math.exp(Math.log(d)*(1-w)+Math.log(Math.min(Q.d,F.d))*w); }
+    else if(w>0){ t.lerp(V3(focus.x,focus.y,focus.z),w); d=Math.exp(Math.log(d)*(1-w)+Math.log(Math.min(dn,F.d))*w); }
     d/=(c.zoom||1); cam.position.copy(t).addScaledVector(dirOf(az,el),d); cam.lookAt(t);
     cam.setViewOffset(W,H,((c.padR||0)-(c.padL||0))/2-(c.px||0),-(c.py||0),W,H); cam.updateMatrixWorld();
   }

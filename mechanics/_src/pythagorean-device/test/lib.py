@@ -7,4 +7,4 @@ def page(b,w,h,err,ext,hash=''):
     g.on('pageerror',lambda e:err.append(str(e)));g.on('console',lambda m:err.append(m.text) if m.type=='error' else None)
     g.on('request',lambda r:ext.append(r.url) if r.url.startswith('http') else None)
     g.goto(PAGE+hash);g.wait_for_timeout(900);return g
-AT="([id,f])=>{const s=DEFS[id].sim;s.ensure();s.stop();s.t=s.a+(s.b-s.a)*f;s.state=f>=1?'done':f>0?'pause':'idle';s.label();s.draw();}"
+AT="([id,f])=>{const s=DEFS[id].sim;s.ensure();s.stop();s.lead=1;s.t=s.a+(s.b-s.a)*f;s.state=f>=1?'done':f>0?'pause':'idle';s.label();s.draw();}"

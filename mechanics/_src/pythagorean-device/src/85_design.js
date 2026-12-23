@@ -1,5 +1,5 @@
 /* =========================================================================
-   デザインの動き（キット 5 章）：読み進みの線・要点カード・タブ・フッター
+   デザインの動き（キット 5 章）：読み進みの線・タブ・フッター
    ヒーローは動画（80_page.js の heroStage）なので、canvas のアニメはない。
    ========================================================================= */
 (function(){
@@ -8,14 +8,6 @@
     var upd=function(){ pend=false; var h=document.documentElement, max=h.scrollHeight-innerHeight; nav.style.setProperty("--prog", max>0? Math.min(1,Math.max(0,scrollY/max)).toFixed(4) : 0); };
     window.addEventListener("scroll", function(){ if(!pend){ pend=true; requestAnimationFrame(upd); } }, {passive:true});
     window.addEventListener("resize", upd); upd();
-  }
-  function initIdeas(){
-    document.querySelectorAll("#hero .ideas a").forEach(function(a){
-      a.addEventListener("click", function(ev){ ev.preventDefault(); var id=a.getAttribute("href").slice(1);
-        var mm=id.match(/^(\d)-(\d)$/), sid=null;
-        Object.keys(DEFS).forEach(function(k){ if(mm && DEFS[k].mode===parseInt(mm[1],10)-1 && DEFS[k].num===parseInt(mm[2],10)) sid=k; });
-        if(sid) gotoSec(sid); });
-    });
   }
   function initDecorate(){
     var orig=activateMode;
@@ -40,5 +32,5 @@
     var fp=f.querySelector(".ft-pages"); if(fp) fp.addEventListener("click", function(){ if(window.SITENAV) window.SITENAV.open(); });
     var tp=f.querySelector(".ft-top"); if(tp) tp.addEventListener("click", function(ev){ ev.preventDefault(); window.scrollTo({top:0, behavior:"auto"}); });
   }
-  document.addEventListener("DOMContentLoaded", function(){ initFooter(); initDecorate(); initProgress(); initIdeas(); initStuck(); });
+  document.addEventListener("DOMContentLoaded", function(){ initFooter(); initDecorate(); initProgress(); initStuck(); });
 })();
