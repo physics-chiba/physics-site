@@ -25,7 +25,7 @@
     var f=document.querySelector("#wrap footer"); if(!f) return;
     document.body.appendChild(f);
     var items=MODES.map(function(m,i){ return '<li><a href="#'+m.id+'" data-mode="'+m.id+'"><b>'+CIRC[i]+'</b>'+m.name+'</a></li>'; }).join("");
-    f.innerHTML='<div class="ft-in"><p class="ft-mark">Conservation of Mechanical Energy<span>ピタゴラ装置で見る力学的エネルギー保存</span></p><ul class="ft-nav">'+items+'</ul>'+
+    f.innerHTML='<div class="ft-in"><p class="ft-mark">Mechanical Energy<span>ピタゴラ装置で学ぶ力学的エネルギー</span></p><ul class="ft-nav">'+items+'</ul>'+
       '<div class="ft-base"><span><a class="ft-home" href="'+SITE_HOME+'">⌂ 楽楽（らくらく）高校物理 トップページ</a>　／　高校物理 ・ 力学</span><span class="ft-r"><button type="button" class="ft-pages">ほかのページ一覧</button><a href="#top" class="ft-top">▲ ページの一番上へ</a></span></div></div>';
     f.querySelectorAll("a[data-mode]").forEach(function(a){ a.addEventListener("click", function(ev){ ev.preventDefault(); var id=a.dataset.mode;
       activateMode(id); history.replaceState(null,"","#"+id); window.scrollTo({top:contentTop(), behavior:"auto"}); }); });

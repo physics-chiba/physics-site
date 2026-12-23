@@ -4,7 +4,7 @@
    ========================================================================= */
 MODES.push({id:"mode2", name:"物理の範囲", en:"Pendulum, Collisions and a Falling Rod",
   secs:["s21"], stage:function(){ var P='data:image/jpeg;base64,/*__POSTER2__*/', alt='振り子、3 段の宙返り、2 つの台と棒、ばねがつながった装置';
-    return '<figure class="mstage">'+(VIDEO.ready2? '<video controls playsinline preload="none" poster="'+P+'" src="'+VIDEO.src2+'" aria-label="'+alt+'"></video>' : '<img src="'+P+'" alt="'+alt+'">')+'<figcaption>'+(VIDEO.ready2? '振り子の運動が最後のばねまで伝わり、逆の順に戻ってくる。' : '動画は制作中。下の <a href="#2-1" data-toc="s21">②-1</a> で、この装置を自分で動かせる。')+'</figcaption></figure>'; }});
+    return '<figure class="mstage">'+(VIDEO.ready2? H_video(P,VIDEO.src2,alt) : '<img src="'+P+'" alt="'+alt+'">')+'<figcaption>'+(VIDEO.ready2? '振り子の運動が最後のばねまで伝わり、逆の順に戻ってくる。' : '動画は制作中。下の <a href="#2-1" data-toc="s21">②-1</a> で、この装置を自分で動かせる。')+'</figcaption></figure>'; }});
 DEFS.s21 = {num:1, mode:1, title:"振り子と棒", sim:S21,
   opts:'', study:["pend","coll","loopB","rod","fric","springB"],
   sliders:H_slider("phi","振り子の最初の角 $\\varphi$",20,90,5,80)+H_slider("e","反発係数 $e$",0.5,1,0.1,1)+H_slider("mu","動摩擦係数 $\\mu'$",0,0.5,0.1,0)+H_slider("k","ばね定数 $k$",100,400,50,200),

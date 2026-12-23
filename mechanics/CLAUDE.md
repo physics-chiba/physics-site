@@ -60,6 +60,6 @@
 | `cart-spring-arc.html` | 動く台の上のばねと円弧面上の運動（校内模試 2026 の問題） | なし | 古いデザイン |
 | `circular-motion-loop.html`・`spring-launch.html` | 円運動する車…／ばねで打ち出される小球… | なし | index.html に載っていない（各ページの「ページ一覧」からだけ開ける）。古いデザイン |
 | `thermal-energy.html`・`thermo-dynamics.html` | 熱とエネルギー／熱力学 〜 気体分子運動論と熱機関 〜 | `../thermo/` と同じ | `../thermo/` の写し。直し方は `../thermo/CLAUDE.md` |
-| `pythagorean-device.html` | ピタゴラ装置で見る力学的エネルギー保存 | `#1-1`・`#1-2`・`#2-1` | **Cowork（クラウド）で作る。Claude Code では直さない。** モード 1・2 の 3D 版まで（12/22）。動画ができたら `pythagorean-device_files/` に置くので、フォルダごと置く（1 枚の HTML の例外）。始める前に `_src/pythagorean-device/HANDOFF.md`・`README.md`・`制作プロンプト.md` を読む。参考動画などは `Claude outputs/pythagorean-device_ref/`（GitHub に上げない） |
+| `pythagorean-device.html` | ピタゴラ装置で学ぶ力学的エネルギー | `#1-1`・`#1-2`・`#2-1` | **Cowork（クラウド）で作る。Claude Code では直さない。** モード 1・2 の 3D 版まで（12/22）。動画は `pythagorean-device_files/`（mode1.mp4・mode2.mp4）にあるので、フォルダごと置く（1 枚の HTML の例外）。始める前に `_src/pythagorean-device/HANDOFF.md`・`README.md`・`制作プロンプト.md` を読む。参考動画などは `Claude outputs/pythagorean-device_ref/`（GitHub に上げない） |
 
 （`_old.html`・`_old2.html`・`_new.html` は古い版。残しておくが、直さない。）

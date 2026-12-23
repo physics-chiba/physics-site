@@ -1,6 +1,6 @@
 # pythagorean-device のソース
 
-`mechanics/pythagorean-device.html`（ピタゴラ装置で見る力学的エネルギー保存）を作るソース。Cowork で作る。Claude Code では直さない。
+`mechanics/pythagorean-device.html`（ピタゴラ装置で学ぶ力学的エネルギー）を作るソース。Cowork で作る。Claude Code では直さない。
 
 ## 作り直す手順
 - 文字・見た目・計算を直したとき：`node build.js`（`../../pythagorean-device.html` に書き出す。npm は不要）
@@ -22,12 +22,13 @@
 | `src/81_chapter2.js` | ② 章の文章と右の説明 |
 | `src/80_page.js` | ヒーロー・章・節の文章・右の説明。先頭の `VIDEO` の `ready`（モード 1）・`ready2`（モード 2）を `true` にすると、静止画が動画になる |
 | `src/15_page.css` | このページの CSS（前半は thermal-energy の写し） |
-| `src/poster_mode1.b64.txt`・`poster_mode2.b64.txt` | ヒーローと ② 章の静止画（jpg を base64 の文字にしたもの）。`test/poster.py` で 3D 版から撮る |
+| `src/poster_mode1.b64.txt`・`poster_mode2.b64.txt` | 動画の再生前に出す静止画（動画のコマの jpg を base64 の文字にしたもの） |
 | `src/site.css`・`katex.*`・`84`〜`86`・`99_footer.html` | サイト共通（thermal-energy のソースから）。フッターは一字も変えない |
 
 ## Blender（動画用）
 - `blender/export.js`：`node blender/export.js <1|2> <fps> <出力.json>`。`30_physics.js`・`32_physics2.js` の計算をそのまま使い、小球などの位置を 1 コマずつ書き出す。時間割（再生の速さ）もここ。
 - `blender/scene.py`：`python scene.py <json> <出力フォルダ> --engine CYCLES --samples 8 --size 1280x720 --limit 540`。JSON のとおりに置いて描くだけ。描いたコマは飛ばすので、同じ命令をくり返せば続きから描ける。小球の画面の位置は `pos.json` に出る（縦バーなどを後で重ねるため）。
+- `blender/overlay.py`：`python overlay.py <1|2> <描いたコマのフォルダ> <json> <ページの html> <出力フォルダ>`。縦バー・速度の矢印・式の透明な絵を作る。ffmpeg の overlay で重ねて mp4 にする。
 - 必要なもの：Python 3.13 の仮想環境に `pip install bpy`（5.3.1 で確認）。
 
 ## テスト

@@ -2,7 +2,7 @@
    80_page.js：ページの骨組み（ヒーロー・タブ列・章の扉・節のカード・目次・アドレス #1-1）
    thermal-energy の 80_page.js と同じ作り。
    ========================================================================= */
-var VIDEO = { ready:false, src:"pythagorean-device_files/mode1.mp4", ready2:false, src2:"pythagorean-device_files/mode2.mp4" };   /* 動画ができたら ready（モード 1）・ready2（モード 2）を true にする */
+var VIDEO = { ready:true, src:"pythagorean-device_files/mode1.mp4", ready2:true, src2:"pythagorean-device_files/mode2.mp4" };   /* 2026-12-23 に入れた。false にすると、動画の代わりに静止画だけになる */
 var MODES = [
   {id:"mode1", name:"物理基礎", en:"Rail, Loops, Jump and Spring",
    secs:["s11","s12"]}
@@ -24,16 +24,24 @@ function secHTML(sid, first){ var d=DEFS[sid];
   return '<article class="sec full" id="'+sid+'"><div class="sL"><div class="sechead"><span class="secnum">'+CIRC[d.mode]+'-'+d.num+'</span><h2>'+d.title+'</h2></div>'+
     '<div class="ctrls"><div class="row1 row1b">'+H_reset()+d.opts+'</div><div class="row2 pd" style="--c:'+d.sim.o.sliders.length+'">'+d.sliders+'</div></div>'+H_pdplay(first)+H_pdstage(d.sim.o)+'</div>'+
     '<div class="kai"><div class="kaibar"><button type="button" class="kb" aria-expanded="false" data-p="0">解説<small>（クリックで開く）</small></button><button type="button" class="kb" aria-expanded="false" data-p="1">それぞれの物理について勉強する<small>（クリックで開く）</small></button></div><div class="kp sR" hidden><div class="qcard pdres" hidden><p class="qt">いまの結果</p><p class="pdmsg"></p></div>'+d.right()+'</div><div class="kp" hidden>'+studyHTML(d.study)+'</div></div></article>'; }
+/* 動画：まんなかの再生ボタンを押すと、全画面にして始まる。終わったら全画面をやめて、ボタンに戻る */
+function H_video(P,src,alt){ return '<div class="vbox"><video playsinline preload="none" poster="'+P+'" src="'+src+'" aria-label="'+alt+'"></video><button type="button" class="vplay" aria-label="動画を全画面で再生する"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z" fill="currentColor"/></svg></button></div>'; }
+function wireVideo(box){ var v=box.querySelector("video"), b=box.querySelector(".vplay"), d=document;
+  var full=function(){ if(d.fullscreenElement||d.webkitFullscreenElement) return; try{ var r= v.requestFullscreen? v.requestFullscreen() : v.webkitRequestFullscreen? v.webkitRequestFullscreen() : v.webkitEnterFullscreen? v.webkitEnterFullscreen() : null; if(r && r.catch) r.catch(function(){}); }catch(e){} };
+  b.addEventListener("click",function(){ v.controls=true; var p=v.play(); full(); if(p && p.catch) p.catch(function(){}); });
+  v.addEventListener("play",function(){ box.classList.add("on"); v.controls=true; });
+  v.addEventListener("ended",function(){ box.classList.remove("on"); v.controls=false; try{ if(d.fullscreenElement===v) d.exitFullscreen(); else if(d.webkitFullscreenElement===v) d.webkitExitFullscreen(); else if(v.webkitDisplayingFullscreen) v.webkitExitFullscreen(); }catch(e){} v.load(); });
+  v.addEventListener("error",function(){ b.hidden=true; }); }
 function heroStage(){
   var P='data:image/jpeg;base64,/*__POSTER__*/', alt='斜面、3 段の宙返り、ジャンプ、ばねがつながった装置';
-  return '<figure class="stage">'+(VIDEO.ready? '<video controls playsinline preload="none" poster="'+P+'" src="'+VIDEO.src+'" aria-label="'+alt+'"></video>' : '<img src="'+P+'" alt="'+alt+'">')+
+  return '<figure class="stage">'+(VIDEO.ready? H_video(P,VIDEO.src,alt) : '<img src="'+P+'" alt="'+alt+'">')+
     '<figcaption class="stagecap"><span class="sct">'+(VIDEO.ready? '高さ 4.0 m から出発した小球が、来た道を逆にたどって同じ高さまで戻ってくる。' : '動画は制作中。下の <a href="#1-1" data-toc="s11" style="color:#9fd0ff">①-1</a> で、この装置を自分で動かせる。')+'</span></figcaption></figure>';
 }
 function buildPage(){
   var atom='<svg class="atom" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="16" rx="14" ry="5.6" fill="none" stroke="#3ea0e0" stroke-width="2"/><ellipse cx="16" cy="16" rx="14" ry="5.6" fill="none" stroke="#7b5bd6" stroke-width="2" transform="rotate(60 16 16)"/><ellipse cx="16" cy="16" rx="14" ry="5.6" fill="none" stroke="#e07b18" stroke-width="2" transform="rotate(120 16 16)"/><circle cx="16" cy="16" r="3.6" fill="#5aa7ff"/></svg>';
   document.getElementById("hero").innerHTML =
-    '<div class="hero-in"><div class="hero-top"><nav class="crumbs" aria-label="現在地"><a class="crumb-home" href="'+SITE_HOME+'" title="楽楽（らくらく）高校物理のトップページへ">'+atom+'<span>楽楽（らくらく）高校物理</span></a><span class="cs" aria-hidden="true">/</span><a class="crumb" href="'+SITE_HOME+'#sec-mechanics">力学</a><span class="cs" aria-hidden="true">/</span><span class="crumb now" aria-current="page">ピタゴラ装置</span><span class="kdot"></span><span class="en">Conservation of Mechanical Energy</span></nav></div>'+
-    '<h1 class="hero-title"><span class="t1"><span class="nb">ピタゴラ装置で見る</span> <span class="nb">力学的エネルギー保存</span></span></h1>'+
+    '<div class="hero-in"><div class="hero-top"><nav class="crumbs" aria-label="現在地"><a class="crumb-home" href="'+SITE_HOME+'" title="楽楽（らくらく）高校物理のトップページへ">'+atom+'<span>楽楽（らくらく）高校物理</span></a><span class="cs" aria-hidden="true">/</span><a class="crumb" href="'+SITE_HOME+'#sec-mechanics">力学</a><span class="cs" aria-hidden="true">/</span><span class="crumb now" aria-current="page">ピタゴラ装置</span><span class="kdot"></span><span class="en">Mechanical Energy</span></nav></div>'+
+    '<h1 class="hero-title"><span class="t1"><span class="nb">ピタゴラ装置で学ぶ</span> <span class="nb">力学的エネルギー</span></span></h1>'+
     '<div class="introrow"><p class="lead2">高い所から出発した小球は、宙返りをしても、空を飛んでも、ばねに跳ね返されても、最初の高さまで戻ってこられるだろうか。装置の形や、摩擦、反発係数を自分で変えて確かめよう。</p>'+
     '<button id="bToc" class="tocbtn" type="button" aria-haspopup="true" aria-expanded="false"><span class="ti" aria-hidden="true"></span>コンテンツ一覧</button></div><div id="tocpanel" class="tocpanel" hidden></div>'+heroStage()+'</div>';
   document.getElementById("tabs").innerHTML='<div class="tabs-in"><div class="navsite"><a class="navhome" href="'+SITE_HOME+'" aria-label="ホーム（楽楽高校物理のトップページ）" title="ホーム（楽楽高校物理のトップページ）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.8 12 4l8.5 6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></a><button class="navpages" id="bPages" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="siteDrawer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor" opacity=".55"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor" opacity=".55"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor"/></svg><span>ページ一覧</span></button></div>'+
@@ -56,6 +64,7 @@ function buildPage(){
   document.querySelectorAll(".kb").forEach(function(b){ b.addEventListener("click",function(){ var on=b.getAttribute("aria-expanded")!=="true"; b.setAttribute("aria-expanded",on); b.closest(".kai").querySelectorAll(".kp")[+b.dataset.p].hidden=!on; }); });
   document.querySelectorAll("#tabs .tab").forEach(function(b){ b.addEventListener("click", function(){ activateMode(b.dataset.mode); history.replaceState(null,"","#"+b.dataset.mode); window.scrollTo({top:contentTop(), behavior:"auto"}); }); });
   window.addEventListener("hashchange", function(){ gotoHash(); });
+  document.querySelectorAll(".vbox").forEach(wireVideo);
   var vd=document.querySelector("#hero video"); if(vd) vd.addEventListener("error", function(){ document.querySelector("#hero .sct").textContent="動画を読みこめませんでした。下の ①-1 で、この装置を自分で動かせます。"; });
 }
 var BUILT = {};

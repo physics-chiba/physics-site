@@ -36,7 +36,8 @@ PdSim.prototype.init = function(root){
   this.lab={}; [["bub","pdbub"],["h0",""],["zero","u"],["rough","r"],["end",""],["n0",""],["n1",""],["n2",""],["n3",""],["n4",""]].forEach(function(x){ var d=document.createElement("div"); d.className="pdlab "+x[1]; d.style.display="none"; s.stage.appendChild(d); s.lab[x[0]]=d; });
   this.lab.zero.innerHTML='基準面 '+tex("h=0"); if(o.two) ["振り子","1","2","3","4"].forEach(function(n,i){ var d=s.lab["n"+i]; d.textContent=n; if(i) d.classList.add("num"); });
   /* 値 */
-  var cells=[["v","速さ "+tex("v"),""]].concat(o.two? [] : [["h","高さ "+tex("h"),""],["x","ばねの縮み "+tex("x"),""]],[["K",tex("K")+(o.two? '（小球・振り子）' : ''),"k"]],o.two? [["Kr",tex("K")+'（棒）',"k"]] : [],[["Ug",tex("U_g"),"u"],["Us",tex("U_k"),"u"],["E",tex("E"),"e"]],o.friction? [["L","失われた分","l"]] : []);
+  var J=function(t){ return '<small class="jn">（'+t+'）</small>'; };
+  var cells=[["v","速さ "+tex("v"),""]].concat(o.two? [] : [["h","高さ "+tex("h"),""],["x","ばねの縮み "+tex("x"),""]],[["K",tex("K")+J(o.two? '運動：小球・振り子' : '運動エネルギー'),"k"]],o.two? [["Kr",tex("K")+J('運動：棒'),"k"]] : [],[["Ug",tex("U_g")+J('重力'),"u"],["Us",tex("U_k")+J('ばね'),"u"],["E",tex("E")+J('力学的エネルギー'),"e"]],o.friction? [["L","失われた分","l"]] : []);
   this.val.style.setProperty("--n",cells.length); this.val.innerHTML=cells.map(function(c){ return '<div class="'+c[2]+'">'+c[1]+'<b data-c="'+c[0]+'"></b></div>'; }).join(""); this.cell={}; this.val.querySelectorAll("b").forEach(function(b){ s.cell[b.dataset.c]=b; });
   /* スライダー */
   this.W={}; o.sliders.forEach(function(k){ var F={h0:function(x){ return fx(x,1)+" m"; }, th:function(x){ return fx(x,0)+"°"; }, phi:function(x){ return fx(x,0)+"°"; }, k:function(x){ return fx(x,0)+" N/m"; }, mu:function(x){ return fx(x,1); }, e:function(x){ return fx(x,1); }}[k];
@@ -76,7 +77,8 @@ PdSim.prototype.zoomAt = function(z,x,y){ z=clamp(z,0.25,4); var cx=(this.w-this
 PdSim.prototype.size = function(){
   var W=Math.floor(this.stage.clientWidth); if(!W) return; var full=this.root.querySelector(".pdrow").clientWidth, H=Math.round(clamp(Math.min(full*0.44, window.innerHeight-270), full<560? 290 : 260, 600));
   this.w=W; this.h=H; this.gl.style.height=H+"px"; if(this.S) this.S.resize(W,H,Math.min(this.lowQ? 1 : 1.75,window.devicePixelRatio||1));
-  this.gw=full<560? 30 : 36; this.bw=full<560? 62 : 84; this.bh=Math.min(H-16,full<560? 200 : 330); var d=Math.min(2,window.devicePixelRatio||1), f=function(c,w,h){ c.width=w*d; c.height=h*d; c.style.width=w+"px"; c.style.height=h+"px"; c._w=w; c._h=h; }; f(this.eb,this.bw,this.bh); f(this.ov,W,H); this.ebd=d; this.eb.style.right=(this.gw+6)+"px"; this.gb.style.width=(this.gw-8)+"px"; this.gb.style.height=this.bh+"px";
+  this.gw=full<560? 30 : 36; this.bw=full<560? 62 : 84; this.bh=Math.min(H-(window.innerWidth>640? 88 : 16),full<560? 200 : 330);   /* 右下のコースの図と重ならない長さ */
+  var d=Math.min(2,window.devicePixelRatio||1), f=function(c,w,h){ c.width=w*d; c.height=h*d; c.style.width=w+"px"; c.style.height=h+"px"; c._w=w; c._h=h; }; f(this.eb,this.bw,this.bh); f(this.ov,W,H); this.ebd=d; this.eb.style.right=(this.gw+6)+"px"; this.gb.style.width=(this.gw-8)+"px"; this.gb.style.height=this.bh+"px";
   this.mw=full<560? 132 : 232; this.mh=full<560? 34 : 46; f(this.map,this.mw,this.mh);
 };
 /* 値が変わった：装置を組み直して、はじめに戻す（運動の計算は、いるときにする） */

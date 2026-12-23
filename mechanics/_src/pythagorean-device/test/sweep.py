@@ -5,12 +5,12 @@ R={}
 OV="""()=>{const bad=[];const de=document.documentElement;if(de.scrollWidth>de.clientWidth)bad.push('page '+de.scrollWidth);
  document.querySelectorAll('.pdgraph,.qeq,.pdeq,.pdval div,.msgbox,.qcard,.pdnote,.pdnext,.kai,.kaibar,.kp,.pdmap,.pdplay,.pdview,.row1b,.vrow,.ideas a,.modehead,.pdval b,.katex-display').forEach(e=>{if(e.offsetParent&&e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline')bad.push(e.className+':'+e.scrollWidth+'>'+e.clientWidth)});
  document.querySelectorAll('.qcard .katex,.pdeq .katex,.pdmsg .katex').forEach(e=>{const h=e.closest('.qcard,.pdeq,.pdmsg').getBoundingClientRect(),r=e.getBoundingClientRect();if(r.right>h.right+1)bad.push('式はみ出し '+Math.round(r.right-h.right))});return bad}"""
-LAB="""()=>{const out=[];for(const s of SIMS){if(!s.root||!s.root.offsetParent)continue;const v=[...s.stage.querySelectorAll('.pdlab,.pdview button,canvas.eb,.gbtn,.pdzoom')].filter(e=>e.offsetParent&&e.style.display!=='none').map(e=>[e.textContent||'bar',e.getBoundingClientRect()]);
+LAB="""()=>{const out=[];for(const s of SIMS){if(!s.root||!s.root.offsetParent)continue;const v=[...s.stage.querySelectorAll('.pdlab,.pdview button,canvas.eb,.gbtn,.pdzoom,.pdmap')].filter(e=>e.offsetParent&&e.style.display!=='none').map(e=>[e.textContent||'bar',e.getBoundingClientRect()]);
  for(let i=0;i<v.length;i++)for(let j=i+1;j<v.length;j++){const a=v[i][1],b=v[j][1];if(a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1)out.push(s.id+':'+v[i][0]+'×'+v[j][0])}}return out}"""
 with sync_playwright() as p:
     b=launch(p);err=[];ext=[]
     hs={};fit={}
-    for w,h in [(320,640),(360,740),(390,844),(414,896),(768,1024),(1024,768),(1280,800),(1440,900),(844,390)]:
+    for w,h in [(320,640),(360,740),(390,844),(414,896),(768,1024),(1024,768),(1280,800),(1440,900),(1366,650),(1280,560),(844,390)]:
         g=page(b,w,h,err,ext,'#1-1');g.evaluate("document.querySelectorAll('.kb').forEach(d=>d.click())");bad=g.evaluate(OV)
         for md,ids in [('mode1',['s11','s12']),('mode2',['s21'])]:
             g.evaluate("(m)=>activateMode(m)",md);g.wait_for_timeout(500)
