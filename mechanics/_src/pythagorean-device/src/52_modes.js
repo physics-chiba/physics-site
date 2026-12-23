@@ -25,7 +25,7 @@ var S11 = new PdSim("s11", { engine:PHY, aria:ARIA1, def:{h0:4,th:45,k:200,mu:0,
     return ''; },
   cond:'小球の質量は 1.0 kg、レールに摩擦はない状況',
   next:function(s){ return s.state==="done"? '次は、斜面の角やばね定数を変えてみよう。' : ''; } });
-var S12 = new PdSim("s12", { engine:PHY, aria:ARIA1, friction:true, def:{h0:4,th:45,k:200,mu:0.3,bridge:false}, sliders:["mu","h0","k"], phase:phase1, end:end1,
+var S12 = new PdSim("s12", { engine:PHY, aria:ARIA1, friction:true, bridge:true, def:{h0:4,th:45,k:200,mu:0.3,bridge:false}, sliders:["mu","h0","k"], phase:phase1, end:end1,
   live:function(s){ var v=s.v; s.root.querySelector(".lh").innerHTML=tex("h'="+fx(v.h0,1)+"-2\\times "+fx(v.mu,1)+"\\times 1.0="+fx(v.h0-2*v.mu,1)+"\\,\\mathrm{m}"); },
   msg:function(s,q){ var v=s.v, W=2*v.mu*9.8;
     if(s.state==="done"){ var e=s.D.ev;

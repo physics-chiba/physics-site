@@ -68,7 +68,7 @@ light('SUN',(-6,13,9),(0,0,0),4.2,math.radians(3),'#ffe9c8')
 # 動くもの
 arr=lambda k:[tuple(V(p)) for p in k]
 if M2:
-    B=[ball(m) for m in BALL];bob=ball(MT['bob']);g=ball(gh);g.location=V(G['ghost']);pv=V(G['pv']);st=cyl((0,0,0),(0,G['C']['Lp'],0),.012,MT['string'],8);q=G['rod'];Lr=G['C']['Lr'];w2=G['C']['w']
+    B=[ball(m) for m in BALL];bob=ball(MT['bob']);g0b=ball(gh);g0b.location=V(G['ghost']);pv=V(G['pv']);st=cyl((0,0,0),(0,G['C']['Lp'],0),.012,MT['string'],8);q=G['rod'];Lr=G['C']['Lr'];w2=G['C']['w']
     def rf(b):
         bmesh.ops.create_cube(b,size=1);bmesh.ops.scale(b,vec=(2*w2,.2,Lr),verts=b.verts);bmesh.ops.translate(b,vec=(0,0,Lr/2),verts=b.verts)
     rod=link(prim('rod',rf,MT['rod'],.012),V((q['x'],q['y'],q['z'])));cyl((q['x'],q['y'],q['z']-.18),(q['x'],q['y'],q['z']+.18),.05,MT['rail'])
@@ -89,24 +89,22 @@ if not M2:dash(G['arc'],.011);dash([(-.35,G['h0'],-.55),(G['x1'],G['h0'],-.55)],
 else:g0=G['ghost'];dash([(g0[0]-.4,g0[1],0),(1.4,g0[1],0)],.009)
 # カメラ
 cd=bpy.data.cameras.new('c');cam=bpy.data.objects.new('c',cd);C.objects.link(cam);S.camera=cam;cd.sensor_fit='VERTICAL';cd.angle=math.radians(30);cd.clip_end=300;S.render.resolution_x=W;S.render.resolution_y=H
-# カメラ：向き・高さ・距離は最初から最後まで変えない。場面が替わるときだけ、横に動く（34_camera.js）
-AZ,EL=math.radians(-20),math.radians(12);BX=G['camBox'];DV=Vector((math.sin(AZ)*math.cos(EL),math.sin(EL),math.cos(AZ)*math.cos(EL)));RV=Vector((0,1,0)).cross(DV).normalized();UV=DV.cross(RV)
-CT=Vector((0,(BX['y0']+BX['y1'])/2,(BX['z0']+BX['z1'])/2));TY=math.tan(math.radians(15));TX=TY*W/H
-def fits(d):
-    for x in(BX['x0'],BX['x1']):
-        for y in(BX['y0'],BX['y1']):
-            for z in(BX['z0'],BX['z1']):
-                p=Vector((x,y,z))-CT;q=d-p.dot(DV)
-                if q<.5 or abs(p.dot(RV))/q>TX*1.05 or abs(p.dot(UV))/q>TY*.94:return False
-    return True
-DC=next(k*.05 for k in range(40,2000) if fits(k*.05))
+# カメラ：はじめに全体を見せてから寄り、止まったあとで動き出す。あとは小球を追う（34_camera.js。宙返りと振り子のあいだは止まる）。
+# 向きも、止まっているあいだは変えない。寄る距離は、第 5 回の 9.2 m の 1.1 倍（千葉さん 2026-12-23）
+sm=lambda x:(lambda u:u*u*(3-2*u))(max(0,min(1,x)))
+fps=G['fps'];n0=next(i for i,f in enumerate(FR) if f['t']>0);nE=next(i for i,f in enumerate(FR) if f['t']>=G['tEnd']-1e-9)
+OV=dict(t=(11.0,1.3,.6),d=30) if not M2 else dict(t=(7.0,.9,.6),d=27)
+FD=9.2*1.1;AZ0=-20;xs=[f['c']['x'] for f in FR];hx=next(f['c']['x'] for f in FR if f['tag'].startswith('loop'));xm=max(xs)
+g=[sm((x-hx)/(xm-hx)) for x in xs]                       # 宙返りより右にいる間だけ、カメラの位置に合わせて少し向きを変える（止まる所で変化も 0 になる）
 def camera(i):
-    t=CT+Vector((FR[i]['cx'],0,0));p=t+DV*DC;cam.location=V(p);cam.rotation_euler=(V(t)-V(p)).to_track_quat('-Z','Y').to_euler();return DC
+    c=FR[i]['c'];w=(lambda u:u*u*u*(u*(6*u-15)+10))(max(0,min(1,(i-.4*fps)/(n0-.7*fps))));az=AZ0-8*g[i];el=12+0*w;d=math.exp(math.log(OV['d'])*(1-w)+math.log(FD)*w)
+    t=[OV['t'][j]*(1-w)+(c['x'],c['y']+.1,c['z'])[j]*w for j in range(3)]
+    A_,E_=math.radians(az),math.radians(el);D=Vector((math.sin(A_)*math.cos(E_),math.sin(E_),math.cos(A_)*math.cos(E_)));p=Vector(t)+D*d;cam.location=V(p);cam.rotation_euler=(V(t)-V(p)).to_track_quat('-Z','Y').to_euler();return d
 def pose(i):
     f=FR[i]
     if M2:
         for o,p in zip(B,f['b']):o.location=V(p)
-        bob.location=V((*f['P'],0));d=bob.location-pv;st.location=pv+d.normalized()*(G['C']['Lp']-R)/2;st.scale=(1,1,(G['C']['Lp']-R)/G['C']['Lp']);st.rotation_quaternion=d.to_track_quat('Z','Y');rod.rotation_euler=(0,f['psi'],0)
+        bob.location=V((*f['P'],0));g0b.hide_render=(bob.location-g0b.location).length<.3;d=bob.location-pv;st.location=pv+d.normalized()*(G['C']['Lp']-R)/2;st.scale=(1,1,(G['C']['Lp']-R)/G['C']['Lp']);st.rotation_quaternion=d.to_track_quat('Z','Y');rod.rotation_euler=(0,f['psi'],0)
     else:B[0].location=V((f['x'],f['y'],f['z']))
     spring(f['xs']);return camera(i)
 # 描き方

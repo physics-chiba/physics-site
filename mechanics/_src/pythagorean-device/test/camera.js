@@ -1,7 +1,8 @@
-// カメラの検査：node test/camera.js　全部の設定で、振り子・宙返りのあいだカメラが止まっているか、小球が場面の中にあるか
-const P1=require('../src/30_physics.js'),P2=require('../src/32_physics2.js'),C=require('../src/34_camera.js');let n=0,ng=0;
-function run(E,v,two,nar){const D=E.solve(v),p=C.plan(D,E.sample,two,nar);let mx=0,sp=0,mv={},px=null,jt=-9;for(let t=0;t<D.tEnd-.006;t+=.005){const q=E.sample(D,t),c=p.at(t),o=Math.abs(q.x-c)/(p.w/2);if(px!==null&&Math.abs(q.x-px)>1.5)jt=t;px=q.x;if(t-jt<1.1)continue;if(o>mx)mx=o;const s=Math.abs(p.at(t+.005)-c)/.005;sp=Math.max(sp,s);if(s>.15&&(/loop/.test(q.tag)||(/pend/.test(q.tag)&&Math.abs(q.x)>.3)))mv[q.tag]=(mv[q.tag]||0)+.005*s}
- const m=Object.values(mv).reduce((a,b)=>Math.max(a,b),0);n++;const bad=mx>(nar?1.1:1.02)||(!nar&&m>.1);if(bad){ng++;console.log('NG',JSON.stringify(v),nar?'せまい':'',mx.toFixed(2),mv)}return[mx,sp,m,p.w]}
-// 主役が遠くの物体に替わった直後の 1 秒は除く
-const S=[[],[]];for(const nar of[0,1]){for(const h0 of[3.5,4,5])for(const th of[30,45,60])for(const mu of[0,.3,.5])for(const bridge of[false,true])S[nar].push(run(P1,{h0,th,k:200,mu,bridge},false,nar));for(const phi of[20,45,70,80,90])for(const e of[1,.9,.5])for(const mu of[0,.5])S[nar].push(run(P2,{phi,e,mu,k:200},true,nar))}
-S.forEach((a,i)=>console.log(i?'せまい画面':'広い画面','小球の位置（1＝場面のはし）最大',Math.max(...a.map(x=>x[0])).toFixed(2),'カメラの最大の速さ',Math.max(...a.map(x=>x[1])).toFixed(1),'m/s、振り子・宙返り中に動いた長さ',Math.max(...a.map(x=>x[2])).toFixed(3),'m'));console.log('検査',n,'NG',ng);
+// カメラの検査：node test/camera.js　全部の設定で、振り子・宙返りのあいだカメラが止まっているか、小球が画面からはみ出さないか
+const P1=require('../src/30_physics.js'),P2=require('../src/32_physics2.js'),C=require('../src/34_camera.js');let n=0,ng=0,A=[0,0,0];
+function run(E,v,two){const D=E.solve(v),p=C.plan(D,E.sample,two);let off=0,ot='',sp=0,mv=0,px=null,jt=-9;for(let t=0;t<D.tEnd-.011;t+=.005){const q=E.sample(D,t),c=p.at(t),c2=p.at(t+.005),s=Math.hypot(c2.x-c.x,c2.y-c.y)/.005;if(px!==null&&Math.abs(q.x-px)>1.5)jt=t;px=q.x;if(t-jt>1.1){sp=Math.max(sp,s);if(/loop|pend/.test(q.tag))mv+=s*.005;const o=Math.abs(q.x-c.x);if(o>off){off=o;ot=q.tag+t.toFixed(2)}}}
+ n++;const bad=off>4.3||mv>.02;if(bad){ng++;console.log('NG',JSON.stringify(v),'小球のずれ',off.toFixed(2),ot,'止まるはずの間に動いた',mv.toFixed(3))}A=[Math.max(A[0],off),Math.max(A[1],sp),Math.max(A[2],mv)]}
+for(const h0 of[3.5,4,5])for(const th of[30,45,60])for(const mu of[0,.3,.5])for(const bridge of[false,true])run(P1,{h0,th,k:200,mu,bridge},false);
+for(const phi of[20,45,70,80,90])for(const e of[1,.9,.5])for(const mu of[0,.5])run(P2,{phi,e,mu,k:200},true);
+console.log('見る点と小球のよこのずれ 最大',A[0].toFixed(2),'m、カメラの最大の速さ',A[1].toFixed(1),'m/s、振り子・宙返り中に動いた長さ',A[2].toFixed(3),'m');console.log('検査',n,'NG',ng);
+const D=P1.solve({h0:4,th:45,k:200,mu:0}),q=C.plan(D,P1.sample,false);console.log('need',q.need.toFixed(2),'vis',q.vis,JSON.stringify(q.holds));const D2=P2.solve({phi:80,e:1,mu:0,k:200}),q2=C.plan(D2,P2.sample,true);console.log('need',q2.need.toFixed(2),'vis',q2.vis,JSON.stringify(q2.holds));

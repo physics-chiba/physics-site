@@ -20,6 +20,7 @@
     yv: [32,19,52,16,53,40,14,10,31,9,15,35,59,32,50,56,51,41,31,35,22,34,28,21,60,8,13,18,59,44,54,18,46,27,33,8,40,51,43,16] };
   var MONTHS = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
   var TEMP = [5.4,6.1,9.4,14.3,18.8,21.9,25.7,26.9,23.3,18.0,12.5,7.7];
+  var SALES = [42,38,51,47,55,60,72,80,58,52,49,66];   /* ある会社の 1 年の売上（百万円・説明のために作ったデータ） */
   var ICE = [23,23,14,41,51,55,61,55,52,51,33,13], ACC = [2,0,2,4,6,5,10,9,5,5,3,0];   /* 相関係数が 0.9 前後になるように作った（2026-12-21） */
   var SUBJ = [['国語', 6], ['数学', 9], ['英語', 7], ['理科', 8], ['社会', 5], ['体育', 5]];
   var SOC = __SOCCER__;
@@ -53,6 +54,10 @@
 
   /* ================= ①-2 データの種類とグラフ（①-1 は「このページ全体で学ぶこと」） ================= */
   var JUDGE = {
+    sales: { line: ['mid', 'まあまあ', '月ごとの変化の流れは読める。でも売上は、その月に売れた「量」の合計なので、棒の長さでくらべる方が自然。'],
+            bar: ['good', '合う', '月ごとの売上（その月の量の合計）を、棒の長さでくらべられる。8 月と 12 月に多いことがひと目で分かる。'],
+            hist: ['bad', '合わない', '売上の大きさで区切ると、どの月の売上なのか（月の順番）が消えてしまう。'],
+            scatter: ['mid', 'まあまあ', '点だけだと、月ごとの量の大きさがくらべにくい。'] },
     temp: { line: ['good', '合う', '時間とともにどう変わるかが、線の上がり下がりで読める。暑い月・寒い月と、その間の変化がひと目で分かる。'],
             bar: ['mid', 'まあまあ', '月ごとの大きさはくらべられるが、変化の流れは折れ線グラフの方が読みやすい。'],
             hist: ['bad', '合わない', '気温の大きさで区切ると、月の順番が消えてしまう。どの月が暑いのか分からない。'],
@@ -72,18 +77,18 @@
   };
   function drawG() {
     var d = pressed('gData'), t = pressed('gType'), cv = TK.canvas($('cvG')), ctx = cv.ctx, w = cv.w, h = cv.h;
-    var A = { x: 62, y: 18, w: w - 82, h: h - 70 }, j = JUDGE[d][t];
-    if (d === 'temp') {
-      var yr = N.range(0, 30, 6);
+    var A = { x: 62, y: 18, w: w - 82, h: h - 70 }, j = JUDGE[d][t]; markBest('gType', JUDGE[d]);
+    if (d === 'temp' || d === 'sales') {           /* 12 か月の値（気温・売上） */
+      var SER = d === 'temp' ? TEMP : SALES, ylab = d === 'temp' ? '気温（℃）' : '売上（百万円）', yr = d === 'temp' ? N.range(0, 30, 6) : N.range(0, 100, 5);
       if (t === 'line' || t === 'bar' || t === 'scatter') {
         var xr = { lo: -.5, hi: 11.5, ticks: w < 560 ? [0,2,4,6,8,10] : [0,1,2,3,4,5,6,7,8,9,10,11], step: 1 };
-        var g = P.frame(ctx, A, xr, yr, { ylabel: '気温（℃）', xfmt: function (v) { return (v + 1) + '月'; }, tickPx: w < 480 ? 10 : 12 });
+        var g = P.frame(ctx, A, xr, yr, { ylabel: ylab, xfmt: function (v) { return (v + 1) + '月'; }, tickPx: w < 480 ? 10 : 12 });
         ctx.save();
-        if (t === 'bar') TEMP.forEach(function (v, i) { var x = g.X(i), bw = A.w / 12 * .6; ctx.fillStyle = TK.rgba(C0, .3); ctx.strokeStyle = C0; ctx.fillRect(x - bw / 2, g.Y(v), bw, g.Y(0) - g.Y(v)); ctx.strokeRect(x - bw / 2, g.Y(v), bw, g.Y(0) - g.Y(v)); });
-        if (t === 'line') { ctx.strokeStyle = C0; ctx.lineWidth = 2.5; ctx.beginPath(); TEMP.forEach(function (v, i) { if (i) ctx.lineTo(g.X(i), g.Y(v)); else ctx.moveTo(g.X(i), g.Y(v)); }); ctx.stroke(); }
-        if (t !== 'bar') TEMP.forEach(function (v, i) { ctx.beginPath(); ctx.arc(g.X(i), g.Y(v), 4.5, 0, Math.PI * 2); ctx.fillStyle = C0; ctx.fill(); });
+        if (t === 'bar') SER.forEach(function (v, i) { var x = g.X(i), bw = A.w / 12 * .6; ctx.fillStyle = TK.rgba(C0, .3); ctx.strokeStyle = C0; ctx.fillRect(x - bw / 2, g.Y(v), bw, g.Y(0) - g.Y(v)); ctx.strokeRect(x - bw / 2, g.Y(v), bw, g.Y(0) - g.Y(v)); });
+        if (t === 'line') { ctx.strokeStyle = C0; ctx.lineWidth = 2.5; ctx.beginPath(); SER.forEach(function (v, i) { if (i) ctx.lineTo(g.X(i), g.Y(v)); else ctx.moveTo(g.X(i), g.Y(v)); }); ctx.stroke(); }
+        if (t !== 'bar') SER.forEach(function (v, i) { ctx.beginPath(); ctx.arc(g.X(i), g.Y(v), 4.5, 0, Math.PI * 2); ctx.fillStyle = C0; ctx.fill(); });
         ctx.restore();
-      } else { P.hist(ctx, A, P.bins(TEMP, { start: 0, width: 5, bins: 6 }), { xlabel: '気温（℃）', ylabel: '月の数', color: C0, ymax: 4 }); }
+      } else { P.hist(ctx, A, d === 'temp' ? P.bins(TEMP, { start: 0, width: 5, bins: 6 }) : P.bins(SALES, { start: 30, width: 10, bins: 6 }), { xlabel: ylab, ylabel: '月の数', color: C0, ymax: 4 }); }
     } else if (d === 'subj') {
       if (t === 'bar') {
         var yr2 = N.range(0, 10, 5), xr2 = { lo: -.5, hi: SUBJ.length - .5, ticks: SUBJ.map(function (s, i) { return i; }), step: 1 };
@@ -118,13 +123,117 @@
       }
     }
     $('gJudge').innerHTML = '<div class="judge ' + j[0] + '"><span class="mark">' + (j[0] === 'good' ? '◎' : j[0] === 'mid' ? '△' : '×') + '</span><h4>' + j[1] + '</h4><p>' + j[2] + '</p></div>' +
-      '<p class="note" style="margin-top:10px">どのデータにも「合う」グラフが 1 つあります。4 つのデータすべてで探してみよう。</p>';
+      '<p class="note" style="margin-top:10px">どのデータにも「合う」グラフが 1 つあります。5 つのデータすべてで探してみよう。</p>';
     if (d === 'temp') dtable('gTbl', ['月', '気温（℃）'], MONTHS.map(function (m, i) { return [m, TEMP[i]]; }), { hx: 1 });
+    else if (d === 'sales') dtable('gTbl', ['月', '売上（百万円）'], MONTHS.map(function (m, i) { return [m, SALES[i]]; }), { hx: 1 });
     else if (d === 'subj') dtable('gTbl', ['教科', '人数（人）'], SUBJ.map(function (x) { return [x[0], x[1]]; }), { hx: 1, left: [0] });
     else if (d === 'hours') dtable('gTbl', ['No.', '名前', '学習時間（時間/週）'], people([STUDY.xv]), { hx: 2, left: [1] });
     else dtable('gTbl', ['No.', '名前', '学習時間（時間/週）', 'テスト得点（点）'], people([STUDY.xv, STUDY.yv]), { hx: 2, hy: 3, left: [1] });
   }
   seg('gData', drawG); seg('gType', drawG);
+
+  /* ================= ①-3 データの種類とグラフ（自然科学）（2026-12-23） =================
+     自由落下（一次関数）・振り子（10 回測定、エラーバー＝標準偏差、T か T² を一次関数で）・熱湯の冷め方（指数関数）。説明のために作ったデータ */
+  var NF = { t: [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1.0], v: [0.00, 0.97, 1.95, 2.98, 3.91, 4.81, 5.90, 6.84, 7.83, 8.83, 9.81] };
+  var NP = { L: [.2, .4, .6, .8, 1.0], T: [[0.94,0.92,0.90,0.87,0.86,0.91,0.95,0.90,0.89,0.92], [1.21,1.26,1.29,1.30,1.26,1.28,1.28,1.30,1.22,1.29],
+    [1.49,1.45,1.53,1.52,1.59,1.58,1.51,1.59,1.51,1.55], [1.78,1.80,1.83,1.82,1.81,1.82,1.81,1.77,1.77,1.78], [2.03,2.00,2.10,1.97,1.96,2.04,2.06,2.03,2.04,2.06]] };
+  var NC = { t: [0,5,10,15,20,25,30,35,40,45,50,55,60], T: [90.0,76.3,65.8,57.6,49.8,44.5,39.9,36.0,33.3,30.7,29.3,27.1,25.4], room: 20 };
+  var NBG = {
+    fall: '<b>物理的背景：</b>空気の抵抗が小さければ、落ちる物体の速度は時間に比例して大きくなります（v = g t、g は重力加速度で約 9.8 m/s²）。だから、時間と速度のグラフは原点を通る直線（一次関数）になるはずです。詳しくはこちら：<a href="https://examist.jp/physics/mechanics/jiyurakka-nageage-nageoroshi/" target="_blank" rel="noopener">受験の月「自由落下・鉛直投げ下ろし・鉛直投げ上げ」</a>・<a href="../mechanics/basics-of-motion-on-plane.html">このサイトの「一次元運動と平面運動」</a>',
+    pend: '<b>物理的背景：</b>小さく振らせた振り子の 1 往復の時間（周期 T）は、おもりの重さや振れ幅によらず、長さ L だけで決まります（T = 2π√(L / g)）。T は L の平方根に比例するので、両辺を 2 乗した T² = (4π² / g) L のように、<b>T² と L のグラフが原点を通る直線（一次関数）</b>になります。そこで縦軸を T² にしています。0.2 m きざみで 1.0 m までの 5 つの長さで、10 回ずつ測りました。詳しくはこちら：<a href="../mechanics/simple-harmonic-motion.html">このサイトの「単振動」（単振り子）</a>・<a href="https://ja.wikipedia.org/wiki/%E6%8C%AF%E3%82%8A%E5%AD%90" target="_blank" rel="noopener">Wikipedia「振り子」</a>',
+    cool: '<b>物理的背景：</b>コップに入った 100 g・90 ℃ のお湯は、室温（20 ℃）との温度差が大きいほど速く冷めます。温度差は、同じ時間がたつごとに同じ割合で小さくなる（指数関数 T = 20 + A e<sup>−kt</sup>）ので、冷め方はだんだんゆっくりになります（ニュートンの冷却の法則）。詳しくはこちら：<a href="https://ja.wikipedia.org/wiki/%E3%83%8B%E3%83%A5%E3%83%BC%E3%83%88%E3%83%B3%E3%81%AE%E5%86%B7%E5%8D%B4%E3%81%AE%E6%B3%95%E5%89%87" target="_blank" rel="noopener">Wikipedia「ニュートンの冷却の法則」</a>（式は大学の内容もふくみます）'
+  };
+  var NJ = {
+    fall: { line: ['bad', '合わない', '点と点を線で結ぶと、測定のずれまでつないでしまい、本当の関係（比例）とちがう折れた線になる。実験では、点に近い線（近似曲線）を 1 本引く。'],
+      bar: ['bad', '合わない', '時間は連続して変わる量。棒で区切ると、速度がどう増えていくかが読みにくい。'],
+      hist: ['bad', '合わない', '速度の大きさで区切ると、時間との関係が消えてしまう。'],
+      scatter: ['mid', 'まあまあ', '時間と速度の関係は見えるが、どんな式で表せるか（比例か）までは分からない。'],
+      fit: ['good', '合う', '点が直線に並ぶので、一次関数 v = a t + b でフィッティングできる。傾き a が重力加速度 g（約 9.8 m/s²）になる。'] },
+    pend: { line: ['bad', '合わない', '平均値を線で結ぶと、測定のずれまでつないでしまう。実験では、点を結ばずに、点に近い線（近似曲線）を 1 本引く。'],
+      bar: ['bad', '合わない', '長さは連続して変わる量。棒にすると関係の形が読みにくい。'],
+      hist: ['bad', '合わない', '50 回の測定値を T² の大きさで区切ると、長さとの関係が消えてしまう。'],
+      scatter: ['mid', 'まあまあ', '50 回の測定が全部見え、ばらつきも分かる。でも、関係の式までは分からない。'],
+      fit: ['mid', 'まあまあ', '平均値と近似直線で関係は分かるが、1 つ 1 つの平均値がどのくらい確かか（測定の散らばり）が分からない。'],
+      err: ['good', '合う', '10 回測った平均値と、その散らばり（標準偏差）をエラーバーで示し、近似直線を引く。関係の式と、測定の確かさの両方が分かる。'] },
+    cool: { line: ['bad', '合わない', '点と点をまっすぐ結ぶと、測定のずれまでつないでしまい、本当のなめらかな冷め方とちがう。実験では、点に近い線（近似曲線）を 1 本引く。'],
+      bar: ['bad', '合わない', '時間は連続して変わる量。棒で区切ると、冷め方の形が読みにくい。'],
+      hist: ['bad', '合わない', '温度の大きさで区切ると、時間との関係が消えてしまう。'],
+      scatter: ['mid', 'まあまあ', '冷め方は見えるが、どんな式で冷めるかは分からない。'],
+      fit: ['good', '合う', '室温との温度差が同じ割合で減っていく指数関数 T = 20 + A e<sup>−kt</sup> でフィッティングできる。冷め方の速さ k が求まる。'] }
+  };
+  function markBest(id, J) {                   /* ◎（合う）グラフのボタンに .best */
+    [].forEach.call(document.querySelectorAll('#' + id + ' button'), function (b) { b.classList.toggle('best', !!J[b.dataset.k] && J[b.dataset.k][0] === 'good'); });
+  }
+  function sdN(a) { return Math.sqrt(S.variance(a)); }        /* 標準偏差（n で割る：数学Ⅰと同じ） */
+  function drawN() {
+    var d = pressed('nData'), cv = TK.canvas($('cvN')), ctx = cv.ctx, w = cv.w, h = cv.h;
+    var errB = document.querySelector('#nType button[data-k="err"]');
+    errB.hidden = d !== 'pend';                    /* エラーバーは 10 回測った振り子だけ */
+    if (d !== 'pend' && errB.getAttribute('aria-pressed') === 'true') { errB.setAttribute('aria-pressed', 'false'); document.querySelector('#nType button[data-k="fit"]').setAttribute('aria-pressed', 'true'); }
+    var t = pressed('nType');
+    var A = { x: 62, y: 20, w: w - 82, h: h - 72 }, j = NJ[d][t], sq = d === 'pend';   /* 振り子は縦軸 T² だけ */
+    markBest('nType', NJ[d]); $('nBg').innerHTML = NBG[d];
+    /* x・y の組（振り子は平均値。散布図とヒストグラムは 50 回全部） */
+    var X, Y, raw = null, sds = null, xr, yr, xl, yl, ylab;
+    if (d === 'fall') { X = NF.t; Y = NF.v; xr = { lo: 0, hi: 1.0, ticks: [0, .2, .4, .6, .8, 1.0], step: .2 }; yr = N.range(0, 10, 5); xl = '時間 t（s）'; yl = '速度 v（m/s）'; }
+    else if (d === 'cool') { X = NC.t; Y = NC.T; xr = { lo: 0, hi: 60, ticks: [0, 10, 20, 30, 40, 50, 60], step: 10 }; yr = N.range(0, 100, 5); xl = '時間 t（分）'; yl = '温度 T（℃）'; }
+    else {
+      var vals = NP.T.map(function (row) { return row.map(function (v) { return sq ? v * v : v; }); });
+      X = NP.L; Y = vals.map(function (r) { return S.mean(r); }); sds = vals.map(sdN); raw = vals;
+      xr = { lo: 0, hi: 1.2, ticks: [0, .2, .4, .6, .8, 1.0, 1.2], step: .2 }; yr = sq ? N.range(0, 4.5, 5) : N.range(0, 2.5, 5); xl = '振り子の長さ L（m）'; yl = sq ? '周期の 2 乗 T²（s²）' : '周期 T（s）';
+    }
+    var fit = null;
+    if (t === 'fit' || t === 'err') {
+      if (d === 'cool') { var P2 = X.map(function (x, i) { return [x, Math.log(Y[i] - NC.room)]; }), rg = S.regression(P2); fit = { k: -rg.a, A: Math.exp(rg.b), f: function (x) { return NC.room + Math.exp(rg.b) * Math.exp(rg.a * x); } }; }
+      else { var rg2 = S.regression(X.map(function (x, i) { return [x, Y[i]]; })); fit = { a: rg2.a, b: rg2.b, f: function (x) { return rg2.a * x + rg2.b; } }; }
+    }
+    var fmtX = function (v) { return d === 'cool' ? String(v) : N.fmt(v, 1); };
+    if (t === 'hist') {
+      var hv = raw ? [].concat.apply([], raw) : Y, lo = Math.min.apply(null, hv), hi = Math.max.apply(null, hv), bw = N.step(hi - lo, 7);
+      P.hist(ctx, A, P.bins(hv, { start: Math.floor(lo / bw) * bw, width: bw }), { xlabel: yl, ylabel: raw ? '回数' : '個数', color: C0 });
+    } else {
+      var g = P.frame(ctx, A, xr, yr, { xlabel: xl, ylabel: yl, xgrid: t !== 'bar', xfmt: fmtX, tickPx: w < 480 ? 10 : 12 });
+      ctx.save(); ctx.beginPath(); ctx.rect(A.x, A.y - 2, A.w + 2, A.h + 4); ctx.clip();
+      if (t === 'bar') { var bwp = Math.min(40, A.w / X.length * .6); X.forEach(function (x, i) { var xx = g.X(x); ctx.fillStyle = TK.rgba(C0, .3); ctx.strokeStyle = C0; ctx.fillRect(xx - bwp / 2, g.Y(Y[i]), bwp, g.Y(0) - g.Y(Y[i])); ctx.strokeRect(xx - bwp / 2, g.Y(Y[i]), bwp, g.Y(0) - g.Y(Y[i])); }); }
+      if (t === 'line') { ctx.strokeStyle = C0; ctx.lineWidth = 2.5; ctx.beginPath(); X.forEach(function (x, i) { if (i) ctx.lineTo(g.X(x), g.Y(Y[i])); else ctx.moveTo(g.X(x), g.Y(Y[i])); }); ctx.stroke(); }
+      if (fit) {
+        /* 残差（点と近似曲線の縦のずれ）を灰色の線で */
+        ctx.strokeStyle = 'rgba(106,115,128,.75)'; ctx.lineWidth = 1.5; X.forEach(function (x, i) { ctx.beginPath(); ctx.moveTo(g.X(x), g.Y(Y[i])); ctx.lineTo(g.X(x), g.Y(fit.f(x))); ctx.stroke(); });
+        ctx.strokeStyle = TK.COLORS[3]; ctx.lineWidth = 2.5; ctx.beginPath();
+        for (var k = 0; k <= 120; k++) { var xv = xr.lo + (xr.hi - xr.lo) * k / 120, yv = fit.f(xv); if (k) ctx.lineTo(g.X(xv), g.Y(yv)); else ctx.moveTo(g.X(xv), g.Y(yv)); } ctx.stroke();
+      }
+      if (t === 'err' && sds) {                 /* エラーバー：平均値 ± 標準偏差、両はしに棒 */
+        ctx.strokeStyle = '#14171c'; ctx.lineWidth = 1.8;
+        X.forEach(function (x, i) { var xx = g.X(x), y1 = g.Y(Y[i] - sds[i]), y2 = g.Y(Y[i] + sds[i]); ctx.beginPath(); ctx.moveTo(xx, y1); ctx.lineTo(xx, y2); ctx.moveTo(xx - 7, y1); ctx.lineTo(xx + 7, y1); ctx.moveTo(xx - 7, y2); ctx.lineTo(xx + 7, y2); ctx.stroke(); });
+      }
+      if (t === 'scatter' && raw) raw.forEach(function (r, i) { r.forEach(function (v) { ctx.beginPath(); ctx.arc(g.X(X[i]), g.Y(v), 3.6, 0, Math.PI * 2); ctx.fillStyle = TK.rgba(C0, .45); ctx.fill(); }); });
+      else if (t !== 'bar') X.forEach(function (x, i) { ctx.beginPath(); ctx.arc(g.X(x), g.Y(Y[i]), t === 'err' && sds ? 3 : 4.5, 0, Math.PI * 2);   /* エラーバーが見えるよう、点を小さく */ ctx.fillStyle = C0; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke(); });
+      ctx.restore();
+      if (fit) {                                /* 近似曲線の式 */
+        var eq = d === 'cool' ? 'T = 20 + ' + N.fmt(fit.A, 1) + ' e^(−' + N.fmt(fit.k, 3) + ' t)' : (d === 'fall' ? 'v = ' : sq ? 'T² = ' : 'T = ') + N.fmt(fit.a, 2) + (d === 'fall' ? ' t ' : ' L ') + (fit.b < 0 ? '− ' : '+ ') + N.fmt(Math.abs(fit.b), 2);
+        ctx.font = TK.font(12.5, true); var lab = '近似曲線：' + eq; if (ctx.measureText(lab).width > A.w - 60) lab = eq;   /* せまいときは式だけ */
+        var tw = ctx.measureText(lab).width, ex = d === 'cool' ? A.x + A.w - tw - 8 : A.x + 8, ey = A.y + 6;
+        ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(ex - 4, ey - 2, tw + 8, 18); ctx.fillStyle = TK.COLORS[3]; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(lab, ex, ey);
+      }
+    }
+    $('nCap').textContent = t === 'err' && sds ? '黒い縦の線（エラーバー）＝平均値 ± 標準偏差（10 回の測定）。灰色の線＝点と近似直線のずれ（残差）。' : fit ? '灰色の縦の線＝点と近似曲線のずれ（残差）。この 2 乗の合計がいちばん小さくなるように線を決めています（最小二乗法）。' :
+      t === 'scatter' && raw ? '点 1 つが 1 回の測定（50 回）。' : '';
+    $('nJudge').innerHTML = '<div class="judge ' + j[0] + '"><span class="mark">' + (j[0] === 'good' ? '◎' : j[0] === 'mid' ? '△' : '×') + '</span><h4>' + j[1] + '</h4><p>' + j[2] + '</p></div>';
+    /* データの表 */
+    if (d === 'fall') dtable('nTbl', ['時間 t（s）', '速度 v（m/s）'], NF.t.map(function (x, i) { return [N.fmt(x, 1), N.fmt(NF.v[i], 2)]; }), { hx: 0, hy: 1 });
+    else if (d === 'cool') dtable('nTbl', ['時間 t（分）', '温度 T（℃）'], NC.t.map(function (x, i) { return [x, N.fmt(NC.T[i], 1)]; }), { hx: 0, hy: 1 });
+    else dtable('nTbl', ['長さ L（m）', '10 回測った周期 T（s）', 'T² の平均（s²）', 'T² の標準偏差'],
+      NP.L.map(function (x, i) { return [N.fmt(x, 1), '<small>' + NP.T[i].map(function (v) { return v.toFixed(2); }).join('　') + '</small>', N.fmt(Y[i], sq ? 3 : 3), N.fmt(sds[i], 3)]; }), { hx: 0, hy: 2, left: [1] });
+    /* 読み取り方 */
+    var r = '<b>読み取り方：</b>';
+    if (!fit) r += 'グラフの種類を「散布図と近似曲線」にすると、データにいちばん合う式（近似曲線）が求まります。';
+    else if (d === 'fall') r += '近似直線は v = ' + N.fmt(fit.a, 2) + ' t ' + (fit.b < 0 ? '− ' : '+ ') + N.fmt(Math.abs(fit.b), 2) + '。傾き ' + N.fmt(fit.a, 2) + ' m/s² が重力加速度 g です（本当の値は約 9.8 m/s²）。切片はほぼ 0 で、原点を通る比例の関係です。';
+    else if (d === 'cool') r += '近似曲線は T = 20 + ' + N.fmt(fit.A, 1) + ' e<sup>−' + N.fmt(fit.k, 3) + ' t</sup>。k = ' + N.fmt(fit.k, 3) + '（1 分あたり）が冷め方の速さで、室温との温度差は約 ' + N.fmt(Math.LN2 / fit.k, 0) + ' 分ごとに半分になります。指数関数のフィッティングは、温度差の対数（log）をとって直線にしてから最小二乗法を使いました。';
+    else if (sq) r += '近似直線は T² = ' + N.fmt(fit.a, 2) + ' L ' + (fit.b < 0 ? '− ' : '+ ') + N.fmt(Math.abs(fit.b), 2) + '。点がほぼ直線の上に並びます（縦軸を T にすると点は少し曲がって並びます。どの量を軸にとるかは、物理の考え（理論）から決めます）。T² = (4π² / g) L なので、傾きから g = 4π² ÷ ' + N.fmt(fit.a, 2) + ' ≒ ' + N.fmt(4 * Math.PI * Math.PI / fit.a, 2) + ' m/s² と求まります。';
+    if (t === 'err' && sds) r += '<br>エラーバーの長さ（標準偏差）は ' + sds.map(function (v) { return N.fmt(v, 3); }).join('・') + (sq ? ' s²' : ' s') + '。ストップウォッチを押すタイミングのずれで、測るたびに少しちがう値になります。';
+    $('nRead').innerHTML = r;
+  }
+  seg('nData', drawN); seg('nType', drawN);
 
   /* ================= ② 相関係数と仮説検定（p 値）（2026-12-21） ================= */
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -889,7 +998,7 @@
   ['svN1', 'svK1', 'svN2', 'svK2'].forEach(function (id) { $(id).addEventListener('input', drawSv4); });
 
   /* ---------- 章を開いたときに描く ---------- */
-  var DRAW = { '1': [drawG], '2': [drawRGrid, drawRs, drawRList, drawP, drawT, drawSh], '3': [drawH, drawM, drawBx, drawB], '4': [drawS, drawE, drawC], '5': [drawR], '6': [drawSv1, drawSv2, drawSv3, drawSv4], '7': [] };
+  var DRAW = { '1': [drawG, drawN], '2': [drawRGrid, drawRs, drawRList, drawP, drawT, drawSh], '3': [drawH, drawM, drawBx, drawB], '4': [drawS, drawE, drawC], '5': [drawR], '6': [drawSv1, drawSv2, drawSv3, drawSv4], '7': [] };
   var cur = '1';
   TK.chapters({ alias: { recordLab: '5-1' }, onShow: function (ch) { cur = ch; DRAW[ch].forEach(function (f) { f(); }); } });
   recRender(false); drawR();

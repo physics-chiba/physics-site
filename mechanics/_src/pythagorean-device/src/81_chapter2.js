@@ -6,7 +6,7 @@ MODES.push({id:"mode2", name:"物理の範囲", en:"Pendulum, Collisions and a F
   secs:["s21"], stage:function(){ var P='data:image/jpeg;base64,/*__POSTER2__*/', alt='振り子、3 段の宙返り、2 つの台と棒、ばねがつながった装置';
     return '<figure class="mstage">'+(VIDEO.ready2? '<video controls playsinline preload="none" poster="'+P+'" src="'+VIDEO.src2+'" aria-label="'+alt+'"></video>' : '<img src="'+P+'" alt="'+alt+'">')+'<figcaption>'+(VIDEO.ready2? '振り子の運動が最後のばねまで伝わり、逆の順に戻ってくる。' : '動画は制作中。下の <a href="#2-1" data-toc="s21">②-1</a> で、この装置を自分で動かせる。')+'</figcaption></figure>'; }});
 DEFS.s21 = {num:1, mode:1, title:"振り子と棒", sim:S21,
-  opts:'',
+  opts:'', study:["pend","coll","loopB","rod","fric","springB"],
   sliders:H_slider("phi","振り子の最初の角 $\\varphi$",20,90,5,80)+H_slider("e","反発係数 $e$",0.5,1,0.1,1)+H_slider("mu","動摩擦係数 $\\mu'$",0,0.5,0.1,0)+H_slider("k","ばね定数 $k$",100,400,50,200),
   right:function(){ var C=PHY2.C; return '<div class="qcard"><p class="qt">宙返りできる条件</p><p>頂上で、重力と垂直抗力 '+tex("N")+' の和が向心力になる。離れないためには '+tex("N\\geqq 0")+'。</p><div class="qeq">'+tex("m\\dfrac{v^2}{r}=mg+N\\ \\Rightarrow\\ v^2\\geqq gr",true)+'</div><p>最下点を基準にした小球 1 の力学的エネルギーを '+tex("mgH")+' と書くと、'+tex("\\tfrac{1}{2}mv^2+mg\\cdot 2r=mgH")+' より</p><div class="qeq">'+tex("H\\geqq\\dfrac{5}{2}r",true)+'</div><p class="live lc"></p></div>'+
     '<div class="qcard"><p class="qt">質量が等しい弾性衝突</p><p>静止している同じ質量の小球に '+tex("e=1")+' でぶつかると、運動量保存則と反発係数の式から</p><div class="qeq">'+tex("v_1'=0,\\quad v_2'=v_1",true)+'</div><p>ぶつけた方がぴったり止まり、速度がそっくり受け渡される。だから、折り返したあとも同じことが逆の順に起こる。</p></div>'+

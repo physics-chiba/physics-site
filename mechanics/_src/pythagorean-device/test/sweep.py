@@ -3,7 +3,7 @@ import sys,json,time;sys.path.insert(0,'/home/claude/pd/test')
 from lib import *
 R={}
 OV="""()=>{const bad=[];const de=document.documentElement;if(de.scrollWidth>de.clientWidth)bad.push('page '+de.scrollWidth);
- document.querySelectorAll('.pdgraph,.qeq,.pdeq,.pdval div,.msgbox,.qcard,.pdnote,.pdnext,.kai,.pdplay,.pdview,.row1b,.vrow,.ideas a,.modehead,.pdval b,.katex-display').forEach(e=>{if(e.offsetParent&&e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline')bad.push(e.className+':'+e.scrollWidth+'>'+e.clientWidth)});
+ document.querySelectorAll('.pdgraph,.qeq,.pdeq,.pdval div,.msgbox,.qcard,.pdnote,.pdnext,.kai,.kaibar,.kp,.pdmap,.pdplay,.pdview,.row1b,.vrow,.ideas a,.modehead,.pdval b,.katex-display').forEach(e=>{if(e.offsetParent&&e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline')bad.push(e.className+':'+e.scrollWidth+'>'+e.clientWidth)});
  document.querySelectorAll('.qcard .katex,.pdeq .katex,.pdmsg .katex').forEach(e=>{const h=e.closest('.qcard,.pdeq,.pdmsg').getBoundingClientRect(),r=e.getBoundingClientRect();if(r.right>h.right+1)bad.push('式はみ出し '+Math.round(r.right-h.right))});return bad}"""
 LAB="""()=>{const out=[];for(const s of SIMS){if(!s.root||!s.root.offsetParent)continue;const v=[...s.stage.querySelectorAll('.pdlab,.pdview button,canvas.eb,.gbtn,.pdzoom')].filter(e=>e.offsetParent&&e.style.display!=='none').map(e=>[e.textContent||'bar',e.getBoundingClientRect()]);
  for(let i=0;i<v.length;i++)for(let j=i+1;j<v.length;j++){const a=v[i][1],b=v[j][1];if(a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1)out.push(s.id+':'+v[i][0]+'×'+v[j][0])}}return out}"""
@@ -11,7 +11,7 @@ with sync_playwright() as p:
     b=launch(p);err=[];ext=[]
     hs={};fit={}
     for w,h in [(320,640),(360,740),(390,844),(414,896),(768,1024),(1024,768),(1280,800),(1440,900),(844,390)]:
-        g=page(b,w,h,err,ext,'#1-1');g.evaluate("document.querySelectorAll('details.kai').forEach(d=>d.open=true)");bad=g.evaluate(OV)
+        g=page(b,w,h,err,ext,'#1-1');g.evaluate("document.querySelectorAll('.kb').forEach(d=>d.click())");bad=g.evaluate(OV)
         for md,ids in [('mode1',['s11','s12']),('mode2',['s21'])]:
             g.evaluate("(m)=>activateMode(m)",md);g.wait_for_timeout(500)
             for id in ids:
@@ -48,11 +48,43 @@ with sync_playwright() as p:
         q=page(b,w,h,err,ext,'#1-1')
         for md,ids in [('mode1',['s11','s12']),('mode2',['s21'])]:
             q.evaluate("(m)=>activateMode(m)",md);q.wait_for_timeout(400)
-            for id in ids: see[f'{w} {id}']=q.evaluate("""(id)=>{const s=DEFS[id].sim;s.ensure();s.stop();s.lead=1;s.state='pause';let n=0,o=0,px=null,jt=-9;for(let t=0;t<=s.T;t+=.05){s.t=t;const p=s.now(),f=s.shotNow();s.cam.padR=s.bw+s.gw+14;s.cam.padL=s.w<560?6:26;s.cam.zoom=1;s.cam.px=s.cam.py=0;s.S.view(s.cam,f,1);const P=s.S.project(p.x,p.y,p.z);if(px!==null&&Math.abs(p.x-px)>1.5)jt=t;px=p.x;if(t-jt<1.1)continue;n++;if(P.x<4||P.x>s.w-s.bw-s.gw-10||P.y<4||P.y>s.h-4||[...s.root.querySelectorAll('.pdview button,.pdzoom')].some(b=>{const r=b.getBoundingClientRect(),g=s.gl.getBoundingClientRect();return P.x>r.left-g.left-4&&P.x<r.right-g.left+4&&P.y>r.top-g.top-4&&P.y<r.bottom-g.top+4}))o++}return [n,o]}""",id)
+            for id in ids: see[f'{w} {id}']=q.evaluate("""(id)=>{const s=DEFS[id].sim;s.ensure();s.stop();s.lead=1;s.state='pause';let n=0,o=0,px=null,jt=-9;for(let t=0;t<=s.T;t+=.05){s.t=t;const p=s.now(),f=s.shotNow();s.cam.padR=s.bw+s.gw+14;s.cam.padL=s.w<560?6:26;s.cam.zoom=1;s.cam.px=s.cam.py=0;s.S.view(s.cam,f,1);const P=s.S.project(p.x,p.y,p.z);if(px!==null&&Math.abs(p.x-px)>1.5)jt=t;px=p.x;if(t-jt<1.1)continue;n++;if(P.x<4||P.x>s.w-s.bw-s.gw-10||P.y<4||P.y>s.h-4||[...s.root.querySelectorAll('.pdview button,.pdzoom,.pdmap')].some(b=>{const r=b.getBoundingClientRect(),g=s.gl.getBoundingClientRect();return P.x>r.left-g.left-4&&P.x<r.right-g.left+4&&P.y>r.top-g.top-4&&P.y<r.bottom-g.top+4}))o++}return [n,o]}""",id)
         q.context.close()
     R['小球が見える所にいる（調べた数, 外れ）']=see
     # 2 回くり返す・2 回目も同じ・畳んだ解説・終わりのひとこと
-    q=page(b,1440,900,err,ext);R['くり返し']=q.evaluate("()=>[S11,S12].map(s=>{s.ensure();const T=s.T;s.t=T+2;const a=s.now().x;s.t=2;const c=s.now().x;return [s.loop,+(s.b/T).toFixed(3),Math.abs(a-c)<1e-9]}).concat([[...document.querySelectorAll('details.kai')].map(d=>d.open)])");q.context.close()
+    q=page(b,1440,900,err,ext);R['くり返し']=q.evaluate("()=>[S11,S12].map(s=>{s.ensure();const T=s.T;s.t=T+2;const a=s.now().x;s.t=2;const c=s.now().x;return [s.loop,+(s.b/T).toFixed(3),Math.abs(a-c)<1e-9]}).concat([[...document.querySelectorAll('.kp')].map(d=>!d.hidden)])");q.context.close()
+    # 「最初の高さには戻らない」のとき、最初の高さの線と文字が見える
+    q=page(b,1440,900,err,ext);el={}
+    for w,h in [(1440,900),(390,844)]:
+        q.set_viewport_size({'width':w,'height':h})
+        for id,v in [('s12',{'mu':.3,'bridge':False}),('s12',{'mu':.3,'bridge':True}),('s12',{'mu':.3,'bridge':False,'h0':5}),('s21',{'phi':50,'e':1,'mu':0}),('s21',{'phi':80,'e':.9,'mu':0}),('s21',{'phi':80,'e':1,'mu':.5})]:
+            q.evaluate("(id)=>activateMode(id==='s21'?'mode2':'mode1')",id);q.wait_for_timeout(300)
+            q.evaluate("([id,v])=>{const s=DEFS[id].sim;s.setView('diag');Object.assign(s.v,v);s.changed();s.rebuild();s.ensure();s.lead=1;s.t=s.b;s.state='done';s.label();s.draw()}",[id,v]);q.wait_for_timeout(2200)
+            el[f'{w} {id} {v}']=q.evaluate("(id)=>{const s=DEFS[id].sim,n=s.now(),H=s.topH(),m=s.vr||[0,0];let c=0;for(let i=0;i<=20;i++){const P=s.S.project(m[0]+(m[1]-m[0])*i/20,H,0);if(P.x>0&&P.x<s.w-s.bw-s.gw&&P.y>4&&P.y<s.h)c++}const B=s.S.project(n.x,n.y,n.z);return [s.lab.bub.textContent,s.lab.h0.style.display!=='none',c>=12,B.x>0&&B.x<s.w-s.bw-s.gw&&B.y>0&&B.y<s.h,+s.endUp.toFixed(2)]}",id)
+            if w==1440: q.locator('#'+id+' .pdstage').screenshot(path='/tmp/end%d.png'%len(el))
+    R['戻らないとき（文, 高さの文字, 線, 小球が見える）']=el;q.context.close()
+    # 宙返りと振り子の全体が画面に入っているか（止めている間）
+    whole={}
+    for w,h in [(1440,900),(1024,768),(768,1024),(390,844)]:
+        q=page(b,w,h,err,ext,'#1-1')
+        for md,ids in [('mode1',['s11']),('mode2',['s21'])]:
+            q.evaluate("(m)=>activateMode(m)",md);q.wait_for_timeout(400)
+            for id in ids: whole[f'{w} {id}']=q.evaluate("""(id)=>{const s=DEFS[id].sim;s.ensure();s.stop();s.lead=1;s.state='pause';const r=[];s.shotNow();for(const H of s.shot.holds){s.t=(H.a+H.b)/2;s.draw();let o=0,n=0;const chk=(x,y,z)=>{const P=s.S.project(x,y,z);n++;if(P.x<0||P.x>s.w-s.bw-s.gw-10||P.y<0||P.y>s.h)o++};
+              if(H.k===1){const T=id==='s21'?s.G.T:s.G.T1;T.segs.forEach((g,i)=>{if(g.tag.indexOf('loop')===0)for(let k=0;k<=24;k++){const p=T.at(T.st[i]+g.len*k/24);chk(p.x,p.y,p.z)}})}else{const C=s.G.C;for(let k=0;k<=10;k++){const a=-s.v.phi*Math.PI/180*k/10;chk(s.G.xb+C.Lp*Math.sin(a),s.G.yp-C.Lp*Math.cos(a),0)}}r.push([H.k===1?'宙返り':'振り子',n,o])}return r}""",id)
+        q.context.close()
+    R['止めている間、宙返り・振り子の全体が入る（点の数, 外れ）']=whole
+    # 基準線は横からのときだけ・コースの図で動かす・つなぐスイッチが光る・勉強する表
+    q=page(b,1440,900,err,ext);R['基準線（ななめ・横・上・少し斜め・OFF）']=q.evaluate("()=>{const s=S11,r=[];for(const v of ['diag','side','top']){s.setView(v);r.push([s.guideOn(),s.lab.zero.style.display!=='none'])}s.setView('side');s.cam.az=8;s.cam.el=6;r.push(s.guideOn());s.showG=false;r.push(s.guideOn());s.showG=true;s.setView('diag');return r}")
+    q.locator('#s11 .play').click();q.wait_for_timeout(1600);bx=q.locator('#s11 .pdmap canvas').bounding_box();q.mouse.move(bx['x']+60,bx['y']+20);q.mouse.down();q.mouse.move(bx['x']+200,bx['y']+20,steps=5);q.mouse.up();x1=q.evaluate("[S11.follow,+S11.free.x.toFixed(1),S11.state]");q.locator('#s11 [data-m="-1"]').click();q.wait_for_timeout(700);x2=q.evaluate("+S11.free.x.toFixed(1)");q.locator('#s11 [data-chk="follow"]').click();R['コースの図：ドラッグ→左ボタン→追うに戻す']=[x1,x2,q.evaluate("[S11.follow,S11.free]")]
+    R['つなぐスイッチの光（終わる前・後・ON の後）']=q.evaluate("()=>{const s=S12,b=s.root.querySelector('[data-chk=bridge]'),r=[],k=()=>r.push(b.classList.contains('pushme'));s.ensure();s.t=1;s.state='pause';s.draw();k();s.t=s.b;s.state='done';s.draw();k();b.click();s.draw();k();return r}")
+    q.evaluate("activateMode('mode2')");R['勉強する表のリンク']=q.evaluate("[...document.querySelectorAll('.study')].map(t=>t.querySelectorAll('a').length)");LK=q.evaluate("[...new Set([...document.querySelectorAll('.study a')].map(a=>a.getAttribute('href')))]");q.context.close()
+    ix=open('/mnt/user-data/uploads/GitHub/physics-site/index.html').read() if __import__('os').path.exists('/mnt/user-data/uploads/GitHub/physics-site/index.html') else None
+    if ix:
+        bad=[]
+        for l in LK:
+            f,_,a=l.partition('#');i=ix.find('u:BASE+"mechanics/'+f+'"',ix.find('const SITE = ['));j=ix.find('u:BASE+',i+10)
+            if i<0 or (a and 'h:"#'+a+'"' not in ix[i:j]): bad.append(l)
+        R['index.html にないリンク']=bad
     # スタートの光
     g=page(b,1440,900,err,ext);g.wait_for_timeout(700);a=g.evaluate("document.querySelector('#bPlay').classList.contains('sg-glow')");g.locator('#bPlay').click();g.wait_for_timeout(300);c=g.evaluate("[document.querySelector('#bPlay').classList.contains('sg-glow'),document.querySelector('#bPlay').textContent]");R['スタートの光→押した後']=[a]+c
     # 途中で値を変える → はじめに戻る／最後まで再生（時間を飛ばす）

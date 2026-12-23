@@ -37,7 +37,7 @@ export function create(host, opt){
   const pathGeo = new THREE.BufferGeometry(); pathGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3*400), 3));
   const path = new THREE.Points(pathGeo, new THREE.PointsMaterial({ color: COL.trail, size: 5, sizeAttenuation: false })); path.frustumCulled = false; scene.add(path);
 
-  let D = null, springG = null, plateM = null, W = 0, H = 0, box = null, SHADOW = true, dyn = null, vis = 3.9;
+  let D = null, springG = null, plateM = null, W = 0, H = 0, box = null, SHADOW = true, dyn = null, vis = 3.9, guides = [];
   const V3 = (x,y,z) => new THREE.Vector3(x,y,z);
 
   function curveOf(T, s0, s1, side){                    /* レール 1 本の中心線 */
@@ -54,6 +54,8 @@ export function create(host, opt){
     im.castShadow=true; world.add(im);
   }
   function box3(w,h,d,mat,x,y,z){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y,z); m.castShadow=m.receiveShadow=true; world.add(m); return m; }
+  /* 基準面の線：水平なレールを通るときの、小球の中心の高さ（計算の h＝0 と同じ。千葉さん 2026-12-23）。レールの真上なので、横から見ると小球の中心を通る */
+  const BASE=0;
   let POSTS=[];
   function post(x,yTop,z,r){ const h=yTop-FLOOR; if(h<.05 || (!r && POSTS.some(q=>Math.abs(q[0]-x)<.4 && Math.abs(q[1]-z)<.2))) return; POSTS.push([x,z]); const m=new THREE.Mesh(new THREE.CylinderGeometry(r||.035,r||.035,h,12),mats.post); m.position.set(x,FLOOR+h/2,z); m.castShadow=true; world.add(m); }
   function posts(T,s0,s1,step){ const n=Math.max(1,Math.round((s1-s0)/step)); for(let i=0;i<=n;i++){ const q=T.at(s0+(s1-s0)*i/n); if(q.ny<.3) continue; const e=DROP+RT+.026; post(q.x-q.nx*e, q.y-q.ny*e, q.z); } }
@@ -74,7 +76,7 @@ export function create(host, opt){
     plateM=box3(.05,.27,.27,mats.plate,0,y,zs); box3(.16,1.0,.8,mats.wall,x1+R+.05+.08,y-.36+.5,zs); }
   function finish(sunY){ ground.position.y=FLOOR; sun.position.set((box.x0+box.x1)/2-5, 13, 9); sun.target.position.set((box.x0+box.x1)/2, 0, .5); sun.target.updateMatrixWorld();
     Object.assign(sun.shadow.camera,{left:-(box.x1-box.x0)/2-1.5,right:(box.x1-box.x0)/2+1.5,top:7,bottom:-5,near:2,far:30}); sun.shadow.camera.updateProjectionMatrix(); renderer.shadowMap.needsUpdate=true; }
-  function clear(){ world.traverse(q => { if(q.geometry) q.geometry.dispose(); }); world.clear(); POSTS=[]; dyn=null; }
+  function clear(){ world.traverse(q => { if(q.geometry) q.geometry.dispose(); }); world.clear(); POSTS=[]; guides=[]; dyn=null; }
 
   /* ---- モード 2：振り子・宙返り・2 つの台・棒・ばね ---- */
   function build2(d, o){
@@ -91,7 +93,7 @@ export function create(host, opt){
     const bob=new THREE.Mesh(new THREE.SphereGeometry(R,40,28),mats.bob); bob.castShadow=true; world.add(bob);
     const str=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1,8),mats.string); str.castShadow=true; world.add(str);
     const th=-D.v.phi*Math.PI/180, g0=new THREE.Mesh(new THREE.SphereGeometry(R,30,20),mats.ghost), x0=D.xb+C.Lp*Math.sin(th), y0=D.yp-C.Lp*Math.cos(th); g0.position.set(x0,y0,0); world.add(g0);
-    dashed([V3(x0-.5,y0,0),V3(D.xb+1.6,y0,0)],'#69717d',.12,.09);
+    guides=[ dashed([V3(x0-.5,y0,0),V3(D.xWall,y0,0)],'#69717d',.12,.09), dashed([V3(x0-.5,BASE,.45),V3(D.xWall,BASE,.45)],COL.U,.16,.12) ];
     { const a=[]; for(let i=0;i<=40;i++){ const q=th*(1-i/40); a.push(V3(D.xb+C.Lp*Math.sin(q),D.yp-C.Lp*Math.cos(q),0)); } dashed(a,'#9aa4ae',.06,.08); }
     dyn={ bob, str, rod, pv, balls:[0,1,2,3].map(i=>{ const m=new THREE.Mesh(new THREE.SphereGeometry(R,40,28),mats.balls[i]); m.castShadow=true; world.add(m); return m; }) };
     box={ x0:D.xb-C.Lp-.3, x1:D.xWall+.5, y0:FLOOR, y1:D.yp+.2, z0:-.5, z1:D.z+.4 }; vis=4.3; finish();
@@ -116,8 +118,7 @@ export function create(host, opt){
     /* 高さのものさしと、h₀・基準面の線 */
     const zr=-.55, rx=-.35; box3(.05,D.v.h0-FLOOR+.35,.05,mats.post,rx,(D.v.h0+.35+FLOOR)/2,zr);
     for(let h=0;h<=D.v.h0+.3;h+=.5) box3(h%1===0? .22:.13,.02,.03,mats.wall,rx+.1,h,zr+.03);
-    dashed([V3(rx,D.v.h0,zr),V3(D.xWall,D.v.h0,zr)],'#8a94a0',.16,.12);
-    dashed([V3(rx,0,zr),V3(D.xWall,0,zr)],COL.U,.16,.12);
+    guides=[ dashed([V3(rx,D.v.h0,0),V3(D.xWall,D.v.h0,0)],'#8a94a0',.16,.12), dashed([V3(rx,BASE,.45),V3(D.xWall,BASE,.45)],COL.U,.16,.12) ];
     springAt(D.xWall,D.lip2.z,D.v.k,0); const zs=D.lip2.z;                 /* ばね。k が大きいほど太く */
     box = { x0:-.6, x1:D.xWall+.5, y0:FLOOR, y1:D.v.h0+.3, z0:-.5, z1:zs+.3 };
     finish();
@@ -140,11 +141,11 @@ export function create(host, opt){
     const up=V3(0,1,0), r=up.clone().cross(f).normalize(), u=f.clone().cross(r), ty=Math.tan(cam.fov*Math.PI/360), tx=ty*cam.aspect, fx=1-(padR+padL)/W;
     let lo=2,hi=140, ok=(d)=>{ for(let i=0;i<8;i++){ const p=V3(i&1?box.x1:box.x0,i&2?box.y1:box.y0,i&4?box.z1:box.z0).sub(t), z=d-p.dot(f); if(z<.5||Math.abs(p.dot(r))/z>tx*fx*.97||Math.abs(p.dot(u))/z>ty*.9) return false; } return true; };
     for(let i=0;i<30;i++){ const c=(lo+hi)/2; if(ok(c)) hi=c; else lo=c; } return { t, d:hi }; }
-  /* 視点：az・el は度。w＝0 全体、1 小球のいる場面。focus.box があれば、その範囲がちょうど入る距離にする（34_camera.js の場面） */
+  /* 視点：az・el は度。w＝0 全体、1 小球のいる場面。focus.vis（たて）・need（よこ）があれば、その長さが入る距離にする（34_camera.js） */
   function view(c, focus, w){
     const az=c.az*Math.PI/180, el=Math.max(1,Math.min(88,c.el))*Math.PI/180, F=fit(az,el,c.padR||0,c.padL||0,box), t=F.t.clone(); let d=F.d;
     const dn=Math.max(vis/2/Math.tan(cam.fov*Math.PI/360), (cam.aspect<1.25? 1.25/cam.aspect : 1)*vis/2/Math.tan(cam.fov*Math.PI/360));
-    if(w>0 && focus.box){ const Q=fit(az,el,c.padR||0,c.padL||0,focus.box); Q.t.x+=focus.x; t.lerp(Q.t,w); d=Math.exp(Math.log(d)*(1-w)+Math.log(Math.min(Q.d,F.d))*w); }
+    if(w>0 && focus.vis){ const ty=Math.tan(cam.fov*Math.PI/360), q=Math.max(focus.vis/2/ty, focus.need/2/(ty*cam.aspect*(1-((c.padR||0)+(c.padL||0))/W))); t.lerp(V3(focus.x,focus.y,focus.z),w); d=Math.exp(Math.log(d)*(1-w)+Math.log(Math.min(q,F.d))*w); }
     else if(w>0){ t.lerp(V3(focus.x,focus.y,focus.z),w); d=Math.exp(Math.log(d)*(1-w)+Math.log(Math.min(dn,F.d))*w); }
     d/=(c.zoom||1); cam.position.copy(t).addScaledVector(dirOf(az,el),d); cam.lookAt(t);
     cam.setViewOffset(W,H,((c.padR||0)-(c.padL||0))/2-(c.px||0),-(c.py||0),W,H); cam.updateMatrixWorld();
@@ -152,6 +153,6 @@ export function create(host, opt){
   const pv=V3(0,0,0);
   function project(x,y,z){ pv.set(x,y,z).project(cam); return { x:(pv.x+1)/2*W, y:(1-pv.y)/2*H, ok:pv.z<1&&pv.z>-1 }; }
   function render(){ renderer.render(scene,cam); }
-  return { build, pose, build2, pose2, trail, resize, view, project, render, setShadow:v=>{ SHADOW=v; renderer.shadowMap.enabled=v; mats.rail.needsUpdate=true; scene.traverse(o=>{ if(o.material) o.material.needsUpdate=true; }); },
+  return { base:BASE, setGuides:(top,base)=>{ guides[0].visible=top; guides[1].visible=base; }, build, pose, build2, pose2, trail, resize, view, project, render, setShadow:v=>{ SHADOW=v; renderer.shadowMap.enabled=v; mats.rail.needsUpdate=true; scene.traverse(o=>{ if(o.material) o.material.needsUpdate=true; }); },
            info:()=>renderer.info.render, canvas:cv };
 }

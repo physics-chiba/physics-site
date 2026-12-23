@@ -9,12 +9,12 @@ var MODES = [
 ];
 var DEFS = {
   s11:{num:1, mode:0, title:"斜面とローラーコースター", sim:S11,
-    opts:'', sliders:H_slider("h0","出発点の高さ $h_0$",3.5,5,0.1,4)+H_slider("th","斜面の角 $\\theta$",30,60,5,45)+H_slider("k","ばね定数 $k$",100,400,50,200),
+    study:["slope","loopK","jump","springK"], opts:'', sliders:H_slider("h0","出発点の高さ $h_0$",3.5,5,0.1,4)+H_slider("th","斜面の角 $\\theta$",30,60,5,45)+H_slider("k","ばね定数 $k$",100,400,50,200),
     right:function(){ return '<div class="qcard"><p class="qt">力学的エネルギー保存則</p><p>レールの垂直抗力は、いつも動く向きに垂直なので<b>仕事をしない</b>。仕事をするのは重力とばねの弾性力（保存力）だけなので、力学的エネルギーは一定になる。</p><div class="qeq">'+tex("\\tfrac{1}{2}mv^2+mgh+\\tfrac{1}{2}kx^2=mgh_0",true)+'</div><p>宙返りの途中でも、空中でも、この式は成り立つ。</p></div>'+
       '<div class="qcard"><p class="qt">谷底での速さ</p><p>'+tex("h=0")+' なので '+tex("\\tfrac{1}{2}mv^2=mgh_0")+'。</p><div class="qeq">'+tex("v=\\sqrt{2gh_0}",true)+'</div><p class="live lv"></p><p>斜面の角 '+tex("\\theta")+' は式に出てこない。急な斜面でも緩やかな斜面でも、谷底での速さは同じ。</p></div>'+
       '<div class="qcard"><p class="qt">ばねが一番縮んだとき</p><p>一瞬止まる（'+tex("v=0")+'）ので '+tex("\\tfrac{1}{2}kx^2=mgh_0")+'。</p><div class="qeq">'+tex("x=\\sqrt{\\dfrac{2mgh_0}{k}}",true)+'</div><p class="live lx"></p><p>硬いばねほど縮みは小さいが、蓄えるエネルギーは同じ。</p></div>'; }},
   s12:{num:2, mode:0, title:"摩擦あり", sim:S12,
-    opts:H_chk("bridge","ジャンプの間をレールでつなぐ",false), sliders:H_slider("mu","動摩擦係数 $\\mu'$",0,0.5,0.1,0.3)+H_slider("h0","出発点の高さ $h_0$",3.5,5,0.1,4)+H_slider("k","ばね定数 $k$",100,400,50,200),
+    opts:'', study:["slope","loopK","jump","fric","springK"], sliders:H_slider("mu","動摩擦係数 $\\mu'$",0,0.5,0.1,0.3)+H_slider("h0","出発点の高さ $h_0$",3.5,5,0.1,4)+H_slider("k","ばね定数 $k$",100,400,50,200),
     right:function(){ return '<div class="qcard"><p class="qt">力学的エネルギーの変化</p><p>動摩擦力 '+tex("\\mu' N=\\mu' mg")+' は、動く向きと逆にはたらく。粗い面を合計 '+tex("s")+' だけ滑ると、動摩擦力がした仕事の分だけ力学的エネルギーが変わる。</p><div class="qeq">'+tex("E-mgh_0=-\\mu' mgs",true)+'</div></div>'+
       '<div class="qcard"><p class="qt">戻ってくる高さ '+tex("h'")+'（レールでつないだとき）</p><p>長さ '+tex("\\ell")+' の粗い面を往復で 2 回通るので '+tex("s=2\\ell")+'。</p><div class="qeq">'+tex("mgh'-mgh_0=-2\\mu' mg\\ell",true)+tex("h'=h_0-2\\mu'\\ell",true)+'</div><p class="live lh"></p><p>質量 '+tex("m")+' もばね定数 '+tex("k")+' も式に残らない。</p></div>'; }}
 };
@@ -23,7 +23,7 @@ function secAddr(sid){ var d=DEFS[sid]; return (d.mode+1)+"-"+d.num; }
 function secHTML(sid, first){ var d=DEFS[sid];
   return '<article class="sec full" id="'+sid+'"><div class="sL"><div class="sechead"><span class="secnum">'+CIRC[d.mode]+'-'+d.num+'</span><h2>'+d.title+'</h2></div>'+
     '<div class="ctrls"><div class="row1 row1b">'+H_reset()+d.opts+'</div><div class="row2 pd" style="--c:'+d.sim.o.sliders.length+'">'+d.sliders+'</div></div>'+H_pdplay(first)+H_pdstage(d.sim.o)+'</div>'+
-    '<details class="kai"><summary>解説<small>（クリックで開く）</small></summary><div class="sR"><div class="qcard pdres" hidden><p class="qt">いまの結果</p><p class="pdmsg"></p></div>'+d.right()+'</div></details></article>'; }
+    '<div class="kai"><div class="kaibar"><button type="button" class="kb" aria-expanded="false" data-p="0">解説<small>（クリックで開く）</small></button><button type="button" class="kb" aria-expanded="false" data-p="1">それぞれの物理について勉強する<small>（クリックで開く）</small></button></div><div class="kp sR" hidden><div class="qcard pdres" hidden><p class="qt">いまの結果</p><p class="pdmsg"></p></div>'+d.right()+'</div><div class="kp" hidden>'+studyHTML(d.study)+'</div></div></article>'; }
 function heroStage(){
   var P='data:image/jpeg;base64,/*__POSTER__*/', alt='斜面、3 段の宙返り、ジャンプ、ばねがつながった装置';
   return '<figure class="stage">'+(VIDEO.ready? '<video controls playsinline preload="none" poster="'+P+'" src="'+VIDEO.src+'" aria-label="'+alt+'"></video>' : '<img src="'+P+'" alt="'+alt+'">')+
@@ -53,6 +53,7 @@ function buildPage(){
   document.addEventListener("click", function(ev){ if(!tp.hidden && !tp.contains(ev.target) && ev.target!==bT) closeToc(); });
   document.addEventListener("keydown", function(ev){ if(ev.key==="Escape") closeToc(); });
   document.querySelectorAll("a[data-toc]").forEach(function(a){ a.addEventListener("click", function(ev){ ev.preventDefault(); closeToc(); gotoSec(a.dataset.toc); }); });
+  document.querySelectorAll(".kb").forEach(function(b){ b.addEventListener("click",function(){ var on=b.getAttribute("aria-expanded")!=="true"; b.setAttribute("aria-expanded",on); b.closest(".kai").querySelectorAll(".kp")[+b.dataset.p].hidden=!on; }); });
   document.querySelectorAll("#tabs .tab").forEach(function(b){ b.addEventListener("click", function(){ activateMode(b.dataset.mode); history.replaceState(null,"","#"+b.dataset.mode); window.scrollTo({top:contentTop(), behavior:"auto"}); }); });
   window.addEventListener("hashchange", function(){ gotoHash(); });
   var vd=document.querySelector("#hero video"); if(vd) vd.addEventListener("error", function(){ document.querySelector("#hero .sct").textContent="動画を読みこめませんでした。下の ①-1 で、この装置を自分で動かせます。"; });
