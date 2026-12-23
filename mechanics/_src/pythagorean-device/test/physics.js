@@ -2,7 +2,7 @@
 const P=require('../src/30_physics.js');let bad=0,n=0,worst={E:0,home:0,land:0,ang:0,hp:0,xm:0,N:1e9,jump:0};
 const chk=(c,m)=>{n++;if(!c){bad++;console.log('NG',m)}};
 const t0=Date.now();
-for(const h0 of [3.5,4,4.5,5])for(const th of [30,45,60])for(const k of [100,200,400])for(const mu of [0,.1,.3,.5])for(const bridge of [false,true]){
+for(const h0 of [3.5,4,4.5,5])for(const th of [30,45,60])for(const k of [100,200,400])for(const mu of [0,.1,.3,.5,.6])for(const bridge of [false,true]){
  const v={h0,th,k,mu,bridge},D=P.solve(v),id=JSON.stringify(v),e=D.ev;
  let E=0,prev=null,jump=0;for(let i=0;i<=3000;i++){const t=D.tEnd*i/3000,q=P.sample(D,t);
   if(!(e.tPad&&t>=e.tPad)&&!(e.tMat&&t>=e.tMat))E=Math.max(E,Math.abs(q.E-q.Wf-D.E0)/D.E0);
@@ -19,7 +19,8 @@ for(const h0 of [3.5,4,4.5,5])for(const th of [30,45,60])for(const k of [100,200
   const a=p.T.at(s-d),b=p.T.at(s+d),c=p.T.at(s);const ax=(b.tx-a.tx)/2/d,ay=(b.ty-a.ty)/2/d;const N=(p.v[i]**2*(ax*c.nx+ay*c.ny)+9.8*c.ny)/9.8;
   if(p.T.tag(s)!=='bridge'&&N<worst.N){worst.N=N;worst.Nid=id+p.T.tag(s)} if(p.T.tag(s)==='bridge'&&N<-1e-3)chk(false,'橋で浮く'+N+id)}
 }
+chk(worst.N>-1e-3,'レールから離れる '+worst.N+worst.Nid);
 console.log(`検査 ${n} 件、NG ${bad}`,worst,(Date.now()-t0)/288+' ms/本');
 const D=P.solve({h0:4,th:45,k:200,mu:0});const e=D.ev;console.log('既定',{往復:D.tEnd,飛距離:D.X,縮み:e.xMax,最下点:Math.sqrt(2*9.8*4),壁x:D.xWall,戻り:e.hEnd});
-for(const mu of [.1,.3,.5]){const q=P.solve({h0:4,th:45,k:200,mu});console.log(mu,'帰りの飛距離',q.ev.backRange.toFixed(2),'クッション',!!q.ev.pad,'つなぐと',P.solve({h0:4,th:45,k:200,mu,bridge:true}).ev.hEnd.toFixed(4))}
+for(const mu of [.1,.3,.5,.6]){const q=P.solve({h0:4,th:45,k:200,mu});console.log(mu,'帰りの飛距離',q.ev.backRange.toFixed(2),'クッション',!!q.ev.pad,'つなぐと',P.solve({h0:4,th:45,k:200,mu,bridge:true}).ev.hEnd.toFixed(4))}
 process.exit(bad?1:0);

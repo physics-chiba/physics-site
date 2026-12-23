@@ -98,7 +98,7 @@ with sync_playwright() as p:
         ends['②-1 φ=%s e=%s μ=%s'%tuple(v)]=g.evaluate("""([p,e,m])=>{const s=S21;Object.assign(s.v,{phi:p,e:e,mu:m});s.changed();s.rebuild();s.ensure();s.t=s.b;s.state='done';s.label();s.draw();return s.ph.textContent+'｜'+s.cell.E.textContent+'｜'+s.cell.L.textContent+'｜'+(s.lab.bub.style.display===''?'【'+s.lab.bub.textContent+'】':'')+s.msg.textContent+'｜'+s.next.textContent}""",v)
     rods={}
     for v in [[80,1],[80,.9],[80,.7],[20,1]]:
-        g.evaluate("([p,e])=>{const s=S21;Object.assign(s.v,{phi:p,e:e,mu:0});s.changed();s.rebuild()}",v);g.locator('#s21 .rodb').click();g.wait_for_timeout(150)
+        g.evaluate("([p,e])=>{const s=S21;Object.assign(s.v,{phi:p,e:e,mu:0});s.changed();s.rebuild()}",v);g.locator('#s21 [data-slow=rod]').click();g.wait_for_timeout(150)
         rods['φ=%s e=%s'%tuple(v)]=g.evaluate("()=>{const s=S21;if(!s.rod){const t=s.stage.querySelector('.toast');return [s.state,t.textContent]}const f=s.factor(),z=s.nt.textContent,a=s.cam.az;s.stop();s.t=s.rod.b;s.rod.end=true;s.state='pause';s.label();s.draw();const m=s.msg.textContent,b=s.bPlay.textContent;s.toggle();const r=[f,z,a,b,m,s.rod===null,s.cam.az,s.factor()];s.reset();return r}")
     R['棒の部分だけスローで見る']=rods
     g.evaluate("activateMode('mode1')");g.wait_for_timeout(300)

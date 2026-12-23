@@ -25,7 +25,8 @@ var CAMPLAN = (function(){
     var C=D.C, L=C.loops, T=two? D.T : D.T1, xs=[], dt=0.02, n=Math.ceil(D.tEnd/dt)+1, i, k, S=[];
     T.segs.forEach(function(q,i){ if(q.tag.indexOf("loop")===0) xs.push(T.at(T.st[i]).x); });
     /* 広い画面では、止める位置を少し寄せて、間で動く長さを短くする */
-    var a=xs[0]-L[0], b=xs[2]+L[2], HL={x:(a+b)/2+(narrow? 0 : two? -0.9 : -0.1), y:L[0]*0.95, z:0.45}, HP={x:narrow? -0.25 : 0.95, y:1.5, z:0.2}, h1=two? 0 : T.at(0).y, HS={x:narrow? 1.5 : 1.9, y:h1*0.8, z:0.1};
+    /* HP・HS：はじめは、物体を放す手が入るように少し左上を見る。帰りの振り子は HP2 */
+    var a=xs[0]-L[0], b=xs[2]+L[2], RM=Math.max(L[0],L[1],L[2]), HL={x:(a+b)/2+(narrow? 0 : two? -1.2 : -0.1), y:RM*0.95, z:0.45}, HP={x:narrow? -0.8 : -0.15, y:1.75, z:0.2}, HP2={x:narrow? -0.25 : 0.95, y:1.5, z:0.2}, h1=two? 0 : T.at(0).y, HS={x:narrow? 0.6 : 1.1, y:h1*0.9, z:0.1};
     for(i=0;i<n;i++) S.push(sample(D,Math.min(D.tEnd,i*dt)));
     /* 主役が遠くの物体に替わる前後は、小球が画面にいなくてもよい（その 1.2 秒で次の物体へ動く） */
     var free=new Uint8Array(n); for(i=1;i<n;i++) if(Math.abs(S[i].x-S[i-1].x)>1.5) for(k=Math.max(0,i-30);k<Math.min(n,i+30);k++) free[k]=1;
@@ -38,8 +39,8 @@ var CAMPLAN = (function(){
     var P={}, mx=narrow? 3.05 : two? 4 : 3.6;
     [["x",mx,function(q){ return q.x; }],["y",1.5,function(q){ return q.y*0.8+0.35; }],["z",9,function(q){ return q.z; }]].forEach(function(K){ var f=[], w=[], lo=[], hi=[], g=K[0];
       S.forEach(function(q,i){ var v=K[2](q); f.push(v); w.push(1e-7); lo.push(free[i]? -99 : v-K[1]); hi.push(free[i]? 99 : v+K[1]); });
-      H.forEach(function(q){ var h=(q.k===1? HL : q.k===2? HP : HS)[g]; for(var i=q.a;i<=q.b;i++){ f[i]=h; w[i]=0; lo[i]=hi[i]=h; } });
-      P[g]=smooth(f,w,lo,hi,400); H.forEach(function(q){ var h=(q.k===1? HL : q.k===2? HP : HS)[g]; for(var i=q.a;i<=q.b;i++) P[g][i]=h; }); });
+      H.forEach(function(q){ var h=(q.k===1? HL : q.k===2? (q.a<5? HP : HP2) : HS)[g]; for(var i=q.a;i<=q.b;i++){ f[i]=h; w[i]=0; lo[i]=hi[i]=h; } });
+      P[g]=smooth(f,w,lo,hi,400); H.forEach(function(q){ var h=(q.k===1? HL : q.k===2? (q.a<5? HP : HP2) : HS)[g]; for(var i=q.a;i<=q.b;i++) P[g][i]=h; }); });
     var hold=new Uint8Array(n); H.forEach(function(q){ for(var i=q.a;i<=q.b;i++) hold[i]=1; });
     /* 3 次の補間（コマの間もなめらかに） */
     function ip(p,u){ var i=Math.floor(u), f=u-i, A=p[Math.max(0,i-1)], B=p[i], Q=p[Math.min(n-1,i+1)], E=p[Math.min(n-1,i+2)]; if(hold[i] && hold[Math.min(n-1,i+1)]) return B; return B+0.5*f*(Q-A+f*(2*A-5*B+4*Q-E+f*(3*(B-Q)+E-A))); }

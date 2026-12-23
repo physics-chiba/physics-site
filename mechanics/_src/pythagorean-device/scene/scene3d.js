@@ -2,7 +2,7 @@
    計算はしない。PHY.solve() の結果 D と、PHY.sample() のようす q を受け取って置くだけ。 */
 import * as THREE from 'three';
 
-const COL = { bg:'#eef1f4', floor:'#d9d9d6', rail:'#46525f', tie:'#c9b48c', post:'#c8ccd1', ball:'#f2a900', balls:['#f2a900','#8bc34a','#4fc3f7','#ef6f5e'], vel:'#1663b5',
+const COL = { bg:'#eef1f4', floor:'#d9d9d6', rail:'#46525f', tie:'#c9b48c', post:'#c8ccd1', ball:'#f2a900', balls:['#f2a900','#8bc34a','#ef6f5e'], vel:'#1663b5',
               U:'#63390c', spring:'#5b6470', plate:'#e9ecef', wall:'#aeb6bf', rough:'#b4451a', roughPl:'#c98a63', rod:'#a9713f', bob:'#54697f', block:'#cfd3d6', smooth:'#dfe3e7', mat:'#8fb7a0', bridge:'#7f8d9b', trail:'#d08b00' };
 const R = 0.15, GA = 0.09, RT = 0.022, DROP = Math.sqrt((R+RT)*(R+RT)-GA*GA);   // 2 本のレールの間かくの半分・太さ・中心から下がる高さ
 let FLOOR = -0.36;
@@ -95,11 +95,30 @@ export function create(host, opt){
     const th=-D.v.phi*Math.PI/180, g0=new THREE.Mesh(new THREE.SphereGeometry(R,30,20),mats.ghost), x0=D.xb+C.Lp*Math.sin(th), y0=D.yp-C.Lp*Math.cos(th); g0.position.set(x0,y0,0); world.add(g0);
     guides=[ dashed([V3(x0-.5,y0,0),V3(D.xWall,y0,0)],'#69717d',.12,.09), dashed([V3(x0-.5,BASE,.45),V3(D.xWall,BASE,.45)],COL.U,.16,.12) ];
     { const a=[]; for(let i=0;i<=40;i++){ const q=th*(1-i/40); a.push(V3(D.xb+C.Lp*Math.sin(q),D.yp-C.Lp*Math.cos(q),0)); } dashed(a,'#9aa4ae',.06,.08); }
-    dyn={ bob, str, rod, pv, balls:[0,1,2,3].map(i=>{ const m=new THREE.Mesh(new THREE.SphereGeometry(R,40,28),mats.balls[i]); m.castShadow=true; world.add(m); return m; }) };
+    dyn={ bob, str, rod, pv, balls:[0,1,2].map(i=>{ const m=new THREE.Mesh(new THREE.SphereGeometry(R,40,28),mats.balls[i]); m.castShadow=true; world.add(m); return m; }) };
     box={ x0:D.xb-C.Lp-.3, x1:D.xWall+.5, y0:FLOOR, y1:D.yp+.2, z0:-.5, z1:D.z+.4 }; vis=4.3; finish();
   }
   function pose2(q){ dyn.bob.position.set(q.P.x,q.P.y,0); const n=V3(q.P.nx,q.P.ny,0), L=D.C.Lp-R; dyn.str.scale.y=L; dyn.str.position.copy(dyn.pv).addScaledVector(n,-L/2); dyn.str.quaternion.setFromUnitVectors(V3(0,1,0),n);
     q.b.forEach((b,i)=>dyn.balls[i].position.set(b.x,b.y,b.z)); dyn.rod.rotation.z=-q.rod.psi; setSpring(q.xs); renderer.shadowMap.needsUpdate=SHADOW; }
+
+  /* はじめに物体を放す手（形は 38_hand.js）。つまんだ形と開いた形の間をつなぐ。h＝{x,y,z,op,away}、null なら隠す */
+  let HD=null;
+  function makeHand(H){
+    const b=s=>{ const t=atob(s), a=new Uint8Array(t.length); for(let i=0;i<t.length;i++) a[i]=t.charCodeAt(i); return a.buffer; }, fl=a=>Float32Array.from(a,x=>x/10000);
+    const v=fl(new Int16Array(b(H.v))), d=fl(new Int16Array(b(H.d))), g=new THREE.BufferGeometry(), skin=M('#e2a583',.55), nail=M('#f0c4b0',.35);
+    g.setAttribute('position',new THREE.BufferAttribute(v.slice(),3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b(H.f)),1));
+    const G=new THREE.Group(), m=new THREE.Mesh(g,skin); m.castShadow=true; m.frustumCulled=false; G.add(m);
+    const nl=H.nails[0].map(q=>{ const n=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),nail); n.scale.set(q[9]*.62,q[9]*.95,q[9]*.22); G.add(n); return n; });
+    [[1.56,1.70,.252,.265,'#f6f7f8',0],[1.66,9,.305,.74,'#2f4a6d',-.05]].forEach(q=>{ const c=new THREE.Mesh(new THREE.CylinderGeometry(q[3],q[2],q[1]-q[0],36),M(q[4],.8)); c.position.set(q[5]/2,(q[0]+q[1])/2,.03); c.rotation.z=-q[5]/(q[1]-q[0]); c.castShadow=true; G.add(c); });
+    scene.add(G); return { G, g, v, d, nl, op:-1 };
+  }
+  function hand(h, two){
+    if(!h){ if(HD) HD.G.visible=false; return; } if(!opt.hand) return; if(!HD) HD=makeHand(opt.hand); const { G,g,v,d,nl }=HD, op=h.op; G.visible=true;
+    const y=(two? V3(-.34,.94,-.08) : V3(-.42,.90,-.10)).normalize(), z=two? V3(-.55,-.1,.83) : V3(-.62,0,.78); z.addScaledVector(y,-z.dot(y)).normalize(); const x=y.clone().cross(z), a=(two? V3(-.8,.6,-.35) : V3(-.45,1,-.35)).normalize();
+    G.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z)); G.position.set(h.x,h.y,h.z).addScaledVector(a,h.away);
+    if(Math.abs(op-HD.op)<1e-3) return; HD.op=op; const p=g.attributes.position; for(let i=0;i<v.length;i++) p.array[i]=v[i]+d[i]*op; p.needsUpdate=true; g.computeVertexNormals();
+    nl.forEach((n,i)=>{ const A=opt.hand.nails[0][i], B=opt.hand.nails[1][i], q=k=>V3(A[k]+(B[k]-A[k])*op,A[k+1]+(B[k+1]-A[k+1])*op,A[k+2]+(B[k+2]-A[k+2])*op), N=q(3).normalize(), T=q(6); T.addScaledVector(N,-T.dot(N)).normalize(); n.position.copy(q(0)); n.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(T.clone().cross(N),T,N)); });
+  }
 
   function build(d, o){
     D = d; o = o||{}; FLOOR=-0.36; ball.visible=true; vis=3.9;
@@ -153,6 +172,6 @@ export function create(host, opt){
   const pv=V3(0,0,0);
   function project(x,y,z){ pv.set(x,y,z).project(cam); return { x:(pv.x+1)/2*W, y:(1-pv.y)/2*H, ok:pv.z<1&&pv.z>-1 }; }
   function render(){ renderer.render(scene,cam); }
-  return { base:BASE, setGuides:(top,base)=>{ guides[0].visible=top; guides[1].visible=base; }, build, pose, build2, pose2, trail, resize, view, project, render, setShadow:v=>{ SHADOW=v; renderer.shadowMap.enabled=v; mats.rail.needsUpdate=true; scene.traverse(o=>{ if(o.material) o.material.needsUpdate=true; }); },
+  return { base:BASE, setGuides:(top,base)=>{ guides[0].visible=top; guides[1].visible=base; }, build, pose, build2, pose2, hand, trail, resize, view, project, render, setShadow:v=>{ SHADOW=v; renderer.shadowMap.enabled=v; mats.rail.needsUpdate=true; scene.traverse(o=>{ if(o.material) o.material.needsUpdate=true; }); },
            info:()=>renderer.info.render, canvas:cv };
 }

@@ -4,10 +4,11 @@ const fs=require('fs'),path=require('path'),D=path.join(__dirname,'src');
 const r=n=>fs.readFileSync(path.join(D,n),'utf8').split('\r\n').join('\n');
 const sk='<div class="sk-page" role="status" aria-label="読みこみ中"></div>';
 const poster=r('poster_mode1.b64.txt').trim();   // 静止画は文字で持つ（jpg のままだと、PC へ写すときに来歴の情報がついて中身が変わるため）
-const JS=['10_core.js','30_physics.js','32_physics2.js','34_camera.js','36_study.js','40_ebar.js','42_vec.js','45_graph.js','50_sim.js','52_modes.js','80_page.js','81_chapter2.js','84_sitenav.js','85_design.js','86_secpin.js'];
+const JS=['10_core.js','30_physics.js','32_physics2.js','34_camera.js','36_study.js','38_hand.js','40_ebar.js','42_vec.js','45_graph.js','50_sim.js','52_modes.js','80_page.js','81_chapter2.js','84_sitenav.js','85_design.js','86_secpin.js'];
 const js=JS.map(r).join('\n').split('/*__POSTER__*/').join(poster).split('/*__POSTER2__*/').join(fs.existsSync(path.join(D,'poster_mode2.b64.txt'))? r('poster_mode2.b64.txt').trim() : '');
+const js2=js.split('/*__POSTER3__*/').join(fs.existsSync(path.join(D,'poster_mode1_pov.b64.txt'))? r('poster_mode1_pov.b64.txt').trim() : '').split('/*__POSTER4__*/').join(fs.existsSync(path.join(D,'poster_mode2_pov.b64.txt'))? r('poster_mode2_pov.b64.txt').trim() : '');   // 小球の後ろから追う動画の静止画
 const html=r('00_head.html')+'<style>'+r('katex.css')+'</style>\n<style>'+r('site.css')+r('15_page.css')+'</style>\n</head>\n<body id="top">\n'+
   '<header class="hero" id="hero"></header><nav class="tabs" id="tabs" aria-label="モードの切りかえ"></nav><div class="wrap" id="wrap">'+sk+'</div>\n'+
-  '<script>'+r('katex.js')+'</script>\n<script>'+r('scene.bundle.js').split('</script').join('<\\/script')+'</script>\n<script>\n'+js+'</script>\n'+r('99_footer.html')+'\n</body>\n</html>\n';
+  '<script>'+r('katex.js')+'</script>\n<script>'+r('scene.bundle.js').split('</script').join('<\\/script')+'</script>\n<script>\n'+js2+'</script>\n'+r('99_footer.html')+'\n</body>\n</html>\n';
 for(const t of ['physics-chiba.goatcounter.com','sg-glow']) if(!r('99_footer.html').includes(t)){ console.error('共通フッターがありません: '+t); process.exit(1); }
 const out=process.argv[2]||path.join(__dirname,'..','..','pythagorean-device.html'); fs.writeFileSync(out,html); console.log(out,Buffer.byteLength(html));

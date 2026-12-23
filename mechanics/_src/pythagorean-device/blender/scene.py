@@ -4,8 +4,8 @@ python scene.py <json> <出力フォルダ> [--engine CYCLES|EEVEE|WORKBENCH] [-
 import bpy,json,sys,os,math,time,shutil,argparse
 from mathutils import Vector,Matrix
 from bpy_extras.object_utils import world_to_camera_view
-a=argparse.ArgumentParser();a.add_argument('js');a.add_argument('out');a.add_argument('--engine',default='CYCLES');a.add_argument('--samples',type=int,default=8);a.add_argument('--size',default='1280x720');a.add_argument('--frames');a.add_argument('--range');a.add_argument('--bounces',type=int,default=3);a.add_argument('--blur',action='store_true');a.add_argument('--posonly',action='store_true');a.add_argument('--limit',type=float,default=0)
-A=a.parse_args();G=json.load(open(A.js));os.makedirs(A.out,exist_ok=True);W,H=map(int,A.size.split('x'));FR=G['frames'];M2=G['mode']==2;R=G['R'];FL=G['FL']
+a=argparse.ArgumentParser();a.add_argument('js');a.add_argument('out');a.add_argument('--engine',default='CYCLES');a.add_argument('--samples',type=int,default=8);a.add_argument('--size',default='1280x720');a.add_argument('--frames');a.add_argument('--range');a.add_argument('--bounces',type=int,default=3);a.add_argument('--blur',action='store_true');a.add_argument('--posonly',action='store_true');a.add_argument('--nohand',action='store_true');a.add_argument('--fov',type=float,default=0);a.add_argument('--zoom',type=float,default=1);a.add_argument('--limit',type=float,default=0)
+A=a.parse_args();G=json.load(open(A.js));A.nohand=A.nohand or bool(G.get('pov'));os.makedirs(A.out,exist_ok=True);W,H=map(int,A.size.split('x'));FR=G['frames'];M2=G['mode']==2;R=G['R'];FL=G['FL']
 V=lambda p:Vector((p[0],-p[2],p[1]))                      # 3D 版（y が上）→ Blender（z が上）
 bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;C=S.collection
 def lin(h): 
@@ -18,7 +18,7 @@ def mat(n,c,r=.5,m=0,coat=0,bump=None):
         N.links.new(tc.outputs['Object'],mp.inputs[0]);N.links.new(mp.outputs[0],t.inputs['Vector']);N.links.new(t.outputs['Fac'],rm.inputs[0]);rm.inputs[6].default_value=lin(c);rm.inputs[7].default_value=lin(bump[0]);N.links.new(rm.outputs[2],b.inputs['Base Color'])
     return q
 MT={'rail':mat('rail','#3c4753',.28,.75),'tie':mat('tie','#c79a62',.55,bump=('#94683a',(3,3,18))),'post':mat('post','#d9b98c',.5,bump=('#b98d58',(14,14,1.2))),'block':mat('block','#dfd9cd',.75),'wall':mat('wall','#8d97a3',.6),'plate':mat('plate','#eef0f2',.4),'spring':mat('spring','#59636f',.25,.85),'floor':mat('floor','#c6d2d9',.7),'rod':mat('rod','#a5642f',.4,coat=.4,bump=('#6f3c18',(10,10,1))),'bob':mat('bob','#4b6178',.22,.55),'string':mat('string','#5d4835',.8),'line':mat('line','#6d7681',.9)}
-BALL=[mat('b%d'%i,c,.22,0,.6) for i,c in enumerate(['#f2a900','#8bc34a','#4fc3f7','#ef6f5e'])]
+BALL=[mat('b%d'%i,c,.22,0,.6) for i,c in enumerate(['#f2a900','#8bc34a','#ef6f5e'])]
 gh=mat('ghost','#4b6178',.5);next(x for x in gh.node_tree.nodes if x.type=='BSDF_PRINCIPLED').inputs['Alpha'].default_value=.22
 def obj(n,me,m,p=(0,0,0)):
     o=bpy.data.objects.new(n,me);C.objects.link(o);o.location=p
@@ -98,15 +98,85 @@ FD=9.2*1.1;AZ0=-20;xs=[f['c']['x'] for f in FR];hx=next(f['c']['x'] for f in FR 
 g=[sm((x-hx)/(xm-hx)) for x in xs]                       # 宙返りより右にいる間だけ、カメラの位置に合わせて少し向きを変える（止まる所で変化も 0 になる）
 def camera(i):
     c=FR[i]['c'];w=(lambda u:u*u*u*(u*(6*u-15)+10))(max(0,min(1,(i-.4*fps)/(n0-.7*fps))));az=AZ0-8*g[i];el=12+0*w;d=math.exp(math.log(OV['d'])*(1-w)+math.log(FD)*w)
-    t=[OV['t'][j]*(1-w)+(c['x'],c['y']+.1,c['z'])[j]*w for j in range(3)]
+    d/=A.zoom;t=[OV['t'][j]*(1-w)+(c['x'],c['y']+.1,c['z'])[j]*w for j in range(3)]
     A_,E_=math.radians(az),math.radians(el);D=Vector((math.sin(A_)*math.cos(E_),math.sin(E_),math.cos(A_)*math.cos(E_)));p=Vector(t)+D*d;cam.location=V(p);cam.rotation_euler=(V(t)-V(p)).to_track_quat('-Z','Y').to_euler();return d
+# 小球の後ろから追うカメラ：主役の位置と進む向きをならして、その後ろ・少し上・少し手前に置く。上はいつも真上（宙返りでも画面を回さない＝酔いにくいように）。
+# ばねで折り返したところで、反対側（帰りの後ろ）に切りかえる
+if G.get('pov'):
+    # 見る向きが変わるので、床の端の向こうも床と同じ色にする（カメラから見える色だけ。照明は変えない）
+    out=next(n for n in w.node_tree.nodes if n.type=='OUTPUT_WORLD');lp=w.node_tree.nodes.new('ShaderNodeLightPath');b2=w.node_tree.nodes.new('ShaderNodeBackground');mxw=w.node_tree.nodes.new('ShaderNodeMixShader');b2.inputs[0].default_value=(.66,.655,.615,1)
+    N_l=w.node_tree.links;N_l.new(lp.outputs['Is Camera Ray'],mxw.inputs[0]);N_l.new(bg.outputs[0],mxw.inputs[1]);N_l.new(b2.outputs[0],mxw.inputs[2]);N_l.new(mxw.outputs[0],out.inputs[0])
+    cd.angle=math.radians(44);PT=[Vector((f['x'],f['y'],f['z'])) for f in FR]
+    iT=max(range(len(FR)),key=lambda i:FR[i]['xs'])
+    def gs(L,i,sg,lo,hi):
+        a=Vector((0,0,0));w=0
+        for j in range(-int(3*sg),int(3*sg)+1):
+            k=max(lo,min(hi,i+j));g_=math.exp(-j*j/2/sg/sg);a+=L[k]*g_;w+=g_
+        return a/w
+    N_=len(FR);PV=[None]*N_
+    for lo,hi,sx in((0,iT,1),(iT+1,N_-1,-1)):
+        P1=[gs(PT,i,.42*fps,lo,hi) for i in range(lo,hi+1)];n_=len(P1);DR=[]
+        for i in range(n_):
+            d_=P1[min(n_-1,i+3)]-P1[max(0,i-3)];d_.x=sx*max(.25,abs(d_.x));d_.y=max(-abs(d_.x),min(abs(d_.x),d_.y));d_.z=0;DR.append(d_.normalized())
+        for i in range(n_):
+            d_=gs(DR,i,.45*fps,0,n_-1).normalized();up_=0 if sx>0 else 1-sm(i/(1.8*fps));c_=P1[i]-d_*3.0+Vector((0,.95+.75*up_,1.15+1.0*up_));PV[lo+i]=(c_,P1[i]+d_*1.6+Vector((0,.05,0)))
+    def camera(i):
+        c_,t_=PV[i];cam.location=V(c_);cam.rotation_euler=(V(t_)-V(c_)).to_track_quat('-Z','Y').to_euler();return 3
 def pose(i):
     f=FR[i]
     if M2:
         for o,p in zip(B,f['b']):o.location=V(p)
         bob.location=V((*f['P'],0));g0b.hide_render=(bob.location-g0b.location).length<.3;d=bob.location-pv;st.location=pv+d.normalized()*(G['C']['Lp']-R)/2;st.scale=(1,1,(G['C']['Lp']-R)/G['C']['Lp']);st.rotation_quaternion=d.to_track_quat('Z','Y');rod.rotation_euler=(0,f['psi'],0)
     else:B[0].location=V((f['x'],f['y'],f['z']))
+    if not A.nohand:
+        h=handpose(i);rootH.location=(0,0,0) if h is None else V(h[0]);rootH.rotation_quaternion=HR.to_quaternion();k=None if h is None else round(h[1]*8)
+        if h is not None and not POS:hmesh(h[1])
+        for o in rootH.children:
+            if not o.name.startswith(('hand','nail')):o.hide_render=h is None
+        for kk,L in HO.items():
+            for o in L:o.hide_render=kk!=k
+        if M2 and i<n0 and h is None:h=(None,0,Vector((G['pv'][0],G['pv'][1]-G['C']['Lp'],0)),0)
+        if h is not None and h[2] is not None:
+            if M2:bob.location=V(h[2]);g0b.hide_render=(bob.location-g0b.location).length<.3;d=bob.location-pv;st.location=pv+d.normalized()*(G['C']['Lp']-R)/2;st.rotation_quaternion=d.to_track_quat('Z','Y')
+            else:B[0].location=V(h[2])
+        if not M2:B[0].hide_render=i<n0 and h is None
     spring(f['xs']);return camera(i)
+# 手：はじめに物体をつまんで運んできて（振り子は引き上げて）、手を放したところから運動が始まる。形は hand.py
+HT=dict(come=.9,grab=1.5,lift=2.7)                        # 秒：手が現れる・つかむ（モード 2）・出発点に着く
+def lerp(a,b,u):return Vector(a)*(1-u)+Vector(b)*u
+if not A.nohand:
+    sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import hand
+    skin=mat('skin','#d99a78',.46,0,.12);nail=mat('nail','#eab8a2',.25,0,.5);cuff=mat('cuff','#f1f3f5',.7);slv=mat('sleeve','#2f4a6d',.75)
+    b_=next(x for x in skin.node_tree.nodes if x.type=='BSDF_PRINCIPLED');b_.inputs['Subsurface Weight'].default_value=.12;b_.inputs['Subsurface Radius'].default_value=(.10,.04,.02)
+    rootH=bpy.data.objects.new('hand',None);C.objects.link(rootH);rootH.rotation_mode='QUATERNION';HO={}
+    def par(o):o.parent=rootH;return o
+    def hmesh(op):
+        k=round(op*8)
+        if k in HO:return HO[k]
+        v,f=hand.mesh(k/8);me=bpy.data.meshes.new('hand%d'%k);me.from_pydata([tuple(V(p)) for p in v],[],f.tolist());me.materials.append(skin);me.shade_smooth();o=par(bpy.data.objects.new('hand',me));C.objects.link(o);md=o.modifiers.new('s','SMOOTH');md.factor=.5;md.iterations=14
+        L=[o]
+        for q,n,t,rr in hand.nails(k/8):
+            nm=prim('nail',lambda b:(bmesh.ops.create_uvsphere(b,u_segments=20,v_segments=12,radius=1),bmesh.ops.scale(b,vec=(rr*.62,rr*.95,rr*.22),verts=b.verts)),nail);nm.shade_smooth();x=V(np_(q));N_=V(np_(n)).normalized();T_=V(np_(t)).normalized();B_=T_.cross(N_);mx=Matrix((B_,T_,N_)).transposed().to_4x4();mx.translation=x;z=link(nm,None,mx);z.parent=rootH;L.append(z)
+        HO[k]=L;return L
+    np_=lambda a:tuple(float(x) for x in a)
+    for p0,p1,ra,rb,m in(((0,1.56,.02),(0,1.70,.02),.252,.265,cuff),((0,1.66,.02),(-.05,9.0,.05),.305,.74,slv)):
+        me=prim('cuff',lambda b:bmesh.ops.create_cone(b,cap_ends=True,segments=40,radius1=ra,radius2=rb,depth=(V(p1)-V(p0)).length),m,.012);me.shade_smooth();o=link(me,(V(p0)+V(p1))/2);o.rotation_mode='QUATERNION';o.rotation_quaternion=(V(p1)-V(p0)).to_track_quat('Z','Y');o.parent=rootH
+    def frame(wd,th):                                      # 手首の向き wd・親指の向き th から、手の向きを作る
+        y=Vector(wd).normalized();z=(Vector(th)-y*Vector(th).dot(y)).normalized();x=y.cross(z);return Matrix((V(x),V(y),V(z))).transposed()@Matrix((V((1,0,0)),V((0,1,0)),V((0,0,1)))).transposed().inverted()
+    HR=frame((-.42,.90,-.10),(-.62,0,.78)) if not M2 else frame((-.34,.94,-.08),(-.55,-.1,.83))
+    AW=Vector((-.45,1.0,-.35)).normalized() if not M2 else Vector((-.8,.6,-.35)).normalized()     # 引き上げていく向き
+def handpose(i):
+    """(手の位置, 開き, 物体の位置, 振り子の角) を返す。物体の位置が None なら計算どおり"""
+    t=i/fps;tr=n0/fps;f=FR[i];o=(f['x'],f['y'],f['z']) if not M2 else (*f['P'],0)
+    if t<HT['come']:return None
+    if t<tr:
+        if not M2:
+            p=lerp((FR[0]['x']-1.3,FR[0]['y']+2.6,-.2),o,sm((t-HT['come'])/(HT['lift']-HT['come'])));return p,0,p,None
+        th0=FR[0]['th'];g=HT['grab'];th=th0*sm((t-g-.15)/(HT['lift']-g-.15));pv_=G['pv'];Lp=G['C']['Lp'];b=Vector((pv_[0]+Lp*math.sin(th),pv_[1]-Lp*math.cos(th),0))
+        u=sm((t-HT['come'])/(g-HT['come']));return b+AW*2.6*(1-u),1-sm((t-g+.15)/.3),b,th
+    s0=FR[0];q=Vector((s0['x'],s0['y'],s0['z'])) if not M2 else Vector((*s0['P'],0));d=t-tr;op=sm(d/.30)
+    if d>2.0:return None
+    return q+AW*3.4*sm((d-.16)/1.5),op,None,None
 # 描き方
 E=A.engine;r=S.render;r.image_settings.file_format='PNG';r.image_settings.compression=15;r.use_persistent_data=True;S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Punchy';S.view_settings.exposure=.55
 if E=='CYCLES':
@@ -119,10 +189,11 @@ else:
 idx=list(range(len(FR)))
 if A.frames:idx=[int(x) for x in A.frames.split(',')]
 if A.range:x,y=A.range.split(':');idx=idx[int(x):int(y)]
-pos={};T0=time.time();n=0;key={};prev=None
+POS=True;pos={};T0=time.time();n=0;key={};prev=None
 for i in range(len(FR)):
-    pose(i);bpy.context.view_layer.update();f=FR[i];P=lambda p:(lambda q:[round(q.x*W,2),round((1-q.y)*H,2)])(world_to_camera_view(S,cam,V(p)));pos[i]=dict(c=P((f['x'],f['y'],f['z'])),up=P((f['x'],f['y']+R,f['z'])),v=P((f['x']+f['vx']*.05,f['y']+f['vy']*.05,f['z']+f['vz']*.05)),key=[round(x,5) for x in (*cam.location,*cam.rotation_euler,f['t'])])
+    pose(i);bpy.context.view_layer.update();f=FR[i];P=lambda p:(lambda q:[round(q.x*W,2),round((1-q.y)*H,2)])(world_to_camera_view(S,cam,V(p)));pos[i]=dict(c=P((f['x'],f['y'],f['z'])),up=P((f['x'],f['y']+R,f['z'])),v=P((f['x']+f['vx']*.05,f['y']+f['vy']*.05,f['z']+f['vz']*.05)),key=[round(x,5) for x in (*cam.location,*cam.rotation_euler,f['t'],*((lambda h:(9,9,9,9) if h is None else (*(h[0] or (8,8,8)),h[1]))(handpose(i)) if not A.nohand else ()))])
 json.dump(pos,open(os.path.join(A.out,'pos.json'),'w'))
+POS=False
 if A.posonly:sys.exit()
 for i in idx:
     fn=os.path.join(A.out,'%05d.png'%i)

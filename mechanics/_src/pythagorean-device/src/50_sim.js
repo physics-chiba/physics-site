@@ -8,33 +8,33 @@ var SIMS = [];
 var VIEWS = { diag:{az:-26,el:17}, side:{az:0,el:1}, top:{az:0,el:86} };
 function numU(x,d,u){ return fx(x,d)+' <small>'+u+'</small>'; }
 
-function H_pdplay(first){
+function H_pdplay(first,o){
   return '<div class="pdplay"><button class="b play" type="button"'+(first? ' id="bPlay"' : '')+'>▶ スタート</button>'+
     '<span class="spdl">再生速度</span><span class="spd" role="group" aria-label="再生速度"><button type="button" data-r="1" aria-pressed="true">1倍</button><button type="button" data-r="0.5" aria-pressed="false">0.5</button><button type="button" data-r="0.25" aria-pressed="false">0.25</button></span>'+
-    '<button class="b rst" type="button">↺ リセット</button>'+
+    '<button class="b rst" type="button">↺ リセット</button><span class="slowg">'+(o.two? '<button class="slowb" type="button" data-slow="rod">棒の部分だけスローで見る</button>' : '')+'<button class="slowb" type="button" data-slow="spring">ばねの部分だけスローで見る</button></span>'+
     '<label class="tb"><span>時間</span><input type="range" min="0" max="1000" step="1" value="0" aria-label="時間"><output>0.00 s</output></label></div>';
 }
 function H_pdstage(o){
   return '<div class="pdrow"><div class="pdstage"><canvas class="gl" aria-label="'+o.aria+'"></canvas><canvas class="ov"></canvas><canvas class="eb"></canvas>'+
     '<button class="gbtn" type="button" aria-pressed="false" title="K・U・E を重ねた図を表示する"><span>グラフを表示</span></button>'+
     '<div class="pdview"><button class="b v on" type="button" data-v="diag">ななめ</button><button class="b v" type="button" data-v="side">横から</button><button class="b v" type="button" data-v="top">上から</button>'+
-    H_chk("follow","小球を追う",true)+H_chk("guide","基準線を表示",true)+H_chk("vel","速度を表示",true)+H_chk("force","力を表示",false)+(o.bridge? H_chk("bridge","ジャンプの間をレールでつなぐ",false) : '')+(o.two? '<button class="b rodb" type="button">棒の部分だけスローで見る</button>' : '')+'</div>'+
+    H_chk("follow","小球を追う",true)+H_chk("guide","基準線を表示",true)+H_chk("vel","速度を表示",true)+H_chk("force","力を表示",false)+(o.bridge? H_chk("bridge","ジャンプの間をレールでつなぐ",false) : '')+'</div>'+
     '<div class="pdzoom" role="group" aria-label="拡大と縮小"><button type="button" data-z="-1" aria-label="縮小">−</button><input type="range" min="-100" max="100" step="1" value="0" aria-label="拡大・縮小"><button type="button" data-z="1" aria-label="拡大">＋</button></div>'+
     '<div class="pdmap" role="group" aria-label="コースのどこを見ているか"><button type="button" data-m="-1" aria-label="左を見る">◀</button><canvas></canvas><button type="button" data-m="1" aria-label="右を見る">▶</button></div></div>'+
     '<div class="pdgraph" hidden><p class="gt">'+tex("K")+'・'+tex("U")+'・'+tex("E")+' を重ねた図</p><canvas></canvas><p class="gl2"><span class="k">'+tex("K")+' 運動エネルギー</span><span class="u">'+tex("U")+' 位置エネルギー</span><span class="e">'+tex("E=K+U")+'</span><button type="button" class="grs">スケールをリセット</button></p></div></div>'+
     '<div class="pdeq" aria-live="off"><span class="ph"></span><span class="fm"></span><span class="nt"></span></div><div class="pdval"></div><p class="pdnote"></p><p class="pdnext" role="status"></p>';
 }
 
-function PdSim(id, opt){ this.id=id; this.o=opt; this.v=Object.assign({},opt.def); this.t=0; this.a=0; this.b=0; this.rate=1; this.state="idle"; this.view0="diag"; this.cam=Object.assign({},VIEWS[this.view0]); this.zoom=1; this.px=0; this.py=0; this.follow=true; this.lead=0; this.free=null; this.endUp=0; this.showG=true; this.showV=true; this.showF=false; this.rod=null; this.dirty=true; SIMS.push(this); }
+function PdSim(id, opt){ this.id=id; this.o=opt; this.v=Object.assign({},opt.def); this.t=0; this.a=0; this.b=0; this.rate=1; this.state="idle"; this.view0="diag"; this.cam=Object.assign({},VIEWS[this.view0]); this.zoom=1; this.px=0; this.py=0; this.follow=true; this.lead=0; this.free=null; this.endUp=0; this.hd=1; this.showG=true; this.showV=true; this.showF=false; this.rod=null; this.dirty=true; SIMS.push(this); }
 PdSim.prototype.init = function(root){
   var s=this, o=this.o; this.root=root; var q=function(x){ return root.querySelector(x); };
   this.stage=q(".pdstage"); this.gl=q("canvas.gl"); this.ov=q("canvas.ov"); this.eb=q("canvas.eb"); this.bPlay=q(".play"); this.tr=q(".tb input"); this.to=q(".tb output");
   this.ph=q(".pdeq .ph"); this.fm=q(".pdeq .fm"); this.nt=q(".pdeq .nt"); this.val=q(".pdval"); this.note=q(".pdnote"); this.next=q(".pdnext"); this.res=q(".pdres"); this.msg=q(".pdres .pdmsg"); this.gp=q(".pdgraph"); this.gb=q(".gbtn"); this.zr=q(".pdzoom input"); this.map=q(".pdmap canvas");
-  try{ this.S=SCENE3D.create(this.stage,{keep:!!window.__KEEP}); }
+  try{ this.S=SCENE3D.create(this.stage,{hand:HANDSHAPE,keep:!!window.__KEEP}); }
   catch(e){ this.S=null; [this.gl,this.ov,this.eb,q(".pdview"),q(".pdzoom")].forEach(function(x){ x.hidden=true; }); this.stage.insertAdjacentHTML("beforeend",'<p class="pdnogl">このブラウザでは 3D の図を表示できません。別のブラウザ（Chrome・Edge・Safari の新しい版）で開いてください。</p>'); }
   /* 図の中の文字 */
-  this.lab={}; [["bub","pdbub"],["h0",""],["zero","u"],["rough","r"],["end",""],["n0",""],["n1",""],["n2",""],["n3",""],["n4",""]].forEach(function(x){ var d=document.createElement("div"); d.className="pdlab "+x[1]; d.style.display="none"; s.stage.appendChild(d); s.lab[x[0]]=d; });
-  this.lab.zero.innerHTML='基準面 '+tex("h=0"); if(o.two) ["振り子","1","2","3","4"].forEach(function(n,i){ var d=s.lab["n"+i]; d.textContent=n; if(i) d.classList.add("num"); });
+  this.lab={}; [["bub","pdbub"],["h0",""],["zero","u"],["rough","r"],["end",""],["n0",""],["n1",""],["n2",""],["n3",""]].forEach(function(x){ var d=document.createElement("div"); d.className="pdlab "+x[1]; d.style.display="none"; s.stage.appendChild(d); s.lab[x[0]]=d; });
+  this.lab.zero.innerHTML='基準面 '+tex("h=0"); if(o.two) ["振り子","1","2","3"].forEach(function(n,i){ var d=s.lab["n"+i]; d.textContent=n; if(i) d.classList.add("num"); });
   /* 値 */
   var J=function(t){ return '<small class="jn">（'+t+'）</small>'; };
   var cells=[["v","速さ "+tex("v"),""]].concat(o.two? [] : [["h","高さ "+tex("h"),""],["x","ばねの縮み "+tex("x"),""]],[["K",tex("K")+J(o.two? '運動：小球・振り子' : '運動エネルギー'),"k"]],o.two? [["Kr",tex("K")+J('運動：棒'),"k"]] : [],[["Ug",tex("U_g")+J('重力'),"u"],["Us",tex("U_k")+J('ばね'),"u"],["E",tex("E")+J('力学的エネルギー'),"e"]],o.friction? [["L","失われた分","l"]] : []);
@@ -43,7 +43,7 @@ PdSim.prototype.init = function(root){
   this.W={}; o.sliders.forEach(function(k){ var F={h0:function(x){ return fx(x,1)+" m"; }, th:function(x){ return fx(x,0)+"°"; }, phi:function(x){ return fx(x,0)+"°"; }, k:function(x){ return fx(x,0)+" N/m"; }, mu:function(x){ return fx(x,1); }, e:function(x){ return fx(x,1); }}[k];
     s.W[k]=wireSlider(root,k,F,function(x){ s.v[k]=x; s.changed(); }); });
   if(q('[data-chk="bridge"]')) this.cBridge=wireChk(root,"bridge",function(on){ s.v.bridge=on; s.changed(); });
-  if(q('.rodb')) q('.rodb').addEventListener("click",function(){ s.playRod(); });
+  root.querySelectorAll('.slowb').forEach(function(b){ b.addEventListener("click",function(){ s.playSlow(b.dataset.slow); }); });
   this.cFollow=wireChk(root,"follow",function(on){ s.follow=on; s.free=null; s.lead=on && (s.t>s.a || s.state==="run")? 1 : 0; s.draw(); });
   this.cG=wireChk(root,"guide",function(on){ s.showG=on; s.draw(); });
   this.cVel=wireChk(root,"vel",function(on){ s.showV=on; s.draw(); }); this.cF=wireChk(root,"force",function(on){ s.showF=on; s.draw(); });
@@ -100,23 +100,33 @@ PdSim.prototype.label = function(){ var s=this.state; this.bPlay.innerHTML= s===
 PdSim.prototype.stop = function(){ cancelAnimationFrame(this.raf); };
 PdSim.prototype.reset = function(){ this.stop(); this.endRod(); this.t=this.a; this.lead=0; if(this.follow) this.free=null; this.state="idle"; this.label(); this.draw(); };
 PdSim.prototype.pause = function(){ this.stop(); this.state="pause"; this.label(); };
-/* 棒の部分だけ、近くから 1/10 の速さで見る（モード 2）。終わったら一時停止し、▶ 再開で元の視点と速さに戻る */
+/* 棒の部分・ばねの部分だけ、横の近くから 1/10 の速さで見る。終わったら一時停止し、▶ 再開で元の視点と速さに戻る */
 PdSim.prototype.factor = function(){ return this.rod && this.state!=="done" ? 0.1 : 1; };
-PdSim.prototype.playRod = function(){ this.endRod(); var D=this.ensure(), R=D.ev.filter(function(q){ return q.kind==="rod"; }), s=this;
-  if(!R.length){ toast(this.stage,"この設定では、小球が棒まで届かない。"); return; }
-  var h4=R.filter(function(q){ return q.a===3; })[0], fl=D.ev.filter(function(q){ return q.kind==="fall" && q.a===2; })[0], b=Math.max(h4? h4.t+0.14 : R[0].t+0.6, fl? fl.t+0.4 : 0);
-  this.stop(); this.rod={a:R[0].t-0.12, b:Math.min(b,this.b), cam:Object.assign({},this.cam), zoom:this.zoom, px:this.px, py:this.py, h4:h4, h3:R[0], fl:fl}; this.cam=Object.assign({},VIEWS.side); this.zoom=1; this.px=this.py=0; this.markView(); this.t=this.rod.a; this.state="idle"; this.toggle(); };
+PdSim.prototype.playSlow = function(kind){ this.endRod(); var D=this.ensure(), G=this.G, E=this.o.engine, two=this.o.two, s=this, w;
+  if(kind==="rod"){ var R=D.ev.filter(function(q){ return q.kind==="rod"; }); if(!R.length){ toast(this.stage,"この設定では、小球が棒まで届かない。"); return; }
+    var h4=R.filter(function(q){ return q.a===2; })[0], fl=D.ev.filter(function(q){ return q.kind==="fall" && q.a===1; })[0];
+    w={a:R[0].t-0.14, b:Math.max(h4? h4.t+0.16 : R[0].t+0.6, fl? fl.t+0.4 : 0), h4:h4, h3:R[0], fl:fl, fc:{x:G.xp,y:0.42,z:G.z}, zm:1.6}; }
+  else { var a=two? (D.ev.filter(function(q){ return q.kind==="spring"; })[0]||{}).t : D.ev.tSpring; if(a===undefined){ toast(this.stage,"この設定では、小球がばねまで届かない。"); return; }
+    var e=a+0.002, xm=0, q; while(e<D.tEnd && (q=E.sample(D,e)).xs>0){ xm=Math.max(xm,q.xs); e+=0.001; }
+    w={a:a-0.09, b:e+0.10, xm:xm, dt:e-a, v:E.sample(D,a-0.002).speed, fc:{x:G.xSpring+0.35,y:(two? G.C.H : 0)+0.22,z:two? G.z : G.lip2.z}, zm:1.9}; }
+  this.stop(); this.rod=Object.assign(w,{kind:kind, b:Math.min(w.b,this.b), cam:Object.assign({},this.cam), zoom:this.zoom, px:this.px, py:this.py}); this.cam=Object.assign({},VIEWS.side); this.zoom=1; this.px=this.py=0; this.markView(); this.t=this.rod.a; this.state="idle"; this.toggle(); };
+/* はじめに物体を放す手。hd＝手が来てつまむまで（0〜1）、そのあとは時刻 t で決まる（開いて、上へ引っこむ）。{x,y,z,op（0 つまむ〜1 開く）,away（離れている長さ）} */
+var NOMOVE = !!(window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches);
+PdSim.prototype.handNow = function(){ var S=function(x){ x=clamp(x,0,1); return x*x*(3-2*x); }, t=this.t, G=this.G, p, th; if(this.rod || NOMOVE) return null;
+  if(t<=this.a+1e-9){ if(this.state!=="run" && this.state!=="pause") return null; } else if(t>1.9) return null;
+  if(this.o.two){ th=-this.v.phi*Math.PI/180; p={x:G.xb+G.C.Lp*Math.sin(th),y:G.yp-G.C.Lp*Math.cos(th),z:0}; } else p=G.T1.at(0);
+  return t<=this.a+1e-9? {x:p.x,y:p.y,z:p.z,op:1-S((this.hd-0.42)/0.25),away:2.8*(1-S(this.hd/0.55))} : {x:p.x,y:p.y,z:p.z,op:S(t/0.3),away:3.4*S((t-0.16)/1.5)}; };
 PdSim.prototype.endRod = function(){ var w=this.rod; if(!w) return; this.rod=null; this.cam=w.cam; this.zoom=w.zoom; this.px=w.px; this.py=w.py; this.markView(); };
 function toast(host,text){ var el=host.querySelector(":scope > .toast"); if(!el){ el=document.createElement("div"); el.className="toast"; el.setAttribute("role","status"); host.appendChild(el); } el.textContent=text; el.classList.remove("show"); void el.offsetWidth; el.classList.add("show"); clearTimeout(el._tm); el._tm=setTimeout(function(){ el.classList.remove("show"); },2600); }
 PdSim.prototype.toggle = function(){
   if(this.state==="run"){ this.pause(); return; }
   var s=this; SIMS.forEach(function(x){ if(x!==s && x.state==="run") x.pause(); });
-  this.ensure(); if(this.rod && this.rod.end) this.endRod(); if(this.state==="done") this.t=this.a; this.state="run"; if(this.follow && this.free){ this.free=null; if(this.t>this.a) this.lead=1; } if(!this.follow || this.rod) this.lead=1; this.label();
+  this.ensure(); if(this.rod && this.rod.end) this.endRod(); if(this.state==="done") this.t=this.a; if(this.state!=="pause") this.hd=this.t<=this.a+1e-9 && !this.rod && !NOMOVE? 0 : 1; this.state="run"; if(this.follow && this.free){ this.free=null; if(this.t>this.a) this.lead=1; } if(!this.follow || this.rod) this.lead=1; this.label();
   var bar=this.root.querySelector(".pdplay"); window.scrollTo({top:window.pageYOffset+bar.getBoundingClientRect().top-tabbarH()-8, behavior:"auto"});
   var last=0, slow=0, n=0;
   var loop=function(ts){ if(s.state!=="run") return; var raw=last? (ts-last)/1000 : 0; last=ts;
     if(raw>0 && !s.lowQ){ n++; if(raw>0.042) slow++; if(n>=40){ if(slow>24){ s.lowQ=true; if(s.S){ s.S.setShadow(false); s.size(); } } n=slow=0; } }   /* 遅い端末では、影と細かさを落とす */
-    if(s.lead<1){ s.lead=Math.min(1,s.lead+Math.min(0.06,raw)/0.9); s.draw(); s.raf=requestAnimationFrame(loop); return; }   /* 先にカメラが場面へ寄り、止まってから小球が動き出す */
+    if(s.lead<1 || s.hd<1){ s.lead=Math.min(1,s.lead+Math.min(0.06,raw)/0.9); s.hd=Math.min(1,s.hd+Math.min(0.06,raw)/1.3); s.draw(); s.raf=requestAnimationFrame(loop); return; }   /* 先にカメラが場面へ寄り、手が物体をつまむ。手を放すと動き出す */
     var lim=s.rod? s.rod.b : s.b; s.t=Math.min(lim, s.t+Math.min(0.06,raw)*s.rate*s.factor()); if(s.rod && s.t>=lim-1e-9){ s.rod.end=true; s.state="pause"; s.label(); } else if(s.t>=s.b-1e-9){ s.state="done"; s.label(); }
     s.draw(); if(s.state==="run") s.raf=requestAnimationFrame(loop); };
   this.raf=requestAnimationFrame(loop);
@@ -152,7 +162,7 @@ PdSim.prototype.drawMap = function(q){ var c=this.map.getContext("2d"), G=this.G
 PdSim.prototype.forces = function(q){ var g=9.8, R=0.15, F=[], o=this.o, D=this.G, s=this; if(q.tag==="rod") return []; F.push({k:"mg",parts:[["mg",true]],p:[q.x,q.y],d:[0,-1],mag:1});
   if(q.tag==="pend"){ var L=D.C.Lp; F.push({k:"S",parts:[["S",true]],p:[q.x+q.nx*R,q.y+q.ny*R],d:[q.nx,q.ny],mag:Math.max(0,q.ny+q.speed*q.speed/g/L)}); return F; }
   if(q.air) return F; if(q.tag==="pit"||q.tag==="rest"){ F.push({k:"N",parts:[["N",true]],p:[q.x,q.y-R],d:[0,1],mag:1}); return F; }
-  var T=o.two? (q.main===4? D.U : D.T) : (this.D? (this.D.pieces.filter(function(p){ return p.kind==="track" && s.lt()<=p.t[p.t.length-1]+1e-9; })[0]||{}).T : D.T1); if(!T) T=D.T1; var sq=o.two? q.b[q.main-1].s : q.s, h=1e-3, a=T.at(clamp(sq-h,0,T.len)), b=T.at(clamp(sq+h,0,T.len)), ds=Math.min(T.len,sq+h)-Math.max(0,sq-h);
+  var T=o.two? (q.main===3? D.U : D.T) : (this.D? (this.D.pieces.filter(function(p){ return p.kind==="track" && s.lt()<=p.t[p.t.length-1]+1e-9; })[0]||{}).T : D.T1); if(!T) T=D.T1; var sq=o.two? q.b[q.main-1].s : q.s, h=1e-3, a=T.at(clamp(sq-h,0,T.len)), b=T.at(clamp(sq+h,0,T.len)), ds=Math.min(T.len,sq+h)-Math.max(0,sq-h);
   var N=q.ny+q.speed*q.speed*((b.tx-a.tx)*q.nx+(b.ty-a.ty)*q.ny)/ds/g; if(q.tag==="bridge" && N<0.02) N=0; F.push({k:"N",parts:[["N",true]],p:[q.x-q.nx*R,q.y-q.ny*R],d:[q.nx,q.ny],mag:Math.max(0,N)});
   if(q.tag==="rough" && this.v.mu>0 && q.speed>0) F.push({k:"fr",parts:[["μ′N",true]],p:[q.x,q.y-R],d:[-Math.sign(q.vx),0],mag:this.v.mu*Math.max(0,N)}); if(q.xs>0) F.push({k:"k",parts:[["kx",true]],p:[q.x+R,q.y],d:[-1,0],mag:this.v.k*q.xs/g}); return F; };
 PdSim.prototype.draw = function(){
@@ -160,9 +170,9 @@ PdSim.prototype.draw = function(){
   var q=this.now(), D=this.D, S=this.S, G=this.G, s=this, o=this.o;
   this.endLine(q);
   if(S){
-    if(o.two) S.pose2(q); else { S.pose(q);
+    S.hand(this.handNow(),!!o.two); if(o.two) S.pose2(q); else { S.pose(q);
       var tr=[]; if(D && o.friction && !this.v.bridge && !D.ev.reached) D.pieces.forEach(function(p){ if(p.kind==="air" && p.back) for(var a=p.t0;a<=Math.min(p.t1,s.t);a+=0.03) tr.push(PHY.sample(D,a)); }); S.trail(tr); }
-    var u=this.follow? this.lead : 0, fc=this.free || (u>0 && !this.rod)? this.shotNow() : null, zm=this.zoom; u=this.free? 1 : u*u*(3-2*u); if(this.rod){ u=1; fc={x:G.xp,y:0.42,z:G.z}; zm*=1.6; }
+    var u=this.follow? this.lead : 0, fc=this.free || (u>0 && !this.rod)? this.shotNow() : null, zm=this.zoom; u=this.free? 1 : u*u*(3-2*u); if(this.rod){ u=1; fc=this.rod.fc; zm*=this.rod.zm; }
     this.cam.padR=this.bw+this.gw+14; this.cam.padL=this.w<560? 6 : 26; this.cam.zoom=zm; this.cam.px=this.px; this.cam.py=this.py; S.view(this.cam,fc,u); S.setGuides(this.guideOn() || this.endUp>0, this.guideOn()); S.render(); this.drawMap(q); this.labels(q);
     var v=this.ov.getContext("2d"); v.setTransform(this.ebd,0,0,this.ebd,0,0); v.clearRect(0,0,this.w,this.h); drawVectors(v,q,this.showF? this.forces(q) : null,this.showV && this.lab.bub.style.display==="none",S.project,0.15);
     var c=this.eb.getContext("2d"); c.setTransform(this.ebd,0,0,this.ebd,0,0); c.clearRect(0,0,this.bw,this.bh); energyBar(c,this.bw/2-18,14,this.bh-24,30,q,G.E0*1.05,o.friction? G.E0 : undefined);
@@ -175,7 +185,7 @@ PdSim.prototype.draw = function(){
   set("v",numU(this.loop && this.state==="done"? 0 : q.speed,2,"m/s")); if(!o.two){ set("h",numU(q.y,2,"m")); set("x",numU(q.xs,2,"m")); } else set("Kr",numU(q.Kr,1,"J")); set("K",numU(q.K,1,"J")); set("Ug",numU(q.Ug,1,"J")); set("Us",numU(q.Us,1,"J")); set("E",numU(q.E,1,"J")); set("L",numU(Math.max(0,G.E0-q.E),1,"J"));
   var tt=this.t-this.a, TT=this.b-this.a; this.to.textContent=fx(tt,2)+" s"; if(document.activeElement!==this.tr || this.state==="run") this.tr.value=TT>0? tt/TT*1000 : 0; this.tr.style.setProperty("--p",(TT>0? tt/TT*100 : 0).toFixed(1)+"%");
   if(this.cBridge) this.root.querySelector('[data-chk="bridge"]').classList.toggle("pushme", this.state==="done" && !this.v.bridge && this.v.mu>0);
-  var m=o.msg(this,q), nx=o.next(this)||''; if(this._m!==m){ this._m=m; this.msg.innerHTML=m; this.res.hidden=!m; } if(this._x!==nx){ this._x=nx; this.next.innerHTML=nx? '<span>'+nx+'</span>' : ''; }
+  var m=o.msg(this,q), nx=(this.rod? (this.rod.end? '「再開」を押すと、続きがふつうの速さで動く。' : '') : o.next(this))||''; if(this._m!==m){ this._m=m; this.msg.innerHTML=m; this.res.hidden=!m; } if(this._x!==nx){ this._x=nx; this.next.innerHTML=nx? '<span>'+nx+'</span>' : ''; }
 };
 /* 3D の点に、文字を重ねる。操作ボタン・縦バーの下や、図の外に来るものは出さない */
 PdSim.prototype.labels = function(q){

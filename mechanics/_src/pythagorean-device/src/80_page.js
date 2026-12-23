@@ -2,7 +2,7 @@
    80_page.js：ページの骨組み（ヒーロー・タブ列・章の扉・節のカード・目次・アドレス #1-1）
    thermal-energy の 80_page.js と同じ作り。
    ========================================================================= */
-var VIDEO = { ready:true, src:"pythagorean-device_files/mode1.mp4", ready2:true, src2:"pythagorean-device_files/mode2.mp4" };   /* 2026-12-23 に入れた。false にすると、動画の代わりに静止画だけになる */
+var VIDEO = { ready:true, src:"pythagorean-device_files/mode1.mp4", ready2:true, src2:"pythagorean-device_files/mode2.mp4", pov:true, povsrc:"pythagorean-device_files/mode1_pov.mp4", povsrc2:"pythagorean-device_files/mode2_pov.mp4" };   /* 2026-12-23 に入れた。false にすると、動画の代わりに静止画だけになる */
 var MODES = [
   {id:"mode1", name:"物理基礎", en:"Rail, Loops, Jump and Spring",
    secs:["s11","s12"]}
@@ -14,7 +14,7 @@ var DEFS = {
       '<div class="qcard"><p class="qt">谷底での速さ</p><p>'+tex("h=0")+' なので '+tex("\\tfrac{1}{2}mv^2=mgh_0")+'。</p><div class="qeq">'+tex("v=\\sqrt{2gh_0}",true)+'</div><p class="live lv"></p><p>斜面の角 '+tex("\\theta")+' は式に出てこない。急な斜面でも緩やかな斜面でも、谷底での速さは同じ。</p></div>'+
       '<div class="qcard"><p class="qt">ばねが一番縮んだとき</p><p>一瞬止まる（'+tex("v=0")+'）ので '+tex("\\tfrac{1}{2}kx^2=mgh_0")+'。</p><div class="qeq">'+tex("x=\\sqrt{\\dfrac{2mgh_0}{k}}",true)+'</div><p class="live lx"></p><p>硬いばねほど縮みは小さいが、蓄えるエネルギーは同じ。</p></div>'; }},
   s12:{num:2, mode:0, title:"摩擦あり", sim:S12,
-    opts:'', study:["slope","loopK","jump","fric","springK"], sliders:H_slider("mu","動摩擦係数 $\\mu'$",0,0.5,0.1,0.3)+H_slider("h0","出発点の高さ $h_0$",3.5,5,0.1,4)+H_slider("k","ばね定数 $k$",100,400,50,200),
+    opts:'', study:["slope","loopK","jump","fric","springK"], sliders:H_slider("mu","動摩擦係数 $\\mu'$",0,0.6,0.1,0.5)+H_slider("h0","出発点の高さ $h_0$",3.5,5,0.1,4)+H_slider("k","ばね定数 $k$",100,400,50,200),
     right:function(){ return '<div class="qcard"><p class="qt">力学的エネルギーの変化</p><p>動摩擦力 '+tex("\\mu' N=\\mu' mg")+' は、動く向きと逆にはたらく。粗い面を合計 '+tex("s")+' だけ滑ると、動摩擦力がした仕事の分だけ力学的エネルギーが変わる。</p><div class="qeq">'+tex("E-mgh_0=-\\mu' mgs",true)+'</div></div>'+
       '<div class="qcard"><p class="qt">戻ってくる高さ '+tex("h'")+'（レールでつないだとき）</p><p>長さ '+tex("\\ell")+' の粗い面を往復で 2 回通るので '+tex("s=2\\ell")+'。</p><div class="qeq">'+tex("mgh'-mgh_0=-2\\mu' mg\\ell",true)+tex("h'=h_0-2\\mu'\\ell",true)+'</div><p class="live lh"></p><p>質量 '+tex("m")+' もばね定数 '+tex("k")+' も式に残らない。</p></div>'; }}
 };
@@ -22,20 +22,27 @@ var CIRC = "①②③④⑤⑥⑦⑧⑨";
 function secAddr(sid){ var d=DEFS[sid]; return (d.mode+1)+"-"+d.num; }
 function secHTML(sid, first){ var d=DEFS[sid];
   return '<article class="sec full" id="'+sid+'"><div class="sL"><div class="sechead"><span class="secnum">'+CIRC[d.mode]+'-'+d.num+'</span><h2>'+d.title+'</h2></div>'+
-    '<div class="ctrls"><div class="row1 row1b">'+H_reset()+d.opts+'</div><div class="row2 pd" style="--c:'+d.sim.o.sliders.length+'">'+d.sliders+'</div></div>'+H_pdplay(first)+H_pdstage(d.sim.o)+'</div>'+
+    '<div class="ctrls">'+(d.opts? '<div class="row1 row1b">'+d.opts+'</div>' : '')+'<div class="row2 pd" style="--c:'+d.sim.o.sliders.length+'">'+d.sliders+H_reset()+'</div></div>'+H_pdplay(first,d.sim.o)+H_pdstage(d.sim.o)+'</div>'+
     '<div class="kai"><div class="kaibar"><button type="button" class="kb" aria-expanded="false" data-p="0">解説<small>（クリックで開く）</small></button><button type="button" class="kb" aria-expanded="false" data-p="1">それぞれの物理について勉強する<small>（クリックで開く）</small></button></div><div class="kp sR" hidden><div class="qcard pdres" hidden><p class="qt">いまの結果</p><p class="pdmsg"></p></div>'+d.right()+'</div><div class="kp" hidden>'+studyHTML(d.study)+'</div></div></article>'; }
-/* 動画：まんなかの再生ボタンを押すと、全画面にして始まる。終わったら全画面をやめて、ボタンに戻る */
-function H_video(P,src,alt){ return '<div class="vbox"><video playsinline preload="none" poster="'+P+'" src="'+src+'" aria-label="'+alt+'"></video><button type="button" class="vplay" aria-label="動画を全画面で再生する"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z" fill="currentColor"/></svg></button></div>'; }
-function wireVideo(box){ var v=box.querySelector("video"), b=box.querySelector(".vplay"), d=document;
-  var full=function(){ if(d.fullscreenElement||d.webkitFullscreenElement) return; try{ var r= v.requestFullscreen? v.requestFullscreen() : v.webkitRequestFullscreen? v.webkitRequestFullscreen() : v.webkitEnterFullscreen? v.webkitEnterFullscreen() : null; if(r && r.catch) r.catch(function(){}); }catch(e){} };
-  b.addEventListener("click",function(){ v.controls=true; var p=v.play(); full(); if(p && p.catch) p.catch(function(){}); });
-  v.addEventListener("play",function(){ box.classList.add("on"); v.controls=true; });
-  v.addEventListener("ended",function(){ box.classList.remove("on"); v.controls=false; try{ if(d.fullscreenElement===v) d.exitFullscreen(); else if(d.webkitFullscreenElement===v) d.webkitExitFullscreen(); else if(v.webkitDisplayingFullscreen) v.webkitExitFullscreen(); }catch(e){} v.load(); });
-  v.addEventListener("error",function(){ b.hidden=true; }); }
+/* 動画：まんなかの再生ボタンを押すと、全画面にして始まる。終わったら「もう一度再生」「戻る」をまんなかに出す。
+   全画面にするのは動画だけでなく、まわりの枠（.vbox）ごと（全画面のままボタンを出すため）。iPhone は動画だけが全画面になるので、戻ったあとの画面にボタンが出る。
+   「小球の視点の場合」：小球の後ろから追いかける動画に切りかえる（VIDEO.pov が true のときだけ出す） */
+function H_video(P,src,alt,pov,P2){ return '<div class="vwrap"><div class="vbox" data-povposter="'+P2+'"><video playsinline preload="none" controlslist="nofullscreen" poster="'+P+'" src="'+src+'" data-main="'+src+'" data-pov="'+pov+'" aria-label="'+alt+'"></video><button type="button" class="vplay" aria-label="動画を全画面で再生する"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z" fill="currentColor"/></svg></button><button type="button" class="vx" aria-label="全画面をやめて戻る">✕</button><div class="vend" hidden><button type="button" class="vagain">↺ もう一度再生</button><button type="button" class="vback">戻る</button></div></div>'+(VIDEO.pov? '<div class="vpov"><button type="button" aria-pressed="false">小球の視点の場合</button></div>' : '')+'</div>'; }
+function wireVideo(box){ var v=box.querySelector("video"), b=box.querySelector(".vplay"), end=box.querySelector(".vend"), pb=box.parentNode.querySelector(".vpov button"), d=document, P0=v.getAttribute("poster");
+  var isFull=function(){ return d.fullscreenElement===box || d.webkitFullscreenElement===box; };
+  var full=function(){ if(isFull()) return; try{ var r= box.requestFullscreen? box.requestFullscreen() : box.webkitRequestFullscreen? box.webkitRequestFullscreen() : v.webkitEnterFullscreen? v.webkitEnterFullscreen() : null; if(r && r.catch) r.catch(function(){}); }catch(e){} };
+  var play=function(){ end.hidden=true; box.classList.add("on"); v.controls=true; var p=v.play(); if(p && p.catch) p.catch(function(){}); };
+  var home=function(){ v.pause(); v.controls=false; end.hidden=true; box.classList.remove("on"); try{ if(isFull()) (d.exitFullscreen||d.webkitExitFullscreen).call(d); }catch(e){} v.load(); };
+  b.addEventListener("click",function(){ play(); full(); });
+  box.querySelector(".vagain").addEventListener("click",function(){ v.currentTime=0; play(); full(); });
+  box.querySelector(".vback").addEventListener("click",home); box.querySelector(".vx").addEventListener("click",home);
+  v.addEventListener("ended",function(){ v.controls=false; end.hidden=false; if(v.webkitDisplayingFullscreen && v.webkitExitFullscreen) v.webkitExitFullscreen(); end.querySelector(".vagain").focus({preventScroll:true}); });
+  v.addEventListener("error",function(){ b.hidden=true; });
+  if(pb) pb.addEventListener("click",function(){ var on=pb.getAttribute("aria-pressed")!=="true"; pb.setAttribute("aria-pressed",on); pb.textContent=on? "もとの視点の場合" : "小球の視点の場合"; home(); v.src=on? v.dataset.pov : v.dataset.main; v.poster=on? (box.dataset.povposter||"") : P0; v.load(); }); }
 function heroStage(){
   var P='data:image/jpeg;base64,/*__POSTER__*/', alt='斜面、3 段の宙返り、ジャンプ、ばねがつながった装置';
-  return '<figure class="stage">'+(VIDEO.ready? H_video(P,VIDEO.src,alt) : '<img src="'+P+'" alt="'+alt+'">')+
-    '<figcaption class="stagecap"><span class="sct">'+(VIDEO.ready? '高さ 4.0 m から出発した小球が、来た道を逆にたどって同じ高さまで戻ってくる。' : '動画は制作中。下の <a href="#1-1" data-toc="s11" style="color:#9fd0ff">①-1</a> で、この装置を自分で動かせる。')+'</span></figcaption></figure>';
+  return '<figure class="stage">'+(VIDEO.ready? H_video(P,VIDEO.src,alt,VIDEO.povsrc,'data:image/jpeg;base64,/*__POSTER3__*/') : '<img src="'+P+'" alt="'+alt+'">')+
+    (VIDEO.ready? '' : '<figcaption class="stagecap"><span class="sct">動画は制作中。下の <a href="#1-1" data-toc="s11" style="color:#9fd0ff">①-1</a> で、この装置を自分で動かせる。</span></figcaption>')+'</figure>';
 }
 function buildPage(){
   var atom='<svg class="atom" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="16" rx="14" ry="5.6" fill="none" stroke="#3ea0e0" stroke-width="2"/><ellipse cx="16" cy="16" rx="14" ry="5.6" fill="none" stroke="#7b5bd6" stroke-width="2" transform="rotate(60 16 16)"/><ellipse cx="16" cy="16" rx="14" ry="5.6" fill="none" stroke="#e07b18" stroke-width="2" transform="rotate(120 16 16)"/><circle cx="16" cy="16" r="3.6" fill="#5aa7ff"/></svg>';
@@ -65,7 +72,7 @@ function buildPage(){
   document.querySelectorAll("#tabs .tab").forEach(function(b){ b.addEventListener("click", function(){ activateMode(b.dataset.mode); history.replaceState(null,"","#"+b.dataset.mode); window.scrollTo({top:contentTop(), behavior:"auto"}); }); });
   window.addEventListener("hashchange", function(){ gotoHash(); });
   document.querySelectorAll(".vbox").forEach(wireVideo);
-  var vd=document.querySelector("#hero video"); if(vd) vd.addEventListener("error", function(){ document.querySelector("#hero .sct").textContent="動画を読みこめませんでした。下の ①-1 で、この装置を自分で動かせます。"; });
+  var vd=document.querySelector("#hero video"); if(vd) vd.addEventListener("error", function(){ if(!document.querySelector("#hero .sct")) document.querySelector("#hero .stage").insertAdjacentHTML("beforeend",'<figcaption class="stagecap"><span class="sct">動画を読みこめませんでした。下の ①-1 で、この装置を自分で動かせます。</span></figcaption>'); });
 }
 var BUILT = {};
 function activateMode(id){
