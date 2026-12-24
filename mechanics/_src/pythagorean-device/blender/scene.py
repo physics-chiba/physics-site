@@ -94,7 +94,7 @@ cd=bpy.data.cameras.new('c');cam=bpy.data.objects.new('c',cd);C.objects.link(cam
 sm=lambda x:(lambda u:u*u*(3-2*u))(max(0,min(1,x)))
 fps=G['fps'];n0=next(i for i,f in enumerate(FR) if f['t']>0);nE=next(i for i,f in enumerate(FR) if f['t']>=G['tEnd']-1e-9)
 OV=dict(t=(11.0,1.3,.6),d=30) if not M2 else dict(t=(7.0,.9,.6),d=27)
-FD=9.2*1.1;AZ0=-20;xs=[f['c']['x'] for f in FR];hx=next(f['c']['x'] for f in FR if f['tag'].startswith('loop'));xm=max(xs)
+FD=9.2*1.1*(1.08 if M2 else 1.16);AZ0=-20;xs=[f['c']['x'] for f in FR];hx=max(f['c']['x'] for f in FR if f['tag'].startswith('loop'));xm=max(xs)
 g=[sm((x-hx)/(xm-hx)) for x in xs]                       # 宙返りより右にいる間だけ、カメラの位置に合わせて少し向きを変える（止まる所で変化も 0 になる）
 def camera(i):
     c=FR[i]['c'];w=(lambda u:u*u*u*(u*(6*u-15)+10))(max(0,min(1,(i-.4*fps)/(n0-.7*fps))));az=AZ0-8*g[i];el=12+0*w;d=math.exp(math.log(OV['d'])*(1-w)+math.log(FD)*w)
@@ -142,7 +142,7 @@ def pose(i):
         if not M2:B[0].hide_render=i<n0 and h is None
     spring(f['xs']);return camera(i)
 # 手：はじめに物体をつまんで運んできて（振り子は引き上げて）、手を放したところから運動が始まる。形は hand.py
-HT=dict(come=.9,grab=1.5,lift=2.7)                        # 秒：手が現れる・つかむ（モード 2）・出発点に着く
+HT=dict(come=.25,grab=1.5,lift=2.7)                        # 秒：手が現れる・つかむ（モード 2）・出発点に着く
 def lerp(a,b,u):return Vector(a)*(1-u)+Vector(b)*u
 if not A.nohand:
     sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import hand
@@ -171,12 +171,12 @@ def handpose(i):
     if t<HT['come']:return None
     if t<tr:
         if not M2:
-            p=lerp((FR[0]['x']-1.3,FR[0]['y']+2.6,-.2),o,sm((t-HT['come'])/(HT['lift']-HT['come'])));return p,0,p,None
+            p=lerp((FR[0]['x']-4.5,FR[0]['y']+8.0,-.7),o,sm((t-HT['come'])/(HT['lift']-HT['come'])));return p,0,p,None
         th0=FR[0]['th'];g=HT['grab'];th=th0*sm((t-g-.15)/(HT['lift']-g-.15));pv_=G['pv'];Lp=G['C']['Lp'];b=Vector((pv_[0]+Lp*math.sin(th),pv_[1]-Lp*math.cos(th),0))
-        u=sm((t-HT['come'])/(g-HT['come']));return b+AW*2.6*(1-u),1-sm((t-g+.15)/.3),b,th
+        u=sm((t-HT['come'])/(g-HT['come']));return b+AW*9*(1-u),1-sm((t-g+.15)/.3),b,th
     s0=FR[0];q=Vector((s0['x'],s0['y'],s0['z'])) if not M2 else Vector((*s0['P'],0));d=t-tr;op=sm(d/.30)
     if d>2.0:return None
-    return q+AW*3.4*sm((d-.16)/1.5),op,None,None
+    return q+AW*4.6*sm((d-.16)/1.5),op,None,None
 # 描き方
 E=A.engine;r=S.render;r.image_settings.file_format='PNG';r.image_settings.compression=15;r.use_persistent_data=True;S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Punchy';S.view_settings.exposure=.55
 if E=='CYCLES':

@@ -42,10 +42,10 @@ function F3_wireStage(el){ var box=el.querySelector(".f3box"), rg=el.querySelect
 var F3_CLIPS={
   same:{rate:.35,still:.62,f:function(S){ return {a:-.45,b:S.ev.hit5+.62,cam:[[1.45,1.15,5.9,17,-30],[1.9,.95,5.2,15,-22]]}; }},
   domino:{rate:.8,still:.62,f:function(S){ return {a:S.ev.hit5+.3,b:S.ev.floor+.25,cam:[[3.55,.55,2.9,13,8],[5.3,1.35,7.4,11,3]]}; }},
-  bridge:{rate:.3,still:.72,f:function(S){ return {a:S.ev.race-.25,b:S.ev.box+.55,cam:[[S.xR+3.3,2.75,10.2,10,2],[S.xR+4.7,2.95,7.6,10,-6]]}; }},
-  race:{rate:.25,still:.6,f:function(S){ return {a:S.ev.race-.12,b:S.ev.race+1.3,cam:[[S.xR+1.1,S.y0+1.75,4.6,13,-14],[S.xR+2.9,S.y0+.9,5.4,12,-10]]}; }},
+  bridge:{rate:.3,still:.72,f:function(S){ return {a:S.ev.race-.25,b:S.ev.box+.55,cam:[[S.xR+3.7,2.85,8.8,10,-2],[S.xR+4.5,2.95,8.8,10,-4]]}; }},
+  race:{rate:.25,still:.6,f:function(S){ return {a:S.ev.race-.12,b:S.ev.race+1.3,cam:[[S.xR+1.6,S.y0+1.4,5.6,12,-12],[S.xR+2.4,S.y0+1.2,5.6,12,-12]]}; }},
   loop:{rate:.25,still:.55,f:function(S){ var R=S.race, e=R.log[3].off.t; return {a:S.ev.race+e-.75,b:S.ev.race+e+.95,cam:[[S.xR+R.xl+.1,S.y0+.95,4.7,8,-10],[S.xR+R.xl+.45,S.y0+.9,4.7,8,-10]]}; }},
-  hill:{rate:.5,still:.45,f:function(S){ var R=S.race; return {a:S.ev.race+R.log[1].hill-.25,b:S.ev.race+R.log[3].stop+.55,cam:[[S.xR+R.x3+1.0,S.y0+.9,7.0,11,-8],[S.xR+R.x3-.2,S.y0+.75,6.4,11,-4]]}; }}
+  hill:{rate:.5,still:.45,f:function(S){ var R=S.race; return {a:S.ev.race+R.log[1].hill-.25,b:S.ev.race+R.log[3].stop+.55,cam:[[S.xR+R.x3+.6,S.y0+.85,6.9,11,-6],[S.xR+R.x3+.1,S.y0+.8,6.9,11,-6]]}; }}
 };
 function F3_sec(k,cap,body){ return function(sid){ var d=DEFS[sid]; return '<article class="sec full f3sec" id="'+sid+'"><div class="sechead"><span class="secnum">④-'+d.num+'</span><h2>'+d.title+'</h2></div><figure class="f3cl" data-clip="'+k+'"><div class="f3box"><canvas role="img" aria-label="'+cap+'"></canvas><button type="button" class="f3pp" aria-label="図を止める">❚❚</button><p class="f3no">この端末では、立体の図を表示できない。</p></div><figcaption>'+cap+'（'+F3_CLIPS[k].rate+' 倍の速さ）</figcaption></figure><div class="f3tx">'+body()+'</div></article>'; }; }
 var F3_NOSIM={o:{sliders:[]},init:function(root){ F3_init(root); },draw:function(){}};

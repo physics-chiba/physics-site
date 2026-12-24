@@ -1,10 +1,10 @@
 /* =========================================================================
    34_camera.js：小球を追うカメラの置き場所（ページと Blender で同じ。Node でも動く）
-   ・宙返りのあいだと、振り子が振れているあいだは、全体が見える位置で止める（酔わないように。千葉さん 2026-12-23）。
-     宙返りは 3 つとも入る位置で 1 回だけ止め、輪から輪へ移るときにも動かさない。
+   ・出発してから宙返りを出るまで（帰りも）は、小球を追わず、ゆっくり一定の速さで流すだけにする。
+     追いかけていたカメラが宙返りの手前で止まると、本当は速さがほとんど変わらないのに、画面の中では急に速くなって見えるため（千葉さん 2026-12-24）。
    ・そのほかの所では小球を追う。急に加速しないように、「小球が画面に入っている」範囲で、
-     加速の変わり方（加加速度）がいちばん小さくなる道すじを計算して使う（斜面→宙返りの急な動きをなくすため）。
-   plan(D, sample, two, narrow（スマホなど）) → {at(t)＝見る点 {x,y,z,hold（1＝止まっている）}, vis＝たてに見える長さ [m], need＝よこに入れたい長さ [m], holds}
+     加速の変わり方（加加速度）がいちばん小さくなる道すじを計算して使う。
+   plan(D, sample, two, narrow（スマホなど）) → {at(t)＝見る点 {x,y,z,hold（1＝ゆっくり流している）}, vis＝たてに見える長さ [m], need＝よこに入れたい長さ [m], holds}
    ========================================================================= */
 var CAMPLAN = (function(){
   function sm(u){ u=u<0? 0 : u>1? 1 : u; return u*u*u*(u*(6*u-15)+10); }
@@ -24,28 +24,34 @@ var CAMPLAN = (function(){
   function plan(D, sample, two, narrow){
     var C=D.C, L=C.loops, T=two? D.T : D.T1, xs=[], dt=0.02, n=Math.ceil(D.tEnd/dt)+1, i, k, S=[];
     T.segs.forEach(function(q,i){ if(q.tag.indexOf("loop")===0) xs.push(T.at(T.st[i]).x); });
-    /* 広い画面では、止める位置を少し寄せて、間で動く長さを短くする */
-    /* HP・HS：はじめは、物体を放す手が入るように少し左上を見る。帰りの振り子は HP2 */
-    var a=xs[0]-L[0], b=xs[2]+L[2], RM=Math.max(L[0],L[1],L[2]), HL={x:(a+b)/2+(narrow? 0 : two? -1.2 : -0.1), y:RM*0.95, z:0.45}, HP={x:narrow? -0.8 : -0.15, y:1.75, z:0.2}, HP2={x:narrow? -0.25 : 0.95, y:1.5, z:0.2}, h1=two? 0 : T.at(0).y, HS={x:narrow? 0.6 : 1.1, y:h1*0.9, z:0.1};
+    var N=L.length-1, xL=xs[N], a=xs[0]-L[0], b=xL+L[N], W=narrow? 2.3 : 4.3;   /* W＝見る点から、小球がいてよい所までのよこの長さ */
+    /* 流す道すじ：出発点が左に入る位置 c0 から、大きい輪の少し左 c1 まで */
+    var A0=two? D.xb-C.Lp*Math.sin(D.v.phi*Math.PI/180)-0.25 : -0.4, c1=xL-(narrow? 0.3 : 0.9), c0=Math.min(c1,A0+W), y0=two? 1.70 : Math.max(1.6,T.at(0).y-2.25), y1=two? 1.35 : 1.5;
+    var P0={x:c0,y:y0,z:0.2}, P1={x:c1,y:y1,z:0.45}, xIn=Math.min(two? xL+1.2 : D.lip1.x, c1+W-0.9);
     for(i=0;i<n;i++) S.push(sample(D,Math.min(D.tEnd,i*dt)));
     /* 主役が遠くの物体に替わる前後は、小球が画面にいなくてもよい（その 1.2 秒で次の物体へ動く） */
     var free=new Uint8Array(n); for(i=1;i<n;i++) if(Math.abs(S[i].x-S[i-1].x)>1.5) for(k=Math.max(0,i-30);k<Math.min(n,i+30);k++) free[k]=1;
-    /* 止める区間（1 宙返り、2 振り子、3 出発点） */
-    var H=[], kind=S.map(function(q,i){ var g=q.tag; if(free[i]) return 0; if(two && g==="pend") return 2; return (g.indexOf("loop")===0 || (g==="air" && two && q.x>a-0.5 && q.x<b+0.8) || (g==="flat" && q.x>xs[0]-0.02 && q.x<xs[2]+0.02))? 1 : 0; });
-    for(i=0;i<n;i++) if(kind[i]){ var j=i; while(j+1<n && kind[j+1]===kind[i]) j++; if(H.length && H[H.length-1].k===kind[i] && i-H[H.length-1].b<30) H[H.length-1].b=j; else H.push({a:i,b:j,k:kind[i]}); i=j; }
-    if(!two){ H.unshift({a:0,b:2,k:3}); if(Math.hypot(S[n-1].x-S[0].x,S[n-1].y-S[0].y)<0.05) H.push({a:n-3,b:n-1,k:3}); }
-    H=H.filter(function(q){ return q.b>q.a; });
-    H.forEach(function(q){ if(q.k<3){ q.a=Math.max(0,q.a-1); q.b=Math.min(n-1,q.b+1); } });   /* 計算の刻みの分、前後に 1 つ広げる */
-    var P={}, mx=narrow? 3.05 : two? 4 : 3.6;
+    /* 流す区間：出発〜大きい輪を出るまで。帰りは、輪に入る少し前（xIn）から */
+    var H=[], onT=function(q,i){ var g=q.tag; if(g==="pend") return true; if(free[i]) return false; var back=i>0 && S[i].x<S[i-1].x; return q.x<(back? xIn : xL+0.3) && (g.indexOf("loop")===0||g==="slope"||g==="flat"||g==="stand"||g==="ramp"||(g==="air"&&two)); };
+    for(i=0;i<n;i++) if(onT(S[i],i)){ var j=i; while(j+1<n && onT(S[j+1],j+1)) j++; if(H.length && i-H[H.length-1].b<30) H[H.length-1].b=j; else H.push({a:i,b:j,k:1}); i=j; }
+    H=H.filter(function(q){ return q.b-q.a>10; });
+    var fit=function(P,x){ var c=Math.max(x-W+0.2,Math.min(x+W-0.2,P.x)); return c===P.x? P : {x:c,y:P.y,z:P.z}; };   /* 小球が画面から出るときだけ、出ない所までずらす */
+    H.forEach(function(q){ var e=S[q.b].x; q.f=q.a===0? P0 : fit(P1,S[q.a].x); q.g= q.b<n-1? P1 : fit(Math.abs(e-c0)<W+0.3? P0 : P1, e);
+      /* 途中で折り返して出発点の側に戻るとき：一番右に行ったところで、画面に入るだけ右へ寄っておく */
+      q.m=null; if(q.a===0 && q.b===n-1){ var im=0; for(var i=0;i<n;i++) if(S[i].x>S[im].x) im=i; var c=S[im].x-W+0.2; if(c>c0+0.05 && im>10 && im<n-10){ q.m=im; q.c=c; for(q.m2=n-1;S[q.m2].x<=c0+W-0.3;) q.m2--; } } });
+    var at=function(q,i,g){ if(q.m!==null){ if(g!=="x") return q.f[g]; var u=i<q.m? i/q.m : i<q.m2||n-q.m2<35? 1 : (n-1-i)/(n-1-q.m2); return q.f.x+(q.c-q.f.x)*(0.5-0.5*Math.cos(Math.PI*u)); } return q.f[g]+(q.g[g]-q.f[g])*(i-q.a)/(q.b-q.a); };
+    /* 一定の速さで流すと小球が画面から出てしまうとき（狭い画面など）は、画面に入る範囲で、できるだけ一定に近い動きにする */
+    H.forEach(function(q){ q.soft=false; if(q.m!==null && !narrow) return; for(var i=q.a;i<=q.b;i++) if(!free[i] && Math.abs(S[i].x-at(q,i,"x"))>W+0.1){ q.soft=true; break; } });
+    var P={}, mx=narrow? 2.6 : 4.1;
     [["x",mx,function(q){ return q.x; }],["y",1.5,function(q){ return q.y*0.8+0.35; }],["z",9,function(q){ return q.z; }]].forEach(function(K){ var f=[], w=[], lo=[], hi=[], g=K[0];
       S.forEach(function(q,i){ var v=K[2](q); f.push(v); w.push(1e-7); lo.push(free[i]? -99 : v-K[1]); hi.push(free[i]? 99 : v+K[1]); });
-      H.forEach(function(q){ var h=(q.k===1? HL : q.k===2? (q.a<5? HP : HP2) : HS)[g]; for(var i=q.a;i<=q.b;i++){ f[i]=h; w[i]=0; lo[i]=hi[i]=h; } });
-      P[g]=smooth(f,w,lo,hi,400); H.forEach(function(q){ var h=(q.k===1? HL : q.k===2? (q.a<5? HP : HP2) : HS)[g]; for(var i=q.a;i<=q.b;i++) P[g][i]=h; }); });
+      H.forEach(function(q){ for(var i=q.a;i<=q.b;i++){ f[i]=at(q,i,g); if(q.soft && g==="x"){ w[i]=2e-7; lo[i]=S[i].x-W; hi[i]=S[i].x+W; if(free[i]){ lo[i]=-99; hi[i]=99; } } else { w[i]=0; lo[i]=hi[i]=f[i]; } } });
+      P[g]=smooth(f,w,lo,hi,400); H.forEach(function(q){ if(q.soft && g==="x") return; for(var i=q.a;i<=q.b;i++) P[g][i]=at(q,i,g); }); });
     var hold=new Uint8Array(n); H.forEach(function(q){ for(var i=q.a;i<=q.b;i++) hold[i]=1; });
     /* 3 次の補間（コマの間もなめらかに） */
-    function ip(p,u){ var i=Math.floor(u), f=u-i, A=p[Math.max(0,i-1)], B=p[i], Q=p[Math.min(n-1,i+1)], E=p[Math.min(n-1,i+2)]; if(hold[i] && hold[Math.min(n-1,i+1)]) return B; return B+0.5*f*(Q-A+f*(2*A-5*B+4*Q-E+f*(3*(B-Q)+E-A))); }
+    function ip(p,u){ var i=Math.floor(u), f=u-i, A=p[Math.max(0,i-1)], B=p[i], Q=p[Math.min(n-1,i+1)], E=p[Math.min(n-1,i+2)]; return B+0.5*f*(Q-A+f*(2*A-5*B+4*Q-E+f*(3*(B-Q)+E-A))); }
     return { at:function(t){ var u=Math.max(0,Math.min(n-1.001,t/dt)); return {x:ip(P.x,u),y:ip(P.y,u),z:ip(P.z,u),hold:hold[Math.floor(u)]}; },
-      vis:two? 4.3*1.1 : 3.9*1.1, need:b-a+(narrow? 1.3 : 0.7), holds:H.filter(function(q){ return q.k<3; }).map(function(q){ return {a:q.a*dt,b:q.b*dt,k:q.k}; }), loopX:[a,b] };
+      vis:two? 5.0 : 5.6, need:2*W+0.5, holds:H.map(function(q){ return {a:q.a*dt,b:q.b*dt,k:1,soft:q.soft}; }), loopX:[a,b] };
   }
   return {plan:plan};
 })();

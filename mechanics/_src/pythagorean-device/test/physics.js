@@ -2,7 +2,7 @@
 const P=require('../src/30_physics.js');let bad=0,n=0,worst={E:0,home:0,land:0,ang:0,hp:0,xm:0,N:1e9,jump:0};
 const chk=(c,m)=>{n++;if(!c){bad++;console.log('NG',m)}};
 const t0=Date.now();
-for(const h0 of [3.5,4,4.5,5])for(const th of [30,45,60])for(const k of [100,200,400])for(const mu of [0,.1,.3,.5,.6])for(const bridge of [false,true]){
+for(const h0 of [3.7,4,4.5,5])for(const th of [30,45,60])for(const k of [100,200,400])for(const mu of [0,.1,.3,.5,.6])for(const bridge of [false,true]){
  const v={h0,th,k,mu,bridge},D=P.solve(v),id=JSON.stringify(v),e=D.ev;
  let E=0,prev=null,jump=0;for(let i=0;i<=3000;i++){const t=D.tEnd*i/3000,q=P.sample(D,t);
   if(!(e.tPad&&t>=e.tPad)&&!(e.tMat&&t>=e.tMat))E=Math.max(E,Math.abs(q.E-q.Wf-D.E0)/D.E0);

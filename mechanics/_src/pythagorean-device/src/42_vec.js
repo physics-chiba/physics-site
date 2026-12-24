@@ -25,5 +25,6 @@ function drawVectors(c,q,F,showV,proj,R){
     var same=!brk && F.some(function(g){ return g!==f && Math.abs(g.mag-f.mag)<0.005; });
     forceArrow(c,a.x+dx,a.y+dy,b.x+dx,b.y+dy,VCOL[f.k],brk,same); var l=Math.hypot(b.x-a.x,b.y-a.y)||1, ex=(b.x-a.x)/l, ey=(b.y-a.y)/l, tx=b.x+dx+ex*12+(vert(f.d)? 5*Math.sign(dx||1) : 0), al= ex<-0.4? "right" : ex>0.4? "left" : dx<0? "right" : "left";
     vecSym(c, brk? f.parts.concat([[" ＝ "+f.mag.toFixed(1),false],["mg",true]]) : f.parts, tx,b.y+dy+ey*12,VCOL[f.k],16,al); });
-  var L=0.075*q.speed; if(showV && L>0.10){ var ux=q.vx/q.speed, uy=q.vy/q.speed, uz=q.vz/q.speed, off=F && q.ny<-0.2? -(R+0.27) : R+0.21, k0=F? 0.24 : -L/2, x=q.x+q.nx*off, y=q.y+q.ny*off, p1=proj(x+ux*k0,y+uy*k0,q.z+uz*k0), p2=proj(x+ux*(k0+L),y+uy*(k0+L),q.z+uz*(k0+L)); velArrow(c,p1.x,p1.y,p2.x,p2.y); var m=Math.hypot(p2.x-p1.x,p2.y-p1.y)||1; vecSym(c,[["v",true]],p2.x+(p2.x-p1.x)/m*13,p2.y+(p2.y-p1.y)/m*13,VCOL.v,18,"center"); }
+  var L=0.115*q.speed;   /* 上るときに短くなるのがはっきり分かる長さ（千葉さん 2026-12-24） */
+  if(showV && L>0.10){ var ux=q.vx/q.speed, uy=q.vy/q.speed, uz=q.vz/q.speed, off=F && q.ny<-0.2? -(R+0.27) : R+0.21, k0=F? 0.24 : -L/2, x=q.x+q.nx*off, y=q.y+q.ny*off, p1=proj(x+ux*k0,y+uy*k0,q.z+uz*k0), p2=proj(x+ux*(k0+L),y+uy*(k0+L),q.z+uz*(k0+L)); velArrow(c,p1.x,p1.y,p2.x,p2.y); var m=Math.hypot(p2.x-p1.x,p2.y-p1.y)||1; vecSym(c,[["v",true]],p2.x+(p2.x-p1.x)/m*13,p2.y+(p2.y-p1.y)/m*13,VCOL.v,18,"center"); }
 }

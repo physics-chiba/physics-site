@@ -9,12 +9,12 @@ var MODES = [
 ];
 var DEFS = {
   s11:{num:1, mode:0, title:"斜面とローラーコースター", sim:S11,
-    study:["slope","loopK","jump","springK"], opts:'', sliders:H_slider("h0","出発点の高さ $h_0$",3.5,5,0.1,4)+H_slider("th","斜面の角 $\\theta$",30,60,5,45)+H_slider("k","ばね定数 $k$",100,400,50,200),
+    study:["slope","loopK","jump","springK"], opts:'', sliders:H_slider("h0","出発点の高さ $h_0$",3.7,5,0.1,4)+H_slider("th","斜面の角 $\\theta$",30,60,5,45)+H_slider("k","ばね定数 $k$",100,400,50,200),
     right:function(){ return '<div class="qcard"><p class="qt">力学的エネルギー保存則</p><p>レールの垂直抗力は、いつも動く向きに垂直なので<b>仕事をしない</b>。仕事をするのは重力とばねの弾性力（保存力）だけなので、力学的エネルギーは一定になる。</p><div class="qeq">'+tex("\\tfrac{1}{2}mv^2+mgh+\\tfrac{1}{2}kx^2=mgh_0",true)+'</div><p>宙返りの途中でも、空中でも、この式は成り立つ。</p></div>'+
       '<div class="qcard"><p class="qt">谷底での速さ</p><p>'+tex("h=0")+' なので '+tex("\\tfrac{1}{2}mv^2=mgh_0")+'。</p><div class="qeq">'+tex("v=\\sqrt{2gh_0}",true)+'</div><p class="live lv"></p><p>斜面の角 '+tex("\\theta")+' は式に出てこない。急な斜面でも緩やかな斜面でも、谷底での速さは同じ。</p></div>'+
       '<div class="qcard"><p class="qt">ばねが一番縮んだとき</p><p>一瞬止まる（'+tex("v=0")+'）ので '+tex("\\tfrac{1}{2}kx^2=mgh_0")+'。</p><div class="qeq">'+tex("x=\\sqrt{\\dfrac{2mgh_0}{k}}",true)+'</div><p class="live lx"></p><p>硬いばねほど縮みは小さいが、蓄えるエネルギーは同じ。</p></div>'; }},
   s12:{num:2, mode:0, title:"摩擦あり", sim:S12,
-    opts:'', study:["slope","loopK","jump","fric","springK"], sliders:H_slider("mu","動摩擦係数 $\\mu'$",0,0.6,0.1,0.5)+H_slider("h0","出発点の高さ $h_0$",3.5,5,0.1,4)+H_slider("k","ばね定数 $k$",100,400,50,200),
+    opts:'', study:["slope","loopK","jump","fric","springK"], sliders:H_slider("mu","動摩擦係数 $\\mu'$",0,0.6,0.1,0.5)+H_slider("h0","出発点の高さ $h_0$",3.7,5,0.1,4)+H_slider("k","ばね定数 $k$",100,400,50,200),
     right:function(){ return '<div class="qcard"><p class="qt">力学的エネルギーの変化</p><p>動摩擦力 '+tex("\\mu' N=\\mu' mg")+' は、動く向きと逆にはたらく。粗い面を合計 '+tex("s")+' だけ滑ると、動摩擦力がした仕事の分だけ力学的エネルギーが変わる。</p><div class="qeq">'+tex("E-mgh_0=-\\mu' mgs",true)+'</div></div>'+
       '<div class="qcard"><p class="qt">戻ってくる高さ '+tex("h'")+'（レールでつないだとき）</p><p>長さ '+tex("\\ell")+' の粗い面を往復で 2 回通るので '+tex("s=2\\ell")+'。</p><div class="qeq">'+tex("mgh'-mgh_0=-2\\mu' mg\\ell",true)+tex("h'=h_0-2\\mu'\\ell",true)+'</div><p class="live lh"></p><p>質量 '+tex("m")+' もばね定数 '+tex("k")+' も式に残らない。</p></div>'; }}
 };
@@ -40,14 +40,14 @@ function wireVideo(box){ var v=box.querySelector("video"), b=box.querySelector("
   v.addEventListener("error",function(){ b.hidden=true; });
   if(pb) pb.addEventListener("click",function(){ var on=pb.getAttribute("aria-pressed")!=="true"; pb.setAttribute("aria-pressed",on); pb.textContent=on? "もとの視点の場合" : "小球の視点の場合"; home(); v.src=on? v.dataset.pov : v.dataset.main; v.poster=on? (box.dataset.povposter||"") : P0; v.load(); }); }
 function heroStage(){
-  var P='data:image/jpeg;base64,/*__POSTER__*/', alt='斜面、3 段の宙返り、ジャンプ、ばねがつながった装置';
+  var P='data:image/jpeg;base64,/*__POSTER__*/', alt='斜面、大小二つの宙返り、ジャンプ、ばねがつながった装置';
   return '<figure class="stage">'+(VIDEO.ready? H_video(P,VIDEO.src,alt,VIDEO.povsrc,'data:image/jpeg;base64,/*__POSTER3__*/') : '<img src="'+P+'" alt="'+alt+'">')+
     (VIDEO.ready? '' : '<figcaption class="stagecap"><span class="sct">動画は制作中。下の <a href="#1-1" data-toc="s11" style="color:#9fd0ff">①-1</a> で、この装置を自分で動かせる。</span></figcaption>')+'</figure>';
 }
 function buildPage(){
   var atom='<svg class="atom" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="16" rx="14" ry="5.6" fill="none" stroke="#3ea0e0" stroke-width="2"/><ellipse cx="16" cy="16" rx="14" ry="5.6" fill="none" stroke="#7b5bd6" stroke-width="2" transform="rotate(60 16 16)"/><ellipse cx="16" cy="16" rx="14" ry="5.6" fill="none" stroke="#e07b18" stroke-width="2" transform="rotate(120 16 16)"/><circle cx="16" cy="16" r="3.6" fill="#5aa7ff"/></svg>';
   document.getElementById("hero").innerHTML =
-    '<div class="hero-in"><div class="hero-top"><nav class="crumbs" aria-label="現在地"><a class="crumb-home" href="'+SITE_HOME+'" title="楽楽（らくらく）高校物理のトップページへ">'+atom+'<span>楽楽（らくらく）高校物理</span></a><span class="cs" aria-hidden="true">/</span><a class="crumb" href="'+SITE_HOME+'#sec-mechanics">力学</a><span class="cs" aria-hidden="true">/</span><span class="crumb now" aria-current="page">ピタゴラ装置</span><span class="kdot"></span><span class="en">Mechanical Energy</span></nav></div>'+
+    '<div class="hero-in"><div class="hero-top"><nav class="crumbs" aria-label="現在地"><a class="crumb-home" href="'+SITE_HOME+'" title="楽楽（らくらく）高校物理のトップページへ">'+atom+'<span>楽楽（らくらく）高校物理</span></a><span class="cs" aria-hidden="true">/</span><a class="crumb" href="'+SITE_HOME+'#sec-mechanics">力学</a><span class="cs" aria-hidden="true">/</span><span class="crumb now" aria-current="page">ピタゴラ装置</span><span class="kdot"></span><span class="en">Mechanical Energy</span></nav><div class="topbtns" role="group" aria-label="ページ全体の表示"><button id="btnTx" type="button"></button></div></div>'+
     '<h1 class="hero-title"><span class="t1"><span class="nb">ピタゴラ装置で学ぶ</span> <span class="nb">力学的エネルギー</span></span></h1>'+
     '<div class="introrow"><p class="lead2">高い所から出発した小球は、宙返りをしても、空を飛んでも、ばねに跳ね返されても、最初の高さまで戻ってこられるだろうか。装置の形や、摩擦、反発係数を自分で変えて確かめよう。</p>'+
     '<button id="bToc" class="tocbtn" type="button" aria-haspopup="true" aria-expanded="false"><span class="ti" aria-hidden="true"></span>コンテンツ一覧</button></div><div id="tocpanel" class="tocpanel" hidden></div>'+heroStage()+'</div>';
@@ -72,9 +72,15 @@ function buildPage(){
   document.querySelectorAll(".kb").forEach(function(b){ b.addEventListener("click",function(){ var on=b.getAttribute("aria-expanded")!=="true"; b.setAttribute("aria-expanded",on); b.closest(".kai").querySelectorAll(".kp")[+b.dataset.p].hidden=!on; }); });
   document.querySelectorAll("#tabs .tab").forEach(function(b){ b.addEventListener("click", function(){ activateMode(b.dataset.mode); history.replaceState(null,"","#"+b.dataset.mode); window.scrollTo({top:contentTop(), behavior:"auto"}); }); });
   window.addEventListener("hashchange", function(){ gotoHash(); });
-  document.querySelectorAll(".vbox").forEach(wireVideo);
+  document.querySelectorAll(".vbox").forEach(wireVideo); wireTx();
   var vd=document.querySelector("#hero video"); if(vd) vd.addEventListener("error", function(){ if(!document.querySelector("#hero .sct")) document.querySelector("#hero .stage").insertAdjacentHTML("beforeend",'<figcaption class="stagecap"><span class="sct">動画を読みこめませんでした。下の ①-1 で、この装置を自分で動かせます。</span></figcaption>'); });
 }
+/* 説明を閉じる（2026-12-24）：熱力学のページの「式・考え方エリアを閉じる」と同じ形。右上のスイッチは全部のモード、③-1 の右上のスイッチはモード 3 だけ。
+   右上を押すと、モード 3 も同じ向きにそろう。そのあと ③-1 のスイッチで、モード 3 だけを変えられる。はじめは OFF（説明を出す） */
+var TXSW={all:false, m3:false};
+function syncTx(){ [["btnTx",TXSW.all],["btnTx3",TXSW.m3]].forEach(function(q){ var b=document.getElementById(q[0]); if(!b) return; b.innerHTML='<span class="sw" aria-hidden="true"><i></i></span><span class="swl">説明を閉じる</span><span class="swv">'+(q[1]? "ON" : "OFF")+'</span>'; b.setAttribute("aria-pressed",q[1]? "true" : "false"); b.classList.toggle("off",!q[1]); });
+  document.body.classList.toggle("notx",TXSW.all); var m=document.getElementById("mode3"); if(m) m.classList.toggle("notx3",TXSW.m3); }
+function wireTx(){ var a=document.getElementById("btnTx"), b=document.getElementById("btnTx3"); a.addEventListener("click",function(){ TXSW.all=TXSW.m3=!TXSW.all; syncTx(); setTimeout(redrawAll,30); }); if(b) b.addEventListener("click",function(){ TXSW.m3=!TXSW.m3; syncTx(); }); syncTx(); }
 var BUILT = {};
 function activateMode(id){
   document.querySelectorAll(".mode").forEach(function(s){ s.classList.toggle("on", s.id===id); });

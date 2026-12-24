@@ -2,13 +2,13 @@
    52_modes.js：3 つのシミュレーションの中身（値の範囲・式の行・結果の文・吹き出し）
    ========================================================================= */
 var NOTBACK="最初の高さには戻らない";
-var ARIA1="斜面・3 段の宙返り・ジャンプ・ばねがつながった装置を、小球が滑っていくようす", ARIA2="振り子・小球・3 段の宙返り・棒・ばねがつながった装置が、順に動いていくようす";
+var ARIA1="斜面・大小二つの宙返り・ジャンプ・ばねがつながった装置を、小球が滑っていくようす", ARIA2="振り子・小球・大小二つの宙返り・棒・ばねがつながった装置が、順に動いていくようす";
 function phase1(s,q){
   var K="\\tfrac{1}{2}mv^2", U="mgh", fr=s.o.friction && s.v.mu>0 && q.w>1e-6, R=fr? "mgh_0-\\mu' mgs" : "mgh_0", b=q.back, D=s.D;
   if(q.tag==="rest") return ["マットの上","E=0"];
   if(s.turn() && D && D.ev.reached) return [fr? "ここまで戻った" : "最初の高さに戻った", (fr? "mgh'=mgh_0-\\mu' mgs" : "mgh=mgh_0")];
   if(q.tag==="slope") return [b? "斜面を上る" : q.t>0? "斜面を下りる" : "出発点", q.t>0? K+"+"+U+"="+R : "E=mgh_0"];
-  if(q.tag.indexOf("loop")===0) return ["宙返り（"+["小","中","大"][+q.tag[4]-1]+"）", K+"+"+U+"="+R];
+  if(q.tag.indexOf("loop")===0) return ["宙返り（"+["小","大"][+q.tag[4]-1]+"）", K+"+"+U+"="+R];
   if(q.tag==="air") return [b? "帰りのジャンプ" : "ジャンプ", K+"+"+U+"="+R];
   if(q.tag==="bridge") return ["つないだレール", K+"+"+U+"="+R];
   if(q.tag==="ramp") return [b? "着地" : "踏み切り台", K+"+"+U+"="+R];
@@ -47,7 +47,7 @@ function phase2(s,q){
   if(q.main===4) return ["棒が倒れる", "\\tfrac{1}{2}I\\omega^2+Mg\\tfrac{\\ell}{2}\\cos\\alpha=\\text{一定}"];
   if(q.tag==="air") return [n+"：レールから離れた", K+"+mgh=\\text{一定}"];
   if(q.tag==="pit") return [n+"：すき間に落ちた","E<E_0"];
-  if(q.tag.indexOf("loop")===0) return [n+"：宙返り（"+["小","中","大"][+q.tag[4]-1]+"）", K+"+mgh=\\text{一定}"];
+  if(q.tag.indexOf("loop")===0) return [n+"：宙返り（"+["小","大"][+q.tag[4]-1]+"）", K+"+mgh=\\text{一定}"];
   if(q.tag==="rough" && s.v.mu>0) return [n+"：粗い面", "\\Delta E=-\\mu' mgs"];
   if(q.xs>0) return [n+"："+(q.back? "ばねに押される" : "ばねを押す"), K+"+\\tfrac{1}{2}kx^2=\\text{一定}"];
   return [n+"："+({stand:"台の上",slope:q.back? "坂を上る" : "坂を下りる",climb:q.back? "坂を下りる" : "坂を上る",flat:"最下点のレール"}[q.tag]||"高い台の上"), K+"+mgh=\\text{一定}"];
@@ -73,4 +73,4 @@ function next2(s){ var v=s.v, D=s.D; if(s.state!=="done") return '';
   return v.e<1? '次は、反発係数を 1 に戻して比べてみよう。' : v.mu>0? '次は、動摩擦係数を 0 に戻して比べてみよう。' : '次は、振り子の最初の角を変えてみよう。'; }
 var G2=PHY2.C;
 var S21 = new PdSim("s21", { engine:PHY2, two:true, aria:ARIA2, friction:true, def:{phi:80,e:1,mu:0,k:200}, sliders:["phi","e","mu","k"], phase:phase2, end:end2, msg:msg2, next:next2, cond:'振り子の糸は 2.5 m、振り子と小球の質量はどれも 1.0 kg の状況',
-  live:function(s){ var v=s.v, H=G2.h1+G2.Lp*(1-Math.cos(v.phi*Math.PI/180))*Math.pow((1+v.e)/2,2), L=G2.loops, r=L[2], k=L.findIndex(function(x){ return H<2.5*x; }); s.root.querySelector(".lc").innerHTML=tex("H="+fx(H,2)+"\\,\\mathrm{m}")+"、一番大きい輪は "+tex("\\tfrac{5}{2}r="+fx(2.5*r,2)+"\\,\\mathrm{m}")+' → '+(k<0? '<b>3 つとも回りきれる</b>' : H<L[0]? '<b>小さい輪の途中で折り返して戻る</b>（'+tex("H<r")+'）' : '<b>'+["小さい","中くらいの","大きい"][k]+'輪の途中でレールから離れる</b>'); } });
+  live:function(s){ var v=s.v, H=G2.h1+G2.Lp*(1-Math.cos(v.phi*Math.PI/180))*Math.pow((1+v.e)/2,2), L=G2.loops, r=L[L.length-1], k=L.findIndex(function(x){ return H<2.5*x; }); s.root.querySelector(".lc").innerHTML=tex("H="+fx(H,2)+"\\,\\mathrm{m}")+"、一番大きい輪は "+tex("\\tfrac{5}{2}r="+fx(2.5*r,2)+"\\,\\mathrm{m}")+' → '+(k<0? '<b>3 つとも回りきれる</b>' : H<L[0]? '<b>小さい輪の途中で折り返して戻る</b>（'+tex("H<r")+'）' : '<b>'+["小さい","中くらいの","大きい"][k]+'輪の途中でレールから離れる</b>'); } });

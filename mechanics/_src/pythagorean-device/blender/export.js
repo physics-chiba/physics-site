@@ -22,7 +22,7 @@ else{const T=D.T,iP=T.segs.length-1,sP=T.st[iP],top=C.H-R;rails(T,0,sP);T.segs.f
  G.spring={x:D.xSpring,y:C.H,z:D.z};G.rod={x:D.xp,y:C.py,z:D.z};box(.06,C.py-FL,.3,'post',D.xp,(C.py+FL)/2,D.z);G.pv=[D.xb,D.yp,0];for(const z of[-.55,.55])post(D.xb,D.yp+.05,z,.05);box(.09,.09,1.2,'post',D.xb,D.yp+.05,0);
  const th=-v.phi*Math.PI/180;G.ghost=[D.xb+C.Lp*Math.sin(th),D.yp-C.Lp*Math.cos(th),0];G.x1=D.xWall}
 // ---- 時間割：[計算の秒数, 速さ] を並べる。はじめと終わりは止めて見せる（棒の場面もスローにしない：千葉さん 2026-12-23） ----
-const pov=process.argv[5]==='pov',holdA=pov?1.2:3.4,holdB=pov?1.6:2.6,seg=[[D.tEnd,pov?.5:mode===1?.62:.66]];
+const pov=process.argv[5]==='pov',holdA=pov?1.2:3.4,holdB=pov?1.6:2.6,seg=[[D.tEnd,.5]];
 const simAt=[];{const n0=Math.round(holdA*fps);for(let i=0;i<n0;i++)simAt.push(0);const tot=seg.reduce((a,s)=>a+s[0]/s[1],0),N=Math.round(tot*fps);for(let i=1;i<=N;i++){let u=tot*i/N,t=0;for(const s of seg){const d=s[0]/s[1];if(u<=d+1e-9){t+=u*s[1];break}u-=d;t+=s[0]}simAt.push(Math.min(D.tEnd,t))}for(let i=0;i<Math.round(holdB*fps);i++)simAt.push(D.tEnd)}
 const pick=t=>{const q=E.sample(D,t),o={t,x:q.x,y:q.y,z:q.z,vx:q.vx,vy:q.vy,vz:q.vz,sp:q.speed,nx:q.nx,ny:q.ny,tag:q.tag,K:q.K,Kr:q.Kr||0,Ug:q.Ug,Us:q.Us,E:q.E,xs:q.xs,back:!!q.back,h:q.h===undefined?q.y:q.h};if(mode===2){o.main=q.main;o.P=[q.P.x,q.P.y];o.th=q.P.th;o.b=q.b.map(b=>[b.x,b.y,b.z]);o.psi=q.rod.psi}return o};
 const shot=CAM.plan(D,E.sample,mode===2,false);   // カメラの場面（ページと同じ）

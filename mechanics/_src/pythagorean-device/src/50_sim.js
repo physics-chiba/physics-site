@@ -205,6 +205,7 @@ PdSim.prototype.labels = function(q){
     if(o.friction){ L.rough.classList.toggle("r",this.v.mu>0); L.rough.innerHTML=(this.v.mu>0? "粗い面" : "なめらかな面")+' '+tex("\\ell=1.0\\,\\mathrm{m}"); put(L.rough,true,G.T2.at(G.T2.st[2]).x+.5,-.36,G.z+.35,.5,0,0,6); }
   } else {
     var C=G.C, th=-this.v.phi*Math.PI/180; { L.h0.textContent="振り子の最初の高さ"; { const xb=G.xb+C.Lp*Math.sin(th); top(xb-.5,G.yp-C.Lp*Math.cos(th)); } put(L.zero,gd,Math.max(G.xb-C.Lp-.3,xl),S.base,.45,0,0,4,4); L.rough.innerHTML='粗い面 '+tex("\\ell=0.5\\,\\mathrm{m}"); put(L.rough,this.v.mu>0,G.xp+C.Xe+G.sr0+.25,C.H-.3,G.z+.5,.5,0,0,0); }
-    put(L.n0,!(this.showF && q.main===0),q.P.x,q.P.y,0,.5,0,0,16); if(!this.showF) q.b.forEach(function(b,i){ put(L["n"+(i+1)],true,b.x,b.y,b.z,.5,0,0,15); }); else q.b.forEach(function(b,i){ put(L["n"+(i+1)],q.main!==i+1,b.x,b.y,b.z,.5,0,0,15); });
+    put(L.n0,!(this.showF && q.main===0),q.P.x,q.P.y,0,.5,0,0,16); if(!this.showF) q.b.forEach(function(b,i){ var o=q.main===i+1 && q.ny<0.5 && !q.air;   /* 宙返りの途中では、番号をレールの外側に置く（内側の速度の矢印に重ねない） */
+      if(o) put(L["n"+(i+1)],true,b.x,b.y,b.z,.5,.5,-q.nx*27,q.ny*27); else put(L["n"+(i+1)],true,b.x,b.y,b.z,.5,0,0,15); }); else q.b.forEach(function(b,i){ put(L["n"+(i+1)],q.main!==i+1,b.x,b.y,b.z,.5,0,0,15); });
   }
 };

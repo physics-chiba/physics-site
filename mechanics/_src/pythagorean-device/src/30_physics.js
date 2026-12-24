@@ -9,7 +9,7 @@ var PHY = (function(){
   "use strict";
   var g = 9.8, DEG = Math.PI/180;
   /* 装置の寸法（値を変えても変わらないもの） */
-  var C = { m:1.0, r:0.15, Rv:1.5, loops:[0.62,0.76,0.90], shift:0.40,   /* 谷の丸み／宙返りの半径（小球の中心の通り道）／1 回ごとに手前へずらす幅 */
+  var C = { m:1.0, r:0.15, Rv:1.5, loops:[0.62,0.99], shift:0.40,   /* 谷の丸み／宙返りの半径（小球の中心の通り道）／1 回ごとに手前へずらす幅 */
             flat0:1.2, gap:0.30, flat1:0.8, hj:0.60, beta:30*DEG,        /* 踏み切り台の高さと角 */
             flat2:0.4, rough:1.0, flat3:0.6, L0:1.30 };                  /* 粗い面の長さ／ばねの自然の長さ */
 
@@ -53,7 +53,7 @@ var PHY = (function(){
     add(A, arc(p,-th,0,C.Rv,"slope")); p.y=0;
     add(A, line(p,0,C.flat0,"flat"));
     C.loops.forEach(function(R,i){ add(A, loop(p,R,C.shift,"loop"+(i+1))); p.y=0;
-      add(A, line(p,0, i<2? R+C.loops[i+1]+C.gap : C.flat1, "flat")); });
+      add(A, line(p,0, i<C.loops.length-1? R+C.loops[i+1]+C.gap : C.flat1, "flat")); });
     var Rj=C.hj/(1-Math.cos(C.beta));
     add(A, arc(p,0,C.beta,Rj,"ramp"));
     var lip1={x:p.x,y:C.hj,z:p.z}, vj=Math.sqrt(2*g*(v.h0-C.hj)), vx=vj*Math.cos(C.beta), X=2*vx*vj*Math.sin(C.beta)/g;

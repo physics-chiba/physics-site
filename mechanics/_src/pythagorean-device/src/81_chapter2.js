@@ -3,7 +3,7 @@
    （80_page.js の MODES・DEFS に足す。DOMContentLoaded より前に読まれる）
    ========================================================================= */
 MODES.push({id:"mode2", name:"物理の範囲", en:"Pendulum, Collisions and a Falling Rod",
-  secs:["s21"], stage:function(){ var P='data:image/jpeg;base64,/*__POSTER2__*/', alt='振り子、3 段の宙返り、2 つの台と棒、ばねがつながった装置';
+  secs:["s21"], stage:function(){ var P='data:image/jpeg;base64,/*__POSTER2__*/', alt='振り子、大小二つの宙返り、2 つの台と棒、ばねがつながった装置';
     return '<figure class="mstage">'+(VIDEO.ready2? H_video(P,VIDEO.src2,alt,VIDEO.povsrc2,'data:image/jpeg;base64,/*__POSTER4__*/') : '<img src="'+P+'" alt="'+alt+'">')+(VIDEO.ready2? '' : '<figcaption>動画は制作中。下の <a href="#2-1" data-toc="s21">②-1</a> で、この装置を自分で動かせる。</figcaption>')+'</figure>'; }});
 DEFS.s21 = {num:1, mode:1, title:"振り子と棒", sim:S21,
   opts:'', study:["pend","coll","loopB","rod","fric","springB"],

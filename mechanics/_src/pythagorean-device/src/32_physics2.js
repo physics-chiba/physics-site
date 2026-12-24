@@ -1,6 +1,6 @@
 /* =========================================================================
    32_physics2.js：モード 2 の装置と運動（描画は混ぜない。Node でも動く）
-   振り子 → 小球 1 → 宙返り 3 段 → 小球 2 →（高い台）→ 棒 → 小球 3 → ばね → 逆向きに戻る。
+   振り子 → 小球 1 → 宙返り 2 つ → 小球 2 →（高い台）→ 棒 → 小球 3 → ばね → 逆向きに戻る。
    ・すべての物体を同時に、4 次のルンゲ＝クッタ法（刻み 1/1000 s）で解く。
    ・衝突・レールから離れる・レールに着地・台から落ちる・ばねや粗い面の境目は、起きた瞬間を二分法で求めて処理する。
    ・衝突は、動ける向きが決まっている物体どうしの式（法線方向の反発係数 e）。小球は水平にしか動けない台の上で、傾いた棒を押す。
@@ -12,7 +12,7 @@
 var PHY2 = (function(){
   "use strict";
   var P1 = (typeof PHY!=="undefined")? PHY : require("./30_physics.js"), pt=P1.parts, g=P1.g, DEG=P1.DEG;
-  var C = { m:1.0, r:0.15, Lp:2.5, h1:0.25, loops:[0.60,0.71,0.82], shift:0.40, gap:0.30, H:0.80, V1:7.2, V2:7.0,
+  var C = { m:1.0, r:0.15, Lp:2.5, h1:0.25, loops:[0.60,0.902], shift:0.40, gap:0.30, H:0.80, V1:7.2, V2:7.0,
             al:20*DEG, w:0.04, Lr:1.25, rough:0.50, L0:1.20, flat4:0.60, flat5:0.40, pit:1.05 };
   (function(){ /* 棒：ぴったり止まる条件 I＝m(d/cosα)² から質量を決める */
     var s=Math.sin(C.al), c=Math.cos(C.al), Y=C.H+C.r;           /* Y：軸から見た小球の中心の高さ（軸は最下点のレールの面の高さ） */
@@ -26,7 +26,7 @@ var PHY2 = (function(){
     function down(h,V,tag){ var dx=V*Math.sqrt(h/g), a=Math.atan(g*dx/(V*V)); add(A, pt.para(p,0,V,dx,tag)); add(A, pt.arc(p,-a,0,h/2/(1-Math.cos(a)),tag)); }
     add(A, pt.line(p,0,1.5,"stand")); var s1=1.2;                                  /* 小球 1 は x＝0 */
     down(C.h1,C.V1,"slope"); p.y=0; add(A, pt.line(p,0,1.7,"flat"));
-    C.loops.forEach(function(R,i){ add(A, pt.loop(p,R,C.shift,"loop"+(i+1))); p.y=0; add(A, pt.line(p,0,i<2? R+C.loops[i+1]+C.gap : 1.5,"flat")); });
+    C.loops.forEach(function(R,i){ add(A, pt.loop(p,R,C.shift,"loop"+(i+1))); p.y=0; add(A, pt.line(p,0,i<C.loops.length-1? R+C.loops[i+1]+C.gap : 1.5,"flat")); });
     var T0=pt.track(A), s2=T0.len-0.55;
     var a2=Math.atan(g*C.V2*Math.sqrt(C.H/g)/(C.V2*C.V2)), up=p.x;
     add(A, pt.arc(p,0,a2,C.H/2/(1-Math.cos(a2)),"climb"));
