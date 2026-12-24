@@ -14,12 +14,13 @@
 | `index.html` | トップページ（ページの一覧 `SITE`・`EXPSITE` を持つ） |
 | `mechanics/` `wave/` `thermo/` `elemag/` `atomic/` | 分野ごとの教材ページ |
 | `experiment/` | 実験用アプリ（動画解析 motion-analysis など）。`samples/` は動画なので開かない（`samples/kadai/` だけは作り直してよい。`experiment/CLAUDE.md`） |
+| `tankyuu/` | 探究（統計）の 2 ページ（`statistics.html`・`analysis_simple.html`）。共通部品は `tankyuu/_src/_common/` で、直したら 2 ページとも build.js を動かして確かめる |
 | `test/` | 授業の振り返りテストなど |
 | `AI_log/` | AI と作った記録のページ。ソースは `AI_log/_src/<名前>/`（薄膜のレポートなど） |
 | `thumbs/` | トップページのサムネイル画像 |
 | `archive/`・`PDF/` | 古い版・配布 PDF。ふだんは開かない |
 | `<分野>/_src/<ページ名>/` | 各ページの元のソース（ここを直してビルドする）。※移す途中。今のソースの場所は各分野の CLAUDE.md |
-| `_docs/` | 作業に要る資料（Claude のプロジェクト文書の写し）。`_docs/README.md` に一覧 |
+| `_docs/` | 作業に要る資料（Claude のプロジェクト文書の写し）。`_docs/README.md` に一覧（まだ写していないものもある。無い資料は探し回らず、千葉さんに聞く） |
 | `Claude outputs/`・`<分野>/Claude outputs/` | 作業途中のファイル。GitHub に上げない |
 
 ## 2. ページの作り方（いちばん大事）

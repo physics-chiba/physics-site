@@ -9,10 +9,6 @@
 - **本物は `thermo/`**（index.html の行き先。2026-11-30 の千葉さんの指示「熱のページの本物は thermo/」）。
 - **2027 年 1 月末までは、直すときは両方のフォルダのファイルを同じように直す**（千葉さんの決めたこと）。
   元のソースは 1 つ（thermo の分）にして、**1 回のビルドで 2 か所に書き出す**。片方だけ直して push しない。
-- 2026-12-14 に、`thermo/thermo-dynamics.html`（r35）を `../mechanics/` にそのまま写して 2 つをそろえた（千葉さんの OK。写したのは HTML だけ）。
-  それまで mechanics の版は 11/30 の古い版（r13）だった。r35 の中の相対リンク 5 つは mechanics/ からも開ける。
-  2026-12-15 に build.js を 2 か所に書き出す形に直した（下の「ソースの場所」）。
-  `thermal-energy.html` は 2 つのフォルダでバイト単位まで同じ。
 - mechanics/ の版を開いたときの違い（直さなくてよい）：「ページ一覧」で「いま見ているページ」の印が付かない。③-3 の PDF の QR は thermo/ の版を指す。アクセス数はアドレスごとに別に数えられる。
 - 2 月以降の扱い（片方にそろえるか）は、そのときに千葉さんに確かめる。
 
@@ -21,7 +17,6 @@
 - `_src/thermo-dynamics/`（r38）と `_src/thermal-energy/`（r30）。2026-12-15 に `../mechanics/Claude outputs/` の zip から移した。
   （thermo-dynamics は、それまでここに書いていた r35 では公開版と一致せず、r38（`thermo-dynamics_src.zip` と同じもの）が一致した。千葉さんの OK で r38 を移した。）
 - `node build.js` で `thermo/` と `../mechanics/` の**両方**に同じ HTML を書き出す。共通フッターの文字列（`physics-chiba.goatcounter.com`・`sg-glow`）が無ければ止まる。改行は LF にそろえる。
-- 移したとき、4 つの HTML（2 ページ × 2 フォルダ）が公開中のものと 1 バイトも違わないことを確かめた。
 - KaTeX は `src/` の中（`katex.css`・`katex.js`）にあるので、`vendor/` は要らない。テストの png は入れていない（入れると 31 MB になる）。
 - zip（`../mechanics/Claude outputs/` の `*_src*.zip`）は古い控え。もう使わない・更新しない。
 
