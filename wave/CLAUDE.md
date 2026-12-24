@@ -70,6 +70,6 @@
   前は `#3-4` がモノコード、`#3-5` が水柱だった。index.html などに古いアドレスが残っていないか確かめる。
 - 見た目は simple-harmonic-motion 型（ヒーローが黒×青）。
 - 章と節の定義は `DEFS` と `MODES`。節の番号を固定して出す部品は `86_secpin.js`。
-- テストは `test/run_test.py --twice`（2 回で完全一致）と `node test/phone.js`。
+- テストは `test/run_test.py --twice`（2 回で完全一致）と `node test/phone.js`。`--twice` は計算・物理の中身を変えたとき（`../CLAUDE.md` §5 の ③）だけ付け、見た目・操作の直し（②）は付けずに 1 回。
 - 進み具合は `_docs/波の基礎ページ_進捗.md`。
 - ④-1 のカードには、北村俊樹氏のソフト「作音」を参考にしたことを書いてある。消さない。

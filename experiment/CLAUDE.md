@@ -88,7 +88,7 @@
 
 ## テストの方法
 
-- `node build.js` → `node test/run_test.js`。今は 176 項目（A〜X）。**全部 OK を 2 回続けて**確かめる
+- `node build.js` → `node test/run_test.js`。今は 176 項目（A〜X）。見た目・操作の直しは、変えた所のテストを 1 回と、最後に全部を 1 回。計算・物理の中身を変えたときは**全部 OK を 2 回続けて**確かめる（`../CLAUDE.md` §5 の ②・③）
   （自動追跡の比べっこは、まれに見失う回数が 1 回ゆれるので「結果が完全に一致」ではなくこれで判定する）。
 - テストの動画は `test/*.webm` など（`proj.webm`・`proj2.webm`・`proj_gap.webm`・`shm.webm`・`shm_mid.webm`・`circ.webm`・`uni.webm`・`proj_as_mp4.mp4`。どれも 2〜9 KB の合成動画）。テストは `samples/` を使わない。
 - `file://` の動画は canvas の色を読めないので、テストでは `blob:` にして渡す。Playwright の Chromium は H.264（MP4）を再生できない。
