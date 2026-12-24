@@ -1,0 +1,51 @@
+/* =========================================================================
+   82_chapter3.js：③ 章「２体運動と運動量保存」（2026-12-24）
+   九つの短い 3D のアニメを 3×3 のカードに並べ、その下に、動く台の上のばねと円弧（固定あり・固定なし）を左右に並べる。
+   運動は free/duo.js（元は conservation-quiz-basic.html と cart-spring-arc.html）。文字は図の中ではなくカードに書く。
+   3D を描く場所は 1 つだけで、見えているカードに順に写す。
+   ========================================================================= */
+var DU = (function(){
+  var F=null, cv=null, on=false, last=0, turn=0, slow=0, all=true, items=[], NOMV=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches);
+  function eng(){ if(F||F===false) return F; try{ cv=document.createElement("canvas"); F=SCENE3D.DUO.create(cv); }catch(e){ F=false; } return F; }
+  function draw(q){ if(!eng()){ q.box.classList.add("nogl"); return; } var o=q.o||(q.o=F.get(q.k)); if(q.t===null) q.t=o.a+(o.b-o.a)*(q.still||.5); var w=q.box.clientWidth, h=q.box.clientHeight, pr=Math.min(1.75,window.devicePixelRatio||1); if(!w||!h) return;
+    F.size(w,h,pr); F.draw(q.k,Math.min(o.b,q.t)); if(q.cv.width!==cv.width||q.cv.height!==cv.height){ q.cv.width=cv.width; q.cv.height=cv.height; } q.cv.getContext("2d").drawImage(cv,0,0); q.drawn=true; }
+  /* 左右の台は同じ時計で動かす（group が同じものは、長い方が終わるまで待つ） */
+  function step(q,dt){ var o=q.o; if(!o||!q.play) return false; if(q.t===null||q.fresh){ q.t=o.a; q.w=0; q.fresh=false; } if(o.loop){ q.t+=dt*o.rate; if(q.t>=o.b) q.t-=o.b-o.a; return true; }
+    var end=q.g? Math.max.apply(null,items.filter(function(x){ return x.g===q.g&&x.o; }).map(function(x){ return x.o.b; })) : o.b; if(q.w>0){ q.w-=dt; if(q.w<=0){ q.t=o.a; q.w=0; return true; } return false; } q.t+=dt*o.rate; if(q.t>=end){ q.t=end; q.w=o.hold; } return true; }
+  function tick(n){ if(!on) return; requestAnimationFrame(tick); if(n-last<30) return; var dt=Math.min(.08,(n-last)/1000); last=n; if(document.hidden) return; var t0=performance.now(), vis=items.filter(function(q){ return q.vis; }); vis.forEach(function(q){ if(!q.drawn) draw(q); });
+    var L=vis.filter(function(q){ return step(q,dt); }); if(slow>1) L=L.filter(function(q,i){ return (i+turn)%slow===0; }); turn++; L.forEach(draw); var c=performance.now()-t0; slow= c>26? Math.min(4,Math.max(2,slow+1)) : c<9&&slow>1? slow-1 : slow; }                                  /* 重い端末では、1 回に描く数をへらす */
+  var io=("IntersectionObserver" in window)? new IntersectionObserver(function(es){ es.forEach(function(e){ var q=e.target._q; if(q) q.vis=e.isIntersecting; }); },{rootMargin:"40px"}) : null;
+  function add(q){ q.t=null; q.play=!NOMV; q.fresh=true; q.vis=!io; q.box._q=q; items.push(q); if(io) io.observe(q.box); return q; }
+  function start(){ if(on) return; on=true; last=performance.now(); requestAnimationFrame(tick); }
+  function stop(){ on=false; }
+  function setAll(p){ all=p; items.forEach(function(q){ q.play=p; if(q.lab) q.lab(); }); }
+  window.addEventListener("resize",function(){ items.forEach(function(q){ q.drawn=false; }); });
+  return { add:add, draw:draw, start:start, stop:stop, items:items, setAll:setAll, still:NOMV };
+})();
+var D3_KIND={ both:["both","両方とも保存"], mom:["mom","運動量だけ"], hor:["hor","運動量は水平だけ"], ene:["ene","エネルギーだけ"] };
+var D3=[
+  ["1","弾性衝突","both",.52,"赤い球が、止まっている青い球に当たる。赤は止まり、青が同じ速さで動き出す。質量が等しい弾性衝突では、速度が入れかわる。"],
+  ["3","摩擦のある板の上を滑る物体","mom",.45,"摩擦力は、物体を遅くし、板を速くする。やがて同じ速さになる。減った力学的エネルギーは熱になった。"],
+  ["4","ばね付き物体の衝突","both",.42,"ばねが最も縮んだとき、二つは同じ速さになる。ばねが元に戻ると、速さが入れかわって離れる。"],
+  ["5","分裂","both",.55,"縮んだばねが、二つを反対向きに押し出す。運動量の和は 0 のまま。軽い方が速く飛び出す。"],
+  ["6","2 次元の衝突","both",.3,"斜めに当たると、向きも速さも変わる。それでも、運動量のベクトルの和は変わらない。"],
+  ["7","斜め台を滑る物体","hor",.62,"物体が右下へ滑ると、台は左へ動く。水平方向には外力がないので、水平方向の運動量の和は 0 のまま。"],
+  ["9","木材に打ちこまれた弾丸","mom",.5,"弾丸は木材の中で遅くなり、木材は動き出す。最後は一体になって進む。減った力学的エネルギーは熱になった。"],
+  ["14","ばねでつながれた 2 球（同じ質量）","both",.12,"左右に同じだけ引いて、同時に放す。二つはいつも逆向きに同じ速さで動き、重心は動かない。"],
+  ["15","ばねでつながれた 2 球（違う質量）","both",.4,"右の球を押さえたまま、左の球から放す。右も放すと、伸び縮みしながら、重心が一定の速さで進む。"]
+];
+function D3_card(k,title,kind,still,text,g){ var c=D3_KIND[kind]; return '<figure class="dcard k-'+c[0]+'"><div class="dh"><h3>'+title+'</h3><span class="dtag">'+c[1]+'</span></div><div class="dbox" data-k="'+k+'" data-still="'+still+'"'+(g? ' data-g="'+g+'"' : '')+'><canvas role="img" aria-label="'+title+'のアニメ"></canvas><button type="button" class="dpp" aria-label="'+title+'のアニメを止める">❚❚</button><p class="f3no">この端末では、立体の図を表示できない。</p></div><figcaption>'+text+'</figcaption></figure>'; }
+function D3_legend(){ return '<div class="dleg"><span class="k-both">運動量も力学的エネルギーも保存</span><span class="k-mom">運動量だけ保存</span><span class="k-hor">水平方向の運動量と、力学的エネルギーが保存</span><span class="k-ene">力学的エネルギーだけ保存</span></div>'; }
+var D3_SIM={o:{sliders:[]},init:function(root){ D3_init(root); },draw:function(){}};
+MODES.push({id:"mode3", name:"２体運動と運動量保存", en:"Two Bodies and Momentum", secs:["s31","s32"],
+  stage:function(){ return '<div class="dtop">'+D3_legend()+'<p><span class="dv" aria-hidden="true"></span>青い矢印は速度。<span class="dg" aria-hidden="true"></span>床の丸い印は重心の位置。</p><button type="button" class="dall">❚❚ 全部止める</button></div>'; }});
+DEFS.s31={num:1,mode:2,title:"九つの２体運動",sim:D3_SIM,html:function(sid){ return '<article class="sec full dsec" id="'+sid+'"><div class="sechead"><span class="secnum">③-1</span><h2>九つの２体運動</h2></div><div class="dgrid">'+D3.map(function(d){ return D3_card(d[0],d[1],d[2],d[3],d[4]); }).join("")+'</div></article>'; }};
+DEFS.s32={num:2,mode:2,title:"台を固定するか、しないか",sim:D3_SIM,html:function(sid){ return '<article class="sec full dsec" id="'+sid+'"><div class="sechead"><span class="secnum">③-2</span><h2>台を固定するか、しないか</h2></div><p class="dlead">ばねで小球を打ち出し、斜面と円弧を走らせる。違いは、台を床に固定したかどうかだけ。小球と台の質量は等しく、摩擦はない。</p><div class="dgrid two">'+
+  D3_card("fix","台を固定する","ene",.62,"床が台を押さえる力（外力）がはたらくので、小球の水平方向の運動量は変わっていく。力学的エネルギーは保存される。","arc")+
+  D3_card("free","台を固定しない","hor",.62,"小球が左へ動くと、台は右へ動く。水平方向の運動量の和はいつも 0。小球が円弧の真横に来た瞬間、台は一度止まる。","arc")+'</div></article>'+
+  '<section class="card dmore" aria-labelledby="dmoreT"><h2 id="dmoreT">詳しく勉強したい人は</h2><div class="dlinks"><a href="conservation-quiz-basic.html"><b>運動量保存則と力学的エネルギー保存則の適用範囲　基本編</b><span>九つの２体運動を、問題と解説・グラフで学ぶ</span></a><a href="cart-spring-arc.html"><b>動く台の上のばねと円弧面上の運動</b><span>台を固定した場合としない場合を、数値を変えて調べる</span></a></div></section>'; }};
+function D3_init(root){ root.querySelectorAll(".dbox").forEach(function(el){ var b=el.querySelector(".dpp"), ti=b.getAttribute("aria-label").replace("を止める",""), q=DU.add({box:el,cv:el.querySelector("canvas"),k:el.dataset.k,still:+el.dataset.still,g:el.dataset.g||null}); if(DU.still) q.fresh=false;
+    q.lab=function(){ b.textContent=q.play? "❚❚" : "▶"; b.setAttribute("aria-label",ti+(q.play? "を止める" : "を動かす")); }; b.addEventListener("click",function(){ var p=!q.play; DU.items.forEach(function(x){ if(x===q||(q.g&&x.g===q.g)){ x.play=p; x.lab(); } }); }); q.lab(); });
+  if(root.id!=="s31") return; var m=document.getElementById("mode3"), ab=m.querySelector(".dall"), lab=function(){ var p=DU.items.some(function(q){ return q.play; }); ab.textContent=p? "❚❚ 全部止める" : "▶ 全部動かす"; };
+  ab.addEventListener("click",function(){ DU.setAll(!DU.items.some(function(q){ return q.play; })); lab(); }); m.addEventListener("click",function(e){ if(e.target.closest(".dpp")) lab(); }); setTimeout(lab,0);
+  DU.start(); new MutationObserver(function(){ if(m.classList.contains("on")) DU.start(); else DU.stop(); }).observe(m,{attributes:true,attributeFilter:["class"]}); }

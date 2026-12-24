@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>自由な装置の試作</title>
+<meta name="claude:search" content="ピタゴラ装置の三つめのモードの試作。「橋は間に合うか」と「いちばん下から始まる」の二つの装置を、立体の図で動かして見る。">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box;min-width:0}body{margin:0;background:#f5f3ee;color:#14171c;font:500 16px/1.7 "Hiragino Kaku Gothic ProN","Yu Gothic Medium","Yu Gothic",Meiryo,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:16px 16px 40px}h1{font-size:clamp(20px,3vw,26px);margin:0 0 10px;line-height:1.3}
+button{font:700 15px/1.2 inherit;font-family:inherit;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:#e4dfd5;color:#14171c;cursor:pointer;white-space:nowrap}button.on{background:#14171c;color:#fff}button:focus-visible,input:focus-visible{outline:3px solid #e07b18;outline-offset:2px}
+.tabs,.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tabs{margin-bottom:10px}#go{background:#c9670c;color:#fff;min-width:124px}
+#st{position:relative;border-radius:16px;overflow:hidden;background:#e4e4e0;touch-action:pan-y}#st canvas{display:block;width:100%;height:100%;cursor:grab}
+#cap{position:absolute;left:14px;top:14px;max-width:calc(100% - 28px);padding:7px 18px;border-radius:22px;background:rgba(20,23,28,.88);color:#fff;font-weight:700;font-size:clamp(14px,1.7vw,19px);pointer-events:none}
+.bar{margin-top:10px}.bar input{flex:1 1 180px;height:44px;accent-color:#e07b18}.bar output{min-width:4.4em;font-variant-numeric:tabular-nums;text-align:right}.g{display:flex;gap:4px;align-items:center}.g span{font-size:14px;color:#5a616c;margin-right:4px}
+#load{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;color:#5a616c}
+</style></head><body><main><h1>３ 自由　試作</h1>
+<div class="tabs"><button type="button" id="p1" class="on">案１　橋は間に合うか</button><button type="button" id="p4">案４　いちばん下から始まる</button></div>
+<div id="st"><canvas id="cv" aria-label="装置の立体の図。ドラッグで向きを変えられる"></canvas><div id="cap"></div><div id="load">計算しています…</div></div>
+<div class="bar"><button type="button" id="go">▶ スタート</button><button type="button" id="rs">↺ はじめから</button><input type="range" id="tm" min="0" max="1000" value="0" aria-label="時間"><output id="out"></output></div>
+<div class="bar"><div class="g" id="sp"><span>速さ</span><button type="button" data-v="1">1倍</button><button type="button" data-v="0.5" class="on">0.5倍</button><button type="button" data-v="0.2">0.2倍</button></div><div class="g" id="vw"><span>見る</span><button type="button" data-v="follow" class="on">追う</button><button type="button" data-v="all">全体</button></div></div>
+</main><script>/*HAND*/
+window.__M4=/*M4*/;</script><script>/*BUNDLE*/</script><script>{
+const $=i=>document.getElementById(i),st=$('st'),cv=$('cv');let F,P,t=0,run=false,rate=.5,last=0,need=true;
+const size=()=>{const w=st.clientWidth,h=Math.max(260,Math.min(w*.5625,innerHeight*.72));st.style.height=h+'px';if(F){F.size(w,h,Math.min(2,devicePixelRatio||1));need=true}};
+const lab=()=>{$('go').textContent=run?'❚❚ 一時停止':t>=P.t1?'▶ もう一度':t>P.t0?'▶ つづき':'▶ スタート'};
+const show=()=>{F.draw(t);let s='';P.cap.forEach(q=>{if(t>=q[0])s=q[1]});if($('cap').textContent!==s)$('cap').textContent=s;$('tm').value=(t-P.t0)/(P.t1-P.t0)*1000;$('out').textContent=Math.max(0,t).toFixed(1)+' 秒';need=false};
+const load=(n,auto)=>{$('load').style.display='grid';['1','4'].forEach(k=>$('p'+k).classList.toggle('on',k==n));setTimeout(()=>{P=F.build(n);window.__P=P;t=P.t0;run=!!auto;$('load').style.display='none';size();lab();show()},30)};
+$('p1').onclick=()=>load(1);$('p4').onclick=()=>load(4);$('go').onclick=()=>{if(!P)return;if(t>=P.t1)t=P.t0;run=!run;lab()};$('rs').onclick=()=>{t=P.t0;run=false;lab();need=true};$('tm').oninput=e=>{run=false;t=P.t0+(P.t1-P.t0)*e.target.value/1000;lab();need=true};
+const pick=(id,f)=>$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));f(b.dataset.v);need=true});pick('sp',v=>rate=+v);pick('vw',v=>F.look(v));
+let d=null;cv.onpointerdown=e=>{d=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!d)return;F.turn((d[0]-e.clientX)*.3,(e.clientY-d[1])*.22);d=[e.clientX,e.clientY];need=true};cv.onpointerup=cv.onpointercancel=()=>d=null;
+const go=n=>{const dt=Math.min(.06,(n-last)/1000);last=n;if(P&&!window.__hold){if(run){t+=dt*rate;if(t>=P.t1){t=P.t1;run=false;lab()}need=true}if(need)show()}requestAnimationFrame(go)};
+try{F=FREE.create(cv,true);window.__F=F;window.__show=(x)=>{t=x;show()};new ResizeObserver(size).observe(st);addEventListener('resize',size);load(1);requestAnimationFrame(go)}catch(e){$('load').textContent='この端末では、立体の図を表示できませんでした。';throw e}
+}</script></body></html>

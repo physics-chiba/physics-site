@@ -32,7 +32,16 @@ def place(L,n):
         dx*=(.10,.75,1,1)[i];dy=(.07,.0,0,0)[i] if n!='thumb' else 0             # 付け根は手のひらの中へ入れて、出っ張らせない（千葉さん 2026-12-23）
         o.append(((x+dx,y+dy,z+(e if n=='thumb' else -e)*(1 if i==3 else .15 if i==0 else .7)),r))
     return o
-def pts(op):return {n:[(tuple(np.array(p)*(1-op)+np.array(q)*op),r*fa) for (p,r),(q,_),fa in zip(place(SHUT[n],n),place(OPEN[n],n),FAT[n])] for n in SHUT}
+# 人さし指 1 本を伸ばした形（ちょんと押す手。op='point'）。太さはそのままの値
+POINT=dict(
+ thumb=[((.10,.98,.02),.150),((.20,.74,.19),.135),((.13,.54,.25),.112),((-.01,.50,.24),.090)],
+ index=[((.165,.82,-.11),.100),((.20,.46,-.15),.103),((.21,.19,-.15),.091),((.21,-.03,-.14),.076)],
+ middle=[((.03,.86,-.13),.100),((.03,.53,-.25),.106),((.03,.44,-.01),.096),((.03,.64,.07),.082)],
+ ring=[((-.11,.85,-.12),.096),((-.12,.55,-.24),.102),((-.12,.47,-.01),.092),((-.11,.66,.06),.080)],
+ little=[((-.22,.86,-.08),.082),((-.26,.60,-.20),.088),((-.26,.53,.0),.080),((-.24,.68,.05),.070)])
+def pts(op):
+  if op=='point':return POINT
+  return {n:[(tuple(np.array(p)*(1-op)+np.array(q)*op),r*fa) for (p,r),(q,_),fa in zip(place(SHUT[n],n),place(OPEN[n],n),FAT[n])] for n in SHUT}
 def mesh(op,h=.0135):
     lo,hi=np.array([-.74,-.32,-.92]),np.array([.56,1.76,.88]);n=np.ceil((hi-lo)/h).astype(int);X=np.stack(np.meshgrid(*[lo[i]+h*np.arange(n[i]) for i in range(3)],indexing='ij'),-1).astype(np.float32)
     D=None
@@ -44,8 +53,7 @@ def mesh(op,h=.0135):
         for (p,ra),(q,rb) in zip(P,P[1:]):
             c=cone(X,p,q,ra,rb);f=c if f is None else np.minimum(f,c)           # 節がふくらまないように、そのままつなぐ
         D=smin(D,f,.10 if k=='thumb' else .085)
-    # 小球には食いこませない
-    D=np.maximum(D,R*1.0-np.sqrt((X**2).sum(-1)))
+    if op!='point':D=np.maximum(D,R*1.0-np.sqrt((X**2).sum(-1)))        # 小球には食いこませない
     v,t,_,_=measure.marching_cubes(D,0,spacing=(h,h,h));return v+lo,t[:,::-1]
 def nails(op):
     """爪：(中心, 外向き, 指先の向き, 大きさ)。指の腹（小球の側）と反対の面に置く"""

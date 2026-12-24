@@ -39,3 +39,14 @@
 Python のテストは Cowork の作業場所（/home/claude/pd）の場所を書いてある。別の場所で使うときは `test/lib.py` などのパスを直す。
 
 使っていないファイル：`src/50_m1.js`（中身は 50_sim.js・52_modes.js へ移した）と `src/poster_mode1.jpg`。消してよい。
+
+## モード 4「おもしろ装置（ハイレベル）」（はじめはモード 3「自由」）
+- `free/phys.js`・`free/race.js`：計算。`free/scene.js`：絵（three.js。`scene3d.js` から `SCENE3D.FREE` として一緒にまとめる）。`src/83_chapter4.js`：章の文章と、図の動かし方。
+- 図は 9 つ見えるが、3D を描く場所は 1 つだけ（いま見えている図に写す）。部分ごとの短い図の時間・カメラは `F3_CLIPS`。
+- 検査：`node free/check.mjs`。`free/page.html`・`free/build.sh` は、装置だけを見る試作のページ。
+- `free/phys.js` で板の比や台の重さを変えたら、`83_chapter4.js` の `M4`（案 4 の最後の板の重さ）と、解説の数字も直す。
+- 章のはじめの動画（文字は入れない）：`bash free/build.sh` → `python blender/free_export.py 1 24 f1b.json` → `python blender/free.py f1b.json <コマのフォルダ> --size 1280x720 --samples 8`（描いたコマは飛ばすので、続きから描ける）→ ffmpeg で `mode3.mp4`。Python は bpy の入ったもので。
+
+## モード 3「２体運動と運動量保存」
+- `free/duo.js`：九つの場面と、動く台（固定あり・なし）の計算と絵。`scene3d.js` から `SCENE3D.DUO` として一緒にまとめる。`src/82_chapter3.js`：カードの文章と動かし方。
+- 元は `conservation-quiz-basic.html`・`cart-spring-arc.html`。元のページの数値を変えたら、`free/duo.js` の `PH`・`cart` も直す。検査：`node free/duo_check.mjs`。

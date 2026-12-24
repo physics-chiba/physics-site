@@ -2,7 +2,7 @@
    80_page.js：ページの骨組み（ヒーロー・タブ列・章の扉・節のカード・目次・アドレス #1-1）
    thermal-energy の 80_page.js と同じ作り。
    ========================================================================= */
-var VIDEO = { ready:true, src:"pythagorean-device_files/mode1.mp4", ready2:true, src2:"pythagorean-device_files/mode2.mp4", pov:true, povsrc:"pythagorean-device_files/mode1_pov.mp4", povsrc2:"pythagorean-device_files/mode2_pov.mp4" };   /* 2026-12-23 に入れた。false にすると、動画の代わりに静止画だけになる */
+var VIDEO = { ready:true, src:"pythagorean-device_files/mode1.mp4", ready2:true, src2:"pythagorean-device_files/mode2.mp4", pov:true, povsrc:"pythagorean-device_files/mode1_pov.mp4", povsrc2:"pythagorean-device_files/mode2_pov.mp4", src3:"pythagorean-device_files/mode3.mp4" };   /* 2026-12-23 に入れた。false にすると、動画の代わりに静止画だけになる */
 var MODES = [
   {id:"mode1", name:"物理基礎", en:"Rail, Loops, Jump and Spring",
    secs:["s11","s12"]}
@@ -20,14 +20,14 @@ var DEFS = {
 };
 var CIRC = "①②③④⑤⑥⑦⑧⑨";
 function secAddr(sid){ var d=DEFS[sid]; return (d.mode+1)+"-"+d.num; }
-function secHTML(sid, first){ var d=DEFS[sid];
+function secHTML(sid, first){ var d=DEFS[sid]; if(d.html) return d.html(sid);
   return '<article class="sec full" id="'+sid+'"><div class="sL"><div class="sechead"><span class="secnum">'+CIRC[d.mode]+'-'+d.num+'</span><h2>'+d.title+'</h2></div>'+
     '<div class="ctrls">'+(d.opts? '<div class="row1 row1b">'+d.opts+'</div>' : '')+'<div class="row2 pd" style="--c:'+d.sim.o.sliders.length+'">'+d.sliders+H_reset()+'</div></div>'+H_pdplay(first,d.sim.o)+H_pdstage(d.sim.o)+'</div>'+
     '<div class="kai"><div class="kaibar"><button type="button" class="kb" aria-expanded="false" data-p="0">解説<small>（クリックで開く）</small></button><button type="button" class="kb" aria-expanded="false" data-p="1">それぞれの物理について勉強する<small>（クリックで開く）</small></button></div><div class="kp sR" hidden><div class="qcard pdres" hidden><p class="qt">いまの結果</p><p class="pdmsg"></p></div>'+d.right()+'</div><div class="kp" hidden>'+studyHTML(d.study)+'</div></div></article>'; }
 /* 動画：まんなかの再生ボタンを押すと、全画面にして始まる。終わったら「もう一度再生」「戻る」をまんなかに出す。
    全画面にするのは動画だけでなく、まわりの枠（.vbox）ごと（全画面のままボタンを出すため）。iPhone は動画だけが全画面になるので、戻ったあとの画面にボタンが出る。
    「小球の視点の場合」：小球の後ろから追いかける動画に切りかえる（VIDEO.pov が true のときだけ出す） */
-function H_video(P,src,alt,pov,P2){ return '<div class="vwrap"><div class="vbox" data-povposter="'+P2+'"><video playsinline preload="none" controlslist="nofullscreen" poster="'+P+'" src="'+src+'" data-main="'+src+'" data-pov="'+pov+'" aria-label="'+alt+'"></video><button type="button" class="vplay" aria-label="動画を全画面で再生する"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z" fill="currentColor"/></svg></button><button type="button" class="vx" aria-label="全画面をやめて戻る">✕</button><div class="vend" hidden><button type="button" class="vagain">↺ もう一度再生</button><button type="button" class="vback">戻る</button></div></div>'+(VIDEO.pov? '<div class="vpov"><button type="button" aria-pressed="false">小球の視点の場合</button></div>' : '')+'</div>'; }
+function H_video(P,src,alt,pov,P2){ return '<div class="vwrap"><div class="vbox" data-povposter="'+P2+'"><video playsinline preload="none" controlslist="nofullscreen" poster="'+P+'" src="'+src+'" data-main="'+src+'" data-pov="'+pov+'" aria-label="'+alt+'"></video><button type="button" class="vplay" aria-label="動画を全画面で再生する"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z" fill="currentColor"/></svg></button><button type="button" class="vx" aria-label="全画面をやめて戻る">✕</button><div class="vend" hidden><button type="button" class="vagain">↺ もう一度再生</button><button type="button" class="vback">戻る</button></div></div>'+(VIDEO.pov&&pov? '<div class="vpov"><button type="button" aria-pressed="false">小球の視点の場合</button></div>' : '')+'</div>'; }
 function wireVideo(box){ var v=box.querySelector("video"), b=box.querySelector(".vplay"), end=box.querySelector(".vend"), pb=box.parentNode.querySelector(".vpov button"), d=document, P0=v.getAttribute("poster");
   var isFull=function(){ return d.fullscreenElement===box || d.webkitFullscreenElement===box; };
   var full=function(){ if(isFull()) return; try{ var r= box.requestFullscreen? box.requestFullscreen() : box.webkitRequestFullscreen? box.webkitRequestFullscreen() : v.webkitEnterFullscreen? v.webkitEnterFullscreen() : null; if(r && r.catch) r.catch(function(){}); }catch(e){} };
@@ -58,7 +58,8 @@ function buildPage(){
     h+='<section class="mode" id="'+m.id+'"><header class="modehead"><div class="mh-num" aria-hidden="true"><span>'+(i+1)+'</span></div><div class="mh-body"><p class="mh-en">Chapter '+String(i+1).padStart(2,"0")+' — '+m.en+'</p><h2><span class="mh-c">'+CIRC[i]+'</span>'+m.name+'</h2></div></header>'+
        (m.secs.length<2? '' : '<div class="seclinks">'+m.secs.map(function(s){ return '<a href="#'+secAddr(s)+'" data-toc="'+s+'">'+CIRC[i]+'-'+DEFS[s].num+'　'+DEFS[s].title+'</a>'; }).join("")+'</div>')+(m.stage? m.stage() : '');
     m.secs.forEach(function(s){ h+=secHTML(s, first); first=false; }); h+='</section>'; });
-  h+='<div class="card purpose"><p class="lead">このページの目的</p><ol><li>保存力だけが仕事をするとき、途中の形によらず力学的エネルギーが一定に保たれることを確かめる。</li><li>斜面の角やばね定数を変えても、谷底での速さと戻ってくる高さが変わらない理由を、式で説明できるようになる。</li><li>動摩擦力が仕事をすると、その仕事の分だけ力学的エネルギーが減ることを確かめる。</li><li>同じ質量の弾性衝突では速度がそっくり受け渡されること、宙返りできる条件、反発係数が 1 より小さいと戻れない理由を説明できるようになる。</li></ol></div><footer></footer>';
+  h+='<div class="card purpose"><p class="lead">このページの目的</p><ol><li>保存力だけが仕事をするとき、途中の形によらず力学的エネルギーが一定に保たれることを確かめる。</li><li>斜面の角やばね定数を変えても、谷底での速さと戻ってくる高さが変わらない理由を、式で説明できるようになる。</li><li>動摩擦力が仕事をすると、その仕事の分だけ力学的エネルギーが減ることを確かめる。</li><li>同じ質量の弾性衝突では速度がそっくり受け渡されること、宙返りできる条件、反発係数が 1 より小さいと戻れない理由を説明できるようになる。</li><li>二つの物体の運動で、運動量が保存される条件と力学的エネルギーが保存される条件を、別々に判断できるようになる。</li></ol></div>'+
+    '<section class="card refs" aria-labelledby="refsTitle"><h2 id="refsTitle">本ページ作成のために参考にした WEB サイト</h2><p>このシミュレーションは、Eng Ntwali様の<a class="refurl" href="https://x.com/TheophileNm/status/2133451131606987157/video/1" target="_blank" rel="noopener">https://x.com/TheophileNm/status/2133451131606987157/video/1</a>の動画を参考に作成しました。</p></section><footer></footer>';
   document.getElementById("wrap").innerHTML=h;
   var tp=document.getElementById("tocpanel");
   tp.innerHTML='<div class="tochead"><b>コンテンツ一覧</b><button type="button" class="tocx" aria-label="閉じる">×</button></div>'+MODES.map(function(m,i){ return '<div class="tocmode">'+CIRC[i]+' '+m.name+'</div><ul>'+m.secs.map(function(s){ return '<li><a href="#'+secAddr(s)+'" data-toc="'+s+'">'+CIRC[i]+'-'+DEFS[s].num+' '+DEFS[s].title+'</a></li>'; }).join("")+'</ul>'; }).join("");

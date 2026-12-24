@@ -19,5 +19,10 @@ for _ in range(4):v=v*.5+.5*np.stack([np.bincount(E[:,0],v[E[:,1],k],len(v)) for
 q=lambda a:base64.b64encode(np.round(a*10000).astype('<i2').tobytes()).decode()
 assert len(v)<65536 and np.abs(v).max()<3.2
 N=[[[round(float(x),4) for x in np.concatenate([c,n,t,[r]])] for c,n,t,r in hand.nails(o)] for o in(0,1)]
-open(sys.argv[1],'w').write('/* 物体を放す手の形（blender/hand_web.py が作る。直接直さない） */\nvar HANDSHAPE='+json.dumps(dict(v=q(v),d=q(D),f=base64.b64encode(f.astype('<u2').tobytes()).decode(),nails=N),separators=(',',':'))+';\n')
+# 人さし指でちょんと押す手
+pv,pf=hand.mesh('point',.036);E=np.concatenate([pf[:,[0,1]],pf[:,[1,2]],pf[:,[2,0]]]);E=np.concatenate([E,E[:,::-1]]);C=np.bincount(E[:,0],minlength=len(pv))[:,None]
+for _ in range(4):pv=pv*.5+.5*np.stack([np.bincount(E[:,0],pv[E[:,1],k],len(pv)) for k in range(3)],1)/C
+PN=[[round(float(x),4) for x in np.concatenate([c,n,t,[r]])] for c,n,t,r in hand.nails('point')]
+PT=dict(v=q(pv),f=base64.b64encode(pf.astype('<u2').tobytes()).decode(),nails=PN)
+open(sys.argv[1],'w').write('/* 物体を放す手の形（blender/hand_web.py が作る。直接直さない） */\nvar HANDSHAPE='+json.dumps(dict(v=q(v),d=q(D),f=base64.b64encode(f.astype('<u2').tobytes()).decode(),nails=N,pt=PT),separators=(',',':'))+';\n')
 print(len(v),len(f))

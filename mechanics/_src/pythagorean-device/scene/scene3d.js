@@ -1,6 +1,8 @@
 /* scene3d.js：three.js で装置をかく（esbuild で 1 つにまとめて scene.bundle.js にする）。
    計算はしない。PHY.solve() の結果 D と、PHY.sample() のようす q を受け取って置くだけ。 */
 import * as THREE from 'three';
+export * as FREE from '../free/scene.js';                    // モード 4「おもしろ装置」
+export * as DUO from '../free/duo.js';                      // モード 3「２体運動と運動量保存」
 
 const COL = { bg:'#eef1f4', floor:'#d9d9d6', rail:'#46525f', tie:'#c9b48c', post:'#c8ccd1', ball:'#f2a900', balls:['#f2a900','#8bc34a','#ef6f5e'], vel:'#1663b5',
               U:'#63390c', spring:'#5b6470', plate:'#e9ecef', wall:'#aeb6bf', rough:'#b4451a', roughPl:'#c98a63', rod:'#a9713f', bob:'#54697f', block:'#cfd3d6', smooth:'#dfe3e7', mat:'#8fb7a0', bridge:'#7f8d9b', trail:'#d08b00' };
