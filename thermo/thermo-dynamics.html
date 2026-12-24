@@ -833,6 +833,8 @@ details.qcard.qdet[open]>summary{margin-bottom:.5em}
 #s3c .prepbox.opp .ophd{display:flex;align-items:center;gap:5px;flex-wrap:nowrap}
 #s3c .prepbox.opp .ophd>.ph{min-width:3.6em;flex:none}
 #s3c .prepbox.opp .ophd>.tgtw[hidden]{display:none}
+/* 第49回：⑤-1・⑤-2 はスタートの文字が長く、スマホで「↺ リセット」が画面の外に出ていた。入らない幅では折り返す */
+@media (max-width:560px){#s51 .ctrls .playbar .row1,#s52 .ctrls .playbar .row1{min-width:0;max-width:100%} #s51 .ctrls .playbar .row1 .btns,#s52 .ctrls .playbar .row1 .btns{flex-wrap:wrap;row-gap:.5em}}
 </style>
 </head>
 <body id="top">
@@ -4669,7 +4671,7 @@ var S52 = {
     dot(c, R.X(x), R.Y(Math.min(Qn,this.Q(x))), 5.5, "#e07b18");
     eqMarks(c);   /* 第11回：同じ大きさの力に「｜」 */
     notebook(c,W,H);
-    setPanel(this.sec, {p:[p.toFixed(2), 0, "（1 mol）"], V:[x.toFixed(2), 0], T:[Tn.toFixed(2), 0]});
+    setPanel(this.sec, {p:[p.toFixed(2), 0], V:[x.toFixed(2), 0], T:[Tn.toFixed(2), 0, "（1 mol）"]});
     var mh='気体の高さ '+tex("x")+' = <span class="num">'+x.toFixed(2)+'</span>'+tex("h")+'　圧力 '+tex("p")+' = <span class="num">'+p.toFixed(2)+'</span>'+tex("\\rho gh")+'　加えた熱 '+tex("Q")+' = <span class="num">'+Math.min(Qn,this.Q(x)).toFixed(2)+'</span>'+tex("\\rho gSh^2")+
       (x>1.5 && t<=9? '<br>加熱しているのに、温度（'+tex("px")+' に比例）は下がり始めている。気体がする仕事が、受け取る熱より大きいから。' : x>1? '<br>液体が広い部分へ流れ出して液体の柱が低くなり、圧力が下がる。' : '<br>液体はまだ細い部分だけ。圧力は一定（定圧変化）。');
     if(this._mh!==mh){ this.msg.innerHTML=mh; this._mh=mh; }
@@ -4682,7 +4684,7 @@ var S52 = {
    中の空気の密度 ρ＝ρ₀T₀/T。気球にはたらく重力 F＝(M＋ρV)g、浮力 f＝ρ₀Vg。F＜f で浮き上がる。
    数値：V＝2000 m³、ρ₀＝1.2 kg/m³、T₀＝300 K、M＝500 kg → T_r＝ρ₀VT₀/(ρ₀V−M)≒379 K */
 var S53 = {
-  V:2000, r0:1.2, T0:300, TMAX:440,
+  V:2000, r0:1.2, T0:300, TMAX:460,   /* 第49回：M＝800 kg の T_r＝450 K まで届くように（前は 440） */
   init:function(sec){
     var self=this; this.sec=sec; this.cv=sec.querySelector("canvas.main"); this.msg=sec.querySelector(".msgbox");
     this.M=500; this.T=300; this.heat=0; this.alt=0; this.clk=0; this.out=[];
@@ -4753,7 +4755,9 @@ var S53 = {
     c.save(); c.strokeStyle=COLG.grav; c.lineWidth=2.2; c.beginPath(); for(var i=0;i<=50;i++){ var Tq=this.T0+(this.TMAX-this.T0)*i/50, Fq=(this.M+this.rho(Tq)*this.V)*9.8/1000; if(i) c.lineTo(P.X(Tq),P.Y(Fq)); else c.moveTo(P.X(Tq),P.Y(Fq)); } c.stroke(); c.restore();
     SYM(c,"F",null,P.X(this.T0)+8,P.Y((this.M+this.r0*this.V)*9.8/1000)+14,{size:14,bold:true,col:COLG.grav});
     if(Tr>this.T0 && Tr<this.TMAX){ c.save(); c.setLineDash([4,3]); c.strokeStyle="#c0392b"; c.beginPath(); c.moveTo(P.X(Tr),P.Y(ymin)); c.lineTo(P.X(Tr),P.Y(fb/1000)); c.stroke(); c.restore();
-      var w0=SYM(c,"T","r",P.X(Tr)+4,P.Y(ymin)-12,{size:13,bold:true,col:"#c0392b"}); T(c, " = "+Math.round(Tr)+" K", P.X(Tr)+4+w0, P.Y(ymin)-12, {size:11.5, bold:true, col:"#c0392b"}); }
+      /* 第49回：右はしに近いとき（M が大きいとき）は、文字が切れないように線の左がわに書く */
+      if(P.X(Tr)+80>W){ var w1=T(c, " = "+Math.round(Tr)+" K", P.X(Tr)-5, P.Y(ymin)-12, {size:11.5, bold:true, col:"#c0392b", align:"right"}); SYM(c,"T","r",P.X(Tr)-5-w1,P.Y(ymin)-12,{size:13,bold:true,col:"#c0392b",align:"right"}); }
+      else { var w0=SYM(c,"T","r",P.X(Tr)+4,P.Y(ymin)-12,{size:13,bold:true,col:"#c0392b"}); T(c, " = "+Math.round(Tr)+" K", P.X(Tr)+4+w0, P.Y(ymin)-12, {size:11.5, bold:true, col:"#c0392b"}); } }
     dot(c, P.X(Tk), P.Y(F/1000), 6, COLG.grav);
     eqMarks(c);   /* 第11回：同じ大きさの力に「｜」 */
     notebook(c,W,H);
