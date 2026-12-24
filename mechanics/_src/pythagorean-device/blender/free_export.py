@@ -11,7 +11,7 @@ JS="""([n,fps])=>{ window.__hold=1; const P=__F.build(n), K=__F.peek(), S=P.S, E
  /* 案 1 の終わり：輪が止まったら 3.2 秒かけて引き、鐘まで全体を映して 1.4 秒止める。その間も時計は進める（鐘のゆれが急に止まらないように） */
  if(i0<0) for(let i=0;i<fps*.8;i++) T.push(P.t1); else { const nT=i0+Math.round(fps*4.6); while(T.length<nT){ tl+=RT/fps; T.push(tl); } }
  const follow=t=>{ const D=K.D,p=D.path,i=Math.max(0,Math.min(p.length-1,(t-P.t0)/D.dt)),a=Math.floor(i),b=Math.min(p.length-1,a+1); return p[a].map((v,j)=>v+(p[b][j]-v)*(i-a)); };
- const camAt=(t,i)=>{ if(i0<0||i<i0) return undefined; const u=Math.min(1,(i-i0)/(fps*3.2)), s=u*u*u*(u*(6*u-15)+10), q=follow(t), A=[K.D.all[0]+.55,K.D.all[1]+.1,19.6,K.D.all[3],K.D.all[4]]; return q.map((v,j)=>j===2? v*Math.pow(A[2]/v,s) : v+(A[j]-v)*s); };
+ const camAt=(t,i)=>{ if(i0<0||i<i0) return undefined; const u=Math.min(1,(i-i0)/(fps*3.2)), s=u*u*u*(u*(6*u-15)+10), q=follow(t), A=[K.D.all[0]+.55,K.D.all[1]+.1,21.2,K.D.all[3],K.D.all[4]]; return q.map((v,j)=>j===2? v*Math.pow(A[2]/v,s) : v+(A[j]-v)*s); };
  __F.look('follow'); __F.size(1280,720,1); __F.draw(T[0]); const ms=[]; K.scene.traverse(o=>{ let h=o; while(h){ if(h.userData&&h.userData.hand) return; h=h.parent; } if(o.isMesh&&o.geometry.type!=='PlaneGeometry') ms.push(o); });
  const r4=x=>+x.toFixed(5), mats=[], mid=new Map(), mat=m=>{ if(!mid.has(m)){ mid.set(m,mats.length); mats.push({c:'#'+m.color.getHexString(),r:m.roughness,m:m.metalness,stripe:!!m.map}); } return mid.get(m); };
  const geo=o=>{ const g=o.geometry, p=g.attributes.position, uv=g.attributes.uv, x=g.index? Array.from(g.index.array) : [...Array(p.count).keys()]; return {v:Array.from(p.array,r4), f:x, u:o.material.map? Array.from({length:p.count},(_,i)=>r4(uv.getX(i))) : null, t:g.type}; };

@@ -109,9 +109,9 @@ export function create(host, opt){
     const b=s=>{ const t=atob(s), a=new Uint8Array(t.length); for(let i=0;i<t.length;i++) a[i]=t.charCodeAt(i); return a.buffer; }, fl=a=>Float32Array.from(a,x=>x/10000);
     const v=fl(new Int16Array(b(H.v))), d=fl(new Int16Array(b(H.d))), g=new THREE.BufferGeometry(), skin=M('#e2a583',.55), nail=M('#f0c4b0',.35);
     g.setAttribute('position',new THREE.BufferAttribute(v.slice(),3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b(H.f)),1));
-    const G=new THREE.Group(), m=new THREE.Mesh(g,skin); m.castShadow=true; m.frustumCulled=false; G.add(m);
+    const G=new THREE.Group(), m=new THREE.Mesh(g,skin); m.castShadow=false;   /* 手の影は出さない */ m.frustumCulled=false; G.add(m);
     const nl=H.nails[0].map(q=>{ const n=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),nail); n.scale.set(q[9]*.62,q[9]*.95,q[9]*.22); G.add(n); return n; });
-    [[1.56,1.70,.252,.265,'#f6f7f8',0],[1.66,9,.305,.74,'#2f4a6d',-.05]].forEach(q=>{ const c=new THREE.Mesh(new THREE.CylinderGeometry(q[3],q[2],q[1]-q[0],36),M(q[4],.8)); c.position.set(q[5]/2,(q[0]+q[1])/2,.03); c.rotation.z=-q[5]/(q[1]-q[0]); c.castShadow=true; G.add(c); });
+    [[1.56,1.70,.252,.265,'#f6f7f8',0],[1.66,9,.305,.74,'#2f4a6d',-.05]].forEach(q=>{ const c=new THREE.Mesh(new THREE.CylinderGeometry(q[3],q[2],q[1]-q[0],36),M(q[4],.8)); c.position.set(q[5]/2,(q[0]+q[1])/2,.03); c.rotation.z=-q[5]/(q[1]-q[0]); c.castShadow=false; G.add(c); });
     scene.add(G); return { G, g, v, d, nl, op:-1 };
   }
   function hand(h, two){

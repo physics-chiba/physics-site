@@ -32,6 +32,7 @@
 - `blender/hand.py`：はじめに物体を放す手の形（つまむ 0 〜 開く 1）。`scene.py` が使う（numpy・scipy・scikit-image が要る）。手の動きは `scene.py` の `handpose`。手を出さないときは `--nohand`。
 - `blender/hand_web.py`：手の形を直したら `python blender/hand_web.py src/38_hand.js` で、ページの 3D 用も作り直す。
 - `blender/overlay.py`：`python overlay.py <1|2> <描いたコマのフォルダ> <json> <ページの html> <出力フォルダ>`。速度の矢印と、1 行の帯（場面の名前・式・横に倒したエネルギーのバー）の透明な絵を作る。帯は画面の下。小球の後ろから追う動画では上。ffmpeg の overlay で重ねて mp4 にする。
+- `blender/label.py`：`python label.py <速さ> <出力.png>`。動画の右下に入れる「0.5倍の速さ」の透明な絵（1280×720）。ffmpeg の `overlay` で全部のコマに重ねる。
 - 必要なもの：Python 3.13 の仮想環境に `pip install bpy`（5.3.1 で確認）。
 
 ## テスト

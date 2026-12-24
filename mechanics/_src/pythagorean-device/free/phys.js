@@ -21,6 +21,7 @@ export const push=(B,i,j,e)=>({b:[i,j],e:e||0,C:(p,q)=>{ const a=B[i], b=B[j], X
 export const SET={TK:.07,GP:.36}; const TK=SET.TK, GP=SET.GP;
 export const row=(x0,n,h0,k,rho)=>{ const L=[]; let x=x0; for(let i=0;i<n;i++){ const h=h0*Math.pow(k,i), d=h*TK; x+=d; L.push(slab(x,h,d,rho*h*d*h*.5)); x+=h*GP; } return L; };
 export const Cyc=(a)=>{ const w=Math.sqrt(G/(4*a*1.4)), X=Math.PI*a; return {a,W:X,H:2*a,t1:Math.PI/2/w,w,s:(q,t)=>t<=0?4*a*q:t<Math.PI/2/w?4*a*q*Math.cos(w*t):0,at:s=>{ const p=2*Math.asin(Math.min(1,s/4/a)); return [X-a*(p+Math.sin(p)),a*(1-Math.cos(p))]; },v:q=>4*a*q*w}; };
+export const EYE=.06;                                                             /* 板の上にねじでとめた輪の、中心の高さ */
 export const QS=[1,.82,.64,.46,.28];
 
 /* ---- 案 1：橋は間に合うか ---- */
@@ -30,10 +31,11 @@ export function plan1(o={}){ const S={id:1,ev:{},x:{}}, C=S.cyc=Cyc(.8), t0=S.ev
   const w=n=>L(n)/(P.I+n*.0225); S.need=[1,2,3,4,5].map(n=>.5*(P.I+n*.0225)*w(n)**2/Eb); P.max=1.46;
   const D=row(bx+.43-.005,10,.05,1.5,150), last=D[9], B=[P,...D]; S.dom=D;
   /* 橋：すき間の右はし (hx,y0) を軸に、左へ倒れる。q＝0 で水平、1.45 で立っている */
-  const y0=S.y0=2.35, xR=S.xR=o.xR??3.1; const R=S.race=Race({l3:o.l3??3.6}); const gR=S.gap=[xR+R.xl-2.35,xR+R.xl-1.0], hx=gR[1], b=S.bl=gR[1]-gR[0], mb=5;
+  const y0=S.y0=2.35, xR=S.xR=o.xR??3.1; const R=S.race=Race({l3:o.l3??4.8}); const gR=S.gap=[xR+R.xl-2.35,xR+R.xl-1.0], hx=gR[1], b=S.bl=gR[1]-gR[0], mb=5;
   const br={q:1.47,w:0,I:mb*b*b/3,F:q=>-mb*G*b/2*Math.cos(q),min:0,max:1.6}; B.push(br); const ib=B.length-1;
-  const P1=S.P1=[last.x+2.95,.19], P2=S.P2=[hx+.16,y0+1.62], tip=q=>[last.x+last.h*Math.sin(q),last.h*Math.cos(q)], bt=q=>[hx-b*Math.cos(q),y0-.13+b*Math.sin(q)], d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]); S.tip=tip; S.bt=bt;
-  const L0=d(tip(0),P1)+d(bt(1.47),P2), K=[]; for(let i=0;i<10;i++) K.push(push(B,i,i+1,i?0.05:0)); K.push({b:[10,ib],C:(q,p)=>L0-d(tip(q),P1)-d(bt(p),P2)});
+  const P1=S.P1=[gR[0]+.62,.19], P2=S.P2=[hx+.16,y0+1.62], eye=(b,q)=>{ const l=-b.d*.6, k=b.h+EYE; return [b.x+l*Math.cos(q)+k*Math.sin(q),-l*Math.sin(q)+k*Math.cos(q)]; }, tip=q=>eye(last,q), bt=q=>[hx-b*Math.cos(q),y0-.13+b*Math.sin(q)], d=(p,q,z)=>Math.hypot(p[0]-q[0],p[1]-q[1],z), ZR=S.zR=-1.5, ZB=S.zB=-1.19, z1=-ZR, z2=ZB-ZR; S.eye=eye; S.tip=tip;   /* ひもは、板の上の輪（奥行きのまん中）→ 床の滑車（奥）→ 柱の滑車 → 橋の先の輪 */
+  S.bt=bt;
+  const L0=d(tip(0),P1,z1)+d(bt(1.47),P2,z2), K=[]; for(let i=0;i<10;i++) K.push(push(B,i,i+1,i?0.05:0)); K.push({b:[10,ib],C:(q,p)=>L0-d(tip(q),P1,z1)-d(bt(p),P2,z2)});
   P.w=w(5); const r=solve(B,K,.0005,7,null,(t,B)=>last.tm&&B[ib].q<1e-4&&t>last.tm+.6);
   S.ch=r; S.ib=ib; S.ev.floor=hit+last.tm; S.ev.bridge=hit+r.rec.findIndex(q=>q[ib]<.004)*r.dt; S.ev.dom=r.dt*r.rec.findIndex(q=>q[1]>.02)+hit; S.ev.last=hit+r.rec.findIndex(q=>q[10]>.02)*r.dt;
   const box=R.run[0].findIndex(p=>xR+p[0]>gR[0]-.11)*R.dt; const mg=o.margin??.10; S.ev.race=S.ev.bridge+mg-box; S.ev.box=S.ev.race+box; { const q=r.rec[Math.round((S.ev.race-hit)/r.dt)]; S.trig=[9,10].map(i=>q[i]*57.3); }   /* 仕切りは、この時に九枚目の板についたひもが引く */

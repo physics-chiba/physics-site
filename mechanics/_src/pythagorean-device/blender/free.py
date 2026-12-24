@@ -75,9 +75,9 @@ def pose(i):
     for j,k in zip(G['mov'],f['k']):OB[j].matrix_world=C0@mx(k)
     cam.matrix_world=C0@mx(f['cam']);k=None
     if f['h']:k=hmesh(f['op']);root.matrix_world=C0@mx(f['h'])
-    for o in ARM:o.hide_render=k is None
+    for o in ARM:o.hide_render=k is None;o.visible_shadow=False      # 手の影は出さない
     for kk,L in HO.items():
-        for o in L:o.hide_render=kk!=k
+        for o in L:o.hide_render=kk!=k;o.visible_shadow=False
 r=S.render;r.image_settings.file_format='PNG';r.image_settings.compression=15;r.use_persistent_data=True;S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Punchy';S.view_settings.exposure=.98;r.resolution_x=W;r.resolution_y=H
 r.engine='CYCLES';c=S.cycles;c.device='CPU';c.samples=A.samples;c.use_adaptive_sampling=False;c.use_denoising=True;c.denoiser='OPENIMAGEDENOISE';c.denoising_prefilter='FAST';c.max_bounces=3;c.diffuse_bounces=2;c.glossy_bounces=2;c.transmission_bounces=0
 try:c.denoising_quality='BALANCED'

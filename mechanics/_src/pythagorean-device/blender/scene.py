@@ -85,8 +85,11 @@ def dash(pts,r,on=.13,off=.1):
         i=max(1,next((k for k in range(1,len(P)) if cum[k]>=s),len(P)-1));return P[i-1].lerp(P[i],(s-cum[i-1])/max(1e-9,cum[i]-cum[i-1]))
     s=0
     while s<cum[-1]:cyl(at(s),at(min(cum[-1],s+on)),r,MT['line'],8);s+=on+off
-if not M2:dash(G['arc'],.011);dash([(-.35,G['h0'],-.55),(G['x1'],G['h0'],-.55)],.008,.2,.16)
+# 最高点の高さの線：はじめは出さない（答えが先に見えるため）。戻ってきて止まるところで、うっすら出す。振り子の最初の位置の影と、ジャンプの点線は出さない（千葉さん 2026-12-24）
+if not M2:dash([(-.35,G['h0'],-.55),(G['x1'],G['h0'],-.55)],.008,.2,.16)
 else:g0=G['ghost'];dash([(g0[0]-.4,g0[1],0),(1.4,g0[1],0)],.009)
+LN=[o for o in C.objects if o.type=='MESH' and MT['line'].name in [m.name for m in o.data.materials if m]];LA=next(x for x in MT['line'].node_tree.nodes if x.type=='BSDF_PRINCIPLED').inputs['Alpha'];g0b_=None
+def lineA(i):return round(.8*sm((FR[i]['t']-(G['tEnd']-.45))/.45),3)
 # カメラ
 cd=bpy.data.cameras.new('c');cam=bpy.data.objects.new('c',cd);C.objects.link(cam);S.camera=cam;cd.sensor_fit='VERTICAL';cd.angle=math.radians(30);cd.clip_end=300;S.render.resolution_x=W;S.render.resolution_y=H
 # カメラ：はじめに全体を見せてから寄り、止まったあとで動き出す。あとは小球を追う（34_camera.js。宙返りと振り子のあいだは止まる）。
@@ -124,20 +127,23 @@ if G.get('pov'):
         c_,t_=PV[i];cam.location=V(c_);cam.rotation_euler=(V(t_)-V(c_)).to_track_quat('-Z','Y').to_euler();return 3
 def pose(i):
     f=FR[i]
+    a_=lineA(i);LA.default_value=a_
+    for o in LN:o.hide_render=a_<=0
     if M2:
         for o,p in zip(B,f['b']):o.location=V(p)
-        bob.location=V((*f['P'],0));g0b.hide_render=(bob.location-g0b.location).length<.3;d=bob.location-pv;st.location=pv+d.normalized()*(G['C']['Lp']-R)/2;st.scale=(1,1,(G['C']['Lp']-R)/G['C']['Lp']);st.rotation_quaternion=d.to_track_quat('Z','Y');rod.rotation_euler=(0,f['psi'],0)
+        bob.location=V((*f['P'],0));g0b.hide_render=True;d=bob.location-pv;st.location=pv+d.normalized()*(G['C']['Lp']-R)/2;st.scale=(1,1,(G['C']['Lp']-R)/G['C']['Lp']);st.rotation_quaternion=d.to_track_quat('Z','Y');rod.rotation_euler=(0,f['psi'],0)
     else:B[0].location=V((f['x'],f['y'],f['z']))
     if not A.nohand:
         h=handpose(i);rootH.location=(0,0,0) if h is None else V(h[0]);rootH.rotation_quaternion=HR.to_quaternion();k=None if h is None else round(h[1]*8)
         if h is not None and not POS:hmesh(h[1])
         for o in rootH.children:
+            o.visible_shadow=False                                  # 手の影は出さない（手だけの影がこわく見えるため）
             if not o.name.startswith(('hand','nail')):o.hide_render=h is None
         for kk,L in HO.items():
             for o in L:o.hide_render=kk!=k
         if M2 and i<n0 and h is None:h=(None,0,Vector((G['pv'][0],G['pv'][1]-G['C']['Lp'],0)),0)
         if h is not None and h[2] is not None:
-            if M2:bob.location=V(h[2]);g0b.hide_render=(bob.location-g0b.location).length<.3;d=bob.location-pv;st.location=pv+d.normalized()*(G['C']['Lp']-R)/2;st.rotation_quaternion=d.to_track_quat('Z','Y')
+            if M2:bob.location=V(h[2]);g0b.hide_render=True;d=bob.location-pv;st.location=pv+d.normalized()*(G['C']['Lp']-R)/2;st.rotation_quaternion=d.to_track_quat('Z','Y')
             else:B[0].location=V(h[2])
         if not M2:B[0].hide_render=i<n0 and h is None
     spring(f['xs']);return camera(i)
@@ -191,7 +197,7 @@ if A.frames:idx=[int(x) for x in A.frames.split(',')]
 if A.range:x,y=A.range.split(':');idx=idx[int(x):int(y)]
 POS=True;pos={};T0=time.time();n=0;key={};prev=None
 for i in range(len(FR)):
-    pose(i);bpy.context.view_layer.update();f=FR[i];P=lambda p:(lambda q:[round(q.x*W,2),round((1-q.y)*H,2)])(world_to_camera_view(S,cam,V(p)));pos[i]=dict(c=P((f['x'],f['y'],f['z'])),up=P((f['x'],f['y']+R,f['z'])),v=P((f['x']+f['vx']*.05,f['y']+f['vy']*.05,f['z']+f['vz']*.05)),key=[round(x,5) for x in (*cam.location,*cam.rotation_euler,f['t'],*((lambda h:(9,9,9,9) if h is None else (*(h[0] or (8,8,8)),h[1]))(handpose(i)) if not A.nohand else ()))])
+    pose(i);bpy.context.view_layer.update();f=FR[i];P=lambda p:(lambda q:[round(q.x*W,2),round((1-q.y)*H,2)])(world_to_camera_view(S,cam,V(p)));pos[i]=dict(c=P((f['x'],f['y'],f['z'])),up=P((f['x'],f['y']+R,f['z'])),v=P((f['x']+f['vx']*.05,f['y']+f['vy']*.05,f['z']+f['vz']*.05)),key=[round(x,5) for x in (*cam.location,*cam.rotation_euler,f['t'],lineA(i),*((lambda h:(9,9,9,9) if h is None else (*(h[0] or (8,8,8)),h[1]))(handpose(i)) if not A.nohand else ()))])
 json.dump(pos,open(os.path.join(A.out,'pos.json'),'w'))
 POS=False
 if A.posonly:sys.exit()
