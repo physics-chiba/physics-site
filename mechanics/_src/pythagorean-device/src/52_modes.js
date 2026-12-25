@@ -19,7 +19,7 @@ function phase1(s,q){
   return [q.tag==="flat"? "谷底" : "水平なレール", K+"="+R];
 }
 function end1(s,q){ var e=s.D.ev, lost=s.o.friction && s.v.mu>0; return {bub:lost? NOTBACK : "", h:e.reached? (lost? "h'=" : "h=")+fx(q.y,1)+"\\,\\mathrm{m}" : ""}; }
-var S11 = new PdSim("s11", { engine:PHY, aria:ARIA1, def:{h0:4,th:45,k:200,mu:0,bridge:false}, sliders:["h0","th","k"], phase:phase1, end:end1,
+var S11 = new PdSim("s11", { engine:PHY, oneway:true, aria:ARIA1, def:{h0:4,th:45,k:200,mu:0,bridge:false}, sliders:["h0","th","k"], phase:phase1, end:end1,
   live:function(s){ var v=s.v, r=s.root, H=s.G.hill.h; r.querySelector(".lk").innerHTML=tex("v=\\sqrt{2\\times 9.8\\times("+fx(v.h0,1)+"-"+fx(H,2)+")}="+fx(Math.sqrt(2*9.8*(v.h0-H)),2)+"\\,\\mathrm{m/s}"); r.querySelector(".lv").innerHTML=tex("v=\\sqrt{2\\times 9.8\\times "+fx(v.h0,1)+"}="+fx(Math.sqrt(2*9.8*v.h0),2)+"\\,\\mathrm{m/s}"); r.querySelector(".lx").innerHTML=tex("x=\\sqrt{\\dfrac{2\\times 1.0\\times 9.8\\times "+fx(v.h0,1)+"}{"+v.k+"}}="+fx(Math.sqrt(2*9.8*v.h0/v.k),2)+"\\,\\mathrm{m}"); },
   msg:function(s,q){
     if(s.rod) return springMsg(s); if(s.state==="done") return '最初の高さ <span class="num">'+fx(s.v.h0,1)+' m</span> に、<b>ちょうど戻ってきた</b>。途中で形や速さがどれだけ変わっても、力学的エネルギーは <span class="num">'+fx(s.G.E0,1)+' J</span> のままだった。';

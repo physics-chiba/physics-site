@@ -22,13 +22,13 @@ SETUP="""([m,FR,fps,FOV])=>{
  let e=-1;if(m===2){let hold=null;ph.forEach((p,i)=>{if(p[0]==='棒が倒れる')hold=p;else if(p[1].includes('kx'))hold=[p[0].replace(/ばね(を押す|に押される)/,'ばね'),p[1]];else if(/坂|斜面|ジャンプ|宙返り|最下点/.test(p[0]))hold=null;if(hold)show[i]=hold})}
  else ph.forEach((p,i)=>{if(p[1].includes('kx')&&i>e){const k=p[0].replace(/ばね(を押す|に押される)/,'ばね');e=i+Math.round(fps*.9);for(let j=i;j<=e&&j<N;j++)show[j]=[k,p[1]]}});
  /* 小球の後ろから追う動画（FOV が広い）では、小球が下に来るので、この行を画面の上に置く */
- /* エネルギーのバー：式と同じ行の右に、横に倒して置く（千葉さん 2026-12-23）。左から K・K棒・Ug・Uk を積み、右のはしが E。色と線は 40_ebar.js と同じ。文字が動かないように、行の大きさとバーの位置は変えない */
+ /* エネルギーのバー：式と同じ行の右に、横に倒して置く（千葉さん 2026-12-23）。左から K・K棒・Ug・Uk を積む。右のはしの縦の棒と文字 E は出さない（千葉さん 2026-12-25）。色と線は 40_ebar.js と同じ。文字が動かないように、行の大きさとバーの位置は変えない */
  const BX=800,BW=352,BY=FOV>.6?43:599,BH=30;
  const bar=q=>{const hi=s.G.E0*1.0,W=e=>e/hi*BW,xE=BX+W(q.E);c.save();c.strokeStyle='#c9d2da';c.lineWidth=1;c.strokeRect(BX,BY,BW,BH);
   if(s.G.E0-q.E>1e-3){c.fillStyle=fade(COL.areaNeg,.30);c.fillRect(xE,BY,BX+BW-xE,BH)}
   let x=BX;const T=(a,b,X,col)=>{c.textBaseline='middle';c.textAlign='left';c.fillStyle=col;c.font='italic 19px '+MATHF;const wa=c.measureText(a).width;c.font='14px '+SERIF+','+FONT;const wb=b?c.measureText(b).width:0,x0=X-(wa+wb)/2;c.font='italic 19px '+MATHF;c.fillText(a,x0,BY+BH/2);if(b){c.font='14px '+SERIF+','+FONT;c.fillText(b,x0+wa,BY+BH/2+5)}return wa+wb};
   [[q.K,COL.eK,.60,'K','','#14663d'],[q.Kr||0,COL.eK,.25,'K','棒','#14663d',1],[q.Ug,COL.eU,.45,'U','g',COL.eU],[q.Us,COL.eU,.22,'U','k',COL.eU,1]].forEach(g=>{if(!(g[0]>1e-9))return;const w=W(g[0]);if(w>=.6){c.fillStyle=fade(g[1],g[2]);c.fillRect(x,BY,w,BH);c.strokeStyle=g[1];c.lineWidth=1.3;if(g[6])c.setLineDash([3,2]);c.strokeRect(x,BY,w,BH);c.setLineDash([])}if(w>(g[4]==='棒'?36:26))T(g[3],g[4],x+w/2,g[5]);x+=w});
-  c.strokeStyle=COL.eE;c.lineWidth=3;c.beginPath();c.moveTo(xE,BY-5);c.lineTo(xE,BY+BH+5);c.stroke();T('E','',xE+13,COL.eE);c.restore()};
+  c.restore()};
  window.__f=i=>{const f=FR[i],q=s.o.engine.sample(s.D,f.t),[X,Y,Z,rx,ry,rz]=f.key,cx=Math.cos(rx),sx=Math.sin(rx),cy=Math.cos(ry),sy=Math.sin(ry),cz=Math.cos(rz),sz=Math.sin(rz);
   const R=[[cy*cz,sx*sy*cz-cx*sz,cx*sy*cz+sx*sz],[cy*sz,sx*sy*sz+cx*cz,cx*sy*sz-sx*cz],[-sy,sx*cy,cx*cy]],k=360/Math.tan(FOV/2);
   const proj=(x,y,z)=>{const d=[x-X,-z-Y,y-Z],l=[0,1,2].map(j=>R[0][j]*d[0]+R[1][j]*d[1]+R[2][j]*d[2]);return {x:640+l[0]/-l[2]*k,y:360-l[1]/-l[2]*k}};

@@ -177,8 +177,10 @@ PdSim.prototype.draw = function(){
     var v=this.ov.getContext("2d"); v.setTransform(this.ebd,0,0,this.ebd,0,0); v.clearRect(0,0,this.w,this.h); drawVectors(v,q,this.showF? this.forces(q) : null,this.showV && this.lab.bub.style.display==="none",S.project,0.15);
     var c=this.eb.getContext("2d"); c.setTransform(this.ebd,0,0,this.ebd,0,0); c.clearRect(0,0,this.bw,this.bh); energyBar(c,this.bw/2-18,14,this.bh-24,30,q,G.E0*1.05,o.friction? G.E0 : undefined);
   }
-  if(!this.gp.hidden){ this.ensure(); if(!this.GD){ var d=this.GD={t:[],K:[],U:[],E:[],E0:G.E0,T:this.b-this.a}, M=this.loop? 1400 : 700; for(var i=0;i<=M;i++){ var tg=this.a+(this.b-this.a)*i/M, p=o.engine.sample(this.D,this.lt(tg)); d.t.push(tg-this.a); d.K.push(p.K+(p.Kr||0)); d.U.push(p.Ug+p.Us); d.E.push(p.E); } }
-    this.GD.now={t:this.t-this.a,K:q.K+(q.Kr||0),U:q.Ug+q.Us,E:q.E}; var gw=this.gp.clientWidth-20; this.G2.draw(this.GD,gw,Math.max(170,(this.gp.offsetTop===this.stage.offsetTop? this.h : 270)-86)); }
+  if(!this.gp.hidden){ this.ensure(); var tT=o.oneway && this.loop && this.D.ev.tTurn;   /* ①-1：帰りは行きの逆をたどるので、グラフは片道分だけ。帰りは、いまの位置の縦線が逆向きに進む（千葉さん 2026-12-25） */
+    if(!this.GD){ var gb=tT || this.b, d=this.GD={t:[],K:[],U:[],E:[],E0:G.E0,T:gb-this.a,xl:tT? "行きの t〔s〕" : ""}, M=this.loop && !tT? 1400 : 700; for(var i=0;i<=M;i++){ var tg=this.a+(gb-this.a)*i/M, p=o.engine.sample(this.D,this.lt(tg)); d.t.push(tg-this.a); d.K.push(p.K+(p.Kr||0)); d.U.push(p.Ug+p.Us); d.E.push(p.E); } }
+    var tn=this.t; if(tT){ tn=this.lt(); if(tn>tT) tn=tT*Math.max(0,this.T-tn)/(this.T-tT); }
+    this.GD.now={t:tn-this.a,K:q.K+(q.Kr||0),U:q.Ug+q.Us,E:q.E}; var gw=this.gp.clientWidth-20; this.G2.draw(this.GD,gw,Math.max(170,(this.gp.offsetTop===this.stage.offsetTop? this.h : 270)-86)); }
   var ph=o.phase(this,q), key=ph.join("|"); if(this._k!==key){ this._k=key; this.ph.textContent=ph[0]; this.fm.innerHTML=tex(ph[1]); }
   var f=this.factor()*this.rate, nt=[]; if(this.showF) nt.push('長い力の矢印は途中を省き、'+tex("mg")+' の何倍かを書いてある'); if(this.loop && this.t>this.T+1e-9) nt.push('2 回目'); if(f<1) nt.push('約 1/'+Math.round(1/f)+' の速さ'); nt=nt.join("　"); if(this._n!==nt){ this._n=nt; this.nt.innerHTML=nt; }
   var C=this.cell, set=function(k,h){ if(C[k] && C[k]._h!==h){ C[k]._h=h; C[k].innerHTML=h; } };

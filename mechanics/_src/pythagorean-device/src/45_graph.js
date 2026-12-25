@@ -24,11 +24,11 @@ EGraph.prototype.draw=function(d,W,H){
   /* 軸（矢印つき）。0 が見えていれば 0 の所、なければ左下 */
   var ax=clamp(Y(0),t,t+gh), ay=clamp(X(0),l,l+gw), hd=function(x,y,ux,uy){ c.beginPath(); c.moveTo(x,y); c.lineTo(x-ux*10-uy*4.2,y-uy*10+ux*4.2); c.lineTo(x-ux*10+uy*4.2,y-uy*10-ux*4.2); c.closePath(); c.fill(); };
   c.strokeStyle=c.fillStyle="#5b6672"; c.lineWidth=1.4; c.beginPath(); c.moveTo(l,ax); c.lineTo(l+gw+8,ax); c.moveTo(ay,t+gh); c.lineTo(ay,t-8); c.stroke(); hd(l+gw+16,ax,1,0); hd(ay,t-15,0,-1);
-  c.font="11px "+FONT; c.textAlign="left"; c.textBaseline="middle"; c.fillText("エネルギー〔J〕",ay+8,9); c.textAlign="right"; c.textBaseline="top"; c.fillText("t〔s〕",W-3,t+gh+15); c.textBaseline="middle"; c.fillText("O",ay-6,ax+9);
+  c.font="11px "+FONT; c.textAlign="left"; c.textBaseline="middle"; c.fillText("エネルギー〔J〕",ay+8,9); c.textAlign="right"; c.textBaseline="top"; c.fillText(d.xl||"t〔s〕",W-3,t+gh+15); c.textBaseline="middle"; c.fillText("O",ay-6,ax+9);
   c.save(); c.beginPath(); c.rect(l-1,t-1,gw+2,gh+2); c.clip();
   c.strokeStyle=fade(COL.areaNeg,0.75); c.lineWidth=1; c.setLineDash([3,3]); c.beginPath(); c.moveTo(X(0),Y(d.E0)); c.lineTo(X(d.T),Y(d.E0)); c.stroke(); c.setLineDash([]);
   [["E",COL.eE,3.2,[]],["U",COL.eU,2,[7,4]],["K",COL.eK,2,[]]].forEach(function(q){ c.strokeStyle=q[1]; c.lineWidth=q[2]; c.setLineDash(q[3]); c.lineJoin="round"; c.beginPath(); d.t.forEach(function(x,k){ var y=Y(d[q[0]][k]); if(k) c.lineTo(X(x),y); else c.moveTo(X(x),y); }); c.stroke(); }); c.setLineDash([]);
-  c.strokeStyle="rgba(20,23,28,.35)"; c.lineWidth=1; c.beginPath(); c.moveTo(X(d.now.t),t); c.lineTo(X(d.now.t),t+gh); c.stroke();
+  c.strokeStyle="rgba(20,23,28,.6)"; c.lineWidth=1.8; c.beginPath(); c.moveTo(X(d.now.t),t); c.lineTo(X(d.now.t),t+gh); c.stroke();
   [["E",COL.eE],["U",COL.eU],["K",COL.eK]].forEach(function(q){ c.fillStyle=q[1]; c.strokeStyle="#fff"; c.lineWidth=1.5; c.beginPath(); c.arc(X(d.now.t),Y(d.now[q[0]]),4.5,0,7); c.fill(); c.stroke(); });
   c.restore();
 };
