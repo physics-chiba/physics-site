@@ -287,22 +287,25 @@ var S53 = {
    数値：m＝10 g、つり合いの深さ 1.00 m（P＝1.00×10⁵ Pa のとき）、水槽の深さ 2.0 m */
 var S54 = {
   m:0.010, rho:1000, g:9.8, DEP:2.0, TAIL:0.10, ZB:1.90,   /* 第50回：容器の下のはしは中の水面より 0.10 m 下。底に着くのは z＝DEP−TAIL＝1.90 m */
+  HA:0.40, CAP:0.05,   /* 第51回：空気の柱の高さ（V＝10 cm³ のとき 0.40 m）と容器の上の厚み。図の長さを深さの目盛りにそろえ、ふたに当たる深さが画面の幅で変わらないようにする */
   init:function(sec){
     var self=this; this.sec=sec; this.cv=sec.querySelector("canvas.main"); this.msg=sec.querySelector(".msgbox");
     this.nRT=(1.0e5+this.rho*this.g*1.0)*this.m/this.rho;       /* h＝1.00 m になるように */
     this.P=1.0e5; this.z=this.h(); this.v=0; this.clk=0;
     sec.querySelector(".ctrls").insertAdjacentHTML("afterbegin", '<div class="prepbox"><div class="pgrp"><span class="ph">操作</span><button type="button" class="b nud" data-d="1">↓ 少し沈める</button><button type="button" class="b nud" data-d="-1">↑ 少し持ち上げる</button><button type="button" class="b back">つり合いの深さに置く</button></div></div>');
     var rs=sec.querySelector(".rsrow"); if(rs){ sec.querySelector(".prepbox .pgrp").appendChild(rs.querySelector(".resetall")); rs.remove(); }
-    sec.querySelectorAll(".nud").forEach(function(b){ b.addEventListener("click", function(){ self.z=clamp(self.z+0.06*parseFloat(b.dataset.d), 0.05, self.ZB); self.v=0; opScroll(sec, self); }); });
-    sec.querySelector(".back").addEventListener("click", function(){ self.z=clamp(self.h(), 0.05, self.ZB); self.v=0; opScroll(sec, self); });
+    sec.querySelectorAll(".nud").forEach(function(b){ b.addEventListener("click", function(){ self.z=clamp(self.z+0.06*parseFloat(b.dataset.d), self.zt(), self.ZB); self.v=0; opScroll(sec, self); }); });
+    sec.querySelector(".back").addEventListener("click", function(){ self.z=clamp(self.h(), self.zt(), self.ZB); self.v=0; opScroll(sec, self); });
     this.sP=wireSlider(sec,"P",function(v){ return v.toFixed(3)+" ×10⁵ Pa"; },function(v){ self.P=v*1e5; });
     sec.querySelector(".resetall").addEventListener("click", function(){ self.P=1.0e5; self.sP.set(1.0); self.z=self.h(); self.v=0; });
     onResize(this.cv.parentElement, function(){ self.draw(); });
     idleLoop(sec, function(dt){ self.clk+=dt; var Fn=self.net(self.z); if(Math.abs(Fn)<2e-7) Fn=0;
-      self.v=Fn===0? 0 : clamp(self.v+(-Fn*60-self.v*2.2)*dt, -0.8, 0.8); self.z=clamp(self.z+self.v*dt, 0.05, self.ZB); if(self.z<=0.05 || self.z>=self.ZB) self.v=0; self.draw(); });
+      self.v=Fn===0? 0 : clamp(self.v+(-Fn*60-self.v*2.2)*dt, -0.8, 0.8); var z0=self.zt(); self.z=clamp(self.z+self.v*dt, z0, self.ZB); if(self.z<=z0 || self.z>=self.ZB) self.v=0; self.draw(); });
     this.draw();
   },
   Vof:function(z){ return this.nRT/(this.P+this.rho*this.g*z); },
+  /* 第51回：容器の上のはしが、ふたの下の面に当たるときの z（空気の柱の高さ＋上の厚み。P で少し変わる） */
+  zt:function(){ var z=0.45; for(var i=0;i<6;i++) z=this.HA*this.Vof(z)/1.0e-5+this.CAP; return z; },
   net:function(z){ return this.rho*this.Vof(z)*this.g-this.m*this.g; },     /* 浮力 − 重力［N］（上向き正） */
   h:function(){ return this.nRT/(this.m*this.g)-this.P/(this.rho*this.g); },
   /* 第50回：ペットボトルの説明の文を幅で折り返す。図の高さもこれで決める（スマホで最後の文が切れていた）。
@@ -336,7 +339,7 @@ var S54 = {
     c.save(); c.fillStyle="#3aa0e0"; c.strokeStyle="#1f5f99"; rrect(c, bx-13, top-4, 26, 13, 3); c.fill(); c.stroke(); c.restore();
     c.save(); c.strokeStyle="#2f6fb0"; c.lineWidth=1.2; c.beginPath(); c.moveTo(bx-11, top+16); c.lineTo(bx+11, top+16); c.stroke(); c.restore();
     /* 浮沈子（中の空気は、押すと縮む。見やすく大げさに描いている） */
-    var dw=20, dh=46, dx=bx, yA=wsY+5, yZ=bot-dh-4, dyT=yA+(yZ-yA)*clamp((this.z-0.05)/(this.ZB-0.05),0,1), dyc=dyT+dh/2, airH=   /* 第50回：上の図の深さ z に合わせて、ボトルの中でも浮き沈みする */
+    var dw=20, dh=46, dx=bx, yA=wsY+5, yZ=bot-dh-4, dyT=yA+(yZ-yA)*clamp((this.z-this.zt())/(this.ZB-this.zt()),0,1), dyc=dyT+dh/2, airH=   /* 第50回：上の図の深さ z に合わせて、ボトルの中でも浮き沈みする */
       dh*(0.62-0.30*sq);
     c.save(); c.fillStyle="rgba(255,255,255,.9)"; c.fillRect(dx-dw/2, dyT, dw, airH); c.fillStyle="rgba(84,156,224,.45)"; c.fillRect(dx-dw/2, dyT+airH, dw, dh-airH);
     c.strokeStyle="#3a414c"; c.lineWidth=1.8; c.beginPath(); c.moveTo(dx-dw/2, dyT+dh); c.lineTo(dx-dw/2, dyT); c.lineTo(dx+dw/2, dyT); c.lineTo(dx+dw/2, dyT+dh); c.stroke(); c.restore();
@@ -356,27 +359,28 @@ var S54 = {
     wrap.forEach(function(w2,i){ T(c, w2[0], tx+12, y+10+i*lh, {size:fs, bold:w2[1]===3, col:w2[1]===3? "#a03028" : w2[1]===4? COL.sub : "#14171c"}); });
   },
   draw:function(){
-    var BH0, self=this, f=fitCanvas(this.cv, function(W){ BH0=Math.max((W<640)? 330 : 250, self.bText(self.cv.getContext("2d"), W).need+4); return (W<640? clamp(W*1.55, 560, 680) : clamp(W*0.46, 340, 420))+36+BH0; }), c=f.c, W=f.W, H=f.H-BH0, BH=BH0;
+    var BH0, self=this, f=fitCanvas(this.cv, function(W){ BH0=Math.max((W<640)? 330 : 250, self.bText(self.cv.getContext("2d"), W).need+4); return (W<640? clamp(W*1.55, 560, 680) : clamp(W*0.46, 340, 420))+(W<640? 48 : 36)+BH0; }), c=f.c, W=f.W, H=f.H-BH0, BH=BH0;
     c.clearRect(0,0,W,H+BH);
-    var narrow=W<640, aw=narrow? W : W*0.42, ah=narrow? (H-36)*0.52+36 : H, z=this.z, V=this.Vof(z), Fb=this.rho*V*this.g, mg=this.m*this.g, hq=this.h();
+    var narrow=W<640, aw=narrow? W : W*0.42, ah=narrow? (H-48)*0.52+48 : H, z=this.z, V=this.Vof(z), Fb=this.rho*V*this.g, mg=this.m*this.g, hq=this.h();
     /* 水槽 */
     /* 第50回：水槽の下に、底に着いたときの mg の矢印と文字が入る余白（62px）をとる。スマホは右の「h（つり合い）」が入るように水槽を左へ */
     this._pb=ah;
-    var tx=aw*(narrow? 0.18 : 0.22), tw=aw*(narrow? 0.50 : 0.56), ty=46, th=ah-ty-62, Y=function(d){ return ty+14+(th-14)*d/self.DEP; };
+    var tx=aw*(narrow? 0.18 : 0.22), tw=aw*(narrow? 0.50 : 0.56), ty=46, th=ah-ty-(narrow? 74 : 62), Y=function(d){ return ty+14+(th-14)*d/self.DEP; };
     c.save(); c.fillStyle="rgba(84,156,224,.22)"; c.fillRect(tx, ty+14, tw, th-14); c.strokeStyle="#5b636e"; c.lineWidth=2; c.beginPath(); c.moveTo(tx,ty); c.lineTo(tx,ty+th); c.lineTo(tx+tw,ty+th); c.lineTo(tx+tw,ty); c.stroke();
     c.strokeStyle="#2f6fb0"; c.lineWidth=1.4; c.beginPath(); c.moveTo(tx,ty+14); c.lineTo(tx+tw,ty+14); c.stroke(); c.restore();
     /* 水面を押す圧力 P（ふたのピストン） */
     c.save(); c.fillStyle="#c9d6e3"; c.strokeStyle="#3a4654"; c.fillRect(tx+2, ty+2, tw-4, 12); c.strokeRect(tx+2, ty+2, tw-4, 12); c.restore();
-    var dp=(this.P-1e5)/1e5; fArrow(c, tx+tw/2, ty-34-dp*400, tx+tw/2, ty+2, COLG.atm, 3, 10); T(c, "水面を押す圧力 P", tx+tw/2+10, ty-22, {size:11.5, bold:true, col:COLG.atm, halo:true});
+    var dp=(this.P-1e5)/1e5; var xp=tx+tw*0.80; fArrow(c, xp, ty-34-dp*400, xp, ty+2, COLG.atm, 3, 10);   /* 第51回：右へ寄せた（浮いたときの浮力の矢印と重なっていた） */
+    T(c, "水面を押す", xp+10, ty-30, {size:11.5, bold:true, col:COLG.atm, halo:true}); T(c, "圧力 P", xp+10, ty-15, {size:11.5, bold:true, col:COLG.atm, halo:true});
     /* 深さの目盛り */
     for(var d=0; d<=this.DEP+1e-6; d+=0.5){ c.save(); c.strokeStyle="#7a828c"; c.beginPath(); c.moveTo(tx-6,Y(d)); c.lineTo(tx,Y(d)); c.stroke(); c.restore(); T(c, d.toFixed(1)+" m", tx-9, Y(d), {size:10.5, col:COL.sub, align:"right"}); }
     /* つり合いの深さ（点線） */
     if(hq>0 && hq<this.DEP){ c.save(); c.setLineDash([5,4]); c.strokeStyle="#c0392b"; c.beginPath(); c.moveTo(tx,Y(hq)); c.lineTo(tx+tw,Y(hq)); c.stroke(); c.restore();
       var wh=SYM(c,"h",null,tx+tw+6,Y(hq),{size:13,bold:true,col:"#c0392b"}); T(c, "（つり合い）", tx+tw+8+wh, Y(hq), {size:10.5, col:"#c0392b"}); }
     /* 浮沈子：下が開いた円筒。空気の柱の高さは V に比例（見やすく拡大） */
-    var cw=Math.min(46, tw*0.30), cx=tx+tw/2, air=V/1.0e-5*46, yb=Y(z), top=yb-air, tail=Y(this.TAIL)-Y(0);
+    var cw=Math.min(46, tw*0.30), cx=tx+tw/2, pm=Y(1)-Y(0), air=V/1.0e-5*this.HA*pm, yb=Y(z), top=yb-air, tail=this.TAIL*pm, cap=this.CAP*pm;
     c.save(); c.fillStyle="rgba(255,255,255,.75)"; c.fillRect(cx-cw/2, yb-air, cw, air); c.restore();
-    c.save(); c.strokeStyle="#3a414c"; c.lineWidth=2.4; c.beginPath(); c.moveTo(cx-cw/2, yb+tail); c.lineTo(cx-cw/2, top-6); c.lineTo(cx+cw/2, top-6); c.lineTo(cx+cw/2, yb+tail); c.stroke(); c.restore();
+    c.save(); c.strokeStyle="#3a414c"; c.lineWidth=2.4; c.beginPath(); c.moveTo(cx-cw/2, yb+tail); c.lineTo(cx-cw/2, top-cap); c.lineTo(cx+cw/2, top-cap); c.lineTo(cx+cw/2, yb+tail); c.stroke(); c.restore();
     c.save(); c.strokeStyle="#2f6fb0"; c.lineWidth=1.4; c.beginPath(); c.moveTo(cx-cw/2+2, yb); c.lineTo(cx+cw/2-2, yb); c.stroke(); c.restore();
     var R0=rng(54); for(var i=0;i<12;i++){ var a=R0(), b=R0(); ball(c, cx-cw/2+6+(cw-12)*tri(a+this.clk*0.45*(0.5+b)), top+2+Math.max(2,air-8)*tri(b+this.clk*0.38*(0.6+a)), 2.6, 0, heatCol(0.25)); }
     T(c, "空気", cx+cw/2+8, top+air*0.4, {size:11, bold:true, col:COL.sub, halo:true});
@@ -384,7 +388,14 @@ var S54 = {
     var kF=800;
     fArrow(c, cx+5, top+air*0.5, cx+5, top+air*0.5-Fb*kF, "#1f6fb2", 3, 10); SYM(c,"ρVg",null,cx+12,top+air*0.5-Fb*kF+6,{size:13,bold:true,col:"#1f6fb2",halo:true});
     fArrow(c, cx-5, top+air*0.5, cx-5, top+air*0.5+mg*kF, COLG.grav, 3, 10); SYM(c,"mg",null,cx-12,top+air*0.5+mg*kF-13,{size:13,bold:true,col:COLG.grav,halo:true,align:"right"});
-    var st=(Math.abs(this.v)<0.002)? (z<=0.051? "水面まで浮き上がった" : z>=this.ZB-0.001? "底まで沈んだ" : "止まっている") : (this.v>0? "沈んでいく" : "浮き上がっていく");
+    /* 第51回：底・ふたに触れて止まっているときの垂直抗力。ほかの力と同じ縮尺（N＝｜mg−ρVg｜なので短い） */
+    var onB=z>=this.ZB-0.001 && Fb<mg, onT=z<=this.zt()+0.001 && Fb>mg, Nn=(onB||onT)? Math.abs(mg-Fb) : 0;
+    /* 短い矢印が作用点の「・」に隠れないように、「・」と矢じりを小さくして描く（長さは同じ縮尺のまま） */
+    var nArr=function(x, y, s){ var L=Nn*kF, hd=Math.min(4.5, L*0.75); c.save(); c.fillStyle=c.strokeStyle=COLG.norm; c.lineWidth=2; c.beginPath(); c.moveTo(x,y); c.lineTo(x,y+s*(L-hd*0.6)); c.stroke();
+      c.beginPath(); c.moveTo(x,y+s*L); c.lineTo(x-3.6,y+s*(L-hd)); c.lineTo(x+3.6,y+s*(L-hd)); c.closePath(); c.fill(); c.beginPath(); c.arc(x,y,1.7,0,7); c.fill(); c.restore(); };
+    if(onB){ var yB=Y(this.DEP); nArr(cx+13, yB, -1); var wn=SYM(c,"N",null,cx+9,yB+15,{size:13,bold:true,col:COLG.norm,halo:true}); T(c, "（垂直抗力）", cx+10+wn, yB+15, {size:10.5, bold:true, col:COLG.norm, halo:true}); }
+    if(onT){ var yT=Y(0); nArr(cx-13, yT, 1); T(c, "（垂直抗力）", cx-8, yT-26, {size:10.5, bold:true, col:COLG.norm, halo:true, align:"right"}); SYM(c,"N",null,cx-74,yT-26,{size:13,bold:true,col:COLG.norm,halo:true,align:"right"}); }
+    var st=(Math.abs(this.v)<0.002)? (z<=this.zt()+0.001? "水面まで浮き上がった" : z>=this.ZB-0.001? "底まで沈んだ" : "止まっている") : (this.v>0? "沈んでいく" : "浮き上がっていく");
     T(c, st, tx+tw/2, ah-8, {size:13, bold:true, col:"#c0392b", align:"center", halo:true});
     /* グラフ：横軸 深さ z、縦軸 浮力と重力 */
     var gx0=narrow? 62 : aw+60, gy0=H-40, gx1=W-14, gy1=narrow? ah+46 : 46;
@@ -402,7 +413,8 @@ var S54 = {
     eqMarks(c);   /* 第11回：同じ大きさの力に「｜」 */
     notebook(c,W,H+BH);
     var mh='深さ '+tex("z")+' = <span class="num">'+z.toFixed(2)+'</span> m　空気の圧力 '+tex("P+\\rho gz")+' = <span class="num">'+((this.P+this.rho*this.g*z)/1e5).toFixed(4)+'</span>×10⁵ Pa　空気の体積 = <span class="num">'+(V*1e6).toFixed(2)+'</span> cm³'+
-      '<br>つり合いの深さ '+tex("h=\\dfrac{nRT}{mg}-\\dfrac{P}{\\rho g}")+' = <span class="num">'+hq.toFixed(2)+'</span> m（不安定なつり合い）';
+      '<br>つり合いの深さ '+tex("h=\\dfrac{nRT}{mg}-\\dfrac{P}{\\rho g}")+' = <span class="num">'+hq.toFixed(2)+'</span> m（不安定なつり合い）'+
+      '<br><span style="white-space:nowrap">重力 '+tex("mg")+' = <span class="num">'+(mg*100).toFixed(2)+'</span></span>　<span style="white-space:nowrap">浮力 '+tex("\\rho Vg")+' = <span class="num">'+(Fb*100).toFixed(2)+'</span></span>　<span style="white-space:nowrap">垂直抗力 '+tex("N")+' = <span class="num">'+(Nn*100).toFixed(2)+'</span>（×10⁻² N）</span>';
     if(this._mh!==mh){ this.msg.innerHTML=mh; this._mh=mh; }
   }
 };
