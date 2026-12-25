@@ -105,10 +105,10 @@ PdSim.prototype.factor = function(){ return this.rod && this.state!=="done" ? 0.
 PdSim.prototype.playSlow = function(kind){ this.endRod(); var D=this.ensure(), G=this.G, E=this.o.engine, two=this.o.two, s=this, w;
   if(kind==="rod"){ var R=D.ev.filter(function(q){ return q.kind==="rod"; }); if(!R.length){ toast(this.stage,"この設定では、小球が棒まで届かない。"); return; }
     var h4=R.filter(function(q){ return q.a===2; })[0], fl=D.ev.filter(function(q){ return q.kind==="fall" && q.a===1; })[0];
-    w={a:R[0].t-0.14, b:Math.max(h4? h4.t+0.16 : R[0].t+0.6, fl? fl.t+0.4 : 0), h4:h4, h3:R[0], fl:fl, fc:{x:G.xp,y:0.42,z:G.z}, zm:1.6}; }
+    w={a:R[0].t-0.14, b:Math.max(h4? h4.t+0.16 : R[0].t+0.6, fl? fl.t+0.4 : 0), h4:h4, h3:R[0], fl:fl, fc:{x:G.xp,y:G.C.py+0.57,z:G.z}, zm:1.6}; }
   else { var a=two? (D.ev.filter(function(q){ return q.kind==="spring"; })[0]||{}).t : D.ev.tSpring; if(a===undefined){ toast(this.stage,"この設定では、小球がばねまで届かない。"); return; }
     var e=a+0.002, xm=0, q; while(e<D.tEnd && (q=E.sample(D,e)).xs>0){ xm=Math.max(xm,q.xs); e+=0.001; }
-    w={a:a-0.09, b:e+0.10, xm:xm, dt:e-a, v:E.sample(D,a-0.002).speed, fc:{x:G.xSpring+0.35,y:(two? G.C.H : 0)+0.22,z:two? G.z : G.lip2.z}, zm:1.9}; }
+    w={a:a-0.09, b:e+0.10, xm:xm, dt:e-a, v:E.sample(D,a-0.002).speed, fc:{x:G.xSpring+0.35,y:(two? G.pS.y-0.2 : 0)+0.22,z:G.z}, zm:1.9}; }
   this.stop(); this.rod=Object.assign(w,{kind:kind, b:Math.min(w.b,this.b), cam:Object.assign({},this.cam), zoom:this.zoom, px:this.px, py:this.py}); this.cam=Object.assign({},VIEWS.side); this.zoom=1; this.px=this.py=0; this.markView(); this.t=this.rod.a; this.state="idle"; this.toggle(); };
 /* はじめに物体を放す手。hd＝手が来てつまむまで（0〜1）、そのあとは時刻 t で決まる（開いて、上へ引っこむ）。{x,y,z,op（0 つまむ〜1 開く）,away（離れている長さ）} */
 var NOMOVE = !!(window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches);
@@ -133,7 +133,7 @@ PdSim.prototype.toggle = function(){
 };
 /* いまカメラが見る点（34_camera.js）。free＝コースの図で選んだ所を見ている */
 PdSim.prototype.shotNow = function(){ var D=this.ensure(), nar=(this.w-this.bw-this.gw)<430; if(!this.shot || this.shotN!==nar){ this.shot=CAMPLAN.plan(D,this.o.engine.sample,!!this.o.two,nar); this.shotN=nar; }
-  var p=this.free? {x:this.free.x,y:0.95,z:0.45} : this.shot.at(this.lt()); p.vis=this.shot.vis; p.need=this.shot.need;
+  var p=this.free? {x:this.free.x,y:0.95,z:0.45} : this.shot.at(this.lt()); p.vis=this.shot.vis; p.need=this.shot.need; if(!this.o.two && !this.free) p.y+=this.G.hill.h-2.95;   /* ページでは上にボタンが並ぶので、丘の頂上の小球と重ならないように少し上を見る（動画は下に式の行があるので上げない） */
   if(this.endUp>0 && !this.free){ var H=this.topH(), k=this.endUp, V=Math.max(p.vis,H+2.6); k=k*k*(3-2*k); p.y+=(Math.max(p.y,H/2+0.12)-p.y)*k; p.vis+=(V-p.vis)*k; } return p; };
 PdSim.prototype.topH = function(){ var G=this.G; return this.o.two? G.yp-G.C.Lp*Math.cos(this.v.phi*Math.PI/180) : this.v.h0; };
 /* 「最初の高さには戻らない」と出すときは、どの向きから見ていても最初の高さの線を出し、線が入るまで 1.2 秒かけてゆっくりひく */
@@ -155,16 +155,16 @@ PdSim.prototype.drawMap = function(q){ var c=this.map.getContext("2d"), G=this.G
   for(i=0;i<=80;i++){ var x=m.a+(m.b-m.a)*i/80, P=S.project(x,0.4,0.45); if(P.ok && P.x>=0 && P.x<=XR){ if(lo===null) lo=x; hi=x; } } this.vr=lo===null? null : [lo,hi];
   c.setTransform(this.ebd,0,0,this.ebd,0,0); c.clearRect(0,0,w,h); if(this.vr){ c.fillStyle="rgba(224,123,24,.16)"; c.strokeStyle="#e07b18"; c.lineWidth=2; c.beginPath(); c.rect(Math.max(1,X(lo)),1,Math.min(w-1,X(hi))-Math.max(1,X(lo)),h-2); c.fill(); c.stroke(); }
   c.strokeStyle="#38475a"; c.lineWidth=1.6; c.lineJoin="round"; var line=function(T,n,b){ c.beginPath(); for(var i=0;i<=n;i++){ var p=T.at((b||T.len)*i/n); if(i) c.lineTo(X(p.x),Y(p.y)); else c.moveTo(X(p.x),Y(p.y)); } c.stroke(); };
-  if(two){ var T=G.T, C=G.C, sP=T.st[T.segs.length-1], xl=T.at(sP).x; line(T,220,sP); c.fillStyle="#b9b2a5"; c.fillRect(X(xl),Y(C.H-.15),(G.xe-xl)*m.k,h-3-Y(C.H-.15)); c.fillRect(X(G.xp+C.Xe),Y(C.H-.15),(G.xWall+.4-G.xp-C.Xe)*m.k,h-3-Y(C.H-.15)); c.lineWidth=1; c.beginPath(); c.moveTo(X(G.xb),Y(0)); c.lineTo(X(G.xb),Y(G.yp)); c.lineTo(X(q.P.x),Y(q.P.y)); c.stroke(); c.fillStyle="#4b6178"; c.beginPath(); c.arc(X(q.P.x),Y(q.P.y),2.6,0,7); c.fill(); }
-  else { line(G.T1,200); line(G.T2,40); c.save(); if(!this.v.bridge){ c.setLineDash([3,3]); c.lineWidth=1; } line(G.bridgeSeg,24); c.restore(); }
-  c.fillStyle="#6b7480"; c.fillRect(X(G.xWall+.1),Y((two? G.C.H : 0)+.7),2.5,.9*ky+2); c.fillStyle="#f2a900"; c.strokeStyle="#7a5200"; c.lineWidth=1; c.beginPath(); c.arc(X(q.x),Y(q.y),3.6,0,7); c.fill(); c.stroke(); };
+  if(two){ var T=G.T, C=G.C, xl=G.xP; line(T,220,G.sJ[0]); c.save(); c.setLineDash([2,2]); c.lineWidth=1; line(T.segs[T.st.indexOf(G.sJ[0])],20); c.restore(); c.fillStyle="#b9b2a5"; c.fillRect(X(xl),Y(C.H-.15),(G.xe-xl)*m.k,h-3-Y(C.H-.15)); c.fillRect(X(G.xp+C.Xe),Y(C.H-.15),(G.U.at(G.sD).x-G.xp-C.Xe)*m.k,h-3-Y(C.H-.15)); line({len:G.U.len-G.sD,at:function(s){ return G.U.at(G.sD+s); }},16); c.lineWidth=1; c.beginPath(); c.moveTo(X(G.xb),Y(0)); c.lineTo(X(G.xb),Y(G.yp)); c.lineTo(X(q.P.x),Y(q.P.y)); c.stroke(); c.fillStyle="#4b6178"; c.beginPath(); c.arc(X(q.P.x),Y(q.P.y),2.6,0,7); c.fill(); }
+  else { line(G.T1,200); line(G.T2,160); c.save(); if(!this.v.bridge){ c.setLineDash([3,3]); c.lineWidth=1; } line(G.bridgeSeg,24); c.restore(); }
+  c.fillStyle="#6b7480"; c.fillRect(X(G.xWall+.1),Y((two? G.U.at(G.U.len).y : 0)+.7),2.5,.9*ky+2); c.fillStyle="#f2a900"; c.strokeStyle="#7a5200"; c.lineWidth=1; c.beginPath(); c.arc(X(q.x),Y(q.y),3.6,0,7); c.fill(); c.stroke(); };
 /* 主役の物体にはたらく力。大きさは mg の何倍か */
 PdSim.prototype.forces = function(q){ var g=9.8, R=0.15, F=[], o=this.o, D=this.G, s=this; if(q.tag==="rod") return []; F.push({k:"mg",parts:[["mg",true]],p:[q.x,q.y],d:[0,-1],mag:1});
   if(q.tag==="pend"){ var L=D.C.Lp; F.push({k:"S",parts:[["S",true]],p:[q.x+q.nx*R,q.y+q.ny*R],d:[q.nx,q.ny],mag:Math.max(0,q.ny+q.speed*q.speed/g/L)}); return F; }
-  if(q.air) return F; if(q.tag==="pit"||q.tag==="rest"){ F.push({k:"N",parts:[["N",true]],p:[q.x,q.y-R],d:[0,1],mag:1}); return F; }
+  if(q.air) return F; if(q.tag==="pit"||q.tag==="short"||q.tag==="rest"){ F.push({k:"N",parts:[["N",true]],p:[q.x,q.y-R],d:[0,1],mag:1}); return F; }
   var T=o.two? (q.main===3? D.U : D.T) : (this.D? (this.D.pieces.filter(function(p){ return p.kind==="track" && s.lt()<=p.t[p.t.length-1]+1e-9; })[0]||{}).T : D.T1); if(!T) T=D.T1; var sq=o.two? q.b[q.main-1].s : q.s, h=1e-3, a=T.at(clamp(sq-h,0,T.len)), b=T.at(clamp(sq+h,0,T.len)), ds=Math.min(T.len,sq+h)-Math.max(0,sq-h);
   var N=q.ny+q.speed*q.speed*((b.tx-a.tx)*q.nx+(b.ty-a.ty)*q.ny)/ds/g; if(q.tag==="bridge" && N<0.02) N=0; F.push({k:"N",parts:[["N",true]],p:[q.x-q.nx*R,q.y-q.ny*R],d:[q.nx,q.ny],mag:Math.max(0,N)});
-  if(q.tag==="rough" && this.v.mu>0 && q.speed>0) F.push({k:"fr",parts:[["μ′N",true]],p:[q.x,q.y-R],d:[-Math.sign(q.vx),0],mag:this.v.mu*Math.max(0,N)}); if(q.xs>0) F.push({k:"k",parts:[["kx",true]],p:[q.x+R,q.y],d:[-1,0],mag:this.v.k*q.xs/g}); return F; };
+  if(q.tag==="rough" && this.v.mu>0 && q.speed>0) F.push({k:"fr",parts:[["μ′N",true]],p:[q.x,q.y-R],d:[-Math.sign(q.vx),0],mag:this.v.mu*Math.max(0,N)}); if(q.xs>0) F.push({k:"k",parts:[["kx",true]],p:[q.x+q.ny*R,q.y-q.nx*R],d:[-q.ny,q.nx],mag:this.v.k*q.xs/g}); return F; };
 PdSim.prototype.draw = function(){
   if(!this.root || !this.w || !this.root.offsetParent) return; if(this.dirty) this.rebuild();
   var q=this.now(), D=this.D, S=this.S, G=this.G, s=this, o=this.o;
@@ -202,7 +202,7 @@ PdSim.prototype.labels = function(q){
   if(end && end.h) L.end.innerHTML=tex(end.h); put(L.end,!!(end&&end.h),q.x,q.y,q.z,0,.5,18,-20);
   if(!o.two){
     L.h0.innerHTML=tex("h_0="+fx(this.v.h0,1)+"\\,\\mathrm{m}"); top(-.35,this.v.h0); put(L.zero,gd,Math.max(-.35,xl),S.base,.45,0,0,4,4);
-    if(o.friction){ L.rough.classList.toggle("r",this.v.mu>0); L.rough.innerHTML=(this.v.mu>0? "粗い面" : "なめらかな面")+' '+tex("\\ell=1.0\\,\\mathrm{m}"); put(L.rough,true,G.T2.at(G.T2.st[2]).x+.5,-.36,G.z+.35,.5,0,0,6); }
+    if(o.friction){ L.rough.classList.toggle("r",this.v.mu>0); L.rough.innerHTML=(this.v.mu>0? "粗い面" : "なめらかな面")+' '+tex("\\ell=1.0\\,\\mathrm{m}"); put(L.rough,true,G.T2.at(G.T2.st[2]).x+.5,-.36,G.lip2.z+.35,.5,0,0,6); }
   } else {
     var C=G.C, th=-this.v.phi*Math.PI/180; { L.h0.textContent="振り子の最初の高さ"; { const xb=G.xb+C.Lp*Math.sin(th); top(xb-.5,G.yp-C.Lp*Math.cos(th)); } put(L.zero,gd,Math.max(G.xb-C.Lp-.3,xl),S.base,.45,0,0,4,4); L.rough.innerHTML='粗い面 '+tex("\\ell=0.5\\,\\mathrm{m}"); put(L.rough,this.v.mu>0,G.xp+C.Xe+G.sr0+.25,C.H-.3,G.z+.5,.5,0,0,0); }
     put(L.n0,!(this.showF && q.main===0),q.P.x,q.P.y,0,.5,0,0,16); if(!this.showF) q.b.forEach(function(b,i){ var o=q.main===i+1 && q.ny<0.5 && !q.air;   /* 宙返りの途中では、番号をレールの外側に置く（内側の速度の矢印に重ねない） */

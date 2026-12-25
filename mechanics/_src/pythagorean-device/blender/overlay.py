@@ -4,7 +4,10 @@ python overlay.py <1|2> <描いたコマのフォルダ（pos.json がある所�
 import sys,json,os,math
 from playwright.sync_api import sync_playwright
 m,src,js,page,out=int(sys.argv[1]),sys.argv[2],sys.argv[3],sys.argv[4],sys.argv[5];os.makedirs(out,exist_ok=True)
-G=json.load(open(js));P=json.load(open(src+'/pos.json'));FR=[dict(t=f['t'],c=P[str(i)]['c'],key=P[str(i)]['key']) for i,f in enumerate(G['frames'])]
+G=json.load(open(js));P=json.load(open(src+'/pos.json'));import struct,glob
+KS=1280/struct.unpack('>I',open(sorted(glob.glob(src+'/0*.png'))[0],'rb').read(24)[16:20])[0]                    # お試し（小さい画面）で描いたコマの座標を 1280 px にそろえる
+for q in P.values():q['c']=[x*KS for x in q['c']]
+FR=[dict(t=f['t'],c=P[str(i)]['c'],key=P[str(i)]['key']) for i,f in enumerate(G['frames'])]
 only=[int(x) for x in sys.argv[6].split(',')] if len(sys.argv)>6 else range(len(FR))
 SETUP="""([m,FR,fps,FOV])=>{
  const s=m===1?S11:S21;activateMode(m===1?'mode1':'mode2');s.ensure();
@@ -12,11 +15,11 @@ SETUP="""([m,FR,fps,FOV])=>{
  const st=document.createElement('style');st.textContent='#ovl{position:fixed;left:0;top:0;width:1280px;height:720px;overflow:hidden}#ovl canvas{position:absolute;left:0;top:0}#ovl .fx{position:absolute;left:90px;top:'+(FOV>.6?28:584)+'px;width:1100px;height:60px;box-sizing:border-box;display:flex;align-items:center;gap:20px;padding:0 24px 0 10px;border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(20,23,28,.16);white-space:nowrap}#ovl .ph{background:#14171c;color:#fff;font-weight:800;font-size:23px;border-radius:999px;padding:5px 22px;min-width:140px;text-align:center}#ovl .fm{font-size:27px;color:#14171c}';document.head.appendChild(st);
  const o=document.createElement('div');o.id='ovl';o.innerHTML='<div class="fx"><span class="ph"></span><span class="fm"></span></div><canvas width="1280" height="720"></canvas>';document.body.appendChild(o);
  const c=o.querySelector('canvas').getContext('2d');c.canvas._w=1280;c.canvas._h=720;const N=FR.length,T=s.T;
- /* 場面の名前と式：0.4 秒より短い場面は、前の表示を続ける */
+ /* 場面の名前と式：0.4 秒より短い場面は、前の表示を続ける。ただし、動く物体が替わったときはすぐ切りかえる */
  const ph=FR.map(f=>{s.t=f.t;s.state=f.t>=T-1e-9?'done':f.t>0?'pause':'idle';const q=s.o.engine.sample(s.D,f.t);let p;if(m===2){const e=s.D.ev;s.D.ev=[];s.T=1e9;s.loop=false;p=phase2(s,q);s.D.ev=e}else{s.T=1e9;s.loop=false;p=phase1(s,q)}s.T=T;return p});
- const key=ph.map(p=>p.join('|')),seg=[];key.forEach((k,i)=>{if(seg.length&&seg[seg.length-1].k===k)seg[seg.length-1].b=i;else seg.push({k,a:i,b:i})});const show=[];let cur=ph[0];seg.forEach(g=>{if(g.b-g.a+1>=fps*.4||g.a===0)cur=ph[g.a];for(let i=g.a;i<=g.b;i++)show[i]=cur});
+ const key=ph.map(p=>p.join('|')),seg=[];key.forEach((k,i)=>{if(seg.length&&seg[seg.length-1].k===k)seg[seg.length-1].b=i;else seg.push({k,a:i,b:i})});const show=[];let cur=ph[0];seg.forEach(g=>{const w=ph[g.a][0].split('：'),v=cur[0].split('：');if(g.b-g.a+1>=fps*.4||g.a===0||(w.length>1&&w[0]!==v[0]))cur=ph[g.a];for(let i=g.a;i<=g.b;i++)show[i]=cur});
  /* ばねは短いので、押し始めから少し長め（0.9 秒）に出す。モード 2 は棒→ばね→棒が続くので、次が始まるまで出しておく */
- let e=-1;if(m===2){let hold=null;ph.forEach((p,i)=>{if(p[0]==='棒が倒れる')hold=p;else if(p[1].includes('kx'))hold=[p[0].replace(/ばね(を押す|に押される)/,'ばね'),p[1]];else if(/坂/.test(p[0]))hold=null;if(hold)show[i]=hold})}
+ let e=-1;if(m===2){let hold=null;ph.forEach((p,i)=>{if(p[0]==='棒が倒れる')hold=p;else if(p[1].includes('kx'))hold=[p[0].replace(/ばね(を押す|に押される)/,'ばね'),p[1]];else if(/坂|斜面|ジャンプ|宙返り|最下点/.test(p[0]))hold=null;if(hold)show[i]=hold})}
  else ph.forEach((p,i)=>{if(p[1].includes('kx')&&i>e){const k=p[0].replace(/ばね(を押す|に押される)/,'ばね');e=i+Math.round(fps*.9);for(let j=i;j<=e&&j<N;j++)show[j]=[k,p[1]]}});
  /* 小球の後ろから追う動画（FOV が広い）では、小球が下に来るので、この行を画面の上に置く */
  /* エネルギーのバー：式と同じ行の右に、横に倒して置く（千葉さん 2026-12-23）。左から K・K棒・Ug・Uk を積み、右のはしが E。色と線は 40_ebar.js と同じ。文字が動かないように、行の大きさとバーの位置は変えない */

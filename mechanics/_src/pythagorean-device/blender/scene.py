@@ -54,7 +54,7 @@ tie=prim('tie',tf,MT['tie'],.005)
 for q in G['ties']:
     x,z,y=V(q['t']),V(q['u']),V(q['b']);mx=Matrix((x,y,z)).transposed().to_4x4();mx.translation=V(q['p']);link(tie,None,mx)
 for p in G['posts']:cyl((p['x'],p['y0'],p['z']),(p['x'],p['y1'],p['z']),p['r'],MT['post'])
-for b in G['boxes']:box(b['s'],b['c'],MT[b['mat']])
+for b in G['boxes']:box(b['s'],b['c'],MT[b['mat']]).rotation_euler=(0,b.get('rot',0),0)
 # 床と背景：奥でなめらかに立ち上がる 1 枚の面（写真のスタジオと同じ形）
 prof=[(30,0)]+[(-9,0)]+[(-9-9*math.sin(k*math.pi/36),9-9*math.cos(k*math.pi/36)) for k in range(1,19)]+[(-18,60)]
 fm=bpy.data.meshes.new('floor');fm.from_pydata([(x,-z,y+FL) for x in(-90,130) for z,y in prof],[],[(k,k+1,k+1+len(prof),k+len(prof)) for k in range(len(prof)-1)]);fm.shade_smooth();fo=obj('floor',fm,MT['floor'])
@@ -76,7 +76,7 @@ else:B=[ball(BALL[0])]
 sg=G['spring'];tw=G['springTw'];L0=G['C']['L0'];n=9*20;SPR=[(i/n,.115*math.cos(i/20*2*math.pi),.115*math.sin(i/20*2*math.pi)) for i in range(n+1)];sc=curve('spring',[(0,0,0)]*(n+1),tw,MT['spring'],2);plate=box((.05,.27,.27),(0,0,0),MT['plate']);last=[None]
 def spring(x):
     if last[0]==x:return
-    last[0]=x;L=L0-x;x0=sg['x']+x+R+.05;pts=[(x0+tw+u*(L-2*tw),sg['y']+a,sg['z']+b) for u,a,b in SPR];sc.data.splines[0].points.foreach_set('co',[c for p in pts for c in(*V(p),1)]);sc.data.update_tag();plate.location=V((x0-.025,sg['y'],sg['z']))
+    last[0]=x;L=L0-x;x0=x+R+.05;ga=sg.get('ga',0);cg,sn=math.cos(ga),math.sin(ga);pt=lambda a,b,c:(sg['x']+a*cg+b*sn,sg['y']-a*sn+b*cg,sg['z']+c);pts=[pt(x0+tw+u*(L-2*tw),a,b) for u,a,b in SPR];sc.data.splines[0].points.foreach_set('co',[c for p in pts for c in(*V(p),1)]);sc.data.update_tag();plate.location=V(pt(x0-.025,0,0));plate.rotation_euler=(0,ga,0)
 # 点線（ジャンプの道すじ・最初の高さ）
 def dash(pts,r,on=.13,off=.1):
     L=0;P=[Vector(p) for p in pts];cum=[0]
@@ -96,8 +96,8 @@ cd=bpy.data.cameras.new('c');cam=bpy.data.objects.new('c',cd);C.objects.link(cam
 # 向きも、止まっているあいだは変えない。寄る距離は、第 5 回の 9.2 m の 1.1 倍（千葉さん 2026-12-23）
 sm=lambda x:(lambda u:u*u*(3-2*u))(max(0,min(1,x)))
 fps=G['fps'];n0=next(i for i,f in enumerate(FR) if f['t']>0);nE=next(i for i,f in enumerate(FR) if f['t']>=G['tEnd']-1e-9)
-OV=dict(t=(11.0,1.3,.6),d=30) if not M2 else dict(t=(7.0,.9,.6),d=27)
-FD=9.2*1.1*(1.08 if M2 else 1.16);AZ0=-20;xs=[f['c']['x'] for f in FR];hx=max(f['c']['x'] for f in FR if f['tag'].startswith('loop'));xm=max(xs)
+OV=dict(t=(G['x1']/2,1.3,.3),d=36) if not M2 else dict(t=(6.6,1.2,.6),d=27)
+FD=9.2*1.1*(1.08 if M2 else 1.16);AZ0=-20;xs=[f['c']['x'] for f in FR];hx=max(f['c']['x'] for f in FR if f['tag'].startswith(('loop','hill')));xm=max(xs)
 g=[sm((x-hx)/(xm-hx)) for x in xs]                       # 宙返りより右にいる間だけ、カメラの位置に合わせて少し向きを変える（止まる所で変化も 0 になる）
 def camera(i):
     c=FR[i]['c'];w=(lambda u:u*u*u*(u*(6*u-15)+10))(max(0,min(1,(i-.4*fps)/(n0-.7*fps))));az=AZ0-8*g[i];el=12+0*w;d=math.exp(math.log(OV['d'])*(1-w)+math.log(FD)*w)

@@ -9,10 +9,10 @@
 ## 部品
 | ファイル | 中身 |
 |---|---|
-| `src/30_physics.js` | 装置の形と運動の計算。Node でも動く（Blender 用の軌道もここから書き出す）。宙返りは左から小さい順（`loops`） |
+| `src/30_physics.js` | 装置の形と運動の計算。Node でも動く（Blender 用の軌道もここから書き出す）。モード 1 の急な丘は `C.hill` |
 | `scene/scene3d.js` → `src/scene.bundle.js` | three.js 0.188.0 の 3D。計算はしない。bundle は自動で作るので直接直さない |
 | `src/32_physics2.js` | モード 2 の装置と計算（振り子・小球 3 つ・棒・ばね。衝突・離脱・落下の瞬間を求める） |
-| `src/34_camera.js` | 小球を追うカメラ。ページと Blender の両方が使う。振り子・宙返りのあいだは止める |
+| `src/34_camera.js` | 小球を追うカメラ。ページと Blender の両方が使う。出発から、宙返り・丘を出るまでは一定の速さで流す |
 | `src/36_study.js` | 「それぞれの物理について勉強する」の表。index.html の名前やアドレスが変わったら直す |
 | `src/38_hand.js` | 物体を放す手の形（ページの 3D 用）。`blender/hand_web.py` が作るので直接直さない |
 | `src/40_ebar.js` | エネルギーの縦バー（mechanical-energy の energyBar の写し。棒の K を足した） |
@@ -32,7 +32,7 @@
 - `blender/hand.py`：はじめに物体を放す手の形（つまむ 0 〜 開く 1）。`scene.py` が使う（numpy・scipy・scikit-image が要る）。手の動きは `scene.py` の `handpose`。手を出さないときは `--nohand`。
 - `blender/hand_web.py`：手の形を直したら `python blender/hand_web.py src/38_hand.js` で、ページの 3D 用も作り直す。
 - `blender/overlay.py`：`python overlay.py <1|2> <描いたコマのフォルダ> <json> <ページの html> <出力フォルダ>`。速度の矢印と、1 行の帯（場面の名前・式・横に倒したエネルギーのバー）の透明な絵を作る。帯は画面の下。小球の後ろから追う動画では上。ffmpeg の overlay で重ねて mp4 にする。
-- `blender/label.py`：`python label.py <速さ> <出力.png>`。動画の右下に入れる「0.5倍の速さ」の透明な絵（1280×720）。ffmpeg の `overlay` で全部のコマに重ねる。
+- `blender/label.py`：`python label.py <速さ> <出力.png>`。動画の右下に入れる「0.5倍速で再生」の透明な絵（1280×720）。ffmpeg の `overlay` で全部のコマに重ねる。
 - 必要なもの：Python 3.13 の仮想環境に `pip install bpy`（5.3.1 で確認）。
 
 ## テスト

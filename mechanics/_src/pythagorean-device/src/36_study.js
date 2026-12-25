@@ -5,7 +5,7 @@
 var STUDY_PAGES = { basic:["basics-of-motion-on-plane.html","一次元と平面の運動"], drill:["slope-drills_kadai.html","斜面ドリル"], energy:["mechanical-energy.html","力学的エネルギーと非保存力の仕事の関係"], rigid:["rigid-body-dynamics.html","剛体と力のモーメント"], mom:["momentum-and-collision.html","運動量と力積、2物体の衝突と反発係数"], circ:["circular-motion.html","円運動"], shm:["simple-harmonic-motion.html","単振動"], quiz:["conservation-quiz-basic.html","保存則クイズ　基本編"] };
 var STUDY_ROWS = {
   slope:["斜面",[["basic","#1-1","1-1 なめらかな面をすべる物体（水平面・斜面）"],["energy","#m1-3","1-3 直線の滑台（すべり下りる・のぼる）"],["energy","#m1-5","1-5 曲線の滑台"],["drill","",""]]],
-  loopK:["ループコースター",[["energy","#m1-7","1-7 ジェットコースター"],["circ","#3-1","③-1 円筒面・ループを上る小球（物理）"],["circ","#3-3","③-3 高さのあるループコースター（物理）"]]],
+  hill:["急な丘",[["energy","#m1-5","1-5 曲線の滑台"],["energy","#m1-7","1-7 ジェットコースター"]]],
   loopB:["ループコースター",[["circ","#3-1","③-1 円筒面・ループを上る小球"],["circ","#3-3","③-3 高さのあるループコースター"],["circ","#4-1","④-1 最高点まで昇る条件"],["energy","#m1-7","1-7 ジェットコースター"]]],
   jump:["斜方投射（ジャンプ）",[["basic","#3-3","3-3 斜方投射"],["energy","#m1-8","1-8 自由落下・斜方投射"],["basic","#3-5","3-5 かごにボールを蹴り入れよう！"]]],
   fric:["粗い面（摩擦）",[["energy","#m2-1","2-1 摩擦があるとき（水平面・斜面・ばね）"],["basic","#1-5","1-5 力を加えて動かす（摩擦あり・なし）"],["basic","#1-8","1-8 氷の上のカーリングゲーム"]]],

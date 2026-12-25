@@ -4,17 +4,19 @@
    ========================================================================= */
 var VIDEO = { ready:true, src:"pythagorean-device_files/mode1.mp4", ready2:true, src2:"pythagorean-device_files/mode2.mp4", pov:true, povsrc:"pythagorean-device_files/mode1_pov.mp4", povsrc2:"pythagorean-device_files/mode2_pov.mp4", src3:"pythagorean-device_files/mode3.mp4" };   /* 2026-12-23 に入れた。false にすると、動画の代わりに静止画だけになる */
 var MODES = [
-  {id:"mode1", name:"物理基礎", en:"Rail, Loops, Jump and Spring",
-   secs:["s11","s12"]}
+  {id:"mode1", name:"物理基礎", en:"Rail, Hill, Jump, Loop and Spring",
+   secs:["s11","s12"], stage:function(){ var P='data:image/jpeg;base64,/*__POSTER__*/', alt='斜面、急な丘、ジャンプ、小さい宙返り、ばねがつながった装置';
+     return '<figure class="mstage">'+(VIDEO.ready? H_video(P,VIDEO.src,alt,VIDEO.povsrc,'data:image/jpeg;base64,/*__POSTER3__*/') : '<img src="'+P+'" alt="'+alt+'">')+(VIDEO.ready? '' : '<figcaption>動画は制作中。下の <a href="#1-1" data-toc="s11">①-1</a> で、この装置を自分で動かせる。</figcaption>')+'</figure>'; }}
 ];
 var DEFS = {
-  s11:{num:1, mode:0, title:"斜面とローラーコースター", sim:S11,
-    study:["slope","loopK","jump","springK"], opts:'', sliders:H_slider("h0","出発点の高さ $h_0$",3.7,5,0.1,4)+H_slider("th","斜面の角 $\\theta$",30,60,5,45)+H_slider("k","ばね定数 $k$",100,400,50,200),
-    right:function(){ return '<div class="qcard"><p class="qt">力学的エネルギー保存則</p><p>レールの垂直抗力は、いつも動く向きに垂直なので<b>仕事をしない</b>。仕事をするのは重力とばねの弾性力（保存力）だけなので、力学的エネルギーは一定になる。</p><div class="qeq">'+tex("\\tfrac{1}{2}mv^2+mgh+\\tfrac{1}{2}kx^2=mgh_0",true)+'</div><p>宙返りの途中でも、空中でも、この式は成り立つ。</p></div>'+
-      '<div class="qcard"><p class="qt">谷底での速さ</p><p>'+tex("h=0")+' なので '+tex("\\tfrac{1}{2}mv^2=mgh_0")+'。</p><div class="qeq">'+tex("v=\\sqrt{2gh_0}",true)+'</div><p class="live lv"></p><p>斜面の角 '+tex("\\theta")+' は式に出てこない。急な斜面でも緩やかな斜面でも、谷底での速さは同じ。</p></div>'+
-      '<div class="qcard"><p class="qt">ばねが一番縮んだとき</p><p>一瞬止まる（'+tex("v=0")+'）ので '+tex("\\tfrac{1}{2}kx^2=mgh_0")+'。</p><div class="qeq">'+tex("x=\\sqrt{\\dfrac{2mgh_0}{k}}",true)+'</div><p class="live lx"></p><p>硬いばねほど縮みは小さいが、蓄えるエネルギーは同じ。</p></div>'; }},
+  s11:{num:1, mode:0, title:"斜面と急な丘", sim:S11,
+    study:["slope","hill","jump","loopB","springK"], opts:'', sliders:H_slider("h0","出発点の高さ $h_0$",3,5,0.1,4)+H_slider("th","斜面の角 $\\theta$",30,60,5,45)+H_slider("k","ばね定数 $k$",100,400,50,200),
+    right:function(){ return '<div class="qrow"><div class="qcard"><p class="qt">力学的エネルギー保存則</p><p>レールの垂直抗力は、いつも動く向きに垂直なので<b>仕事をしない</b>。仕事をするのは重力とばねの弾性力（保存力）だけなので、力学的エネルギーは一定になる。</p><div class="qeq">'+tex("\\tfrac{1}{2}mv^2+mgh+\\tfrac{1}{2}kx^2=mgh_0",true)+'</div><p>丘を越えているときも、空中でも、宙返りの途中でも、この式は成り立つ。</p></div>'+
+      '<div class="qcard"><p class="qt">急な丘の頂上</p><p>丘の頂上の高さ '+tex("H")+' は、出発点より 0.35 m だけ低い。'+tex("\\tfrac{1}{2}mv^2+mgH=mgh_0")+' より</p><div class="qeq">'+tex("v=\\sqrt{2g(h_0-H)}",true)+'</div><p class="live lk"></p><p>上るにつれて遅くなり、下りると谷底で元の速さに戻る。出発点より高い丘は、越えられない。</p></div></div>'+
+      '<div class="qrow"><div class="qcard"><p class="qt">谷底での速さ</p><p>'+tex("h=0")+' なので '+tex("\\tfrac{1}{2}mv^2=mgh_0")+'。</p><div class="qeq">'+tex("v=\\sqrt{2gh_0}",true)+'</div><p class="live lv"></p><p>斜面の角 '+tex("\\theta")+' は式に出てこない。急な斜面でも緩やかな斜面でも、谷底での速さは同じ。</p></div>'+
+      '<div class="qcard"><p class="qt">ばねが一番縮んだとき</p><p>一瞬止まる（'+tex("v=0")+'）ので '+tex("\\tfrac{1}{2}kx^2=mgh_0")+'。</p><div class="qeq">'+tex("x=\\sqrt{\\dfrac{2mgh_0}{k}}",true)+'</div><p class="live lx"></p><p>硬いばねほど縮みは小さいが、蓄えるエネルギーは同じ。</p></div></div>'; }},
   s12:{num:2, mode:0, title:"摩擦あり", sim:S12,
-    opts:'', study:["slope","loopK","jump","fric","springK"], sliders:H_slider("mu","動摩擦係数 $\\mu'$",0,0.6,0.1,0.5)+H_slider("h0","出発点の高さ $h_0$",3.7,5,0.1,4)+H_slider("k","ばね定数 $k$",100,400,50,200),
+    opts:'', study:["slope","hill","jump","fric","loopB","springK"], sliders:H_slider("mu","動摩擦係数 $\\mu'$",0,0.6,0.1,0.5)+H_slider("h0","出発点の高さ $h_0$",3,5,0.1,4)+H_slider("k","ばね定数 $k$",100,400,50,200),
     right:function(){ return '<div class="qcard"><p class="qt">力学的エネルギーの変化</p><p>動摩擦力 '+tex("\\mu' N=\\mu' mg")+' は、動く向きと逆にはたらく。粗い面を合計 '+tex("s")+' だけ滑ると、動摩擦力がした仕事の分だけ力学的エネルギーが変わる。</p><div class="qeq">'+tex("E-mgh_0=-\\mu' mgs",true)+'</div></div>'+
       '<div class="qcard"><p class="qt">戻ってくる高さ '+tex("h'")+'（レールでつないだとき）</p><p>長さ '+tex("\\ell")+' の粗い面を往復で 2 回通るので '+tex("s=2\\ell")+'。</p><div class="qeq">'+tex("mgh'-mgh_0=-2\\mu' mg\\ell",true)+tex("h'=h_0-2\\mu'\\ell",true)+'</div><p class="live lh"></p><p>質量 '+tex("m")+' もばね定数 '+tex("k")+' も式に残らない。</p></div>'; }}
 };
@@ -41,18 +43,13 @@ function wireVideo(box){ var v=box.querySelector("video"), b=box.querySelector("
   v.addEventListener("ended",function(){ v.controls=false; end.hidden=false; if(v.webkitDisplayingFullscreen && v.webkitExitFullscreen) v.webkitExitFullscreen(); end.querySelector(".vagain").focus({preventScroll:true}); });
   v.addEventListener("error",function(){ b.hidden=true; });
   if(pb) pb.addEventListener("click",function(){ var on=pb.getAttribute("aria-pressed")!=="true"; pb.setAttribute("aria-pressed",on); pb.textContent=on? "もとの視点の場合" : "小球の視点の場合"; home(); v.src=on? v.dataset.pov : v.dataset.main; v.poster=on? (box.dataset.povposter||"") : P0; v.load(); }); }
-function heroStage(){
-  var P='data:image/jpeg;base64,/*__POSTER__*/', alt='斜面、大小二つの宙返り、ジャンプ、ばねがつながった装置';
-  return '<figure class="stage">'+(VIDEO.ready? H_video(P,VIDEO.src,alt,VIDEO.povsrc,'data:image/jpeg;base64,/*__POSTER3__*/') : '<img src="'+P+'" alt="'+alt+'">')+
-    (VIDEO.ready? '' : '<figcaption class="stagecap"><span class="sct">動画は制作中。下の <a href="#1-1" data-toc="s11" style="color:#9fd0ff">①-1</a> で、この装置を自分で動かせる。</span></figcaption>')+'</figure>';
-}
 function buildPage(){
   var atom='<svg class="atom" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="16" rx="14" ry="5.6" fill="none" stroke="#3ea0e0" stroke-width="2"/><ellipse cx="16" cy="16" rx="14" ry="5.6" fill="none" stroke="#7b5bd6" stroke-width="2" transform="rotate(60 16 16)"/><ellipse cx="16" cy="16" rx="14" ry="5.6" fill="none" stroke="#e07b18" stroke-width="2" transform="rotate(120 16 16)"/><circle cx="16" cy="16" r="3.6" fill="#5aa7ff"/></svg>';
   document.getElementById("hero").innerHTML =
     '<div class="hero-in"><div class="hero-top"><nav class="crumbs" aria-label="現在地"><a class="crumb-home" href="'+SITE_HOME+'" title="楽楽（らくらく）高校物理のトップページへ">'+atom+'<span>楽楽（らくらく）高校物理</span></a><span class="cs" aria-hidden="true">/</span><a class="crumb" href="'+SITE_HOME+'#sec-mechanics">力学</a><span class="cs" aria-hidden="true">/</span><span class="crumb now" aria-current="page">ピタゴラ装置</span><span class="kdot"></span><span class="en">Mechanical Energy</span></nav><div class="topbtns" role="group" aria-label="ページ全体の表示"><button id="btnTx" type="button"></button></div></div>'+
     '<h1 class="hero-title"><span class="t1"><span class="nb">ピタゴラ装置で学ぶ</span> <span class="nb">力学的エネルギー</span></span></h1>'+
-    '<div class="introrow"><p class="lead2">高い所から出発した小球は、宙返りをしても、空を飛んでも、ばねに跳ね返されても、最初の高さまで戻ってこられるだろうか。装置の形や、摩擦、反発係数を自分で変えて確かめよう。</p>'+
-    '<button id="bToc" class="tocbtn" type="button" aria-haspopup="true" aria-expanded="false"><span class="ti" aria-hidden="true"></span>コンテンツ一覧</button></div><div id="tocpanel" class="tocpanel" hidden></div>'+heroStage()+'</div>';
+    '<div class="introrow"><p class="lead2">高い所から出発した小球は、丘を越えても、宙返りをしても、空を飛んでも、ばねに跳ね返されても、最初の高さまで戻ってこられるだろうか。装置の形や、摩擦、反発係数を自分で変えて確かめよう。</p>'+
+    '<button id="bToc" class="tocbtn" type="button" aria-haspopup="true" aria-expanded="false"><span class="ti" aria-hidden="true"></span>コンテンツ一覧</button></div><div id="tocpanel" class="tocpanel" hidden></div>'+'</div>';
   document.getElementById("tabs").innerHTML='<div class="tabs-in"><div class="navsite"><a class="navhome" href="'+SITE_HOME+'" aria-label="ホーム（楽楽高校物理のトップページ）" title="ホーム（楽楽高校物理のトップページ）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.8 12 4l8.5 6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></a><button class="navpages" id="bPages" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="siteDrawer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor" opacity=".55"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor" opacity=".55"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor"/></svg><span>ページ一覧</span></button></div>'+
     MODES.map(function(m,i){ return '<button class="tab" type="button" data-mode="'+m.id+'"><span class="tn">'+CIRC[i]+'</span><span class="tl">'+m.name+'</span></button>'; }).join("")+'</div><span class="tprog" aria-hidden="true"></span>';
   var h="", first=true;
@@ -75,7 +72,7 @@ function buildPage(){
   document.querySelectorAll("#tabs .tab").forEach(function(b){ b.addEventListener("click", function(){ activateMode(b.dataset.mode); history.replaceState(null,"","#"+b.dataset.mode); window.scrollTo({top:contentTop(), behavior:"auto"}); }); });
   window.addEventListener("hashchange", function(){ gotoHash(); });
   document.querySelectorAll(".vbox").forEach(wireVideo); wireTx();
-  var vd=document.querySelector("#hero video"); if(vd) vd.addEventListener("error", function(){ if(!document.querySelector("#hero .sct")) document.querySelector("#hero .stage").insertAdjacentHTML("beforeend",'<figcaption class="stagecap"><span class="sct">動画を読みこめませんでした。下の ①-1 で、この装置を自分で動かせます。</span></figcaption>'); });
+  document.querySelectorAll(".mstage video").forEach(function(v){ v.addEventListener("error", function(){ var f=v.closest(".mstage"); if(!f.querySelector("figcaption")) f.insertAdjacentHTML("beforeend",'<figcaption>動画を読みこめませんでした。下の図で、この装置のようすを見られます。</figcaption>'); }); });
 }
 /* 説明を閉じる（2026-12-24）：熱力学のページの「式・考え方エリアを閉じる」と同じ形。右上のスイッチは全部のモード、③-1 の右上のスイッチはモード 3 だけ。
    右上を押すと、モード 3 も同じ向きにそろう。そのあと ③-1 のスイッチで、モード 3 だけを変えられる。はじめは OFF（説明を出す） */

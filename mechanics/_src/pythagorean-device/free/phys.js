@@ -42,8 +42,13 @@ export function plan1(o={}){ const S={id:1,ev:{},x:{}}, C=S.cyc=Cyc(.8), t0=S.ev
   S.margin=S.ev.box-S.ev.bridge; S.end=S.ev.race+R.log[3].stop+.9; return S; }
 
 /* ---- 案 4：いちばん下から始まる ---- */
-export function plan4(o={}){ const S={id:4,ev:{}}, R=S.race=Race({}), D=S.dom=row(.02,10,.05,1.5,150), last=D[9], B=[...D]; const m=5, a=S.att=o.a??1.5, Hp=S.Hp=o.Hp??3.6;
+export function plan4(o={}){ const S={id:4,ev:{}}, R=S.race=Race({tray:1}), D=S.dom=row(.02,10,.05,1.5,150), last=D[9], B=[...D]; const m=5, a=S.att=o.a??1.5, Hp=S.Hp=o.Hp??3.6;
   const mk=M=>{ const B=row(.02,10,.05,1.5,150), l=B[9]; Object.assign(l,{m:M,I:M*(l.h*l.h+l.d*l.d)/3}); l.F=q=>M*G*(l.h/2*Math.sin(q)-l.d/2*Math.cos(q)); const car={q:0,w:0,I:m,F:()=>-m*G,min:0,max:9}; B.push(car); const P=[l.x,Hp], pt=q=>[l.x+a*Math.sin(q),a*Math.cos(q)], d=q=>Math.hypot(pt(q)[0]-P[0],pt(q)[1]-P[1]), K=[]; for(let i=0;i<9;i++) K.push(push(B,i,i+1,.05)); const d0=d(0); K.push({b:[9,10],C:(q,y)=>y-(d(q)-d0)}); B[0].w=o.w0??5; S.P0=P; S.pt=pt;
     let top=0,tt=null; const r=solve(B,K,.0005,8,(t,B)=>{ const c=B[10]; if(c.q>top) top=c.q; if(tt==null&&c.q>.4&&c.w<=0&&B[9].q>1.5){ tt=t; c.fix=1; } },(t)=>tt!=null&&t>tt+.5); return {B,r,top,tt,l}; };
-  const target=R.o.H; let lo=14,hi=60; for(let i=0;i<16;i++){ const M=(lo+hi)/2; if(mk(M).top>target) hi=M; else lo=M; } const M=S.M=o.M??hi, q=mk(M); S.dom=q.B.slice(0,10); S.ch=q.r; S.ib=10; S.top=q.top; S.ev.last=q.r.rec.findIndex(p=>p[9]>.02)*q.r.dt; S.ev.floor=q.l.tm; S.ev.top=q.tt; S.ev.race=q.tt+.25; S.ev.go5=S.ev.race+R.log[2].end+.1; S.cyc=Cyc(.8); S.ev.hit5=S.ev.go5+S.cyc.t1; S.end=S.ev.hit5+1.6;
+  const target=R.o.H; let lo=14,hi=60; for(let i=0;i<16;i++){ const M=(lo+hi)/2; if(mk(M).top>target) hi=M; else lo=M; } const M=S.M=o.M??hi, q=mk(M); S.dom=q.B.slice(0,10); S.ch=q.r; S.ib=10; S.top=q.top; S.ev.last=q.r.rec.findIndex(p=>p[9]>.02)*q.r.dt; S.ev.floor=q.l.tm; S.ev.top=q.tt; S.ev.race=q.tt;   /* 台が止まった瞬間に走り出す（それまでは、台も物体も重力だけで減速しているので、物体は台の上で動かない） */
+  /* 台の仕切り：てこ。支点は台、後ろのうでの上に固定の丸棒（半径と、うでの半分の太さで ρ）。台が最高点の手前 d に来ると、うでが棒に当たり、残りの d で角 lev だけ回る。
+     物体が仕切りを押す力の線は支点を通るので、当たるまでは開かない */
+  const LV=S.LV={px:-.35,c:.42,rho:.085,d:.36,H:R.o.H}; S.lev=t=>{ const y=q.r.rec, k=Math.max(0,Math.min(y.length-1,t/q.r.dt)), a=Math.floor(k), b=Math.min(y.length-1,a+1), up=y[a][10]+(y[b][10]-y[a][10])*(k-a), hy=LV.rho-Math.max(0,up-(LV.H-LV.d)); return hy>=LV.rho?0:Math.asin(LV.rho/Math.hypot(hy,LV.c))-Math.atan2(hy,LV.c); };
+  /* 受け皿と、五つの球の仕切り：滑車の両側につるした、つるべ。受け皿 .25 kg・仕切り 2.35 kg。1 kg の物体が二つまでは仕切りの方が重く、三つそろうと受け皿が沈む */
+  const TR=S.TR={mt:.25,mg:2.35,D:.5,free:.11}; TR.net=n=>TR.mt+n-TR.mg; TR.a=G*TR.net(3)/(TR.mt+3+TR.mg); S.ev.sink=S.ev.race+R.log[2].end+.12; S.sink=t=>{ const u=t-S.ev.sink; return u<=0?0:Math.min(TR.D,TR.a*u*u/2); }; S.ev.land=S.ev.sink+Math.sqrt(2*TR.D/TR.a); S.ev.go5=S.ev.sink+Math.sqrt(2*TR.free/TR.a); S.cyc=Cyc(.8); S.ev.hit5=S.ev.go5+S.cyc.t1; S.end=S.ev.hit5+1.6;
   const iF=Math.round(q.l.tm/q.r.dt); S.yF=q.r.rec[iF][10]; S.vF=(q.r.rec[iF+2][10]-q.r.rec[iF-2][10])/4/q.r.dt; return S; }

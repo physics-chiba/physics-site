@@ -10,9 +10,10 @@ export function Race(o){o=Object.assign({r:.9,H:2.52,Rf:1.1,l3:.9,l5:2.3,hc:1.5,
    if(fly){fly.vy-=G*dt;fly.x+=fly.vx*dt;fly.y+=fly.vy*dt;const X=fly.x-xl-sh*.6,Y=fly.y-r,d=Math.hypot(X,Y);if(d>=r&&t-fly.t>.05){const nx=X/d,ny=Y/d,tx=-ny,ty=nx,vt=fly.vx*tx+fly.vy*ty,vn=fly.vx*nx+fly.vy*ny;let a=Math.atan2(X,-Y);if(a<0)a+=2*Math.PI;s=S0+a*r;v=(vt+b*w)/(1+b);w=v;ev.hit={t,a:a*57.3,y:fly.y,vt,vn};E=v*v+2*G*at(s)[1]/(1+b);ev.Erem=(1+b)*E/2/G;fly=null}continue}
    if(ph==0&&s<S2){v=w=Math.sqrt(Math.max(1e-4,E-2*G*p[1]/(1+b)));if(s>S0&&s<S1&&!ev.hit&&v*v/r<-G*Math.cos((s-S0)/r)){const a=(s-S0)/r;ev.off={t,a:a*57.3,v};fly={x:p[0],y:p[1],vx:v*Math.cos(a),vy:v*Math.sin(a),t};continue}if(s>S0&&!ev.loop)ev.loop=t;if(s>S0-l3+.5&&!ev.flat)ev.flat=t;s+=v*dt;continue}
    if(ph==0){ph=1;ev.v2=v;ev.hill=t}
-   if(ph==1){const u=v*v-0,q=ev.v2*ev.v2-2*G*p[1];if(q<=1e-3){ph=2;ev.top=p[1];ev.tTop=t;v=0;continue}v=Math.sqrt(q);if(s>S3&&!ev.bell)ev.bell=t;if(s>S3+pl-.3-k*.3){ph=9;v=0;w=0;ev.end=t}s+=v*dt;continue}
+   if(ph==1){const u=v*v-0,q=ev.v2*ev.v2-2*G*p[1];if(q<=1e-3){ph=2;ev.top=p[1];ev.tTop=t;v=0;continue}v=Math.sqrt(q);if(s>S3&&!ev.bell)ev.bell=t;if(o.tray){ if(s>S3+pl-.32){ ph=7; ev.end=t; continue; } } else if(s>S3+pl-.3-k*.3){ph=9;v=0;w=0;ev.end=t}s+=v*dt;continue}
    if(ph==2){const q=2*G*(ev.top-p[1]);v=-Math.sqrt(Math.max(1e-3,q));s+=v*dt;if(s<=S2){ph=3;ev.back=t}continue}
    if(ph==3){const f=mu*G*dt;if(Math.abs(w-v)<2*f){v=w=(v+b*w)/(1+b);ph=8;ev.stop=t;ev.vs=v;ev.xs=p[0];continue}v+=f;w-=f/b;s+=v*dt;continue}
+   if(ph==7){const x=s-(S3+pl-.32);v+=(-900*x-60*v)*dt;w=v;s+=v*dt;continue}     /* 受け皿の奥のクッション（ばね＋減衰）に当たって止まる */
    if(ph==8){s+=v*dt;w=v}}
   log.push(ev);return o2});
  return {at,run,dt,log,len:S3+pl,S0,S1,S2,S3,x1,xl,x2,x3,x4,o,W:x4+pl}}

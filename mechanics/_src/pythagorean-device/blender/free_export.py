@@ -6,7 +6,7 @@ from lib import *
 n,fps,out=int(sys.argv[1]),int(sys.argv[2]),sys.argv[3]
 JS="""([n,fps])=>{ window.__hold=1; const P=__F.build(n), K=__F.peek(), S=P.S, E=S.ev, R=S.race;
  /* 再生の速さは、はじめから終わりまで変えない。途中で変えると、物体が加速・減速したように見えるため（千葉さん 2026-12-24） */
- const RT=.45, rate=()=>RT;
+ const RT=.5, rate=()=>RT;
  const T=[]; for(let t=P.t0;t<P.t1;t+=rate(t)/fps) T.push(t); const N0=T.length; let tl=P.t1; const Tp= n===1? E.race+R.log[3].stop+.35 : 1e9, i0=T.findIndex(t=>t>=Tp);
  /* 案 1 の終わり：輪が止まったら 3.2 秒かけて引き、鐘まで全体を映して 1.4 秒止める。その間も時計は進める（鐘のゆれが急に止まらないように） */
  if(i0<0) for(let i=0;i<fps*.8;i++) T.push(P.t1); else { const nT=i0+Math.round(fps*4.6); while(T.length<nT){ tl+=RT/fps; T.push(tl); } }

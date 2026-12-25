@@ -70,23 +70,28 @@ export function create(host, opt){
     if(!on) return; const N=150, im=new THREE.InstancedMesh(new THREE.TetrahedronGeometry(.026), mats.roughRail, N), mt=new THREE.Matrix4(), e=new THREE.Euler(); let sd=11; const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
     for(let i=0;i<N;i++){ e.set(rnd()*6,rnd()*6,rnd()*6); const k=i%3; mt.makeRotationFromEuler(e).setPosition(a.x+rnd()*(s1-s0), k<2? a.y-DROP+.012 : a.y-R-.012, k<2? a.z+(k?1:-1)*GA+(rnd()-.5)*.03 : a.z+(rnd()-.5)*.58); im.setMatrixAt(i,mt); } im.castShadow=true; world.add(im);
   }
-  function loops(T, C){ let li=0; T.segs.forEach((q,i) => { if(q.tag.indexOf('loop')) return; const Rr=C.loops[li++], p=T.at(T.st[i]), z=p.z-.34, top=2*Rr+DROP+RT;     /* 宙返りの支え：うしろの柱と、頂上への腕 */
+  function loops(T, C, Rs){ let li=0; T.segs.forEach((q,i) => { if(q.tag.indexOf('loop')) return; const Rr=(Rs||C.loops)[li++], p=T.at(T.st[i]), z=p.z-.34, top=2*Rr+DROP+RT;     /* 宙返りの支え：うしろの柱と、頂上への腕 */
       post(p.x,top+.05,z,.045); const m=p.z+C.shift/2; box3(.06,.05,m-z+.14,mats.post,p.x,top+.045,(m+z)/2+.02); }); }
   /* ばねの太さ：ばね定数が大きいほど太い（2026-10-16 千葉さんの決まり。k が 2 倍になるごとに同じだけ太くする）。同じばねの伸び縮みでは変えない */
-  function springAt(x1, zs, k, y){ const tw=.008+.010*Math.log2(Math.max(100,k)/100), turns=9, pts=[]; for(let i=0;i<=turns*20;i++){ const u=i/(turns*20), a=u*turns*2*Math.PI; pts.push(V3(u,.115*Math.cos(a),.115*Math.sin(a))); }
+  function springAt(x1, zs, k, y, sl){   /* sl＝ばねの自然の長さの所（斜面の上にあるとき） */
+    const tw=.008+.010*Math.log2(Math.max(100,k)/100), turns=9, pts=[]; for(let i=0;i<=turns*20;i++){ const u=i/(turns*20), a=u*turns*2*Math.PI; pts.push(V3(u,.115*Math.cos(a),.115*Math.sin(a))); }
     springG={ pts, tw, x:-1 }; springG.mesh=new THREE.Mesh(new THREE.BufferGeometry(),mats.spring); springG.mesh.castShadow=true; springG.mesh.position.set(0,y,zs); world.add(springG.mesh);
-    plateM=box3(.05,.27,.27,mats.plate,0,y,zs); box3(.16,1.0,.8,mats.wall,x1+R+.05+.08,y-.36+.5,zs); }
+    plateM=box3(.05,.27,.27,mats.plate,0,y,zs); const wl=box3(.16,1.0,.8,mats.wall,x1+R+.05+.08,y-.36+.5,zs);
+    springG.sl=null; if(sl){ const G=new THREE.Group(); G.position.set(sl.x,sl.y,zs); G.rotation.z=Math.atan2(sl.ty,sl.tx); world.add(G); G.add(springG.mesh,plateM,wl); springG.mesh.position.set(0,0,0); plateM.position.set(0,0,0); wl.position.set(D.C.L0+R+.13,.14,0); springG.sl=sl;
+      const c=Math.cos(G.rotation.z), n=Math.sin(G.rotation.z), wx=sl.x+c*(D.C.L0+R+.13), wy=sl.y+n*(D.C.L0+R+.13); for(const k of [-.3,.3]) post(wx,wy-.2,zs+k,.05);   /* 壁を支える柱 */ } }
   function finish(sunY){ ground.position.y=FLOOR; sun.position.set((box.x0+box.x1)/2-5, 13, 9); sun.target.position.set((box.x0+box.x1)/2, 0, .5); sun.target.updateMatrixWorld();
     Object.assign(sun.shadow.camera,{left:-(box.x1-box.x0)/2-1.5,right:(box.x1-box.x0)/2+1.5,top:7,bottom:-5,near:2,far:30}); sun.shadow.camera.updateProjectionMatrix(); renderer.shadowMap.needsUpdate=true; }
   function clear(){ world.traverse(q => { if(q.geometry) q.geometry.dispose(); }); world.clear(); POSTS=[]; guides=[]; dyn=null; }
 
   /* ---- モード 2：振り子・宙返り・2 つの台・棒・ばね ---- */
   function build2(d, o){
-    D=d; o=o||{}; clear(); FLOOR=-1.2; ball.visible=false; path.visible=false; const T=D.T, U=D.U, C=D.C, top=C.H-R, iP=T.segs.length-1, sP=T.st[iP];
-    rails(T,0,sP,mats.rail); T.segs.forEach((q,i)=>{ const a=T.st[i]; if(q.tag==='stand'||q.tag==='flat'||q.tag==='slope'||q.tag==='climb') posts(T,a+.06,a+q.len-.06,1.0); }); loops(T,C);
-    const xl=T.at(sP).x, xr=D.xp+C.Xe, xw=D.xWall+R+.2; box3(D.xe-xl,top-FLOOR,.9,mats.block,(xl+D.xe)/2,(top+FLOOR)/2,D.z); box3(xw-xr,top-FLOOR,.9,mats.block,(xr+xw)/2,(top+FLOOR)/2,D.z);
+    D=d; o=o||{}; clear(); FLOOR=D.C.FL; ball.visible=false; path.visible=false; const T=D.T, U=D.U, C=D.C, top=C.H-R, sP=D.sPl;
+    rails(T,0,D.sJ[0],mats.rail); T.segs.forEach((q,i)=>{ const a=T.st[i]; if(q.tag==='stand'||q.tag==='flat'||q.tag==='slope'||q.tag==='climb') posts(T,a+.06,a+q.len-.06,1.0); }); loops(T,C);
+    const xl=D.xP, xr=D.xp+C.Xe, xw=U.at(D.sD).x; rails(U,D.sD,U.len,mats.rail); posts(U,D.sD+.35,U.len-.05,.8);
+    { const p=[], j=T.st.indexOf(D.sJ[0]), L=T.segs[j].len; for(let i=0;i<=40;i++){ const q=T.segs[j].at(L*i/40); p.push(V3(q.x,q.y,q.z)); } dashed(p,'#69717d',.12,.09); }   /* 飛ぶ道すじ */
+    box3(D.xe-xl,top-FLOOR,.9,mats.block,(xl+D.xe)/2,(top+FLOOR)/2,D.z); box3(xw-xr,top-FLOOR,.9,mats.block,(xr+xw)/2,(top+FLOOR)/2,D.z);
     { const a=xr+(D.sr0), L=C.rough, on=D.v.mu>0; box3(L,.02,.9,on? mats.rough : mats.smooth,a+L/2,top+.004,D.z); if(on){ const N=170, im=new THREE.InstancedMesh(new THREE.TetrahedronGeometry(.024),mats.roughRail,N), mt=new THREE.Matrix4(), e=new THREE.Euler(); let sd=5; const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; }; for(let i=0;i<N;i++){ e.set(rnd()*6,rnd()*6,rnd()*6); mt.makeRotationFromEuler(e).setPosition(a+rnd()*L,top+.016,D.z+(rnd()-.5)*.86); im.setMatrixAt(i,mt); } world.add(im); box3(L,.14,.012,mats.rough,a+L/2,top-.07,D.z+.456); } }
-    springAt(D.xWall,D.z,D.v.k,C.H);
+    springAt(D.xWall,D.z,D.v.k,C.H,D.pS);
     /* 棒（下端の軸のまわりに回る） */
     const rod=new THREE.Group(), rb=new THREE.Mesh(new THREE.BoxGeometry(2*C.w,C.Lr,.2),mats.rod); rb.position.y=C.Lr/2; rb.castShadow=true; rod.add(rb); rod.position.set(D.xp,C.py,D.z); world.add(rod);
     const ax=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.34,20),mats.rail); ax.rotation.x=Math.PI/2; ax.position.copy(rod.position); world.add(ax); box3(.06,C.py-FLOOR,.3,mats.post,D.xp,(C.py+FLOOR)/2,D.z);
@@ -128,9 +133,9 @@ export function create(host, opt){
     const T1=D.T1, T2=D.T2, C=D.C, z1=D.lip1.z;
     rails(T1,0,T1.len,mats.rail); if(o.friction){ rails(T2,0,T2.st[2],mats.rail); roughRail(T2,T2.st[2],T2.st[3],D.v.mu>0); rails(T2,T2.st[3],T2.len,mats.rail); } else rails(T2,0,T2.len,mats.rail);
     /* 出発点の止め板・支柱 */
-    T1.segs.forEach((q,i) => { const a=T1.st[i]; if(q.tag==='slope') posts(T1,a,a+q.len,1.1); else if(q.tag==='flat') posts(T1,a+.1,a+q.len-.1,.8); else if(q.tag==='ramp') posts(T1,a,a+q.len-.12,.75); });
-    posts(T2,.12,T2.st[1],.75); posts(T2,T2.st[1],T2.len,.9);
-    loops(T1,C);
+    T1.segs.forEach((q,i) => { const a=T1.st[i]; if(q.tag==='slope') posts(T1,a,a+q.len,1.1); else if(q.tag==='hill') posts(T1,a+.05,a+q.len-.05,q.len>2? .95 : 1.1); else if(q.tag==='flat') posts(T1,a+.1,a+q.len-.1,.8); else if(q.tag==='ramp') posts(T1,a,a+q.len-.12,.75); });
+    posts(T2,.12,T2.st[1],.75); posts(T2,T2.st[1],T2.st[4]-.1,.9); posts(T2,T2.st[5]+.1,T2.len,.9);
+    loops(T2,C,[C.loop2]);
     if(D.v.bridge){ const T=D.T, a=T1.len; rails(T,a,a+D.bridgeSeg.len,mats.bridge); posts(T,a+.5,a+D.bridgeSeg.len-.5,1.25); }
     else {                                              /* 行きに飛ぶ道すじ（点線） */
       const pts=[]; for(let i=0;i<=60;i++){ const q=D.bridgeSeg.at(D.bridgeSeg.len*i/60); pts.push(V3(q.x,q.y,q.z)); } dashed(pts,'#69717d',.12,.09); }
@@ -140,12 +145,12 @@ export function create(host, opt){
     const zr=-.55, rx=-.35; box3(.05,D.v.h0-FLOOR+.35,.05,mats.post,rx,(D.v.h0+.35+FLOOR)/2,zr);
     for(let h=0;h<=D.v.h0+.3;h+=.5) box3(h%1===0? .22:.13,.02,.03,mats.wall,rx+.1,h,zr+.03);
     guides=[ dashed([V3(rx,D.v.h0,0),V3(D.xWall,D.v.h0,0)],'#8a94a0',.16,.12), dashed([V3(rx,BASE,.45),V3(D.xWall,BASE,.45)],COL.U,.16,.12) ];
-    springAt(D.xWall,D.lip2.z,D.v.k,0); const zs=D.lip2.z;                 /* ばね。k が大きいほど太く */
+    springAt(D.xWall,D.z,D.v.k,0); const zs=D.z;                 /* ばね。k が大きいほど太く */
     box = { x0:-.6, x1:D.xWall+.5, y0:FLOOR, y1:D.v.h0+.3, z0:-.5, z1:zs+.3 };
     finish();
   }
   function setSpring(x){                                /* コイルの太さは変えずに、間かくだけちぢめる */
-    if(Math.abs(x-springG.x)<1e-5) return; springG.x=x; const L=D.C.L0-x, x0=D.xSpring+x+R+.05, e=springG.tw;
+    if(Math.abs(x-springG.x)<1e-5) return; springG.x=x; const L=D.C.L0-x, x0=(springG.sl? 0 : D.xSpring)+x+R+.05, e=springG.tw;
     const c=new THREE.CatmullRomCurve3(springG.pts.map(p => V3(e+p.x*(L-2*e),p.y,p.z))); springG.mesh.geometry.dispose();
     springG.mesh.geometry=new THREE.TubeGeometry(c,springG.pts.length*1,springG.tw,6,false); springG.mesh.position.x=x0; plateM.position.x=x0-.025; }
 

@@ -70,7 +70,7 @@ with sync_playwright() as p:
         for md,ids in [('mode1',['s11']),('mode2',['s21'])]:
             q.evaluate("(m)=>activateMode(m)",md);q.wait_for_timeout(400)
             for id in ids: whole[f'{w} {id}']=q.evaluate("""(id)=>{const s=DEFS[id].sim;s.ensure();s.stop();s.lead=1;s.state='pause';const r=[];s.shotNow();for(const H of s.shot.holds){s.t=(H.a+H.b)/2;s.draw();let o=0,n=0;const chk=(x,y,z)=>{const P=s.S.project(x,y,z);n++;if(P.x<0||P.x>s.w-s.bw-s.gw-10||P.y<0||P.y>s.h)o++};
-              if(H.k===1){const T=id==='s21'?s.G.T:s.G.T1;T.segs.forEach((g,i)=>{if(g.tag.indexOf('loop')===0)for(let k=0;k<=24;k++){const p=T.at(T.st[i]+g.len*k/24);chk(p.x,p.y,p.z)}})}else{const C=s.G.C;for(let k=0;k<=10;k++){const a=-s.v.phi*Math.PI/180*k/10;chk(s.G.xb+C.Lp*Math.sin(a),s.G.yp-C.Lp*Math.cos(a),0)}}r.push([H.k===1?'宙返り':'振り子',n,o])}return r}""",id)
+              if(H.k===1){const T=id==='s21'?s.G.T:s.G.T1;T.segs.forEach((g,i)=>{if((g.tag.indexOf('loop')===0||g.tag==='hill'))for(let k=0;k<=24;k++){const p=T.at(T.st[i]+g.len*k/24);chk(p.x,p.y,p.z)}})}else{const C=s.G.C;for(let k=0;k<=10;k++){const a=-s.v.phi*Math.PI/180*k/10;chk(s.G.xb+C.Lp*Math.sin(a),s.G.yp-C.Lp*Math.cos(a),0)}}r.push([H.k===1?'宙返り':'振り子',n,o])}return r}""",id)
         q.context.close()
     R['止めている間、宙返り・振り子の全体が入る（点の数, 外れ）']=whole
     # 基準線は横からのときだけ・コースの図で動かす・つなぐスイッチが光る・勉強する表

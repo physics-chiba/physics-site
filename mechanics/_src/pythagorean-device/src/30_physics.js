@@ -9,9 +9,9 @@ var PHY = (function(){
   "use strict";
   var g = 9.8, DEG = Math.PI/180;
   /* 装置の寸法（値を変えても変わらないもの） */
-  var C = { m:1.0, r:0.15, Rv:1.5, loops:[0.62,0.99], shift:0.40,   /* 谷の丸み／宙返りの半径（小球の中心の通り道）／1 回ごとに手前へずらす幅 */
-            flat0:1.2, gap:0.30, flat1:0.8, hj:0.60, beta:30*DEG,        /* 踏み切り台の高さと角 */
-            flat2:0.4, rough:1.0, flat3:0.6, L0:1.30 };                  /* 粗い面の長さ／ばねの自然の長さ */
+  var C = { m:1.0, r:0.15, Rv:1.5, loops:[], hill:{gap:0.35, al:60*DEG, R:1.2, mg:1.2},   /* 谷の丸み／急な丘：頂上は出発点より gap だけ低い・両側の斜面の角 al・ふもとの丸み R */
+            flat0:0.7, flat1:0.7, hj:0.60, beta:30*DEG,        /* 踏み切り台の高さと角 */
+            flat2:0.4, rough:1.0, flat3:0.8, loop2:0.62, shift:0.40, flat4:0.9, L0:1.30 };                  /* 着地のあとの小さい宙返りの半径と、1 周で手前へずれる幅。 粗い面の長さ／ばねの自然の長さ */
 
   /* ---- レールの部品。at(s) は {x,y,z, tx,ty,tz（進む向き）, nx,ny（レールから小球への向き）} ---- */
   function line(p,a,len,tag){ var c=Math.cos(a), s1=Math.sin(a);
@@ -52,8 +52,14 @@ var PHY = (function(){
     add(A, line(p,-th,(v.h0-yb)/Math.sin(th),"slope"));
     add(A, arc(p,-th,0,C.Rv,"slope")); p.y=0;
     add(A, line(p,0,C.flat0,"flat"));
-    C.loops.forEach(function(R,i){ add(A, loop(p,R,C.shift,"loop"+(i+1))); p.y=0;
-      add(A, line(p,0, i<C.loops.length-1? R+C.loops[i+1]+C.gap : C.flat1, "flat")); });
+    /* 急な丘：頂上の丸みは、そこを通る速さの 1.1 倍で水平に投げたときの道すじと同じ形（小球がレールから離れない範囲で、いちばん急）。
+       頂上の高さを出発点に合わせて変えるのは、頂上での速さを変えないため（出発点を高くしても、小球が浮かない） */
+    var q=C.hill, hH=v.h0-q.gap, V=Math.sqrt(2*g*q.gap*q.mg), dx=V*V*Math.tan(q.al)/g, dc=dx*Math.tan(q.al)/2, da=q.R*(1-Math.cos(q.al)), ls=(hH-dc-da)/Math.sin(q.al), x0=p.x;
+    add(A, arc(p,0,q.al,q.R,"hill")); add(A, line(p,q.al,ls,"hill"));
+    add(A, para(p,q.al,V,2*dx,"hill"));
+    add(A, line(p,-q.al,ls,"hill")); add(A, arc(p,-q.al,0,q.R,"hill")); p.y=0;
+    var hill={x0:x0, x1:p.x, xc:(x0+p.x)/2, h:hH};
+    add(A, line(p,0,C.flat1,"flat"));
     var Rj=C.hj/(1-Math.cos(C.beta));
     add(A, arc(p,0,C.beta,Rj,"ramp"));
     var lip1={x:p.x,y:C.hj,z:p.z}, vj=Math.sqrt(2*g*(v.h0-C.hj)), vx=vj*Math.cos(C.beta), X=2*vx*vj*Math.sin(C.beta)/g;
@@ -63,12 +69,14 @@ var PHY = (function(){
     add(B, line(p,0,C.flat2,"flat2"));
     add(B, line(p,0,C.rough,"rough"));
     add(B, line(p,0,C.flat3,"flat2"));
+    add(B, loop(p,C.loop2,C.shift,"loop1")); p.y=0;
+    add(B, line(p,0,C.flat4,"flat2"));
     add(B, line(p,0,C.L0,"spring"));
     var T1=track(A), T2=track(B), br=para(lip1,C.beta,vx,X,"bridge"), T=v.bridge? track(A.concat([br],B)) : null;
     var off=v.bridge? T1.len+br.len : 0;
-    var o={v:v, C:C, T1:T1, T2:T2, T:T, bridgeSeg:br, lip1:lip1, lip2:lip2, vj:vj, X:X, off:off,
-           sr0:T2.st[2]+off, sr1:T2.st[3]+off, ssp:T2.st[4]+off, E0:C.m*g*v.h0};
-    o.xWall=T2.at(T2.len).x; o.z=p.z; o.xSpring=T2.at(T2.st[4]).x;
+    var o={v:v, C:C, hill:hill, T1:T1, T2:T2, T:T, bridgeSeg:br, lip1:lip1, lip2:lip2, vj:vj, X:X, off:off,
+           sr0:T2.st[2]+off, sr1:T2.st[3]+off, ssp:T2.st[6]+off, E0:C.m*g*v.h0};
+    o.xWall=T2.at(T2.len).x; o.z=p.z; o.xSpring=T2.at(T2.st[6]).x;
     return o;
   }
 
