@@ -18,9 +18,10 @@ var DU = (function(){
   function add(q){ q.t=null; q.play=!NOMV; q.fresh=true; q.vis=!io; q.box._q=q; items.push(q); if(io) io.observe(q.box); return q; }
   function start(){ if(on) return; on=true; last=performance.now(); requestAnimationFrame(tick); }
   function stop(){ on=false; }
+  function show(k,v){ if(!eng()) return; F.show[k]=v; items.forEach(function(q){ q.drawn=false; }); if(!on) items.forEach(function(q){ if(q.vis) draw(q); }); }
   function setAll(p){ all=p; items.forEach(function(q){ q.play=p; if(q.lab) q.lab(); }); }
   window.addEventListener("resize",function(){ items.forEach(function(q){ q.drawn=false; }); });
-  return { add:add, draw:draw, start:start, stop:stop, items:items, setAll:setAll, still:NOMV };
+  return { add:add, draw:draw, start:start, stop:stop, items:items, setAll:setAll, show:show, still:NOMV };
 })();
 /* 文章は千葉さんが Excel で直したもの（2026-12-25）。何が保存するかは、文字ではなくマークで示す（意味は一番上の凡例） */
 var D3_MK={ p:["運動量　保存",'<i class="mk mk-p" aria-hidden="true">p</i>'], h:["水平方向の運動量　保存",'<i class="mk mk-h" aria-hidden="true">p<b></b></i>'], e:["力学的エネルギー保存",'<i class="mk mk-e" aria-hidden="true">E</i>'] };
@@ -28,7 +29,7 @@ var D3_KIND={ both:"pe", mom:"p", hor:"he", ene:"e" };
 var D3=[
   ["1","弾性衝突","both",.52,"赤は止まり、青が同じ速さで動き出す。質量が等しい弾性衝突では、このように速度が入れかわる。"],
   ["3","摩擦のある板の上を滑る物体","mom",.45,"摩擦力は上の物体を遅くし板を速くする。２体はやがて同じ速さになる。"],
-  ["4","ばね付き物体の衝突","both",.42,"ばねが元に戻ると、速さが入れかわって離れる。つまり、図１同様に、質量が等しい弾性衝突なので速度が入れかわっている。"],
+  ["4","ばね付き物体の衝突","both",.42,"ばねが元に戻ると、速さが入れかわって離れる。つまり、A と同様に、質量が等しい弾性衝突なので速度が入れかわっている。"],
   ["5","分裂","both",.55,"縮んだばねが、２体を反対向きに押し出す。",1],
   ["6","2 次元の弾性衝突","both",.3,"斜めに当たると、向きも速さも変わる。それでも、運動量のベクトルの和は変わらず、重心速度も一定である。",2],
   ["7","斜め台を滑る物体","hor",.62,"水平方向には外力がないので、水平方向の運動量の和は 0 のまま。",1],
@@ -36,19 +37,20 @@ var D3=[
   ["14","ばねでつながれた 2 球（同じ質量）","both",.2,"左右に同じだけ引いて、同時に放す。二つはいつも逆向きに同じ速さで動き、重心は動かない。",1],
   ["15","ばねでつながれた 2 球（違う質量）","both",.4,"右の球を押さえたまま、左の球を放す。右も放すと、伸び縮みしながら、重心が一定の速さで進む。",1]
 ];
-function D3_card(k,title,kind,still,text,cm,g){ var ks=D3_KIND[kind].split(""), lab=ks.map(function(q){ return D3_MK[q][0].replace("　","が").replace("ー保存","ーが保存"); }).join("、");
-  return '<figure class="dcard"><div class="dh"><h3>'+title+'</h3><span class="dmk" role="img" aria-label="'+lab+'" title="'+lab+'">'+ks.map(function(q){ return D3_MK[q][1]; }).join("")+'</span></div><div class="dbox" data-k="'+k+'" data-still="'+still+'"'+(g? ' data-g="'+g+'"' : '')+'><canvas role="img" aria-label="'+title+'のアニメ"></canvas><button type="button" class="dpp" aria-label="'+title+'のアニメを止める">❚❚</button><p class="f3no">この端末では、立体の図を表示できない。</p></div>'+(text||cm? '<figcaption>'+text+(cm===2? '<small><span class="dg" aria-hidden="true"></span>丸い印は重心　<span class="dv dvk" aria-hidden="true"></span>黒い矢印は重心速度</small>' : cm? '<small><span class="dg" aria-hidden="true"></span>床の丸い印は重心の位置</small>' : '')+'</figcaption>' : '')+'</figure>'; }
+function D3_card(k,title,kind,still,text,cm,g,sym){ var ks=D3_KIND[kind].split(""), lab=ks.map(function(q){ return D3_MK[q][0].replace("　","が").replace("ー保存","ーが保存"); }).join("、");
+  return '<figure class="dcard"><div class="dh"><h3>'+(sym? '<b class="dsym">'+sym+'</b>' : '')+title+'</h3><span class="dmk" role="img" aria-label="'+lab+'" title="'+lab+'">'+ks.map(function(q){ return D3_MK[q][1]; }).join("")+'</span></div><div class="dbox" data-k="'+k+'" data-still="'+still+'"'+(g? ' data-g="'+g+'"' : '')+'><canvas role="img" aria-label="'+title+'のアニメ"></canvas><button type="button" class="dpp" aria-label="'+title+'のアニメを止める">❚❚</button><p class="f3no">この端末では、立体の図を表示できない。</p></div>'+(text||cm? '<figcaption>'+text+(cm===2? '<small><span class="dg" aria-hidden="true"></span>丸い印は重心　<span class="dv dvk" aria-hidden="true"></span>黒い矢印は重心速度</small>' : cm? '<small><span class="dg" aria-hidden="true"></span>床の丸い印は重心の位置</small>' : '')+'</figcaption>' : '')+'</figure>'; }
 function D3_legend(){ return '<div class="dleg">'+["p","h","e"].map(function(q){ return '<span>'+D3_MK[q][1]+D3_MK[q][0]+'</span>'; }).join("")+'</div>'; }
 var D3_SIM={o:{sliders:[]},init:function(root){ D3_init(root); },draw:function(){}};
 MODES.push({id:"mode3", name:"２体運動と運動量保存", en:"Two Bodies and Momentum", secs:["s31","s32"],
-  stage:function(){ return '<div class="dtop"><p class="dq">２物体全体について、運動量の合計は保存するでしょうか？力学的エネルギーの合計は？</p>'+D3_legend()+'<button type="button" class="dall">❚❚ 全部止める</button></div>'; }});
-DEFS.s31={num:1,mode:2,title:"２体運動",sim:D3_SIM,html:function(sid){ return '<article class="sec full dsec" id="'+sid+'"><div class="sechead"><span class="secnum">③-1</span><h2>２体運動</h2><div class="topbtns dtx"><button id="btnTx3" type="button"></button></div></div><div class="dgrid">'+D3.map(function(d){ return D3_card(d[0],d[1],d[2],d[3],d[4],d[5]); }).join("")+'</div><p class="dnote"><span class="dv" aria-hidden="true"></span>青い矢印は速度</p></article>'; }};
+  stage:function(){ return '<div class="dtop"><p class="dq">２物体全体について、運動量の合計は保存するでしょうか？力学的エネルギーの合計は？</p>'+D3_legend()+'<div class="dctl">'+H_chk("vel","速度を表示",true)+H_chk("force","それぞれが及ぼしあう力を表示",false)+'<button class="b chkb" type="button" id="btnTx3">説明を閉じる</button><button type="button" class="dall">❚❚ 全部止める</button></div></div>'; }});
+DEFS.s31={num:1,mode:2,title:"２体運動",sim:D3_SIM,html:function(sid){ return '<article class="sec full dsec" id="'+sid+'"><div class="sechead"><span class="secnum">③-1</span><h2>２体運動</h2></div><div class="dgrid">'+D3.map(function(d,i){ return D3_card(d[0],d[1],d[2],d[3],d[4],d[5],null,"ABCDEFGHI"[i]); }).join("")+'</div><p class="dnote"><span class="dn-v"><span class="dv dva" aria-hidden="true"></span><span class="dv dvb" aria-hidden="true"></span>赤と青の矢印は速度</span><span class="dn-f"><span class="dv dfa" aria-hidden="true"></span><span class="dv dfb" aria-hidden="true"></span>赤紫と紫の矢印は、それぞれが及ぼしあう力</span><span>矢印の短い横線は、同じ大きさの印</span></p></article>'; }};
 DEFS.s32={num:2,mode:2,title:"ばね付き台車",sim:D3_SIM,html:function(sid){ return '<article class="sec full dsec" id="'+sid+'"><div class="sechead"><span class="secnum">③-2</span><h2>ばね付き台車</h2></div><p class="dlead">ばねで小球を打ち出し、斜面と円弧を走らせる。違いは、台を床に固定したかどうか。</p><div class="dgrid two">'+
   D3_card("fix","台を固定する","ene",.62,"床が台を押さえる力（外力）がはたらくので、小球の水平方向の運動量は変わっていく。力学的エネルギーは保存される。",0,"arc")+
-  D3_card("free","台を固定しない","hor",.62,"水平方向は外力がはたらかないので、２体全体の水平方向の運動量の和は保存。最初止まっているので常に和は０で、小球が左へ動くと、台は右へ動く。力学的エネルギーは保存される。小球が円弧の真横に来た瞬間、台は一度止まる。",0,"arc")+'</div><p class="dnote">小球と台の質量は等しく、摩擦はないとする。　<span class="dv" aria-hidden="true"></span>青い矢印は速度</p></article>'+
+  D3_card("free","台を固定しない","hor",.62,"水平方向は外力がはたらかないので、２体全体の水平方向の運動量の和は保存。最初止まっているので常に和は０で、小球が左へ動くと、台は右へ動く。力学的エネルギーは保存される。小球が円弧の真横に来た瞬間、台は一度止まる。",0,"arc")+'</div><p class="dnote"><span>小球と台の質量は等しく、摩擦はないとする。</span><span class="dn-v"><span class="dv dva" aria-hidden="true"></span><span class="dv dvb" aria-hidden="true"></span>赤と青の矢印は速度</span><span class="dn-f"><span class="dv dfa" aria-hidden="true"></span><span class="dv dfb" aria-hidden="true"></span>赤紫と紫の矢印は、それぞれが及ぼしあう力</span></p></article>'+
   '<section class="card dmore" aria-labelledby="dmoreT"><h2 id="dmoreT">詳しく勉強したい人は</h2><div class="dlinks"><a href="conservation-quiz-basic.html"><b>運動量保存則と力学的エネルギー保存則の適用範囲　基本編</b><span>入試基礎編。２体運動を問題と解説・グラフで学べるサイトです</span></a><a href="conservation-quiz-advanced.html"><b>運動量保存則と力学的エネルギー保存則の適用範囲　応用編</b><span>難関入試編。複雑な２体運動をまとめたサイトです</span></a><a href="cart-spring-arc.html"><b>動く台の上のばねと円弧面上の運動</b><span>入試応用編。よく出るこの台上の運動を、数値を変えてシミュレーションできます</span></a></div></section>'; }};
 function D3_init(root){ root.querySelectorAll(".dbox").forEach(function(el){ var b=el.querySelector(".dpp"), ti=b.getAttribute("aria-label").replace("を止める",""), q=DU.add({box:el,cv:el.querySelector("canvas"),k:el.dataset.k,still:+el.dataset.still,g:el.dataset.g||null}); if(DU.still) q.fresh=false;
     q.lab=function(){ b.textContent=q.play? "❚❚" : "▶"; b.setAttribute("aria-label",ti+(q.play? "を止める" : "を動かす")); }; b.addEventListener("click",function(){ var p=!q.play; DU.items.forEach(function(x){ if(x===q||(q.g&&x.g===q.g)){ x.play=p; x.lab(); } }); }); q.lab(); });
   if(root.id!=="s31") return; var m=document.getElementById("mode3"), ab=m.querySelector(".dall"), lab=function(){ var p=DU.items.some(function(q){ return q.play; }); ab.textContent=p? "❚❚ 全部止める" : "▶ 全部動かす"; };
   ab.addEventListener("click",function(){ DU.setAll(!DU.items.some(function(q){ return q.play; })); lab(); }); m.addEventListener("click",function(e){ if(e.target.closest(".dpp")) lab(); }); setTimeout(lab,0);
+  m.querySelectorAll(".dctl [data-chk]").forEach(function(b){ b.addEventListener("click",function(){ var v=b.getAttribute("aria-pressed")!=="true", f=b.dataset.chk==="force"; b.setAttribute("aria-pressed",v); b.classList.toggle("on",v); m.classList.toggle(f? "fon" : "voff",f? v : !v); DU.show(f? "f" : "v",v); }); });
   DU.start(); new MutationObserver(function(){ if(m.classList.contains("on")) DU.start(); else DU.stop(); }).observe(m,{attributes:true,attributeFilter:["class"]}); }

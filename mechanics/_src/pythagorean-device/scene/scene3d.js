@@ -34,7 +34,8 @@ export function create(host, opt){
     const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(g,3)); ground.add(new THREE.LineSegments(ge,new THREE.LineBasicMaterial({color:'#c6cbd0',transparent:true,opacity:.75}))); }
 
   const world = new THREE.Group(); scene.add(world);
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(R, 40, 28), new THREE.MeshStandardMaterial({ color: COL.ball, roughness: .28 })); ball.castShadow = true; scene.add(ball);
+  Object.values(mats).flat().forEach(m=>{ if(m.isMaterial) m.shadowSide=THREE.FrontSide; });   /* 球と台が触れる所の影が抜けて白く見えるのを防ぐ */
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(R, 40, 28), new THREE.MeshStandardMaterial({ color: COL.ball, roughness: .28, shadowSide: THREE.FrontSide })); ball.castShadow = true; scene.add(ball);
   /* 帰りに飛んだ道すじ */
   const pathGeo = new THREE.BufferGeometry(); pathGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3*400), 3));
   const path = new THREE.Points(pathGeo, new THREE.PointsMaterial({ color: COL.trail, size: 5, sizeAttenuation: false })); path.frustumCulled = false; scene.add(path);

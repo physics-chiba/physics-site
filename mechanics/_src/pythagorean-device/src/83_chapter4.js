@@ -68,5 +68,7 @@ function F3_init(root){ root.querySelectorAll(".f3cl").forEach(function(el){ var
   if(root.id==="s41"){ FR.start();
     /* 動画を再生している間は、下の図を描かない（動画をなめらかにするため） */
     var mv=document.querySelector("#f3main video"); if(mv){ mv.addEventListener("play",FR.stop); ["pause","ended","emptied"].forEach(function(e){ mv.addEventListener(e,function(){ if(document.getElementById("mode4").classList.contains("on")) FR.start(); }); }); }
+    /* ④ のタブを開いたら（指やマウスをのせたときも）、動画を先に読みこみ始める。通信量を節約する設定のときはしない */
+    var pre=function(){ var c=navigator.connection; if(mv && mv.preload==="none" && !(c && (c.saveData || /2g/.test(c.effectiveType||"")))) mv.preload="auto"; }, tb=document.querySelector('.tab[data-mode="mode4"]'); if(tb) ["pointerenter","pointerdown","focus"].forEach(function(e){ tb.addEventListener(e,pre); }); if(document.getElementById("mode4").classList.contains("on")) pre();
     /* ほかの章を見ている間は描かない */
-    new MutationObserver(function(){ if(document.getElementById("mode4").classList.contains("on")) FR.start(); else FR.stop(); }).observe(document.getElementById("mode4"),{attributes:true,attributeFilter:["class"]}); } }
+    new MutationObserver(function(){ if(document.getElementById("mode4").classList.contains("on")){ FR.start(); pre(); } else FR.stop(); }).observe(document.getElementById("mode4"),{attributes:true,attributeFilter:["class"]}); } }
