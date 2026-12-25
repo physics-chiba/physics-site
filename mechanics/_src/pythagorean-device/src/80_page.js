@@ -26,20 +26,20 @@ function secHTML(sid, first){ var d=DEFS[sid]; if(d.html) return d.html(sid);
   return '<article class="sec full" id="'+sid+'"><div class="sL"><div class="sechead"><span class="secnum">'+CIRC[d.mode]+'-'+d.num+'</span><h2>'+d.title+'</h2></div>'+
     '<div class="ctrls">'+(d.opts? '<div class="row1 row1b">'+d.opts+'</div>' : '')+'<div class="row2 pd" style="--c:'+d.sim.o.sliders.length+'">'+d.sliders+H_reset()+'</div></div>'+H_pdplay(first,d.sim.o)+H_pdstage(d.sim.o)+'</div>'+
     '<div class="kai"><div class="kaibar"><button type="button" class="kb" aria-expanded="false" data-p="0">解説<small>（クリックで開く）</small></button><button type="button" class="kb" aria-expanded="false" data-p="1">それぞれの物理について勉強する<small>（クリックで開く）</small></button></div><div class="kp sR" hidden><div class="qcard pdres" hidden><p class="qt">いまの結果</p><p class="pdmsg"></p></div>'+d.right()+'</div><div class="kp" hidden>'+studyHTML(d.study)+'</div></div></article>'; }
-/* 動画：まんなかの再生ボタンを押すと、全画面にして始まる。終わったら「もう一度再生」「戻る」をまんなかに出す。
+/* 動画：まんなかの再生ボタンを押すと、その場で始まる。自動では全画面にしない（千葉さん 2026-12-25）。再生が始まると右上に「全画面」ボタンを出す。全画面の ✕ は、全画面をやめるだけで再生は続ける。終わったら「もう一度再生」「戻る」をまんなかに出す。
    全画面にするのは動画だけでなく、まわりの枠（.vbox）ごと（全画面のままボタンを出すため）。iPhone は動画だけが全画面になるので、戻ったあとの画面にボタンが出る。
    「小球の視点の場合」：小球の後ろから追いかける動画に切りかえる（VIDEO.pov が true のときだけ出す） */
-function H_video(P,src,alt,pov,P2){ return '<div class="vwrap"><div class="vbox" data-povposter="'+P2+'"><video playsinline preload="none" controlslist="nofullscreen" poster="'+P+'" src="'+src+'" data-main="'+src+'" data-pov="'+pov+'" aria-label="'+alt+'"></video><button type="button" class="vplay" aria-label="動画を全画面で再生する"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z" fill="currentColor"/></svg></button><div class="vtap" aria-hidden="true"></div><p class="vload" role="status" hidden></p><button type="button" class="vx" aria-label="全画面をやめて戻る">✕</button><div class="vend" hidden><button type="button" class="vagain">↺ もう一度再生</button><button type="button" class="vback">戻る</button></div></div>'+(VIDEO.pov&&pov? '<div class="vpov"><button type="button" aria-pressed="false">小球の視点の場合</button></div>' : '')+'</div>'; }
+function H_video(P,src,alt,pov,P2){ return '<div class="vwrap"><div class="vbox" data-povposter="'+P2+'"><video playsinline preload="none" controlslist="nofullscreen" poster="'+P+'" src="'+src+'" data-main="'+src+'" data-pov="'+pov+'" aria-label="'+alt+'"></video><button type="button" class="vplay" aria-label="動画を再生する"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z" fill="currentColor"/></svg></button><div class="vtap" aria-hidden="true"></div><p class="vload" role="status" hidden></p><button type="button" class="vfs">全画面</button><button type="button" class="vx" aria-label="全画面をやめる">✕</button><div class="vend" hidden><button type="button" class="vagain">↺ もう一度再生</button><button type="button" class="vback">戻る</button></div></div>'+(VIDEO.pov&&pov? '<div class="vpov"><button type="button" aria-pressed="false">小球の視点の場合</button></div>' : '')+'</div>'; }
 function wireVideo(box){ var v=box.querySelector("video"), b=box.querySelector(".vplay"), end=box.querySelector(".vend"), pb=box.parentNode.querySelector(".vpov button"), d=document, P0=v.getAttribute("poster");
   var isFull=function(){ return d.fullscreenElement===box || d.webkitFullscreenElement===box; };
   var full=function(){ if(isFull()) return; try{ var r= box.requestFullscreen? box.requestFullscreen() : box.webkitRequestFullscreen? box.webkitRequestFullscreen() : v.webkitEnterFullscreen? v.webkitEnterFullscreen() : null; if(r && r.catch) r.catch(function(){}); }catch(e){} };
   var play=function(){ end.hidden=true; box.classList.add("on"); v.controls=true; var p=v.play(); if(p && p.catch) p.catch(function(){}); };
   var home=function(){ v.pause(); v.controls=false; end.hidden=true; box.classList.remove("on"); try{ if(isFull()) (d.exitFullscreen||d.webkitExitFullscreen).call(d); }catch(e){} v.load(); };
-  b.addEventListener("click",function(){ play(); full(); });
+  b.addEventListener("click",play); box.querySelector(".vfs").addEventListener("click",full);
   /* 画面のどこを押しても、再生・一時停止。下の操作の帯だけは、そのまま使えるように空けてある（.vtap） */
   box.querySelector(".vtap").addEventListener("click",function(){ if(v.paused) play(); else v.pause(); });
-  box.querySelector(".vagain").addEventListener("click",function(){ v.currentTime=0; play(); full(); });
-  box.querySelector(".vback").addEventListener("click",home); box.querySelector(".vx").addEventListener("click",home);
+  box.querySelector(".vagain").addEventListener("click",function(){ v.currentTime=0; play(); });
+  box.querySelector(".vback").addEventListener("click",home); box.querySelector(".vx").addEventListener("click",function(){ try{ (d.exitFullscreen||d.webkitExitFullscreen).call(d); }catch(e){} });
   v.addEventListener("ended",function(){ v.controls=false; end.hidden=false; if(v.webkitDisplayingFullscreen && v.webkitExitFullscreen) v.webkitExitFullscreen(); end.querySelector(".vagain").focus({preventScroll:true}); });
   v.addEventListener("error",function(){ b.hidden=true; });
   /* 読みこみを待っている間は、どこまで読めたかを出す（止まったのか、待てばよいのかが分かるように。千葉さん 2026-12-25） */
@@ -80,9 +80,9 @@ function buildPage(){
 /* 説明を閉じる（2026-12-24）：熱力学のページの「式・考え方エリアを閉じる」と同じ形。右上のスイッチは全部のモード、③-1 の右上のスイッチはモード 3 だけ。
    右上を押すと、モード 3 も同じ向きにそろう。そのあと ③-1 のスイッチで、モード 3 だけを変えられる。はじめは OFF（説明を出す） */
 var TXSW={all:false, m3:true};   /* ③ は、はじめは説明を閉じておく（千葉さん 2026-12-25） */
-function syncTx(){ var t3=document.getElementById("btnTx3"); if(t3){ t3.setAttribute("aria-pressed",TXSW.m3? "true" : "false"); t3.classList.toggle("on",TXSW.m3); } [["btnTx",TXSW.all]].forEach(function(q){ var b=document.getElementById(q[0]); if(!b) return; b.innerHTML='<span class="sw" aria-hidden="true"><i></i></span><span class="swl">説明を閉じる</span><span class="swv">'+(q[1]? "ON" : "OFF")+'</span>'; b.setAttribute("aria-pressed",q[1]? "true" : "false"); b.classList.toggle("off",!q[1]); });
+function syncTx(){ document.querySelectorAll(".btx3").forEach(function(t3){ t3.setAttribute("aria-pressed",TXSW.m3? "true" : "false"); t3.classList.toggle("on",TXSW.m3); }); [["btnTx",TXSW.all]].forEach(function(q){ var b=document.getElementById(q[0]); if(!b) return; b.innerHTML='<span class="sw" aria-hidden="true"><i></i></span><span class="swl">説明を閉じる</span><span class="swv">'+(q[1]? "ON" : "OFF")+'</span>'; b.setAttribute("aria-pressed",q[1]? "true" : "false"); b.classList.toggle("off",!q[1]); });
   document.body.classList.toggle("notx",TXSW.all); var m=document.getElementById("mode3"); if(m) m.classList.toggle("notx3",TXSW.m3); }
-function wireTx(){ var a=document.getElementById("btnTx"), b=document.getElementById("btnTx3"); a.addEventListener("click",function(){ TXSW.all=TXSW.m3=!TXSW.all; syncTx(); setTimeout(redrawAll,30); }); if(b) b.addEventListener("click",function(){ TXSW.m3=!TXSW.m3; syncTx(); }); syncTx(); }
+function wireTx(){ var a=document.getElementById("btnTx"); a.addEventListener("click",function(){ TXSW.all=TXSW.m3=!TXSW.all; syncTx(); setTimeout(redrawAll,30); }); document.querySelectorAll(".btx3").forEach(function(b){ b.addEventListener("click",function(){ TXSW.m3=!TXSW.m3; syncTx(); }); }); syncTx(); }
 var BUILT = {};
 function activateMode(id){
   document.querySelectorAll(".mode").forEach(function(s){ s.classList.toggle("on", s.id===id); });
