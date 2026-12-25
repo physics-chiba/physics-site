@@ -48,7 +48,8 @@ function phase2(s,q){
   if(q.main===4) return ["棒が倒れる", "\\tfrac{1}{2}I\\omega^2+Mg\\tfrac{\\ell}{2}\\cos\\alpha=\\text{一定}"];
   if(q.tag==="air") return [n+"：レールから離れた", K+"+mgh=\\text{一定}"];
   if(q.tag==="jump") return [n+"："+(q.back? "帰りのジャンプ" : "ジャンプ"), K+"+mgh=\\text{一定}"];
-  if(q.tag==="short") return [n+"：ジャンプが届かない", q.speed>0? K+"+mgh=\\text{一定}" : "E<E_0"];
+  if(q.tag==="over") return [n+"："+(q.back? "帰りのジャンプ" : "高く飛びすぎた"), K+"+mgh=\\text{一定}"];
+  if(q.tag==="short") return [n+(D.short? "：ジャンプが届かない" : "：台の角をこする"), q.speed>0? K+"+mgh=\\text{一定}" : "E<E_0"];
   if(q.tag==="pit") return [n+"：すき間に落ちた","E<E_0"];
   if(q.tag.indexOf("loop")===0) return [n+"：宙返り（"+["小","大"][+q.tag[4]-1]+"）", K+"+mgh=\\text{一定}"];
   if(q.tag==="rough" && s.v.mu>0) return [n+"：粗い面", "\\Delta E=-\\mu' mgs"];
@@ -69,11 +70,12 @@ function msg2(s,q){ var v=s.v, D=s.D, L=D.loss;
     if(D.exact) return '衝突のたびに速度がそっくり受け渡され、ばねで折り返したあと、すべての衝突が逆の順に起こった。振り子は<b>最初の高さ（<span class="num">'+fx(v.phi,0)+'°</span>）にちょうど戻った</b>。';
     var a=[]; if(L.coll>0.05) a.push('衝突で <span class="num">'+fx(L.coll,1)+' J</span>'); if(L.rail>0.05) a.push('レールに落ちてぶつかったときに <span class="num">'+fx(L.rail,1)+' J</span>'); if(D.w*v.mu>0.005) a.push('粗い面の摩擦で <span class="num">'+fx(D.w*v.mu*9.8,1)+' J</span>'); if(L.fall>0.05) a.push('小球が落ちて <span class="num">'+fx(L.fall,1)+' J</span>');
     var h= loop? '小球 1 は宙返りの途中で<b>レールから離れて落ちた</b>（速さが足りず、レールが小球を押す力が 0 になった）。' : D.short && D.short.back? '<b>帰りのジャンプが届かなかった。</b>台から飛び出す速さが行きより小さくなり、手前に落ちた。' : D.short? '小球 2 の速さが足りず、<b>ジャンプが台まで届かなかった</b>。' : D.home? '振り子は <span class="num">'+fx(D.phiEnd,0)+'°</span> までしか戻らなかった。' : D.fell? '衝突のあと、ぶつけた小球が止まりきらずに進み、<b>台のすき間に落ちた</b>。そのため、逆の順の受け渡しができなくなった。' : '途中で止まり、振り子まで戻れなかった。';
+    if(!loop && D.over) h='小球 2 が速すぎて、<b>台よりも高く飛び、上から落ちてぶつかった</b>。'+h;
     return h+'失われた力学的エネルギー：'+(a.join('、')||'ほとんどなし')+'。'; }
   return ''; }
 function next2(s){ var v=s.v, D=s.D; if(s.state!=="done") return '';
   if(D.exact) return D.reach4? '次は、反発係数を 1 より小さくしてみよう。' : '次は、振り子の最初の角を大きくしてみよう。';
-  return v.e<1? '次は、反発係数を 1 に戻して比べてみよう。' : v.mu>0? '次は、動摩擦係数を 0 に戻して比べてみよう。' : '次は、振り子の最初の角を変えてみよう。'; }
+  return v.e<1? '次は、反発係数を 1 に戻して比べてみよう。' : v.mu>0? '次は、動摩擦係数を 0 に戻して比べてみよう。' : D.over? '次は、振り子の最初の角を 80° に戻して比べてみよう。' : '次は、振り子の最初の角を変えてみよう。'; }
 var G2=PHY2.C;
 var S21 = new PdSim("s21", { engine:PHY2, two:true, aria:ARIA2, friction:true, def:{phi:80,e:1,mu:0,k:200}, sliders:["phi","e","mu","k"], phase:phase2, end:end2, msg:msg2, next:next2, cond:'振り子の糸は 2.5 m、振り子と小球の質量はどれも 1.0 kg の状況',
   live:function(s){ var v=s.v, H=G2.h1+G2.Lp*(1-Math.cos(v.phi*Math.PI/180))*Math.pow((1+v.e)/2,2), L=G2.loops, r=L[L.length-1], k=L.findIndex(function(x){ return H<2.5*x; }); s.root.querySelector(".lj").innerHTML=tex("\\theta="+fx(s.G.aj*180/Math.PI,0)+"^\\circ")+"、"+tex("h="+fx(G2.H-G2.hL,1)+"\\,\\mathrm{m}")+"、台までのすき間 "+tex(fx(s.G.xP-s.G.lip.x,2)+"\\,\\mathrm{m}"); s.root.querySelector(".lc").innerHTML=tex("H="+fx(H,2)+"\\,\\mathrm{m}")+"、一番大きい輪は "+tex("\\tfrac{5}{2}r="+fx(2.5*r,2)+"\\,\\mathrm{m}")+' → '+(k<0? '<b>二つとも回りきれる</b>' : H<L[0]? '<b>小さい輪の途中で折り返して戻る</b>（'+tex("H<r")+'）' : '<b>'+["小さい","大きい"][k]+'輪の途中でレールから離れる</b>'); } });

@@ -2,7 +2,7 @@
    32_physics2.js：モード 2 の装置と運動（描画は混ぜない。Node でも動く）
    振り子 → 小球 1 → 宙返り 2 つ → 小球 2 → 急な斜面 → 飛び出し →（最高点でちょうど高い台へ）→ 棒 → 小球 3 → 下る斜面とその上のばね → 逆向きに戻る（千葉さん 2026-12-24）。
    ・飛び出し：最高点では速度が水平なので、台の面にぶつからずに乗り移り、力学的エネルギーは減らない。帰りは同じ道すじを逆にたどる。
-     斜面の角と台までの間は、小球 2 の速さから決める（設計どおりの速さのときは道すじ「jump」の上を進め、速さが違うときは放物運動で落とす）。
+     斜面の角と台までの間は、はじめの設定（φ＝80°・e＝1）の小球 2 の速さで決めて、固定する（その速さのときは道すじ「jump」の上を進め、違うときは放物運動で飛ばし、台・斜面・床に当てる）。
    ・すべての物体を同時に、4 次のルンゲ＝クッタ法（刻み 1/1000 s）で解く。
    ・衝突・レールから離れる・レールに着地・台から落ちる・ばねや粗い面の境目は、起きた瞬間を二分法で求めて処理する。
    ・衝突は、動ける向きが決まっている物体どうしの式（法線方向の反発係数 e）。小球は水平にしか動けない台の上で、傾いた棒を押す。
@@ -31,8 +31,7 @@ var PHY2 = (function(){
     C.loops.forEach(function(R,i){ add(A, pt.loop(p,R,C.shift,"loop"+(i+1))); p.y=0; add(A, pt.line(p,0,i<C.loops.length-1? R+C.loops[i+1]+C.gap : 1.5,"flat")); });
     var T0=pt.track(A), s2=T0.len-0.55;
     /* 急な斜面と飛び出し：最下点を基準にした小球 2 のエネルギー mg·h2 から、最高点がちょうど台の高さになる角を決める */
-    var h2=C.Lp*(1-Math.cos(v.phi*DEG))+C.h1, kx=h2-C.H;   /* 形は e によらない（e＝1 のときの速さで決める）。e を変えて装置の間隔が変わると、おかしく見えるため（千葉さん 2026-12-25） */
-     if(kx<0.1) kx=(C.Lp*(1-Math.cos(80*DEG))+C.h1)-C.H;   /* 台まで届かない設定では、はじめの設定の形のまま */
+    var kx=C.Lp*(1-Math.cos(80*DEG))+C.h1-C.H;   /* 形は、はじめの設定（φ＝80°・e＝1）の速さで決め、φ や e を変えても動かさない（千葉さん 2026-12-25）。遅いと台に届かず、速いと台を高くこえて上から落ちる */
     var ky=C.H-C.hL, aj=Math.atan(Math.sqrt(ky/kx)), V=Math.sqrt(2*g*kx), dxj=2*Math.sqrt(kx*ky), hc=C.Ra*(1-Math.cos(aj));
     add(A, pt.arc(p,0,aj,C.Ra,"climb")); add(A, pt.line(p,aj,(C.hL-hc)/Math.sin(aj),"climb")); p.y=C.hL; var iJ=A.length, lip={x:p.x,y:p.y,z:p.z};
     add(A, pt.para(p,aj,V,dxj,"jump"));
@@ -42,7 +41,7 @@ var PHY2 = (function(){
     /* 下る斜面：はじめは、いちばん速い小球でも離れない曲がり方（水平に投げたときの道すじ）。そのあとまっすぐな斜面で、その上にばね */
     (function(){ var V2=Math.sqrt(2*g*(C.Lp+C.h1-C.H)*1.1), dx=V2*V2*Math.tan(C.ga)/g; add(B, pt.para(p,0,V2,dx,"down")); add(B, pt.line(p,-C.ga,C.flat6,"down")); add(B, pt.line(p,-C.ga,C.L0,"spring")); })();
     var U=pt.track(B);
-    return { v:v, C:C, mode2:true, T:T, U:U, s0:[s1,s2,C.X-C.Xe], xp:xp, xe:xe, z:z, xb:-R2, yp:C.h1+C.Lp, sr0:U.st[1], sr1:U.st[2], ssp:U.st[5], sJ:[T.st[iJ],T.st[iJ+1]], sPl:T.st[iJ+1], lip:lip, aj:aj, vj:[2*g*(kx+ky),2*g*kx], xP:lip.x+dxj, sD:U.st[3], pS:U.at(U.st[5]), xWall:U.at(U.len).x, xSpring:U.at(U.st[5]).x,
+    return { v:v, C:C, mode2:true, T:T, U:U, s0:[s1,s2,C.X-C.Xe], xp:xp, xe:xe, z:z, xb:-R2, yp:C.h1+C.Lp, sr0:U.st[1], sr1:U.st[2], ssp:U.st[5], sJ:[T.st[iJ],T.st[iJ+1]], sPl:T.st[iJ+1], lip:lip, aj:aj, vj:[2*g*(kx+ky),2*g*kx], xP:lip.x+dxj, dxj:dxj, ky:ky, sFl:T.st[iJ-3], sD:U.st[3], pS:U.at(U.st[5]), xWall:U.at(U.len).x, xSpring:U.at(U.st[5]).x,
              E0:C.m*g*(C.h1+C.Lp*(1-Math.cos(v.phi*DEG))) };
   }
 
@@ -71,10 +70,15 @@ var PHY2 = (function(){
         var tb=Math.cos(th)*nx+Math.sin(th)*ny, tq=q.tx*nx+q.ty*ny; if(nx>0) c.push({kind:"pend", a:-1, b:on[0], gap:d-R2, ap:L*a[1]*tb-a[b+1]*tq, hit:function(){ var vb=a[b+1], J=(1+e)*(L*a[1]*tb-vb*tq)/(tb*tb+tq*tq); a[1]-=J*tb/L; a[b+1]+=J*tq; if(vb<0 && a[1]<0) hitBack=true; }}); }
         /* 台のはしの小球と棒 */
         var h=2+4*on[on.length-1]; if(a[h]>T.len-1.2) c.push(rod(a,h,D.xe-(T.len-a[h]),1,on[on.length-1])); }
+      [0,1].forEach(function(i){ var b=2+4*i; if(md[i]==="J" && a[b]>D.xP) c.push(rodAir(a,b,i)); });
       if(md[2]==="U" && a[10]<0.9) c.push(rod(a,10,D.xp+C.Xe+a[10],-1,2));
       return c; }
     function rod(a,b,x,sd,id){ var ps=a[14], cs=Math.cos(ps), sn=Math.sin(ps), dx=x-D.xp, dy=C.H-C.py, l=dx*sn+dy*cs, off=dx*cs-dy*sn;
       return {kind:"rod", a:id, b:3, gap:-sd*off-(r+C.w), ap:sd*(a[b+1]*cs-a[15]*l), hit:function(){ var J=(1+e)*(a[b+1]*cs-a[15]*l)/(cs*cs/m+l*l/C.I); a[b+1]-=J*cs/m; a[15]+=J*l/C.I; rodRest=false; }}; }
+    /* 高く飛びすぎた小球が、空中で棒に当たるとき（棒の面に垂直な向きの力だけを受ける） */
+    function rodAir(a,b,id){ var ps=a[14], cs=Math.cos(ps), sn=Math.sin(ps), dx=a[b]-D.xp, dy=a[b+1]-C.py, l=dx*sn+dy*cs, off=dx*cs-dy*sn;
+      if(l>C.Lr) return {kind:"rod", gap:1, ap:0};
+      return {kind:"rod", a:id, b:3, gap:-off-(r+C.w), ap:a[b+2]*cs-a[b+3]*sn-a[15]*l, hit:function(){ var J=(1+e)*(a[b+2]*cs-a[b+3]*sn-a[15]*l)/(1/m+l*l/C.I); a[b+2]-=J*cs/m; a[b+3]+=J*sn/m; a[15]+=J*l/C.I; rodRest=false; }}; }
     function loopN(a,i){ var b=2+4*i, s=a[b], j=T.idx(Math.max(0,Math.min(T.len-1e-9,s))), q=T.segs[j]; if(q.R===undefined) return null; var z=q.at(s-T.st[j]); return {N:a[b+1]*a[b+1]*(1-z.tz*z.tz)/q.R+g*z.ny, q:q, z:z, j:j}; }
     function bad(a,y0){
       var c=contacts(a), i; for(i=0;i<c.length;i++) if(c[i].gap<-1e-10 && c[i].ap>1e-9) return "hit";
@@ -82,10 +86,18 @@ var PHY2 = (function(){
       for(i=0;i<2;i++){ var b=2+4*i;
         if(md[i]==="T"){ if(a[b]>T.len) return "edge"; if((y0[b]<=D.sJ[0] && a[b]>D.sJ[0])||(y0[b]>=D.sJ[1] && a[b]<D.sJ[1])) return "lip"; if(a[b+1]!==0){ var n=loopN(a,i); if(n && n.N<-1e-9) return "leave"; } }
         if(md[i]==="A" && t-airlog[i][airlog[i].length-1].t0>0.03){ var q=lp[i], dx=a[b]-q.cx, dy=a[b+1]-q.cy; if(dx*dx+dy*dy>q.R*q.R+1e-10 && dx*a[b+2]+dy*a[b+3]>0) return "land"; } }
-      for(i=0;i<2;i++) if(md[i]==="J"){ var bj=2+4*i; if(a[bj+2]>0 && a[bj]>D.xP-r) return "side"; if(a[bj+2]<0 && a[bj]<D.lip.x+r+0.05) return "side"; if(a[bj+1]<C.FL+r) return "floor"; }
-      if(md[2]==="U"){ if(a[10]<0 && a[11]<0) return "edge"; if(!stuck && a[11]!==0){ var d=Math.sign(a[11]); if(reg===1 && y0[11]*a[11]<0) return "stick"; if(regOf(a[10],d)!==reg && Math.abs(a[10]-y0[10])>1e-12) return "reg"; } }
+      for(i=0;i<2;i++) if(md[i]==="J"){ var w1=touch(a,2+4*i); if(w1) return w1; }
+      if(md[2]==="U"){ if(a[10]<0 && a[11]<0) return "edge"; if(!stuck && a[11]!==0){ var d=Math.sign(a[11]); if(reg===1 && mu>0 && (y0[11]*a[11]<0 || Math.abs(a[11])<0.5*mu*g*DT)) return "stick"; if(regOf(a[10],d)!==reg && Math.abs(a[10]-y0[10])>1e-12) return "reg"; } }
       for(i=0;i<3;i++) if(md[i]==="F"){ var b2=2+4*i, lim=C.Xe-r; if(a[b2+2]>0 && a[b2]-D.xp>(i<2? -lim : lim)) return "wall"; if(a[b2+2]<0 && i===2 && a[b2]-D.xp<lim) return "wall"; if(a[b2+1]<pitY(i)) return "pit"; }
       return ""; }
+    /* 放物運動の小球が、何に当たったか。side：台の横の面・飛び出し口の先、corner2：台の角、top：台の上、slope：斜面と平面のレール、floor：床 */
+    function touch(a,b){ var x=a[b], h=a[b+1], vx=a[b+2], vy=a[b+3], K=C.H-r;
+      if(x<D.xP){ if(h<K && vx>0 && x>D.xP-r) return "side"; if(h>=K){ var dx=x-D.xP, dy=h-K; if(dx*dx+dy*dy<r*r-1e-10 && vx*dx+vy*dy<0) return "corner2"; } }
+      else if(h<C.H && vy<0){ if(x<=D.xe) return "top"; return "over"; }
+      if(vx<0 && x<D.lip.x+r+0.05 && x>=D.lip.x){ var u=(D.xP-x)/D.dxj; if(h<C.H-D.ky*u*u-1e-6) return "side"; }
+      if(x<D.lip.x && h<T.at(sAt(x)).y) return "slope";
+      return h<C.FL+r? "floor" : ""; }
+    function sAt(x){ var lo=D.sFl, hi=D.sJ[0], k; for(k=0;k<44;k++){ var c=(lo+hi)/2; if(T.at(c).x<x) lo=c; else hi=c; } return (lo+hi)/2; }
     function pitY(i){ return C.py-C.pit+r+0.9*R2*pitN[i<2?0:1]; }
     function eBall(i,a){ var b=2+4*i; if(md[i]==="F"||md[i]==="D") return {K:0,U:0,S:0}; if(md[i]==="A"||md[i]==="J") return {K:m/2*(a[b+2]*a[b+2]+a[b+3]*a[b+3]),U:m*g*a[b+1],S:0};
       if(md[i]==="T"){ var h=T.at(Math.max(0,Math.min(T.len,a[b]))).y; return {K:m/2*a[b+1]*a[b+1],U:m*g*h,S:0}; } var x=Math.max(0,a[b]-D.ssp); return {K:m/2*a[b+1]*a[b+1],U:m*g*(U.at(Math.max(0,Math.min(U.len,a[b]))).y-C.H),S:k/2*x*x}; }
@@ -111,8 +123,13 @@ var PHY2 = (function(){
         else if(w==="edge"){ for(i=0;i<3;i++){ var b=2+4*i, out=(i<2 && md[i]==="T" && y[b]>=T.len-1e-9 && y[b+1]>0) || (i===2 && md[2]==="U" && y[b]<=1e-9 && y[b+1]<0);
             if(out){ var E1=eBall(i,y); loss.fall+=E1.K+E1.U+E1.S; var vv=y[b+1]; md[i]="F"; y[b]= i<2? D.xe : D.xp+C.Xe; y[b+1]=C.H; y[b+2]=vv; y[b+3]=0; pick(); note("fall",{a:i}); rec(); } } }
         else if(w==="lip"){ for(i=0;i<2;i++) if(md[i]==="T"){ var bl=2+4*i, sl=y[bl], vl=y[bl+1], go=vl>0 && Math.abs(sl-D.sJ[0])<1e-6, bk=vl<0 && Math.abs(sl-D.sJ[1])<1e-6; if(!go && !bk) continue;
-            var ok=Math.abs(vl*vl-D.vj[go?0:1])/(2*g)<2e-3, ql=T.at(sl); if(!ok){ md[i]="J"; y[bl]=ql.x; y[bl+1]=ql.y; y[bl+2]=vl*ql.tx; y[bl+3]=vl*ql.ty; } note(ok? "jump" : "short",{a:i,back:bk}); rec(); } }
-        else if(w==="side"){ for(i=0;i<2;i++) if(md[i]==="J"){ var bs=2+4*i, vx=y[bs+2]; if((vx>0 && y[bs]>=D.xP-r-1e-9)||(vx<0 && y[bs]<=D.lip.x+r+0.05+1e-9)){ loss.fall+=m/2*vx*vx; y[bs+2]=0; rec(); } } }
+            var ok=Math.abs(vl*vl-D.vj[go?0:1])/(2*g)<2e-3, ql=T.at(sl); if(!ok){ md[i]="J"; y[bl]=ql.x; y[bl+1]=ql.y; y[bl+2]=vl*ql.tx; y[bl+3]=vl*ql.ty; } note(ok? "jump" : vl*vl<D.vj[go?0:1]? "short" : "over",{a:i,back:bk}); rec(); } }
+        else if(w==="side"||w==="corner2"||w==="top"||w==="slope"||w==="over"){ for(i=0;i<2;i++) if(md[i]==="J"){ var bs=2+4*i; if(touch(y,bs)!==w) continue; var vx=y[bs+2], vy=y[bs+3], K2=m/2*(vx*vx+vy*vy);
+            if(w==="side"){ loss.fall+=m/2*vx*vx; y[bs+2]=0; }
+            else if(w==="corner2"){ var nx=y[bs]-D.xP, ny=y[bs+1]-(C.H-r), nl=Math.hypot(nx,ny); nx/=nl; ny/=nl; var vn=vx*nx+vy*ny; y[bs+2]-=1.3*vn*nx; y[bs+3]-=1.3*vn*ny; loss.fall+=K2-m/2*(y[bs+2]*y[bs+2]+y[bs+3]*y[bs+3]); }
+            else if(w==="over"){ var E3=eBall(i,y); loss.fall+=E3.K+E3.U; md[i]="F"; note("fall",{a:i}); }
+            else { var sL=w==="top"? D.sPl+(y[bs]-D.xP) : sAt(y[bs]), aL=T.at(sL), vL=vx*aL.tx+vy*aL.ty; loss.rail+=K2-m/2*vL*vL+m*g*(y[bs+1]-aL.y); md[i]="T"; y[bs]=sL; y[bs+1]=vL; y[bs+2]=y[bs+3]=0; note("land",{a:i,on:w}); }
+            pick(); rec(); } }
         else if(w==="floor"){ for(i=0;i<2;i++) if(md[i]==="J" && y[3+4*i]<=C.FL+r+1e-9){ var E2=eBall(i,y); loss.fall+=E2.K+E2.U; y[3+4*i]=C.FL+r; md[i]="D"; note("pit",{a:i}); rec(); } }
         else if(w==="leave"){ for(i=0;i<2;i++) if(md[i]==="T" && y[3+4*i]!==0){ var N=loopN(y,i); if(N && N.N<1e-7){ var b1=2+4*i, sp=y[b1+1], pl=Math.hypot(N.z.tx,N.z.ty); lp[i]=N; lp[i].cx=N.q.cx; lp[i].cy=N.q.cy; lp[i].R=N.q.R; md[i]="A"; y[b1]=N.z.x; y[b1+1]=N.z.y; y[b1+2]=sp*N.z.tx/pl; y[b1+3]=sp*N.z.ty/pl; airlog[i].push({t0:t,z0:N.z.z}); if(!tLeave) tLeave=t; note("leave",{a:i,h:N.z.y,loop:N.q.tag}); rec(); } } }
         else if(w==="land"){ for(i=0;i<2;i++) if(md[i]==="A"){ var b3=2+4*i, Q=lp[i], ax=y[b3]-Q.cx, ay=y[b3+1]-Q.cy; if(ax*ax+ay*ay>Q.R*Q.R-1e-9 && ax*y[b3+2]+ay*y[b3+3]>0){ var K1=kin(y), U1=y[b3+1], u=Math.atan2(ax,-ay); if(u<0) u+=2*Math.PI; var ss=T.st[Q.j]+Q.q.sOf(u), at=T.at(ss), vt=y[b3+2]*at.tx+y[b3+3]*at.ty; md[i]="T"; y[b3]=ss; y[b3+1]=vt; y[b3+2]=y[b3+3]=0; loss.rail+=K1-kin(y)+m*g*(U1-at.y); var A1=airlog[i][airlog[i].length-1]; A1.t1=t; A1.z1=at.z; pick(); note("land",{a:i}); rec(); } } }
@@ -127,7 +144,7 @@ var PHY2 = (function(){
     var tEnd= home||why==="turn"? t : Math.min(t,last+2.2);
     D.F=F; D.ev=ev; D.tEnd=tEnd; D.home=home; D.loss=loss; D.airlog=airlog; D.w=wr;
     var A=sample(D,tEnd); D.phiEnd=home? -y[0]/DEG : 0; D.why=why;
-    D.exact=home && Math.abs(D.phiEnd-v.phi)<1e-3; D.reach4=ev.some(function(q){ return q.kind==="spring"; }); D.left=ev.filter(function(q){ return q.kind==="leave"; })[0]||null; D.fell=ev.some(function(q){ return q.kind==="fall"; }); D.short=ev.filter(function(q){ return q.kind==="short"; })[0]||null;
+    D.exact=home && Math.abs(D.phiEnd-v.phi)<1e-3; D.reach4=ev.some(function(q){ return q.kind==="spring"; }); D.left=ev.filter(function(q){ return q.kind==="leave"; })[0]||null; D.fell=ev.some(function(q){ return q.kind==="fall"; }); D.short=ev.filter(function(q){ return q.kind==="short" && !(!q.back && ev.some(function(z){ return z.kind==="land" && z.on==="top" && z.a===q.a && z.t>q.t; })); })[0]||null; D.over=ev.filter(function(q){ return q.kind==="over"&&!q.back; })[0]||null;
     var last1=F.filter(function(f){ return f.t<=tEnd+1e-9; }); D.F=last1;
     return D;
   }
@@ -142,7 +159,7 @@ var PHY2 = (function(){
     o.b=f.md.map(function(M,i){ var j=2+4*i, q;
       if(M==="T"||M==="U"){ var Tr=M==="T"? D.T : D.U, s=Y(j), vel=Y(j+1), z=Tr.at(Math.max(0,Math.min(Tr.len,s))); q={x:z.x,y:z.y,z:z.z,nx:z.nx,ny:z.ny,vx:z.tx*vel,vy:z.ty*vel,vz:z.tz*vel,v:vel,speed:Math.abs(vel),s:s,tag:Tr.tag(Math.max(0,Math.min(Tr.len,s))),xs:0,h:z.y};
         if(M==="U"){ q.xs=Math.max(0,s-D.ssp); o.xs=q.xs; o.Us=D.v.k*q.xs*q.xs/2; } o.K+=m*vel*vel/2; q.air=q.tag==="jump"; o.Ug+=m*P1.g*(M==="T"? z.y : z.y-C.H); }
-      else { q={x:Y(j),y:Y(j+1),z:D.z,vx:Y(j+2),vy:Y(j+3),vz:0,air:M!=="D",xs:0,tag:M==="A"? "air" : M==="J"? "short" : "pit",h:Y(j+1)}; q.speed=M==="D"? 0 : Math.hypot(q.vx,q.vy); var sg=q.vx>=0? 1 : -1; q.nx=q.speed? -sg*q.vy/q.speed : 0; q.ny=q.speed? sg*q.vx/q.speed : 1;
+      else { q={x:Y(j),y:Y(j+1),z:D.z,vx:Y(j+2),vy:Y(j+3),vz:0,air:M!=="D",xs:0,tag:M==="A"? "air" : M==="J"? (D.ev.filter(function(e){ return e.a===i && e.t<=t+1e-9 && (e.kind==="short"||e.kind==="over"); }).pop()||{kind:"short"}).kind : "pit",h:Y(j+1)}; q.speed=M==="D"? 0 : Math.hypot(q.vx,q.vy); var sg=q.vx>=0? 1 : -1; q.nx=q.speed? -sg*q.vy/q.speed : 0; q.ny=q.speed? sg*q.vx/q.speed : 1;
         if(M==="J"){ o.K+=m*q.speed*q.speed/2; o.Ug+=m*P1.g*q.y; }
         if(M==="A"){ var A=D.airlog[i].filter(function(l){ return l.t0<=t+1e-9; }).pop(); q.z=A? A.z0+((A.z1===undefined? A.z0 : A.z1)-A.z0)*Math.min(1,(t-A.t0)/(((A.t1||t+1)-A.t0)||1)) : 0; o.K+=m*q.speed*q.speed/2; o.Ug+=m*P1.g*q.y; } }
       return q; });
