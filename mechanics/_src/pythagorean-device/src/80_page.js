@@ -79,8 +79,8 @@ function buildPage(){
 }
 /* 説明を閉じる（2026-12-24）：熱力学のページの「式・考え方エリアを閉じる」と同じ形。右上のスイッチは全部のモード、③-1 の右上のスイッチはモード 3 だけ。
    右上を押すと、モード 3 も同じ向きにそろう。そのあと ③-1 のスイッチで、モード 3 だけを変えられる。はじめは OFF（説明を出す） */
-var TXSW={all:false, m3:true};   /* ③ は、はじめは説明を閉じておく（千葉さん 2026-12-25） */
-function syncTx(){ document.querySelectorAll(".btx3").forEach(function(t3){ t3.setAttribute("aria-pressed",TXSW.m3? "true" : "false"); t3.classList.toggle("on",TXSW.m3); }); [["btnTx",TXSW.all]].forEach(function(q){ var b=document.getElementById(q[0]); if(!b) return; b.innerHTML='<span class="sw" aria-hidden="true"><i></i></span><span class="swl">説明を閉じる</span><span class="swv">'+(q[1]? "ON" : "OFF")+'</span>'; b.setAttribute("aria-pressed",q[1]? "true" : "false"); b.classList.toggle("off",!q[1]); });
+var TXSW={all:false, m3:true};   /* m3＝③ の説明を隠しているか。ボタンは「説明を表示」で、はじめは OFF。押されるまで光らせる（千葉さん 2026-12-25） */
+function syncTx(){ document.querySelectorAll(".btx3").forEach(function(t3){ t3.setAttribute("aria-pressed",TXSW.m3? "false" : "true"); t3.classList.toggle("on",!TXSW.m3); if(!TXSW.m3) t3.classList.remove("pushme"); }); [["btnTx",TXSW.all]].forEach(function(q){ var b=document.getElementById(q[0]); if(!b) return; b.innerHTML='<span class="sw" aria-hidden="true"><i></i></span><span class="swl">説明を閉じる</span><span class="swv">'+(q[1]? "ON" : "OFF")+'</span>'; b.setAttribute("aria-pressed",q[1]? "true" : "false"); b.classList.toggle("off",!q[1]); });
   document.body.classList.toggle("notx",TXSW.all); var m=document.getElementById("mode3"); if(m) m.classList.toggle("notx3",TXSW.m3); }
 function wireTx(){ var a=document.getElementById("btnTx"); a.addEventListener("click",function(){ TXSW.all=TXSW.m3=!TXSW.all; syncTx(); setTimeout(redrawAll,30); }); document.querySelectorAll(".btx3").forEach(function(b){ b.addEventListener("click",function(){ TXSW.m3=!TXSW.m3; syncTx(); }); }); syncTx(); }
 var BUILT = {};

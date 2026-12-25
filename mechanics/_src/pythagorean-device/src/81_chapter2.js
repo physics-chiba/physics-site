@@ -5,6 +5,19 @@
 MODES.push({id:"mode2", name:"物理の範囲", en:"Pendulum, Collisions and a Falling Rod",
   secs:["s21"], stage:function(){ var P='data:image/jpeg;base64,/*__POSTER2__*/', alt='振り子、大小二つの宙返り、ジャンプ、2 つの台と棒、ばねがつながった装置';
     return '<figure class="mstage">'+(VIDEO.ready2? H_video(P,VIDEO.src2,alt,VIDEO.povsrc2,'data:image/jpeg;base64,/*__POSTER4__*/') : '<img src="'+P+'" alt="'+alt+'">')+(VIDEO.ready2? '' : '<figcaption>動画は制作中。下の <a href="#2-1" data-toc="s21">②-1</a> で、この装置を自分で動かせる。</figcaption>')+'</figure>'; }});
+/* 宙返りの頂上の図：重力は小球の中心から、垂直抗力はレールと触れる点から。二つは左右に少しずらす。r は小球の中心がえがく円の半径、高さは最下点での小球の中心から */
+function LOOP_fig(){ var F="KaTeX_Math,serif", G="KaTeX_Main,serif", s="", X=170, Y=172, r=88, yb=Y+r, yt=Y-r, yH=yb-2.5*r;
+  var ar=function(x1,y1,x2,y2,c,w){ var L=Math.hypot(x2-x1,y2-y1), u=(x2-x1)/L, v=(y2-y1)/L, h=10, bx=x2-u*h, by=y2-v*h; return '<path d="M'+x1+' '+y1+'L'+bx+' '+by+'" stroke="'+c+'" stroke-width="'+(w||3.2)+'" fill="none"/><path d="M'+x2+' '+y2+'L'+(bx-v*5.2)+' '+(by+u*5.2)+'L'+(bx+v*5.2)+' '+(by-u*5.2)+'Z" fill="'+c+'"/>'; };
+  var tx=function(x,y,t,c){ return '<text x="'+x+'" y="'+y+'" fill="'+c+'" font-family="'+F+'" font-size="19" font-style="italic" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">'+t+'</text>'; };
+  var dim=function(x,y1,y2){ return '<path d="M'+x+' '+(y1+7)+'V'+(y2-7)+'" stroke="#5b6672" stroke-width="1.3"/><path d="M'+x+' '+y1+'l-3.6 9h7.2zM'+x+' '+y2+'l-3.6 -9h7.2z" fill="#5b6672"/>'; };
+  s+='<path d="M20 '+(yb+13)+'H'+(X+190)+'" stroke="#3a414c" stroke-width="3.4"/><circle cx="'+X+'" cy="'+Y+'" r="'+(r+13)+'" fill="none" stroke="#3a414c" stroke-width="3.4"/><circle cx="'+X+'" cy="'+Y+'" r="'+r+'" fill="none" stroke="#9aa1ab" stroke-width="1.3" stroke-dasharray="4 5"/>';
+  s+='<g stroke="#9aa1ab" stroke-width="1.2" stroke-dasharray="4 4"><path d="M'+(X+14)+' '+yt+'H314"/><path d="M'+(X+14)+' '+yb+'H372"/><path d="M200 '+yH+'H372"/></g>'+dim(306,yt,yb)+dim(362,yH,yb);
+  s+='<path d="M'+X+' '+Y+'L'+(X-r*.866)+' '+(Y+r*.5)+'" stroke="#5b6672" stroke-width="1.4"/><circle cx="'+X+'" cy="'+Y+'" r="2.6" fill="#5b6672"/>'+tx(X-34,Y+38,"r","#14171c");
+  s+='<circle cx="'+X+'" cy="'+yb+'" r="11.5" fill="#fbd9a6"/><circle cx="'+X+'" cy="'+yt+'" r="11.5" fill="#f2a33a"/>';
+  s+=ar(X-5,yt,X-5,yt+58,"#d1352b")+'<circle cx="'+(X-5)+'" cy="'+yt+'" r="2.6" fill="#d1352b"/>'+ar(X+6,yt-11,X+6,yt+30,"#7b3fd4")+'<circle cx="'+(X+6)+'" cy="'+(yt-11)+'" r="2.6" fill="#7b3fd4"/>'+tx(X-24,yt+50,"mg","#d1352b")+tx(X+22,yt+34,"N","#7b3fd4");
+  s+=ar(X+22,yt-29,X-30,yt-29,"#1663b5",3)+tx(X-42,yt-24,"v","#1663b5");
+  s+='<text x="306" y="'+(Y+6)+'" fill="#14171c" font-size="18" text-anchor="middle" stroke="#fff" stroke-width="5" paint-order="stroke"><tspan font-family="'+G+'">2</tspan><tspan font-family="'+F+'" font-style="italic">r</tspan></text>'+tx(362,(yH+yb)/2+6,"H","#14171c");
+  return '<svg class="loopfig" viewBox="0 0 392 296" role="img" aria-label="宙返りの頂上の図。小球には重力 mg と垂直抗力 N が、どちらも下向きにはたらく。頂上の高さは 2r、高さ H は頂上より高い">'+s+'</svg>'; }
 /* 斜方投射の図：水平の速度は同じ長さ（等しい印つき）、鉛直の速度は最高点で 0。速度の矢印は、小球に重ねずに少し離して置く */
 function FLY_fig(){ var y=function(x){ return 62+118*Math.pow((300-x)/250,2); }, P="", s="", x, V="#1663b5", U="#1c8f4a";
   for(x=50;x<=300;x+=5) P+=(x>50? "L" : "M")+x+" "+y(x).toFixed(1);
@@ -17,7 +30,7 @@ function FLY_fig(){ var y=function(x){ return 62+118*Math.pow((300-x)/250,2); },
 DEFS.s21 = {num:1, mode:1, title:"振り子と棒", sim:S21,
   opts:'', study:["pend","coll","loopB","jump","rod","fric","springB"],
   sliders:H_slider("phi","振り子の最初の角 $\\varphi$",20,90,5,80)+H_slider("e","反発係数 $e$",0.5,1,0.1,1)+H_slider("mu","動摩擦係数 $\\mu'$",0,0.6,0.1,0)+H_slider("k","ばね定数 $k$",100,400,50,200),
-  right:function(){ var C=PHY2.C; return '<div class="qrow"><div class="qcard"><p class="qt">宙返りできる条件</p><p>頂上で、重力と垂直抗力 '+tex("N")+' の和が向心力になる。離れないためには '+tex("N\\geqq 0")+'。</p><div class="qeq">'+tex("m\\dfrac{v^2}{r}=mg+N\\ \\Rightarrow\\ v^2\\geqq gr",true)+'</div><p>振り子に押された直後の、最下点を基準にした小球 1 の力学的エネルギーを '+tex("mgH")+' と書くと、'+tex("\\tfrac{1}{2}mv^2+mg\\cdot 2r=mgH")+' より</p><div class="qeq">'+tex("H\\geqq\\dfrac{5}{2}r",true)+'</div><p class="live lc"></p></div>'+
+  right:function(){ var C=PHY2.C; return '<div class="qrow"><div class="qcard wfig"><div><p class="qt">宙返りできる条件</p><p>頂上で、重力と垂直抗力 '+tex("N")+' の和が向心力になる。離れないためには '+tex("N\\geqq 0")+'。</p><div class="qeq">'+tex("m\\dfrac{v^2}{r}=mg+N\\ \\Rightarrow\\ v^2\\geqq gr",true)+'</div><p>振り子に押された直後の、最下点を基準にした小球 1 の力学的エネルギーを '+tex("mgH")+' と書くと、'+tex("\\tfrac{1}{2}mv^2+mg\\cdot 2r=mgH")+' より</p><div class="qeq">'+tex("H\\geqq\\dfrac{5}{2}r",true)+'</div><p class="live lc"></p></div>'+LOOP_fig()+'</div>'+
     '</div><div class="qrow"><div class="qcard"><p class="qt">斜方投射</p><p>飛び出したあとの小球 2 にはたらく力は、重力だけ。飛び出す速さを '+tex("v_0")+'、飛び出しの角を '+tex("\\theta")+' とし、水平方向と鉛直方向に分けて考える。</p>'+FLY_fig()+
     '<div class="stp"><p class="sh">水平方向</p><p>力がはたらかないので、加速度は 0。速度は変わらず、等速で進む。</p><div class="qeq">'+tex("a_x=0,\\quad v_x=v_0\\cos\\theta",true)+'</div></div>'+
     '<div class="stp"><p class="sh">鉛直方向（上向きを正）</p><p>重力だけがはたらくので、運動方程式 '+tex("ma_y=-mg")+' より、加速度は下向きに '+tex("g")+'。上向きの速度は、一定の割合で小さくなる。</p><div class="qeq">'+tex("a_y=-g,\\quad v_y=v_0\\sin\\theta-gt",true)+'</div></div></div>'+
