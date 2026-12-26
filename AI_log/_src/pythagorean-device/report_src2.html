@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ピタゴラ装置のシミュレーション作成をAIと行ったレポート</title>
+<style>
+:root{
+  --ink:#1f2933; --sub:#5b6b78; --line:#d7dee5;
+  --blue:#1a5fb4; --blue-bg:#eaf2fd; --green:#1b6b34; --green-bg:#e8f5ec;
+  --red:#a12a1c; --red-bg:#fdecea; --amber:#8a6100; --amber-bg:#fff6e0; --orange:#c96c11;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);background:#f2f4f6;
+  font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",system-ui,sans-serif;font-size:9.8pt;line-height:1.6}
+.page{width:210mm;min-height:297mm;margin:6mm auto;padding:11mm 14mm 11mm;background:#fff;
+  box-shadow:0 1px 6px rgba(0,0,0,.15);position:relative}
+h1{font-size:21pt;line-height:1.35;margin:0 0 6px}
+h2{font-size:13pt;margin:12px 0 6px;padding:6px 10px;border-radius:6px;background:var(--blue-bg);color:var(--blue);border-left:5px solid var(--blue)}
+h2 .no{font-size:11pt;opacity:.8;margin-right:6px}
+h3{font-size:11.5pt;margin:14px 0 4px;color:var(--green)}
+p{margin:6px 0}
+ul,ol{margin:6px 0 6px 1.3em;padding:0}
+li{margin:3px 0}
+b{color:#0f2b46}
+.lead{color:var(--sub);font-size:11pt;margin:2px 0 12px}
+.cover{border:2px solid var(--blue);border-radius:12px;padding:16px 20px;background:linear-gradient(180deg,#f7fbff,#fff)}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:10pt;margin:12px 0 4px}
+.meta div{border-bottom:1px dotted var(--line);padding:3px 0}
+.meta b{display:inline-block;min-width:9em;color:var(--sub);font-weight:600}
+figure{margin:10px 0;text-align:center;page-break-inside:avoid;break-inside:avoid}
+figure img{max-width:100%;max-height:80mm;width:auto;border:1px solid var(--line);border-radius:8px}
+.two figure img{max-height:62mm}
+figure.h50 img{max-height:50mm} figure.h60 img{max-height:60mm} figure.h70 img{max-height:70mm} figure.h150 img{max-height:150mm}
+figcaption{font-size:9pt;color:var(--sub);margin-top:4px;text-align:left}
+figcaption b{color:var(--ink)}
+.say{border:1px dashed #b9c6d2;background:#fbfdff;border-radius:10px;padding:5px 11px;margin:6px 0;font-size:9.5pt}
+.say .who{font-size:8.5pt;color:var(--blue);font-weight:700;display:block;margin-bottom:1px}
+.say.ai{border-color:#cfe3d4;background:#f7fdf9}
+.say.ai .who{color:var(--green)}
+.tip,.warn{border-radius:10px;padding:6px 12px;margin:8px 0;font-size:9.5pt;page-break-inside:avoid;break-inside:avoid}
+.tip{background:var(--green-bg);border:1px solid #bfe2cd}
+.tip::before{content:"ポイント";display:block;font-weight:700;color:var(--green);font-size:9pt}
+.warn{background:var(--red-bg);border:1px solid #f2c2bb}
+.warn::before{content:"ここに注意";display:block;font-weight:700;color:var(--red);font-size:9pt}
+.two{display:flex;gap:12px;align-items:flex-start}
+.two > *{flex:1;min-width:0}
+.two.n32 > :first-child{flex:3} .two.n32 > :last-child{flex:2}
+table{border-collapse:collapse;width:100%;font-size:9.3pt;margin:8px 0;page-break-inside:avoid;break-inside:avoid}
+th,td{border:1px solid var(--line);padding:4px 7px;text-align:left;vertical-align:top}
+th{background:#f3f6f9}
+.pagenum{position:absolute;right:16mm;bottom:7mm;font-size:9pt;color:var(--sub)}
+.tag{display:inline-block;font-size:8.5pt;padding:1px 8px;border-radius:999px;background:var(--amber-bg);color:var(--amber);border:1px solid #ecd9a0;margin-right:4px;vertical-align:middle}
+.big{font-size:12.5pt;font-weight:700;color:var(--blue);margin:8px 0}
+.kw{background:#fff3d6;padding:0 4px;border-radius:4px}
+.prompt{font-size:8.6pt;line-height:1.5;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fbfcfd;column-count:2;column-gap:14px}
+.prompt b{color:var(--blue)}
+.prompt .hl{background:#fff3d6}
+.mk{display:inline-block;background:var(--blue);color:#fff;border-radius:50%;width:15px;height:15px;line-height:15px;text-align:center;font-size:8pt;margin-left:2px}
+.note{font-size:8.5pt;color:var(--sub);margin:4px 0 0}
+@media print{
+  body{background:#fff}
+  .page{margin:0;box-shadow:none;width:auto;min-height:auto;page-break-after:always;padding:10mm 13mm}
+  .page:last-child{page-break-after:auto}
+}
+@page{size:A4;margin:0}
+.attach{position:absolute;top:9mm;right:14mm;width:56mm;background:#fff;border:1.5px solid var(--orange);border-radius:8px;padding:6px 9px;font-size:8.6pt;line-height:1.45;box-shadow:0 1px 4px rgba(0,0,0,.12);z-index:2}
+.attach .attach-t{font-weight:700;color:var(--orange);margin-bottom:3px}
+.attach a{display:block;color:var(--blue);text-decoration:none;padding:2px 0;border-top:1px dashed var(--line)}
+.attach a:hover{text-decoration:underline}
+.attach a b{color:var(--blue)}
+.attach .sm{color:var(--sub);font-size:7.8pt}
+.cover h1,.cover>.lead,.cover>.lead+p{padding-right:60mm}
+
+/* ---- せまい画面では A4 の紙幅（210mm）をやめて、画面幅に合わせる ----
+       screen and … を付けないと、A4 の紙幅（794px）も 820px 以下なので
+       印刷にもこの指定が効いてしまい、紙の余白と添付資料の位置が変わる ---- */
+@media screen and (max-width:820px){
+  .page{width:auto;max-width:100%;min-height:auto;margin:0;padding:14px 12px;box-shadow:none}
+  .attach{position:static;width:auto;margin:0 0 10px}      /* 「添付資料」は浮かせず本文の上へ */
+  .cover h1,.cover>.lead,.cover>.lead+p{padding-right:0}   /* 添付資料のためにあけていた右余白を外す */
+  .meta{grid-template-columns:1fr;gap:0}                    /* 表紙の表はスマホでは 1 列に */
+  .meta div{padding:5px 0}
+  .meta b{display:block;min-width:0;font-size:9pt;margin-bottom:1px}   /* 項目名を上、中身を下に */
+}
+</style>
+<style>
+.ba{display:inline-block;font-size:8.5pt;font-weight:700;padding:0 7px;border-radius:999px;margin-right:4px;vertical-align:1px}
+.ba.b{background:#fdecea;color:#a12a1c;border:1px solid #f2c2bb}
+.ba.a{background:#e8f5ec;color:#1b6b34;border:1px solid #bfe2cd}
+.arrowdown{text-align:center;color:#1a5fb4;font-weight:700;margin:2px 0}
+.chart{border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:#fbfcfd}
+.three{display:flex;gap:10px;align-items:flex-start}.three > *{flex:1;min-width:0}
+td.n,th.n{text-align:right;white-space:nowrap}
+.small{font-size:8.8pt}
+.tl td{padding:3px 6px;font-size:8.6pt}
+.tl td:first-child{white-space:nowrap;color:var(--sub)}
+.tl td:nth-child(2){white-space:nowrap;font-weight:700;color:var(--blue)}
+.q{font-weight:700;color:var(--blue)}
+@media screen and (max-width:820px){ .three{flex-direction:column} }
+</style>
+<style>
+/* ---- このレポートで足したもの ---- */
+.cmp{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;line-height:0;background:#fff}
+.cmp img,.two figure .cmp img,figure .cmp img{width:100%;max-height:none;border:0;border-radius:0;display:block}
+.cmp .bf{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
+.cmp .bar{position:absolute;top:0;bottom:0;left:var(--x,50%);width:3px;margin-left:-1.5px;background:#e07b18;pointer-events:none}
+.cmp .bar::after{content:"◀ ▶";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#e07b18;color:#fff;border-radius:999px;font-size:8pt;line-height:1;padding:7px 9px;white-space:nowrap}
+.cmp .lb{position:absolute;top:6px;font-size:8.5pt;font-weight:700;line-height:1.5;padding:0 8px;border-radius:999px;pointer-events:none}
+.cmp .l1{left:6px;background:#fdecea;color:#a12a1c;border:1px solid #f2c2bb}.cmp .l2{right:6px;background:#e8f5ec;color:#1b6b34;border:1px solid #bfe2cd}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.cmp:focus-within{outline:3px solid #f0b678}
+.ponly{display:none}
+.meta b{min-width:7em}
+.arrow3{display:flex;gap:8px;align-items:center}.arrow3 figure{flex:1;min-width:0;margin:4px 0}.arrow3 .ar{color:var(--blue);font-weight:700}
+.demo{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fbfcfd;margin:8px 0}
+.demo canvas{width:100%;height:auto;display:block;border-radius:8px}
+.demo button,.copy{font:inherit;font-size:9.5pt;font-weight:700;border:0;border-radius:999px;padding:5px 16px;background:#1a5fb4;color:#fff;cursor:pointer}
+.copy{font-size:8pt;padding:2px 11px;background:#eaf2fd;color:#1a5fb4;border:1px solid #b9d2f3;float:right;margin-left:8px}
+.tpl{border:1px solid var(--line);border-left:5px solid var(--green);border-radius:8px;padding:5px 11px;margin:6px 0;break-inside:avoid;font-size:9.3pt}
+.tpl .n{font-weight:700;color:var(--green)}
+.tpl .t{display:block;background:#f7fdf9;border-radius:6px;padding:3px 8px;margin:3px 0}
+.quiz{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;break-inside:avoid;background:#fbfcfd}
+.quiz .two img{max-height:56mm}
+.quiz summary{cursor:pointer;font-weight:700;color:var(--green);padding:3px 0}
+.role{display:flex;gap:10px;margin:8px 0}.role>div{flex:1;border-radius:10px;padding:6px 12px;font-size:9.3pt;border:1px solid #bfd6f3;background:var(--blue-bg)}
+.role>div:last-child{background:var(--green-bg);border-color:#bfe2cd}
+.dot{display:inline-block;padding:0 7px;border-radius:999px;font-weight:700;font-size:8.4pt;white-space:nowrap}
+.dot.h{background:var(--amber-bg);color:var(--amber)}.dot.a{background:var(--green-bg);color:var(--green)}.dot.t{background:var(--blue-bg);color:var(--blue)}
+@media screen and (max-width:820px){
+  .two,.arrow3,.role{flex-direction:column}.two>*,.arrow3 figure,.role>div{width:100%;flex:none}.arrow3 .ar{transform:rotate(90deg);align-self:center}
+  th{width:auto !important}td.n,th.n{white-space:normal}table{overflow-wrap:anywhere}th:first-child{min-width:4.2em}.copy{padding:6px 14px}
+  .tl tr{display:block;border:1px solid var(--line);margin:4px 0;border-radius:6px;padding:3px 0}.tl tr:first-child{display:none}.tl td{border:0}.tl td:nth-child(-n+2){display:inline-block}.tl td:nth-child(3){display:block}
+  .pagenum{position:static;text-align:right}
+}
+@media print{
+  .cmp{display:none}.ponly{display:flex}.copy,.demo button,.sonly{display:none}
+  .demo,.chart,.say,.quiz{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<div class="page">
+<div class="attach">
+    <div class="attach-t">添付資料（クリックで開きます）</div>
+    <a href="pythagorean-device_first-prompt.pdf" target="_blank"><b>第 1 回：一番最初のプロンプト</b>（PDF・5 ページ）<br><span class="sm">最初に貼った依頼文と、作るものの仕様</span></a>
+    <a href="pythagorean-device_prompts.pdf" target="_blank"><b>プロンプト全文</b>（PDF・10 ページ）<br><span class="sm">第 2 回からの 36 通を、送ったままの言葉で</span></a>
+    <a href="../mechanics/pythagorean-device.html" target="_blank"><b>できたページ</b><br><span class="sm">実際に動かしながら読んでください</span></a>
+  </div>
+  <div class="cover">
+    <h1>ピタゴラ装置のシミュレーション作成をAIと行ったレポート</h1>
+    <p class="lead">「ピタゴラ装置で学ぶ力学的エネルギー」ができるまで ―― AI の上手な使い方・気をつけること</p>
+    <p>この冊子は、高校の物理教員（千葉）と AI（Claude）が <b>4 日間・37 通のメッセージ</b>で、1 枚の物理の教材ページと 5 本の CG 動画を作った記録です。どんな言葉で頼むと何が変わったのかを、実際の画面で追いかけます。
+    <br><span class="big" style="display:inline">計算が正しくても、伝わるとはかぎらない。それに気づくのは、画面を見ている人間。</span></p>
+    <div class="meta">
+      <div><b>作成日</b>2026 年 12 月 26 日</div>
+      <div><b>かかった期間</b>2026 年 12 月 22 日〜25 日（4 日間）</div>
+      <div><b>やり取り</b>37 通（第 1〜31 回）</div>
+      <div><b>使った AI</b>Claude（最初の 1 回は Claude Code、あとは Cowork）</div>
+      <div><b>できたもの</b>HTML 1 枚（約 2.1 MB・4 章 12 節）と動画 5 本</div>
+      <div><b>描いた CG</b>いまの 5 本だけで 3,434 コマ</div>
+      <div><b>作り直し</b>本番の動画はのべ 12 本描き、残ったのは 5 本</div>
+      <div><b>自動の検査</b>最後の版で 16,876 件（すべて合格）</div>
+    </div>
+  </div>
+  <figure class=""><img src="{{cover}}" alt="④「おもしろ装置」の動画の 1 コマ。" style="max-height:66mm"><figcaption><span class="ba a">完成</span><b>図 1　④「おもしろ装置」の動画の 1 コマ。</b>ドミノが倒れ、はね橋がおり、その上を箱・球・円柱・輪が渡る。動きは物理の式で計算し、Blender で描いた。</figcaption></figure>
+  <div class="role">
+    <div><b>先生方へ</b>　2 章（頼み方の型）・5 章（見え方）・10 章（言葉の直し方）・17 章（まねできる頼み方）から読むと、すぐ使えます。</div>
+    <div><b>高校生のみなさんへ</b>　14 章の「まちがいさがし」から始めてください。AI の絵のおかしい所を、自分の目で見つけられますか。</div>
+  </div>
+  <div class="pagenum">1</div>
+</div>
+
+
+<div class="page">
+<h2 id="c1"><span class="no">1</span>はじめに渡したのは、「作るもの」と「進め方」の 2 つの文書だった</h2>
+  <p>最初のプロンプトは、前もって AI と相談しながら書いた 2 つの文書です（全文は添付資料の「一番最初のプロンプト」）。「作るもの」と同じくらい、<b>何を読むか・いつ確認をとるか・どう確かめるか</b>が書いてあります。</p>
+  <table class="small">
+    <tr><th style="width:10em">書いてあったこと</th><th>中身（要約）</th><th style="width:15em">あとで効いたところ</th></tr>
+    <tr><td>正本を決める</td><td>経緯は HANDOFF.md に回ごとに書き足す。これが正本</td><td>会話が長くなって前半が消えても、続きから作れた。この冊子の元にもなった</td></tr>
+    <tr><td>物理の作り方</td><td>物理エンジンの近似にまかせず、式から計算する。「E が一定」「最初の点に戻る」を数値で確かめる</td><td>「計算は合っている？」と聞かれたとき、すぐ数字で答えられた（5 章）</td></tr>
+    <tr><td>動画は計算を写すだけ</td><td>小球の動きは 3D 版の計算から書き出し、Blender は置くだけ</td><td>ページと動画の動きが食いちがわない</td></tr>
+    <tr><td>確認してから本番</td><td>描き方と時間をはかって比べ、「私の確認をとってから本番に進む」</td><td>何時間もかかる描画を、むだにしにくい（8 章）</td></tr>
+    <tr><td>してはいけないこと</td><td>公開の操作（Git）は人間がする。共通フッターは一字も変えない。参考動画は「他人の動画なので、GitHub に上がる場所には置かない」</td><td>AI が勝手に進まない線が、はっきりした</td></tr>
+    <tr><td>報告の形</td><td>「確認したこと｜結果」の形で短く書く</td><td>毎回同じ表なので、読むのが速い</td></tr>
+  </table>
+  <div class="say"><span class="who">千葉（最初の仕様書から・実際の言葉）</span>e＜1 にすると途中で止まる（戻れない）ことが分かるようにする。</div>
+  <p>AI は作る前に、装置が物理として成り立つかを計算し、仕様の<b>まちがいを 1 つ見つけました</b>。小球が棒に当たって「ぴったり止まる」条件が、仕様では I＝md² でしたが、棒が傾いている分だけ直して I＝m(d/cosα)² にしないと、小球が 0.19 m/s で動き続けてしまいます。</p>
+  <div class="tip">作り始める前に<b>「これは本当に成り立つ？」と計算させる</b>と、作ってから気づくより、ずっと安くすみます。まちがいは AI だけがするのではなく、人間の仕様にもあります。</div>
+  <div class="warn">はじめは学校の PC で作る予定でしたが、CG には力不足だと分かり、クラウドで動く AI に切りかえました。<b>道具が合わないと分かったら、早めに変える</b>のも大事な判断です。</div>
+  <div class="pagenum">2</div>
+</div>
+
+
+<div class="page">
+<h2 id="c2"><span class="no">2</span>指示の「型」10 種 ―― 実際の言葉から</h2>
+  <table class="small">
+    <tr><th style="width:9.5em">型</th><th>実際の言葉（千葉）</th><th style="width:13.5em">なぜ効くか</th></tr>
+    <tr><td>① 感じたことを言う</td><td>「半径が小さい円を通るときになんか違和感があるなあ。」（第 3 回）</td><td>原因が分からなくてもよい。調べるのは AI の仕事（5 章）</td></tr>
+    <tr><td>② OK と NG を分ける</td><td>「両方とも、カメラ位置はいいです。しかし、…カメラの移動の加速が大きいので、気持ち悪いです。」（第 7 回）</td><td>良い所をこわさずに、悪い所だけ直せる</td></tr>
+    <tr><td>③ 意見を聞く</td><td>「ひょっとして、小球３は不要かな？教えて。」（第 9 回）</td><td>作り直す前に、理由つきの答えがもらえる（9 章）</td></tr>
+    <tr><td>④ 先に図で見せて</td><td>「案１～４を、簡単な図で示して」（第 12 回）</td><td>言葉の案より、選びやすい</td></tr>
+    <tr><td>⑤ しくみを問う</td><td>「仕切りが上に上がるのがなぜなのか分からない。…伝わるようにつくって。」（第 24 回）</td><td>「見た目」ではなく「理由」を作らせる（6 章）</td></tr>
+    <tr><td>⑥ 計算を疑う</td><td>「速度変化が急な気がする…計算合ってるんだよね？」（第 22 回）</td><td>AI に検算させ、数字で答えさせる（5 章）</td></tr>
+    <tr><td>⑦ 見本を指定する</td><td>「conservation-quiz-basic.html　と同じルールに従って表示する。」（第 26 回）</td><td>色や矢印の決まりを、書き直さずに渡せる（11 章）</td></tr>
+    <tr><td>⑧ 番号で返事する</td><td>「2 最高点の線は、最後にだけ出すようにして／3 ジャンプの点線も消して」（第 19 回）</td><td>AI の質問に、番号で短く答えられる</td></tr>
+    <tr><td>⑨ 待って・進んで</td><td>「モード１，２について、変更したいので作成を待って。モード４はそのまま作ってしまって大丈夫。」（第 20 回）</td><td>時間のかかる作業を、むだにしない</td></tr>
+    <tr><td>⑩ 気持ちを頼む</td><td>「光らせておいてクリックしたくなるようにして」（第 31 回）</td><td>どう感じてほしいかを言うと、やり方は AI が選べる</td></tr>
+  </table>
+  <div class="two">
+    <div class="tip"><b>専門の言葉を知らなくても大丈夫です。</b>「違和感がある」「気持ち悪い」「カッコ悪い」は、りっぱな注文でした。どこで・いつ・どう感じたかがあれば、AI は原因をさがせます。</div>
+    <div class="warn"><b>「いい感じにして」だけ</b>では進みません。①も②も「半径が小さい円を通るとき」「カメラの移動」と、<b>場所か場面</b>がかならず入っています。</div>
+  </div>
+  <p>③の答えは、「小球 3 は動画の中で一度も動いていないので、なくしてよい」という意味のものでした。返事は「うん。小球３はなくして下さい。」。聞いて、理由を知って、決める。これが 2 通で終わっています。</p>
+  <p class="note">この冊子の「実際の言葉」は、送ったときのままです（…は省略）。全文は、添付資料の「プロンプト全文」にあります。</p>
+  <div class="pagenum">3</div>
+</div>
+
+
+<div class="page">
+<h2 id="c3"><span class="no">3</span>数字で見る 4 日間</h2>
+  <div class="chart"><svg viewBox="0 0 700 176" style="width:100%;height:auto;display:block" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif"><text x="52" y="30" font-size="13" text-anchor="end" fill="#1a5fb4" font-weight="bold">12/22</text><rect x="62" y="13" width="104" height="25" rx="4" fill="#1a5fb4"/><text x="174" y="30" font-size="13" fill="#1f2933" font-weight="bold">4 通</text><text x="222" y="30" font-size="11.5" fill="#5b6b78">①②の 3D 版</text><text x="52" y="71" font-size="13" text-anchor="end" fill="#1b6b34" font-weight="bold">12/23</text><rect x="62" y="54" width="208" height="25" rx="4" fill="#1b6b34"/><text x="278" y="71" font-size="13" fill="#1f2933" font-weight="bold">8 通</text><text x="326" y="71" font-size="11.5" fill="#5b6b78">カメラ・動画・手</text><text x="52" y="112" font-size="13" text-anchor="end" fill="#c96c11" font-weight="bold">12/24</text><rect x="62" y="95" width="364" height="25" rx="4" fill="#c96c11"/><text x="434" y="112" font-size="13" fill="#1f2933" font-weight="bold">14 通</text><text x="482" y="112" font-size="11.5" fill="#5b6b78">④の装置・③の新設・コース変更</text><text x="52" y="153" font-size="13" text-anchor="end" fill="#a12a1c" font-weight="bold">12/25</text><rect x="62" y="136" width="286" height="25" rx="4" fill="#a12a1c"/><text x="356" y="153" font-size="13" fill="#1f2933" font-weight="bold">11 通</text><text x="404" y="153" font-size="11.5" fill="#5b6b78">文章・矢印・しくみ・仕上げ</text></svg></div>
+  <p class="note">図 2　千葉が 1 日に送ったメッセージの数（合計 37 通。接続が直ったことを知らせるだけの 2 通は除く）。1 通に、多いときは十個以上の注文が入っている。</p>
+  <div class="two">
+    <table class="small">
+      <tr><th>数えたもの</th><th class="n">数</th></tr>
+      <tr><td>ページの章と節</td><td class="n">4 章 12 節</td></tr>
+      <tr><td>AI が書いたプログラム（検査と CG 用も入れて）</td><td class="n">約 2,500 行</td></tr>
+      <tr><td>本番として描いた動画</td><td class="n">のべ 12 本</td></tr>
+      <tr><td>そのうち、いま使っている動画</td><td class="n">5 本</td></tr>
+      <tr><td>いまの 5 本のコマの数</td><td class="n">3,434</td></tr>
+      <tr><td>1 コマを描く時間（1280×720）</td><td class="n">約 8〜12 秒</td></tr>
+      <tr><td>④ の動画 1 本を描く時間</td><td class="n">2 時間 36 分</td></tr>
+      <tr><td>最初のプロンプトの字数</td><td class="n">約 2,800 字</td></tr>
+      <tr><td>そのあとの 36 通の字数の合計</td><td class="n">約 9,200 字</td></tr>
+      <tr><td>千葉が送った、印つきの画像</td><td class="n">4 枚</td></tr>
+      <tr><td>千葉が表計算で直した文（80 行中）</td><td class="n">23 行</td></tr>
+      <tr><td>最後の版の自動検査</td><td class="n">16,876 件</td></tr>
+    </table>
+    <div>
+      <p><b>読み取れること</b></p>
+      <ul>
+        <li><b>形ができるのは速い。</b>①と②の動く 3D は、1 日目にそろいました。</li>
+        <li><b>そこからが長い。</b>残りの 3 日は「見え方」「伝わり方」「言葉」を直しています。</li>
+        <li><b>12 本描いて 5 本。</b>半分以上は捨てました。でも、作って見たからこそ「やっぱり宙返りをやめて、急な丘に」と決められました。</li>
+        <li><b>1 通は短い。</b>2 通目からは、真ん中の長さが約 230 字です。それと、赤丸をつけた画像。大事なのは量ではなく、よく見ることでした。</li>
+      </ul>
+    </div>
+  </div>
+  <figure class=""><img src="{{page}}" alt="できたページの ①-1。" style="max-height:76mm"><figcaption><span class="ba a">完成</span><b>図 3　できたページの ①-1。</b>高さ・角度・ばね定数を変えて動かせる。右の棒が運動エネルギー K と位置エネルギー U。下に、いまの場所と式と数値が出る。</figcaption></figure>
+  <div class="pagenum">4</div>
+</div>
+
+
+<div class="page">
+<h2 id="c4"><span class="no">4</span>装置は 3 回、生まれ変わった</h2>
+  <p>① の装置は、「宙返り 3 つ」から始まりました。動画の本番を描いたあとでも、千葉は装置の並びから変えています。</p>
+  <div class="arrow3">
+    <figure class=""><img src="{{gen1}}" alt="はじめ（12/22）。" style=""><figcaption><span class="ba b">初期</span><b>図 4　はじめ（12/22）。</b>宙返りが 3 つ、大きい順。</figcaption></figure><span class="ar">→</span>
+    <figure class=""><img src="{{gen2}}" alt="2 代目（12/23）。" style=""><figcaption><b>図 5　2 代目（12/23）。</b>小さい順に。式と、エネルギーの帯。</figcaption></figure><span class="ar">→</span>
+    <figure class=""><img src="{{gen3}}" alt="いま（12/25）。" style=""><figcaption><span class="ba a">完成</span><b>図 6　いま（12/25）。</b>急な丘を越え、飛び出し、小さい宙返り、ばねへ。</figcaption></figure>
+  </div>
+  <table class="small">
+    <tr><th style="width:5.6em">回</th><th>変えたこと</th><th>きっかけ</th></tr>
+    <tr><td>第 3 回</td><td>小さい輪の半径を 0.45 m → 0.65 m に</td><td>「違和感がある」。調べると、輪の入口で小球が受ける力が、急に重さの約 19 倍になっていた</td></tr>
+    <tr><td>第 9 回</td><td>輪を小さい順に。動かない小球 3 をなくす</td><td>最後の輪が一番大きい方が、「回りきれるか」がはっきりする</td></tr>
+    <tr><td>第 18 回</td><td>輪を 2 つに</td><td>「真ん中の１つを取って、３つではなく２つに変えてください。かつ大きい方を1.1倍の半径に変えて対比を見せてください。」</td></tr>
+    <tr><td>第 21 回</td><td>① を「急な丘 → 飛び出し」に。② は「最高点でちょうど平面へ」</td><td>千葉がコースの並びを書き直した</td></tr>
+    <tr><td>第 22 回</td><td>① の最後に、小さい宙返りを 1 つ</td><td>「半径の小さいローラーコースター１つ → ばね に変えて。」</td></tr>
+  </table>
+  <p>並びを変えると、出発点の高さの範囲、摩擦があるときに戻れるか、カメラの動き、解説の文、検査まで全部が変わります。AI は毎回それを計算し直しました。たとえば「急な丘」の頂上は、<b>小球が浮かない形</b>（その速さで水平に投げたときの道すじより、少しゆるい曲線）にしてあります。</p>
+  <div class="tip"><b>「作り直しが安い」ことが、AI を使う一番の利点</b>かもしれません。人に頼むと言い出しにくい「やっぱり変えたい」を、動画の本番のあとでも言えました。よいものにする機会が増えます。</div>
+  <div class="warn">ただし、<b>作り直すと、直し残しが必ず出ます</b>。輪を 2 つにしたあとも、解説に「3 つとも回りきれる」という古い文が残っていました（第 21 回に直した）。</div>
+  <div class="pagenum">5</div>
+</div>
+
+
+<div class="page">
+<h2 id="c5"><span class="no">5</span>計算は正しい。なのに「加速して見える」</h2>
+  <div class="say"><span class="who">千葉（第 18 回・実際の言葉）</span>ローラーコースターに入る前や入った直後に加速しているように見えます。</div>
+  <p>この指摘が、4 日間で一番の学びになりました。検算すると、小球の動きは式のとおりです。<b>まちがっていたのは、カメラでした。</b>小球を追っていたカメラが宙返りの手前で止まるので、画面の中では小球が急に速くなったように見えていたのです。</p>
+  <div class="demo">
+    <canvas id="dm" width="1400" height="430" aria-label="同じ速さの球を、2 種類のカメラで見くらべる図"></canvas>
+    <div style="margin-top:6px"><button type="button" id="dmb">▶ 動かして見くらべる</button> <span class="small">2 つの球は、レールの上を<b>まったく同じ一定の速さ</b>で走っています。</span></div>
+  </div>
+  <p class="note">図 7　この冊子のために作った小さな実験。上のカメラは、球を追いかけて途中で止まる。下のカメラは、はじめから終わりまで一定の速さで流れる。</p>
+  <table class="small">
+    <tr><th style="width:11em">宙返りに入る前後の速さ</th><th class="n">本当の速さ</th><th class="n">画面の中での速さ（直す前）</th><th>直したあと</th></tr>
+    <tr><td>① の装置</td><td class="n">7.6 → 8.8 m/s</td><td class="n">3.6 → 8.8 m/s</td><td rowspan="2">出発から輪を出るまで、カメラは約 1 m/s でゆっくり流すだけ</td></tr>
+    <tr><td>② の装置</td><td class="n">一定</td><td class="n">1.6 → 6.6 m/s</td></tr>
+  </table>
+  <p>④ の動画では、見せ場をよく見せようと再生の速さを途中で変えていました（0.25 倍 → 0.5 倍など）。これも「加速」に見えるので、全編 0.5 倍で一定にしました。</p>
+  <p><b>カメラの注文は 4 回</b>：「動かす頻度を下げて」（第 5 回）→「カメラ固定しすぎです」（第 6 回）→「位置はいいです。…加速が大きい」（第 7 回）→「加速しているように見えます」（第 18 回）。行ったり来たりしながら、ちょうどよい所をさがしました。</p>
+  <div class="say"><span class="who">千葉（第 22 回・実際の言葉）</span>速度変化が急な気がする…計算合ってるんだよね？</div>
+  <div class="say ai"><span class="who">AI（要約）</span>合っています。位置から求めた速さと √(2g(h₀−h)) の差は、最大でも 0.0003 m/s です。急に見えるのは、丘の頂上の前後 0.8 秒で、加速度が −8.5 → 0 → ＋8.5 m/s² と大きく変わるためです。</div>
+  <div class="tip">「おかしく見える」には 2 種類あります。<b>計算がまちがっている</b>ときと、<b>計算は正しいのに見せ方が誤解させる</b>ときです。どちらなのかを、数字で切り分けてもらいましょう。</div>
+  <div class="pagenum">6</div>
+</div>
+
+
+<div class="page">
+<h2 id="c6"><span class="no">6</span>「なぜ動くのか分からない」―― 理由の見える装置にする</h2>
+  <p>ピタゴラ装置は、「これが当たって、これが動く」と目で追えるから面白いのです。AI の装置は、それらしく動くのに、<b>理由が描かれていない</b>ことがありました。</p>
+  <div class="say"><span class="who">千葉（第 24 回・実際の言葉）</span>５つの球が上にセットされた後、仕切りが上に上がるのがなぜなのか分からない。また、最後の５つの球がなぜ走り出すのかもわからない。どうして？伝わるようにつくって。</div>
+  <div class="say ai"><span class="who">AI（要約）</span>理由はありませんでした。どちらの仕切りも「決まった時刻になったら上がる」と命令していただけです。動くしくみのある装置に作り直します。</div>
+  <div class="two">
+    <figure class=""><img src="{{g47_b}}" alt="④-7、第 23 回まで。" style="max-height:38mm"><figcaption><span class="ba b">修正前</span><b>図 8　④-7、第 23 回まで。</b>台が上に着くと、仕切りがひとりでに開いていた。</figcaption></figure>
+    <figure class=""><img src="{{g47_a}}" alt="第 24 回。" style="max-height:38mm"><figcaption><span class="ba a">修正後</span><b>図 9　第 24 回。</b>動くしくみは青緑、固定された当てはオレンジ、と色で分けた。</figcaption></figure>
+  </div>
+  <figure class=""><img src="{{g47_c}}" alt="新しい 2 つのしくみ。" style="max-height:38mm"><figcaption><span class="ba a">修正後</span><b>図 10　新しい 2 つのしくみ。</b>左は「てこ」：台のうでがオレンジの棒に当たり、仕切りがはね上がる。右は「つるべ」：物体が三つそろうと受け皿が沈み、ひもが仕切りを引き上げる。</figcaption></figure>
+  <p>つるべの重さも、理由が成り立つように決めています。仕切り 2.35 kg に対して、受け皿は 0.25 kg、物体は 1 kg ずつ。二つでは 2.25 kg で動かず、三つで 3.25 kg になって沈みます。</p>
+  <div class="two">
+    <figure class=""><img src="{{stop_b}}" alt="球を止める足（第 16 回まで）。" style="max-height:29mm"><figcaption><span class="ba b">修正前</span><b>図 11　球を止める足（第 16 回まで）。</b>レールの上まで届かず、足が浮いていた。</figcaption></figure>
+    <figure class=""><img src="{{stop_a}}" alt="第 17 回から。" style="max-height:29mm"><figcaption><span class="ba a">修正後</span><b>図 12　第 17 回から。</b>足を五本ともレールまで伸ばし、先にゴムをつけた。</figcaption></figure>
+  </div>
+  <div class="two"><div class="warn">AI は、<b>「そう動け」と命令するだけの絵</b>を作ることができます。見た目はもっともらしいので、動きを追って「これは何に押されたの？」と問わないと気づけません。</div>
+  <div class="tip">「なぜ？」と聞かれて調べると、理由は作られていませんでした。<b>責めずに「どうして？」と聞く</b>のが、いちばん早く本当のことにたどり着きます。</div></div>
+  <div class="pagenum">7</div>
+</div>
+
+
+<div class="page">
+<h2 id="c7"><span class="no">7</span>言葉より速い、赤丸 1 つ</h2>
+  <div class="two">
+    <figure class=""><img src="{{u_hook}}" alt="第 16 回。" style="max-height:50mm"><figcaption><span class="ba b">千葉の画像</span><b>図 13　第 16 回。</b>赤丸の滑車が、宙に浮いて見える。</figcaption></figure>
+    <figure class=""><img src="{{hook_a}}" alt="ひもの折り返しを、床に固定した台座に。" style="max-height:50mm"><figcaption><span class="ba a">修正後</span><b>図 14　ひもの折り返しを、床に固定した台座に。</b>位置も、柱に隠れない所へ動かした。</figcaption></figure>
+  </div>
+  <div class="two">
+    <figure class=""><img src="{{u_rope}}" alt="第 19 回。" style="max-height:50mm"><figcaption><span class="ba b">千葉の画像</span><b>図 15　第 19 回。</b>黄色と赤で、色を分けて囲んでいる。</figcaption></figure>
+    <figure class=""><img src="{{rope_a}}" alt="板に金具の輪をつけ、ひもを直接結んだ。" style="max-height:50mm"><figcaption><span class="ba a">修正後</span><b>図 16　板に金具の輪をつけ、ひもを直接結んだ。</b>細い棒をやめたので、何が何を引くのかが分かる。</figcaption></figure>
+  </div>
+  <div class="say"><span class="who">千葉（第 19 回・実際の言葉）</span>棒をやめて、板の上に金具の輪をねじでとめ、ひもをそこに直接結びます。</div>
+  <p>この文は、じつは <b>AI が出した意見の文をそのまま貼って</b>「でお願い。」と返したものです。AI の案から選ぶときは、これがいちばん確実です。</p>
+  <div class="two">
+    <figure class=""><img src="{{u_bar}}" alt="第 30 回。" style="max-height:42mm"><figcaption><span class="ba b">千葉の画像</span><b>図 17　第 30 回。</b>エネルギーの帯の右はしの、縦の太い線を囲んだ。</figcaption></figure>
+    <figure class=""><img src="{{bar_a}}" alt="線と、その右の「E」をなくした。" style="max-height:42mm"><figcaption><span class="ba a">修正後</span><b>図 18　線と、その右の「E」をなくした。</b>4 本の動画すべてで直した。</figcaption></figure>
+  </div>
+  <p>3 つ目では、3D の絵は描き直していません。<b>帯や式は、CG の絵の上にあとから重ねている</b>ので、重ね直すだけですみました。「あとで変わりそうな物は分けて作る」という最初の工夫が効いています。</p>
+  <div class="tip">画像は、<b>どの画面か・どこか・何がおかしいか</b>の 3 つを一度に伝えます。スクリーンショットを撮って、ペンで丸をつけるだけ。スマホでもできます。</div>
+  <div class="pagenum">8</div>
+</div>
+
+
+<div class="page">
+<h2 id="c8"><span class="no">8</span>時間のかかるものは「お試し → 確認 → 本番」</h2>
+  <p>この教材の動画は、1 本描くのに 1〜3 時間かかります。そこで、最初に<b>描き方を比べ</b>、次に<b>小さくて粗いお試し動画</b>を作り、確認をとってから本番を描きました。</p>
+  <div class="two">
+    <figure class=""><img src="{{blend}}" alt="描き方の比較（第 4 回）。" style="max-height:64mm"><figcaption><b>図 19　描き方の比較（第 4 回）。</b>左上の設定なら 1 コマ約 9 秒。右上は約 15 秒だが、見た目はほとんど同じ。左下は約 19 秒、右下は 2 秒だが粗い。左上を選んだ。</figcaption></figure>
+    <div>
+      <div class="say"><span class="who">千葉（第 7 回・実際の言葉）</span>カメラの移動の加速が大きいので、気持ち悪いです。</div>
+      <div class="say"><span class="who">千葉（第 15 回・実際の言葉）</span>背景を少し明るくする</div>
+      <div class="say"><span class="who">千葉（第 20 回・実際の言葉）</span>モード４も0.5倍の速さにして。…「0.5倍速で再生」のように書いて。</div>
+      <p>どれも、お試しを見たあとの注文です。お試しは 640×360 で、描く時間は本番の 5〜6 分の 1 ほど。カメラ・手・速さ・終わり方は、全部この段階で決めました。</p>
+    </div>
+  </div>
+  <p><b>「手」ができるまで</b>。だれかが装置を動かしたと分かるように、動画に手を入れました。</p>
+  <div class="arrow3">
+    <figure class=""><img src="{{hand1}}" alt="第 9 回。" style=""><figcaption><span class="ba b">初期</span><b>図 20　第 9 回。</b>「指や腕の部分が細すぎる。」</figcaption></figure><span class="ar">→</span>
+    <figure class=""><img src="{{hand2}}" alt="第 11 回。" style=""><figcaption><b>図 21　第 11 回。</b>太くし、指の付け根の出っぱりもなくした。</figcaption></figure><span class="ar">→</span>
+    <figure class=""><img src="{{hand3}}" alt="第 23 回。" style=""><figcaption><span class="ba a">完成</span><b>図 22　第 23 回。</b>「手だけの影が映るのがとてもこわい。」手の影をなくした。</figcaption></figure>
+  </div>
+  <p>影をなくすのは、物理としては「うそ」です。それでも、手より先に黒い影だけが現れてこわく見え、装置から目がそれてしまいます。千葉は先に<b>「まず意見をください」</b>と聞き、理由を確かめてから決めました。小球や振り子の影は、残してあります。</p>
+  <div class="tip">レポートでも発表スライドでも同じです。<b>全部作ってもらう前に、1 枚だけ・1 段落だけ</b>作ってもらい、方向を確かめましょう。</div>
+  <div class="warn">AI の失敗：小さいお試しでは、文字の帯と小球が重なるコマを見落としていました。<b>お試しで見つからないまちがいもある</b>ので、本番も必ず見ます。</div>
+  <div class="pagenum">9</div>
+</div>
+
+
+<div class="page">
+<h2 id="c9"><span class="no">9</span>迷ったら、AI に「案」を出させて、人間が選ぶ</h2>
+  <p>④「おもしろ装置」は、千葉の「3自由　をあらたに作ります。」から始まりました。何を作るかは決まっていません。</p>
+  <table class="small">
+    <tr><th style="width:5.6em">順番</th><th>したこと</th><th style="width:22em">千葉の言葉</th></tr>
+    <tr><td>①</td><td>AI が、しくみの案を 5 つ出す（転がる競走・大きくなるドミノ・重ねた球・同時に着く坂・振り子の波）</td><td>「個人的には1,2,4を中心にピタゴラ装置を作ってほしいな。」</td></tr>
+    <tr><td>②</td><td>AI が、3 つをつないだ装置の案を 4 つ出す（橋は間に合うか・びりの輪の大逆転・三階建ての塔・いちばん下から始まる）</td><td>「案１～４を、簡単な図で示して」</td></tr>
+    <tr><td>③</td><td>4 つを簡単な図にする</td><td>「１と４がいいな。両方試作してみて。」</td></tr>
+    <tr><td>④</td><td>2 つとも、動く試作を作る</td><td>「案④は一番下において、おまけのように見せたい。」</td></tr>
+  </table>
+  <figure class=""><img src="{{case4}}" alt="案 1 からできた装置の全体。" style="max-height:66mm"><figcaption><span class="ba a">完成</span><b>図 23　案 1 からできた装置の全体。</b>左：同時に着く坂とドミノ。中：はね橋と宙返り。右：つるつるの丘と鐘。</figcaption></figure>
+  <p>案を選ぶたびに、<b>言葉 → 図 → 試作 → 本番</b>と、少しずつ手間の大きいものへ進んでいます。はじめから本番を作らせていないので、選ばなかった案のむだは小さくすみました。</p>
+  <p>計算してはじめて分かったこともあります。転がる輪は、ある高さから放すと宙返りの途中でレールを離れます。つるつるの丘から戻った輪は、進む勢いと回る勢いが打ち消し合って、一瞬止まります。どちらも、そのまま解説の題材（④-5、④-6）になりました。</p>
+  <p><b>質問にも、案と意見で答えます。</b></p>
+  <table class="small">
+    <tr><th style="width:5.6em">回</th><th>千葉の問い</th><th>AI の意見（要約）</th><th style="width:11em">決めたこと</th></tr>
+    <tr><td>第 9 回</td><td>小球 3 は不要かな？</td><td>一度も動いていないので、なくしてよい</td><td>なくす</td></tr>
+    <tr><td>第 19 回</td><td>手だけの影がこわい。意見は？</td><td>手の影だけをなくし、小球や振り子の影は残す</td><td>そのとおりに</td></tr>
+    <tr><td>第 26 回</td><td>動画が「いつもくるくる」。解決策はない？</td><td>見た目をほぼ保って軽くし、章を開いた時に読みこみ始める</td><td>6.7 MB → 2.3 MB に</td></tr>
+  </table>
+  <div class="tip">AI は、案をたくさん出すのが得意です。でも<b>「どれが面白いか」「どれを一番下に置くか」</b>は、見せる相手を知っている人にしか決められません。</div>
+  <div class="pagenum">10</div>
+</div>
+
+
+<div class="page">
+<h2 id="c10"><span class="no">10</span>言葉は、表にして人間が直す</h2>
+  <div class="say"><span class="who">千葉（第 22 回・実際の言葉）</span>モード３、４の文章が変なので、私が編集しやすいようにエクセルの形で出力して。</div>
+  <p>図の説明や解説の文は、はじめは AI が書きました。千葉は、画面で 1 か所ずつ頼むのをやめて、<b>全部の文を表計算ソフトに書き出させ</b>、自分で書きかえて送り返しました。80 行のうち <b>23 行を書きかえ、11 行を消して</b>います。</p>
+  <table class="small">
+    <tr><th style="width:42%">AI が書いた文</th><th style="width:36%">千葉が直した文</th><th>変わったこと</th></tr>
+    <tr><td>どこから放しても、同時に着く</td><td>ばらばらの高さから放した球が、同時に下に着く</td><td>気どった題を、見たままに</td></tr>
+    <tr><td>同じ高さなのに、なぜ差がつくのか</td><td>形による運動の違い</td><td>あおらず、何を学ぶかを</td></tr>
+    <tr><td>つるつるの丘と、ぴたりと止まる輪</td><td>つるつるの丘の上で、一瞬止まる輪</td><td>物理として正確に</td></tr>
+    <tr><td>縮んだばねが、二つを反対向きに押し出す。運動量の和は 0 のまま。軽い方が速く飛び出す。</td><td>縮んだばねが、２体を反対向きに押し出す。</td><td>答えを先に言わない</td></tr>
+    <tr><td>赤い球が、止まっている青い球に当たる。赤は止まり、青が同じ速さで動き出す。質量が等しい弾性衝突では、速度が入れかわる。</td><td>（消す）</td><td>見れば分かることは書かない</td></tr>
+    <tr><td>同時に着くことには役目がある。…ばらばらに着く坂だったら、装置はここで止まってしまう。</td><td>…三つ以上が同時に当たって、はじめて倒れる重さにした。球が同時に着くことで装置が動く。</td><td>設計した人の言葉に</td></tr>
+  </table>
+  <p>直した表は番号つきなので、AI は番号で照らして 1 行ずつページに入れました。表には「要望」の列も足してあり、「それぞれに、マークを付けるだけでよい」のように、<b>文ではなく図への注文</b>も書かれていました。</p>
+  <p>そのあと、消した説明の一部は戻しています（第 25 回「やっぱり説明文を付けます」）。説明を消したり戻したりして、最後は「ボタンを押すと出る」に落ち着きました（11 章）。</p>
+  <div class="two">
+    <div class="tip"><b>たくさんの文を直すときは、表に書き出してもらう。</b>「今の文」「直した文」「要望」の 3 列があれば、自分のペースで、まとめて直せます。学級だよりや、部活の案内文でも使えます。</div>
+    <div class="warn">AI の文は、<b>なめらかで、少し大げさ</b>です。「なぜ差がつくのか」「役目がある」のような言い回しは、人の目を引きますが、教材には合いませんでした。読む人の顔を思い浮かべて直すのは、人間の仕事です。</div>
+  </div>
+  <div class="pagenum">11</div>
+</div>
+
+
+<div class="page">
+<h2 id="c11"><span class="no">11</span>9 枚の図は、こう育った ―― 約束をそろえる</h2>
+  <div class="two">
+    <figure class=""><img src="{{m3_b}}" alt="③-1 の最初の版（第 16 回）。" style="max-height:60mm"><figcaption><span class="ba b">初期</span><b>図 24　③-1 の最初の版（第 16 回）。</b>色の札、青い矢印、AI の説明文。床は目盛りの線だけ。</figcaption></figure>
+    <figure class=""><img src="{{m3_m}}" alt="第 23 回。" style="max-height:60mm"><figcaption><b>図 25　第 23 回。</b>札をマーク（p・E）に。床をタイルに。文は千葉の直し。</figcaption></figure>
+  </div>
+  <figure class=""><img src="{{m3_a}}" alt="いまの版で、スイッチを全部入れた所。" style="max-height:82mm"><figcaption><span class="ba a">完成</span><b>図 26　いまの版で、スイッチを全部入れた所。</b>A〜I の記号、赤と青の速度、作用・反作用の力、重心。はじめは「速度」だけが出ていて、「説明を表示」のボタンが光っている。</figcaption></figure>
+  <div class="two">
+    <div>
+      <p><b>見本を指定する</b>。千葉は、前に作った別のページの画面に赤丸をつけて送り、「同じルールに従って」と頼みました。速度は A が赤・B が青、及ぼしあう力は同じ長さで逆向き、作用点に「・」。</p>
+      <figure class=""><img src="{{u_force}}" alt="第 26 回に送った見本。" style="max-height:36mm"><figcaption><span class="ba b">千葉の画像</span><b>図 27　第 26 回に送った見本。</b>自分で作った、別の教材の画面。</figcaption></figure>
+    </div>
+    <div>
+      <p><b>約束は、破られたときに意味が分かる</b>。</p>
+      <div class="say"><span class="who">千葉（第 27 回・実際の言葉）</span>Bは最終的に同じ速度になるはずが、マークが出ないのはなぜ？</div>
+      <div class="say ai"><span class="who">AI（要約）</span>物体と板で、矢印の長さの決め方（縮尺）が違っていました。同じ速さでも長さが違うので、「同じ大きさ」と判定されませんでした。F の図も違っていました。1 つの図の中では縮尺をそろえます。</div>
+      <p class="small">マークが出なかったおかげで、<b>矢印の長さのまちがい</b>が見つかりました。直す前は、同じ速さなのに長さの違う矢印を見せていたことになります。</p>
+    </div>
+  </div>
+  <div class="pagenum">12</div>
+</div>
+
+
+<div class="page">
+<h2 id="c12"><span class="no">12</span>足すより、引く</h2>
+  <p>4 日間の注文を見返すと、「なくして」「不要」「やめて」がくり返し出てきます。AI は頼まれなくても説明や飾りを足しがちで、人間がそれを引いていきました。</p>
+  <table class="small">
+    <tr><th style="width:5.6em">回</th><th>なくしたもの</th><th>千葉の言葉・理由</th></tr>
+    <tr><td>第 4 回</td><td>②-2 の節をまるごと</td><td>「ごめん、2-2は不要に感じました。」</td></tr>
+    <tr><td>第 5 回</td><td>図のまわりの説明文</td><td>「見せる」ことにこだわりたい</td></tr>
+    <tr><td>第 14 回</td><td>④ の動画の文字</td><td>「動画中に文章は一切要りません。様子だけを見せてね」</td></tr>
+    <tr><td>第 22 回</td><td>ページの一番上の動画</td><td>「ヒーローで動画を流すことをやめよう」</td></tr>
+    <tr><td>第 28 回</td><td>自動の全画面</td><td>「動画再生の時に、自動で全画面になるのをやめます。」</td></tr>
+    <tr><td>第 31 回</td><td>矢印の説明書き</td><td>「全て不要なので消去」</td></tr>
+  </table>
+  <div class="two">
+    <div><figure><div class="cmp" style=""><img src="{{gr_a}}" alt="修正後：エネルギーのグラフ（第 30 回）。"><div class="bf"><img src="{{gr_b}}" alt="修正前：エネルギーのグラフ（第 30 回）。"></div><span class="lb l1">前</span><span class="lb l2">後</span><div class="bar"></div><input type="range" min="0" max="100" value="50" aria-label="前と後を見くらべる"></div>
+    <div class="two ponly"><div><span class="ba b">前</span><br><img src="{{gr_b}}" alt=""></div><div><span class="ba a">後</span><br><img src="{{gr_a}}" alt=""></div></div>
+    <figcaption><b>図 28　エネルギーのグラフ（第 30 回）。</b>2 往復分 → 片道分だけに。<span class="sonly">（オレンジの線を左右に動かすと、前と後を見くらべられます）</span></figcaption></figure></div>
+    <div>
+      <div class="say"><span class="who">千葉（第 30 回・実際の言葉）</span>２往復分描かず、片道分だけでOK.…縦線が移動していけばいい。</div>
+      <p>前のグラフは、うそではありません。でも、23 秒分の線がぎっしり並び、山と谷がどの場所なのか読めませんでした。帰りは、行きの逆をたどるだけ。だから片道分だけ描き、<b>いまの時刻の縦線を右から左へ戻す</b>ことにしました。</p>
+      <p>線が減って、「丘の上で U が大きく K が小さい」が、目で読めるようになりました。</p>
+      <div class="tip">正しい図と、分かる図は違います。<b>「これは無くても伝わる？」</b>と 1 つずつ問いましょう。</div>
+    </div>
+  </div>
+  <figure><div class="cmp" style=""><img src="{{lp_a}}" alt="修正後：宙返りの条件の解説（第 31 回）。"><div class="bf"><img src="{{lp_b}}" alt="修正前：宙返りの条件の解説（第 31 回）。"></div><span class="lb l1">前</span><span class="lb l2">後</span><div class="bar"></div><input type="range" min="0" max="100" value="50" aria-label="前と後を見くらべる"></div>
+    <div class="two ponly"><div><span class="ba b">前</span><br><img src="{{lp_b}}" alt=""></div><div><span class="ba a">後</span><br><img src="{{lp_a}}" alt=""></div></div>
+    <figcaption><b>図 29　宙返りの条件の解説（第 31 回）。</b>「横に広い欄が取ってあり、カッコ悪い。」→ 右に図を入れた。ここは、足して良くなった例。<span class="sonly">（オレンジの線を左右に動かすと、前と後を見くらべられます）</span></figcaption></figure>
+  <div class="pagenum">13</div>
+</div>
+
+
+<div class="page">
+<h2 id="c13"><span class="no">13</span>だれが、どうやって、まちがいを見つけたか</h2>
+  <p>この冊子に出てくるまちがいや不具合を、見つけた人で分けてみました。</p>
+  <table class="small">
+    <tr><th style="width:5.6em">回</th><th>まちがい・不具合</th><th style="width:6.5em">見つけた人</th><th>どうやって</th></tr>
+    <tr><td>第 1 回</td><td>「ぴったり止まる」条件に、棒の傾きが入っていない（仕様書）</td><td><span class="dot a">AI の計算</span></td><td>作る前に数値を入れた</td></tr>
+    <tr><td>第 3 回</td><td>小さい輪の入口で、力が急に大きくなる</td><td><span class="dot h">人間の目</span></td><td>「なんか違和感がある」</td></tr>
+    <tr><td>第 13 回</td><td>止め棒の上の茶色い玉が、小球に見えて紛らわしい</td><td><span class="dot h">人間の目</span></td><td>試作を見た</td></tr>
+    <tr><td>第 16 回</td><td>滑車が宙に浮いている</td><td><span class="dot h">人間の目</span></td><td>動画に赤丸</td></tr>
+    <tr><td>第 18 回</td><td>宙返りの前で加速して見える</td><td><span class="dot h">人間の目</span></td><td>動画を見た</td></tr>
+    <tr><td>第 21 回</td><td>「3 つとも回りきれる」という古い文</td><td><span class="dot a">AI の見直し</span></td><td>形を変えたあと、文も読み直した</td></tr>
+    <tr><td>第 22 回</td><td>動き出してしばらく、矢印が出ない</td><td><span class="dot h">人間の目</span></td><td>図を見た</td></tr>
+    <tr><td>第 23 回</td><td>小球 2 が動いているのに「小球 1」と出る</td><td><span class="dot a">AI の見直し</span></td><td>描いたコマを順に見た</td></tr>
+    <tr><td>第 24 回</td><td>スライダーで、装置の間隔が変わって見える</td><td><span class="dot h">人間の目</span></td><td>自分で動かした</td></tr>
+    <tr><td>第 24 回</td><td>仕切りが、理由なく上がる</td><td><span class="dot h">人間の目</span></td><td>「なぜなのか分からない」</td></tr>
+    <tr><td>第 25 回</td><td>止まる直前に、毎秒 0.2 mm で滑り続ける</td><td><span class="dot t">自動の検査</span></td><td>設定を総当たり</td></tr>
+    <tr><td>第 26 回</td><td>赤い球が、壁の中から現れたように見える</td><td><span class="dot h">人間の目</span></td><td>図を見た</td></tr>
+    <tr><td>第 26 回</td><td>球の影の中に、白く抜けた所がある</td><td><span class="dot h">人間の目</span></td><td>図を見た</td></tr>
+    <tr><td>第 26 回</td><td>④ の動画が、なかなか始まらない</td><td><span class="dot h">人間の目</span></td><td>実際のネットで開いた</td></tr>
+    <tr><td>第 27 回</td><td>同じ速さなのに、矢印の長さが違う</td><td><span class="dot h">人間の目</span></td><td>「マークが出ないのはなぜ？」</td></tr>
+  </table>
+  <p><b>15 件のうち、人間の目が 11 件、AI の計算と見直しが 3 件、自動の検査が 1 件</b>でした。</p>
+  <p>この数は、「AI は何も見つけなかった」という意味ではありません。AI は、渡す前の検査でたくさんの不具合を見つけて直していて、それはこの表に入っていません。言いかえると、<b>AI が検査を全部通したあとにも、人間が見れば 11 件見つかった</b>ということです。</p>
+  <div class="tip">2 つは<b>見つけるものが違います</b>。毎秒 0.2 mm の滑りは人間には見えません。「壁の中から現れた」は、AI の検査には引っかかりません。両方いります。</div>
+  <div class="warn">「検査は全部合格しました」という AI の報告は、<b>「AI が思いついたことは確かめました」</b>という意味です。「正しく伝わる」という意味ではありません。</div>
+  <div class="pagenum">14</div>
+</div>
+
+
+<div class="page">
+<h2 id="c14"><span class="no">14</span>まちがいさがし ―― AI の絵のおかしい所を見つけよう</h2>
+  <p>どれも、AI が実際に作り、AI の検査に合格していた絵です。答えを見る前に、10 秒じっと見てください。</p>
+  <div class="quiz"><p class="q">Q1　2 つの球が、上から見て斜めに衝突する図です。床の奥に、壁があります。赤い球が動き出したとき、何が変？</p>
+    <div class="two"><img src="{{wall_b}}" alt="直す前の 2 次元の衝突の図">
+    <details><summary>答えを見る</summary><p>赤い球が、壁の中から現れたように見えます。計算の出発点が、たまたま壁の位置と重なっていました。上から見る図に壁はいらないので、なくしました（第 26 回）。</p><img src="{{wall_a}}" alt="直したあとの図" style="max-height:38mm"></details></div></div>
+  <div class="quiz"><p class="q">Q2　板が倒れると、ひもがゆるんで橋がおりる装置です。ひもの通り道を、指でたどってみよう。変な所は？</p>
+    <div class="two"><img src="{{q_hook}}" alt="直す前の橋のしかけ">
+    <details><summary>答えを見る</summary><p>右下の、ひもが折り返す滑車が、<b>どこにも固定されていません</b>。宙に浮いた滑車では、ひもを引く力を支えられません。床にボルトでとめた台座をつけました（第 16 回、図は 7 章）。</p><p class="small">力がはたらいて動かない物には、かならず支える物があります。力のつりあいの考え方です。</p></details></div></div>
+  <div class="quiz"><p class="q">Q3　小球を追うカメラが、宙返りの手前で止まります。小球の速さは、式のとおりです。それでも動画を見た人は「加速した」と感じました。なぜ？</p>
+    <details><summary>答えを見る</summary><p>目に見えるのは、<b>カメラから見た小球の速さ（相対速度）</b>だからです。追っている間は「小球の速さ − カメラの速さ」しか見えず、カメラが止まった瞬間に、本当の速さが見えます。物理基礎で習う相対速度が、動画の作り方に効いています（図は 5 章）。</p></details></div>
+  <div class="tip"><b>見つけ方のコツ</b>：①「これは何に押された？」と、動くものの理由を追う。②「これは何が支えている？」と、止まっているものの理由を追う。③ はじめの瞬間と終わりの瞬間を見る。④ 端の値にしてみる。</div>
+  <div class="pagenum">15</div>
+</div>
+
+
+<div class="page">
+<h2 id="c15"><span class="no">15</span>AI が毎回やっていた「確かめ」</h2>
+  <table class="small">
+    <tr><th style="width:11em">確かめたこと</th><th>やり方</th><th style="width:14em">結果（最後の版）</th></tr>
+    <tr><td>① の物理</td><td>高さ・角度・ばね・摩擦をいろいろ変え、エネルギーが保存するか、レールから離れないか、戻る高さが合うか</td><td>937 件、まちがい 0</td></tr>
+    <tr><td>② の物理</td><td>振り子の角・反発係数・摩擦・ばねの組み合わせを総当たり。戻る角、棒の運動、台に届かないときの落ち方</td><td>3,427 件、まちがい 0（戻る角のずれは 0.0001° より小さい）</td></tr>
+    <tr><td>③ の物理</td><td>運動量・エネルギー・位置と速度のつじつま</td><td>11,050 件、まちがい 0</td></tr>
+    <tr><td>④ の物理</td><td>ドミノ・橋・競走・てこ・つるべ。物どうしがめりこまないか</td><td>1,345 件、まちがい 0</td></tr>
+    <tr><td>カメラ</td><td>止まるはずの所で止まっているか。小球が画面から出ないか</td><td>117 件、まちがい 0</td></tr>
+    <tr><td>画面</td><td>11 種類の画面の大きさで開き、はみ出し・重なり・エラー・外への通信を数える</td><td>すべて 0</td></tr>
+    <tr><td>動画の読みこみ</td><td>遅い回線をまねて、20 秒間に何回止まるか数える</td><td>18 回 → 0 回</td></tr>
+    <tr><td>書き戻し</td><td>PC に置いたファイルを、もう一度読んで元と比べる</td><td>毎回一致</td></tr>
+  </table>
+  <div class="two n32">
+    <div>
+      <p>検査は、直すたびに増えていきました。たとえば②の検査は、第 9 回に 366 件だったものが、最後は 3,427 件です。新しいまちがいが見つかると、<b>同じまちがいを次から機械が見つける</b>ように足したからです。</p>
+      <p><b>時間をさかのぼる検査</b>もあります。摩擦も反発の損失もないとき、装置は来た道を戻って、最初の角度 80° にぴったり帰ります。「最初に戻る」は見て楽しいだけでなく、<b>計算が正しいことの、いちばん分かりやすい証拠</b>になりました。</p>
+      <div class="tip">AI に頼むときは、「作って」だけでなく<b>「正しいことを、どうやって確かめる？」</b>とも聞きましょう。確かめ方を先に決めておくと、直しても安心です。</div>
+      <div class="warn"><b>確かめていないことも、報告に書かせる</b>。スマホの実物では試していない、と AI は毎回書いていました。「できました」だけの報告より、ずっと役に立ちます。</div>
+    </div>
+    <div class="two" style="gap:6px"><figure class=""><img src="{{mob1}}" alt="スマホの幅。" style="max-height:66mm"><figcaption><span class="ba a">完成</span><b>図 30　スマホの幅。</b>ページの頭。</figcaption></figure><figure class=""><img src="{{mob3}}" alt="スマホの幅。" style="max-height:66mm"><figcaption><span class="ba a">完成</span><b>図 31　スマホの幅。</b>③-1 の図とスイッチ。</figcaption></figure></div>
+  </div>
+  <div class="pagenum">16</div>
+</div>
+
+
+<div class="page">
+<h2 id="c16"><span class="no">16</span>4 日間で、ページはこう変わった</h2><table class="tl"><tr><th>日</th><th>回</th><th>主なできごと</th></tr><tr><td>12/22</td><td>1</td><td>仕様を読み、装置が成り立つか計算。棒の条件の直しを見つける（Claude Code）</td></tr><tr><td>12/22</td><td>1・2</td><td>クラウドの AI に切りかえ。構成案の確認 → ① の動く 3D（宙返り 3 段）</td></tr><tr><td>12/22</td><td>3</td><td>小さい輪の違和感 → 半径を大きく。② の 3D 版。力の矢印・グラフ・拡大</td></tr><tr><td>12/22</td><td>4</td><td>②-2 をやめる。Blender の描き方をくらべる</td></tr><tr><td>12/23</td><td>5〜7</td><td>カメラを 3 回直す。「見せる」ことに集中するため、説明文を減らす。最初の本番 2 本</td></tr><tr><td>12/23</td><td>8</td><td>題名を「ピタゴラ装置で学ぶ力学的エネルギー」に</td></tr><tr><td>12/23</td><td>9〜11</td><td>小球 3 をなくす。輪を小さい順に。手と「小球の視点」。本番 4 本を描き直す</td></tr><tr><td>12/24</td><td>12・13</td><td>「自由」の装置。5 案 → 4 案 → 図 → 試作 2 つ → ページへ</td></tr><tr><td>12/24</td><td>14・15</td><td>④ の動画のお試し → 本番（文字は入れない）</td></tr><tr><td>12/24</td><td>16・17</td><td>滑車の固定（赤丸）。③「２体運動と運動量保存」を新しく。説明のスイッチ</td></tr><tr><td>12/24</td><td>18</td><td>「加速しているように見えます」→ カメラと再生の速さを一定に。輪を 2 つに</td></tr><tr><td>12/24</td><td>19・20</td><td>ひもと板のつなぎ方（赤丸）、手の影、最高点の線、「0.5倍速で再生」</td></tr><tr><td>12/24</td><td>21</td><td>①② のコースを変える（急な丘、最高点でちょうど台へ）</td></tr><tr><td>12/25</td><td>22</td><td>① に小さい宙返り。計算の確認。③ の床。③④ の文章を表計算に書き出す</td></tr><tr><td>12/25</td><td>23</td><td>直した文をページへ。本番 4 本を描き直す</td></tr><tr><td>12/25</td><td>24・25</td><td>仕切りに「てこ」と「つるべ」。② の装置の形を固定。③ の説明文を一部もどす</td></tr><tr><td>12/25</td><td>26・27</td><td>③ に A〜I、赤と青の矢印、力・重心のスイッチ。壁と影の直し。動画を軽く。スマホ</td></tr><tr><td>12/25</td><td>28・29</td><td>自動の全画面をやめる。斜方投射の解説</td></tr><tr><td>12/25</td><td>30</td><td>動画の帯の縦線を消す（赤丸）。グラフを片道分に</td></tr><tr><td>12/25</td><td>31</td><td>「説明を表示」のボタンを光らせる。宙返りの図</td></tr></table>
+  <h3>AI の側から見た 4 日間 ―― うまくいかなかったこと</h3>
+  <table class="small">
+    <tr><th style="width:12em">失敗</th><th>何が起きたか</th><th style="width:15em">教訓</th></tr>
+    <tr><td>直しすぎた</td><td>「動かす頻度を下げて」と言われ、カメラをほとんど止めた（第 5 回）。次の回に「固定しすぎです」</td><td>「どのくらい？」を、お試しで確かめる</td></tr>
+    <tr><td>見せ場を作りすぎた</td><td>動画の途中で再生の速さを変え、加速して見せてしまった（第 18 回）</td><td>親切のつもりの演出が、物理をゆがめる</td></tr>
+    <tr><td>動きに理由がなかった</td><td>仕切りを「時刻」で開けていた（第 24 回）</td><td>「何が動かしたか」を必ず作る</td></tr>
+    <tr><td>同じ物を別々に決めた</td><td>矢印の縮尺が、1 つの図の中で違っていた（第 27 回）</td><td>決まりは 1 か所に書いて、全部が使う</td></tr>
+    <tr><td>会話が消えた</td><td>会話が長くなって自動で要約され、AI は前半の言葉を正確に覚えていられなかった。この冊子の引用も、はじめは数か所が原文と違っていた</td><td>会話は人間の側でも保存する。引用は原文と照らす（この冊子も、千葉が残していた全文で直した）</td></tr>
+  </table>
+  <div class="tip">回ごとの記録（HANDOFF.md）には「何を・なぜ・どう直したか」と「今後の決まり」を書きました。たとえば第 18 回の<b>「動画の途中で再生の速さを変えない」</b>。この決まりのおかげで、同じ失敗は起きていません。</div>
+  <div class="pagenum">17</div>
+</div>
+
+
+<div class="page">
+<h2 id="c17"><span class="no">17</span>まねできる頼み方 ―― そのまま使える 8 つの文</h2>
+  <p>4 日間で実際に効いた頼み方を、どんなことにも使える形に直しました。〔　〕の中を、自分の言葉に変えてください。<span class="sonly">「写す」を押すと、文がコピーされます。</span></p>
+<div class="tpl"><button type="button" class="copy">写す</button><span class="n">1　違和感を伝える</span><span class="t">〔場所・場面〕のところで、なんか〔違和感がある／分かりにくい〕と感じます。原因を調べて、直す前に理由を教えてください。</span><span class="small" style="color:var(--sub)">例：ポスターの左上／発表の 3 枚目に移るとき</span></div><div class="tpl"><button type="button" class="copy">写す</button><span class="n">2　意見を先に聞く</span><span class="t">〔〜〕は必要かな？ まだ直さないで、あなたの意見と理由を教えてください。</span><span class="small" style="color:var(--sub)">例：この段落／この写真</span></div><div class="tpl"><button type="button" class="copy">写す</button><span class="n">3　案を出させて選ぶ</span><span class="t">〔テーマ〕の案を、方向の違うもので 5 つ出してください。それぞれ 1 行の説明と、簡単な図をつけてください。選ぶのは私です。</span><span class="small" style="color:var(--sub)">例：探究のテーマ／文化祭の展示</span></div><div class="tpl"><button type="button" class="copy">写す</button><span class="n">4　小さく試す</span><span class="t">全部を作る前に、〔1 枚／1 段落〕だけ試しに作ってください。確認してから続きを頼みます。</span><span class="small" style="color:var(--sub)">例：スライド／学級だより</span></div><div class="tpl"><button type="button" class="copy">写す</button><span class="n">5　しくみを問う</span><span class="t">この図で、〔〜〕が動く（こうなる）のはなぜですか。図を見ただけの人に理由が伝わるように直してください。</span><span class="small" style="color:var(--sub)">例：実験装置の図／グラフ</span></div><div class="tpl"><button type="button" class="copy">写す</button><span class="n">6　文を表で直す</span><span class="t">文章を全部、「番号・場所・今の文・直した文・要望」の表に書き出してください。私が直したら、番号で照らして入れてください。</span><span class="small" style="color:var(--sub)">例：しおり／ウェブページ</span></div><div class="tpl"><button type="button" class="copy">写す</button><span class="n">7　確かめ方を決める</span><span class="t">これが正しいことを、どうやって確かめますか。確かめた結果と、確かめていないことを、表で報告してください。</span><span class="small" style="color:var(--sub)">例：計算問題の解答／調べ学習</span></div><div class="tpl"><button type="button" class="copy">写す</button><span class="n">8　良い所を残す</span><span class="t">〔A〕は今のままがいいです。〔B〕だけ直してください。ほかは変えないでください。</span><span class="small" style="color:var(--sub)">例：作文／プログラム</span></div>
+  <div class="two">
+    <div>
+      <h3>授業や校務で使うなら（先生方へ）</h3>
+      <ul class="small">
+        <li><b>小さい教材から</b>。1 つの現象、1 つのスライダーで十分です。この教材も、はじめは「斜面とばね」でした。</li>
+        <li><b>「何を考えさせたいか」を先に書く</b>。見た目は、あとからいくらでも直せます。</li>
+        <li><b>生徒に見せる前に、自分で最後まで動かす</b>。端の値も試す。</li>
+        <li><b>生徒の名前・成績・顔写真は渡さない</b>。</li>
+      </ul>
+    </div>
+    <div>
+      <h3>探究やレポートで使うなら（高校生へ）</h3>
+      <ul class="small">
+        <li><b>答えではなく、確かめ方を聞く</b>。「どう調べたら分かる？」</li>
+        <li><b>AI の図を、そのまま信じない</b>。14 章の 4 つのコツで見る。</li>
+        <li><b>使ったことを書く</b>。何を頼み、何を自分で決めたか。この冊子のように残すと、それ自体が良い記録になります。</li>
+        <li>宿題で使ってよいかは、先に確かめる。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="pagenum">18</div>
+</div>
+
+
+<div class="page">
+<h2 id="c18"><span class="no">18</span>まとめ ―― AI と何かを作るときの 10 か条</h2>
+  <ol>
+    <li><b>「作るもの」と「進め方」の両方を書いて渡す</b>。いつ確認するか、何をしてはいけないかまで。</li>
+    <li><b>作る前に、成り立つか計算させる</b>。人間の仕様にも、まちがいはある。</li>
+    <li><b>感じたことを、場所といっしょに言う</b>。「なんか違和感がある」は、よい注文。</li>
+    <li><b>赤丸をつけた画像を送る</b>。言葉より速い。</li>
+    <li><b>お試し → 確認 → 本番</b>。時間のかかるものほど、小さく試す。</li>
+    <li><b>案は AI、決めるのは自分</b>。言葉 → 図 → 試作と、少しずつ進む。</li>
+    <li><b>「なぜ動くの？」と聞く</b>。AI は、理由のない動きを作ることがある。</li>
+    <li><b>計算の正しさと、見え方の正しさは別</b>。両方を確かめる。</li>
+    <li><b>足すより、引く</b>。無くても伝わるものは、なくす。</li>
+    <li><b>記録を残す</b>。決めたことと理由があれば、何度でも作り直せる。</li>
+  </ol>
+  <h3>人間がしたこと・AI がしたこと</h3>
+  <table class="small">
+    <tr><th>人間（千葉）</th><th>AI（Claude）</th></tr>
+    <tr><td>何を見せたいかを決める。画面を見て「おかしい」と感じる。案から選ぶ。生徒に向けた言葉に直す。いらないものをなくす。公開する</td><td>運動の式を解く。プログラムを書く。3D と動画を作る。案を出す。原因を調べる。何千通りも確かめる。記録を書く</td></tr>
+  </table>
+  <p>左の列には、プログラムも CG も出てきません。それでも、左の列がなければ、この教材は「宙返りが 3 つある、少し酔う動画」のままでした。</p>
+  <h3>生徒のみなさんへ</h3>
+  <ul>
+    <li>AI が作ったものは<b>「それらしく」見えます</b>。この記録でも、宙に浮いた滑車や、ひとりでに開く仕切りを、AI は気づかずに出してきました。</li>
+    <li>おかしいと気づくのに必要だったのは、特別な技術ではなく、<b>力のつりあい・相対速度・エネルギーの考え方</b>でした。学んだことは、AI の答えを見分ける目になります。</li>
+    <li>他の人の動画や画像を参考にするときは、<b>写さず、自分のものを作る</b>。この教材も参考動画から始まりましたが、装置も絵も新しく作りました。参考にした画像は、この冊子に載せていません。</li>
+    <li>「やっぱり変えたい」と言ってよいのです。<b>作り直した回数だけ、良くなりました。</b></li>
+  </ul>
+  <div class="say ai"><span class="who">この冊子について</span>文章・図の選び方・まとめ方も、AI（Claude）が作業の記録をもとに書きました。「AI（要約）」の言葉は、記録から書き直したものです。まちがいや言いすぎがあれば、それも AI のまちがいの例です。</div>
+  <p class="lead" style="margin-top:8px">できたページ：https://physics-chiba.github.io/physics-site/mechanics/pythagorean-device.html</p>
+  <div class="pagenum">19</div>
+</div>
+
+<script>
+(function(){
+  document.querySelectorAll('.cmp').forEach(function(c){ var r=c.querySelector('input'); r.addEventListener('input',function(){ c.style.setProperty('--x',r.value+'%'); }); });
+  document.querySelectorAll('.copy').forEach(function(b){ b.addEventListener('click',function(){
+    var s=b.parentNode.querySelector('.t').textContent, ok=function(){ b.textContent='写しました'; setTimeout(function(){ b.textContent='写す'; },1500); };
+    function old(){ var a=document.createElement('textarea'); a.value=s; a.style.position='fixed'; a.style.opacity=0; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); ok(); }catch(e){} a.remove(); }
+    if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(s).then(ok,old); else old(); }); });
+  window.addEventListener('beforeprint',function(){ document.querySelectorAll('details').forEach(function(d){ d.open=true; }); });
+  /* 5 章の実験：同じ一定の速さの球を、2 種類のカメラで見る */
+  var cv=document.getElementById('dm'), g=cv.getContext('2d'), W=1400, V=300, TS=2.4, TE=4.6, raf=0, t0=0;
+  function camA(t){ return t<TS? 220*t : 220*TS; }      /* 追いかけて、TS で止まる */
+  function camB(t){ return 60*t; }                       /* ずっと一定の速さで流れる */
+  function lane(y,cam,vc,name,t,x0){
+    g.save(); g.beginPath(); g.rect(0,y,W,200); g.clip(); g.fillStyle='#eef1f4'; g.fillRect(0,y,W,200);
+    var gy=y+140, off=cam(t), i; g.fillStyle='#d9d2c4'; g.fillRect(0,gy,W,60); g.strokeStyle='#2b2f36'; g.lineWidth=5; g.beginPath(); g.moveTo(0,gy); g.lineTo(W,gy); g.stroke();
+    for(i=-10;i<60;i++){ var x=i*100-off+x0; if(x<-60||x>W+60) continue; g.fillStyle=i%5? '#b98a57' : '#8a5a2b'; g.fillRect(x-5,gy+3,10,i%5?26:44); }
+    var bx=x0+V*t-off; g.fillStyle='#e8960f'; g.beginPath(); g.arc(bx,gy-27,25,0,7); g.fill(); g.fillStyle='rgba(255,255,255,.6)'; g.beginPath(); g.arc(bx-8,gy-36,7,0,7); g.fill();
+    var vs=V-vc; g.strokeStyle=g.fillStyle='#1663b5'; g.lineWidth=7; var L=vs*.6; g.beginPath(); g.moveTo(bx,gy-74); g.lineTo(bx+L-14,gy-74); g.stroke(); g.beginPath(); g.moveTo(bx+L,gy-74); g.lineTo(bx+L-20,gy-86); g.lineTo(bx+L-20,gy-62); g.fill();
+    g.fillStyle='#1f2933'; g.font='bold 26px sans-serif'; g.textAlign='left'; g.fillText(name,18,y+34); g.textAlign='right'; g.fillText('球の速さ 3.0　画面の中では '+(vs/100).toFixed(1),W-18,y+34); g.restore(); }
+  function draw(t){ g.clearRect(0,0,W,430); lane(0,camA,t<TS?220:0,'追いかけて、止まるカメラ',t,120); lane(222,camB,60,'一定の速さで流れるカメラ',t,120); }
+  function step(n){ var t=(n-t0)/1000; if(t>=TE-0.25){ draw(TE-0.25); raf=0; b.textContent='▶ もう一度'; return; } draw(t); raf=requestAnimationFrame(step); }
+  var b=document.getElementById('dmb'); b.addEventListener('click',function(){ cancelAnimationFrame(raf); t0=performance.now(); raf=requestAnimationFrame(step); });
+  draw(2.9);
+})();
+</script>
+
+<!-- ============ 公開用の共通フッター（全ページ同じ・ここから） ============ -->
+
+<!-- ① アクセス数のカウント（GoatCounter・Cookie を使わない）
+     file:// で開いたとき（オフライン利用・自動テスト）は読みこまない。
+     GitHub Pages（https）で開いたときだけ動く。 -->
+<script>
+(function () {
+  if (location.protocol.indexOf('http') !== 0) return;
+  var s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://gc.zgo.at/count.js';
+  s.setAttribute('data-goatcounter', 'https://physics-chiba.goatcounter.com/count');
+  document.head.appendChild(s);
+})();
+</script>
+
+<!-- ② ▶スタートを光らせて「ここを押す」と知らせる
+     ・光りはじめ … ページを開いたとき／タブ・プリセットを開いたとき
+     ・光り終わり … そのボタンを押したとき／動きはじめたとき
+     ページ本体のしくみにはさわらず、外から付け外しするだけ。 -->
+<style>
+@keyframes sgPulse{
+  0%{box-shadow:0 0 0 0 rgba(224,123,24,.85)}
+  60%{box-shadow:0 0 0 17px rgba(224,123,24,0)}
+  100%{box-shadow:0 0 0 0 rgba(224,123,24,0)}
+}
+@keyframes sgBlink{
+  0%,100%{background:#e07b18;border-color:#e07b18}
+  50%{background:#f7a13f;border-color:#f7a13f}
+}
+.sg-glow{color:#fff !important;font-weight:700 !important;
+  animation:sgPulse 1.35s ease-out infinite, sgBlink 1.35s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){
+  .sg-glow{animation:none !important;background:#e07b18 !important;border-color:#e07b18 !important;
+    box-shadow:0 0 0 4px rgba(224,123,24,.55) !important}
+}
+</style>
+<script>
+(function () {
+  'use strict';
+  /* 主役の再生ボタンは id="bPlay"。古いページのための予備もいくつか見る */
+  var SEL  = '#bPlay, #playBtn, #btn-play, #btn-convert, #btn-convert2, button.b.play';
+  var TABS = '.tabs button, .presets button, .tab, .pbtn, [role="tab"]';
+  var RUN  = /一時停止|❚❚|⏸|停止中/;          /* この文字が出ていたら「動いている」 */
+
+  function btns()    { return [].slice.call(document.querySelectorAll(SEL)); }
+  function shown(e)  { return e.offsetParent !== null && !e.disabled; }
+  function running(e){ return RUN.test(e.textContent || ''); }
+
+  function arm() {                              /* 光らせるのは、いつも1つだけ */
+    var all = btns(), first = null;
+    for (var i = 0; i < all.length; i++) {
+      var e = all[i];
+      if (!first && shown(e) && !running(e) && !e.__sgDone) first = e;
+      else e.classList.remove('sg-glow');
+    }
+    if (first) first.classList.add('sg-glow');
+  }
+  function disarm(e) {
+    if (e) e.classList.remove('sg-glow');
+    else btns().forEach(function (x) { x.classList.remove('sg-glow'); });
+  }
+
+  /* 押されたら消す／タブ・プリセットが押されたら光らせ直す */
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    var b = t.closest('button');
+    if (b && btns().indexOf(b) >= 0) {                     /* 押したら、もう光らせない */
+      btns().forEach(function (x) { x.__sgDone = 1; });    /* 同じ働きの予備ボタンもまとめて */
+      disarm(); return;
+    }
+    if (t.closest(TABS)) {                     /* タブ・プリセットを開いたら光らせ直す */
+      btns().forEach(function (x) { x.__sgDone = 0; });
+      setTimeout(arm, 90);
+    }
+  }, true);
+
+  /* 見張り役：ボタンが作り直された／隠れていたのが出てきたら光らせる。
+     動きはじめたら消す。（タブを切り替えるとボタンが作り直されるページがあるため） */
+  function tick() {
+    var need = false;
+    btns().forEach(function (e) {
+      var v = shown(e);
+      if (v && !e.__sgDone && (!e.__sgKnown || e.__sgVisible === false)) need = true;
+      e.__sgKnown = 1; e.__sgVisible = v;
+      if (running(e)) e.classList.remove('sg-glow');
+    });
+    if (need) arm();
+  }
+  setInterval(tick, 400);
+
+  function boot() { setTimeout(arm, 500); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+
+<!-- ============ 公開用の共通フッター（ここまで） ============ -->
+</body>
+</html>
