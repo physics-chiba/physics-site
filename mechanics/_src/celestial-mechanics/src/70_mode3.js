@@ -47,7 +47,7 @@ var M31_ROWS = [
 
 /* 図の左上に置く「E′ の目やす」の表。いまの E′ にいちばん近い行を太字にする。 */
 function m31Legend(ctx, eq) {
-  var x0 = 8, y0 = 8, w = 226, h = 22 + M31_ROWS.length * 16;
+  var big = labK() > 1, x0 = 8, y0 = 8, w = big ? 292 : 226, rh = big ? 19 : 16, h = 22 + M31_ROWS.length * rh;
   ctx.save();
   ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.strokeStyle = COL.grid; ctx.lineWidth = 1;
   if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 7); ctx.fill(); ctx.stroke(); }
@@ -57,9 +57,9 @@ function m31Legend(ctx, eq) {
     { size: 10.5, bold: true, color: COL.sub, align: 'left' });
   M31_ROWS.forEach(function (r, i) {
     var on = Math.abs(eq - r.eq) < 0.013;
-    label(ctx, r.name, x0 + 9, y0 + 28 + i * 16,
+    label(ctx, r.name, x0 + 9, y0 + 28 + i * rh,
       { size: 10.5, bold: on, color: on ? r.col : COL.sub, align: 'left' });
-    label(ctx, r.note, x0 + w - 9, y0 + 28 + i * 16,
+    label(ctx, r.note, x0 + w - 9, y0 + 28 + i * rh,
       { size: 10, bold: on, color: on ? r.col : '#9aa5b1', align: 'right' });
   });
 }
@@ -283,12 +283,12 @@ DEFS['m3-1'] = {
     },
     {
       key: 'rt', short: '$r$–$t$ 図', title: '$r$–$t$ 図（地球の中心からの距離）', open: false,
-      ylabel: 'r [km]',
+      ylabel: 'r [km]', xf: function (m, v, t) { return t / 60; },
       series: [{ color: COL.orbit, f: function (m) { return m.r; } }]
     },
     {
       key: 'rvt', short: '$rv_\\perp$–$t$ 図', title: '$rv_\\perp$–$t$ 図　※面積速度が一定であること', open: false,
-      ylabel: 'r v⊥ [km²/s]',
+      ylabel: 'r v⊥ [km²/s]', xf: function (m, v, t) { return t / 60; },
       series: [{ color: COL.sect1, f: function (m) { return m.rv; } }]
     }
   ],
@@ -416,9 +416,10 @@ DEFS['m3-1'] = {
         velArrow(ctx, px, py, q.vx, q.vy, vsc, 'v = ' + fmt(q.v, 2) + ' km/s', 10, 16);
       }
     }
+    var my = labK() > 1 ? 122 : 36;               /* スマホでは、めやすの表の下に置く */
     if (o.hit) {
       var qe = P.m31.at(o, DEFS['m3-1'].tEnd(v) - m31TL());
-      label(ctx, '★近地点が地表より内側 ＝ 地球に落ちる', W - 10, 72,
+      label(ctx, '★近地点が地表より内側 ＝ 地球に落ちる', W - 10, my + 36,
         { align: 'right', size: 11.5, bold: true, color: COL.force });
       ctx.save();
       ctx.strokeStyle = COL.force; ctx.lineWidth = 2;
@@ -430,11 +431,11 @@ DEFS['m3-1'] = {
     drawClock(ctx, W, 't = ' + fmt(t / 60, 1) + ' 分');
     /* いまどちらの段なのかを、いつも出しておく */
     label(ctx, q.launch ? '【① 打ち上げ中】まっすぐ上がって、A で速さ 0 になる'
-      : '【② A で E′ を加えたあと】', W - 10, 36,
+      : '【② A で E′ を加えたあと】', W - 10, my,
       { align: 'right', size: 11.5, bold: true, color: q.launch ? COL.vel : orbColor(o.kind) });
     if (hintOn(s, t)) {
       label(ctx, 'いまの軌道：' + K.kindName(o.kind) +
-        '（v = ' + fmt(o.v, 2) + ' km/s）', W - 10, 54,
+        '（v = ' + fmt(o.v, 2) + ' km/s）', W - 10, my + 18,
         { align: 'right', size: 11.5, bold: true, color: orbColor(o.kind) });
     }
   },
@@ -511,6 +512,7 @@ var M32 = { GM: 398600.4418, R: 6371 };
 function m32H(v) { return P.m32.make(v.x0R * M32.R, v.v0); }
 
 DEFS['m3-2'] = {
+  cvnote: '※ 地球の外では、万有引力の矢印を縮めて描いています（力の大きさに比例していません）。地球の中では比例しています。',
   id: 'm3-2', mode: 3, tab: '3-2 地球トンネル',
   desc: '一様な密度の地球に中心を通るまっすぐな穴をあけ、$x$ 軸上の点 $x_0$ から小球を初速度 $v_0$（$+x$ の向き）で発射します。' +
     TODO('$x_0$ と $v_0$ を変えて、往復の周期が変わるかどうか確かめよう。'),
@@ -699,12 +701,12 @@ DEFS['m3-2'] = {
   graphs: [
     {
       key: 'xt', short: '$x$–$t$ 図', title: '$x$–$t$ 図（位置）　※内側だけならサインカーブ', open: true,
-      ylabel: 'x [R]',
+      ylabel: 'x [R]', xf: function (m, v, t) { return t / 60; },
       series: [{ color: COL.vel, f: function (m) { return m.x; } }]
     },
     {
       key: 'vt', short: '$v$–$t$ 図', title: '$v$–$t$ 図（速度）　※中心で速さが最大', open: false,
-      ylabel: 'v [km/s]',
+      ylabel: 'v [km/s]', xf: function (m, v, t) { return t / 60; },
       series: [{ color: COL.acc, f: function (m) { return m.v; } }]
     }
   ],
@@ -724,7 +726,7 @@ DEFS['m3-2'] = {
     ctx.beginPath(); ctx.moveTo(vw.X(-xm), oy); ctx.lineTo(vw.X(xm) - 8, oy); ctx.stroke();
     ctx.restore();
     arrowHead(ctx, vw.X(xm), oy, 1, 0, AX.col);
-    label(ctx, 'x', vw.X(xm) - 4, oy - 14, { size: 11, color: AX.col, bold: true });
+    label(ctx, 'x', vw.X(xm) + 10, oy, { size: 11, color: AX.col, bold: true });
     [-4, -3, -2, -1, 1, 2, 3, 4].forEach(function (k) {
       var pxk = vw.X(k * R);
       ctx.save();
@@ -767,16 +769,18 @@ DEFS['m3-2'] = {
     /* 小球 */
     var bx = vw.X(q.x);
     planetShape(ctx, bx, oy, 6, q.zone === 'in' ? '#b5543a' : '#c7ced6');
-    label(ctx, '小球 m', bx, oy - 18, { size: 10.5, bold: true, color: COL.ink });
+    label(ctx, '小球 m', bx, oy - (s.o.showV && Math.abs(q.v) > 0.3 ? 27 : 18), { size: 10.5, bold: true, color: COL.ink });
     if (s.o.showV) {
       /* 速さの数字は、目もりの文字（oy+16）より下に置く */
       var vsc = 40 / Math.max(1e-9, h.A * h.w);
-      velArrow(ctx, bx, oy, q.v, 0, vsc, 'v = ' + fmt(Math.abs(q.v), 2) + ' km/s', 0, 36);
+      /* 力の矢印（軸の上）と重ならないよう、速度は軸の少し上に描く */
+      velArrow(ctx, bx, oy - 14, q.v, 0, vsc, 'v = ' + fmt(Math.abs(q.v), 2) + ' km/s', 0, 50);
     }
     if (s.o.showF) {
       var Fn = P.m32.F(q.x);
-      var FL = clamp(Fn * (60 / (M32.GM / (R * R) * 1000)), 6, 70);
-      if (Math.abs(q.x) > 1e-6) gravArrow(ctx, bx, oy, ox, oy, FL, '', 1);
+      var FL = Fn * (60 / (M32.GM / (R * R) * 1000));
+      if (q.zone !== 'in') FL = 14 + FL * 46 / 60      /* 外では小球（半径 6px）に隠れないように 14px に近づけていく（地表で 60px につながる）。中では中心で 0 になるのを、そのまま見せる */;
+      if (FL > 1.5) gravArrow(ctx, bx, oy, ox, oy, FL, '', 1);
     }
 
     /* 下の帯：いまの状態のことば */
@@ -1185,6 +1189,7 @@ DEFS['m3-3'] = {
     '</ul>',
   /* 上下2段（上＝【A】前半・下＝【B】後半）なので、縦を2倍にとる */
   cw: 560, ch: 620,
+  cvnote: '※ 力の矢印の長さは、強い弱いが分かるように縮めて描いています（力の大きさに比例していません）。',
   loop: true,
   vis: ['F', 'V', 'T'],
   visLabel: { F: '万有引力を表示', V: '速度を表示', T: '軌道を表示' },
@@ -1288,7 +1293,7 @@ DEFS['m3-3'] = {
     },
     {
       key: 'th', short: '回転角–$t$ 図', title: '回転角–$t$ 図　※【B】のほうが少しだけ速い', open: false,
-      ylabel: '回転角 [°]',
+      ylabel: '回転角 [°]', xf: function (m, v, t) { return t / M33_DAY; },
       series: [
         { color: COL.orbit, f: function (m) { return m.thA; } },
         { color: COL.bound, f: function (m) { return m.thB; } }
@@ -1378,8 +1383,12 @@ DEFS['m3-3'] = {
         { size: 10.5, color: '#7d7266', bold: true });
 
       if (s.o.showF) {
-        gravArrow(ctx, mx, my, ex, ey, 42, 'F', 1);
-        gravArrow(ctx, ex, ey, mx, my, 42, 'F', -1);
+        /* ★長さは力（月の質量に比例、距離の2乗に反比例）の 0.15 乗★ 20 倍・384400 km で 28px。
+           これより長くすると、近づけたときに 2 天体の間に入らず、力が強いのに短くなる。
+           比例させると 1 倍と 80 倍で 80 倍ちがい、描けない。2本はいつも同じ長さ。 */
+        var FL = Math.min(28 * Math.pow((v.mk / 20) * Math.pow(384400 / h.r0, 2), 0.15), dm * 0.92);
+        gravArrow(ctx, mx, my, ex, ey, FL, 'F', 1);
+        gravArrow(ctx, ex, ey, mx, my, FL, 'F', 1);
       }
       if (s.o.showV) {
         var vmax = Math.max(h.vA, h.v2, h.v1) || 1;

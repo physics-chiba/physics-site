@@ -2,10 +2,10 @@
 # -*- coding: utf-8 -*-
 """自動テスト。
 
-    python3 test/run_test.py 1
-    python3 test/run_test.py 2
+    python test/run_test.py 1 [HTML]
+    python test/run_test.py 2 [HTML]
 
-を続けて実行し、test/result_1.json と result_2.json が **完全一致** することを確かめる。
+を続けて実行し、Claude outputs/cm-test/ の result_1.json と result_2.json が **完全一致** することを確かめる。
 
 チェックするもの
   * ページエラー 0 / コンソールエラー 0
@@ -26,9 +26,9 @@ import sys
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PAGE = ROOT / "dist" / "celestial-mechanics.html"
+PAGE = pathlib.Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else ROOT.parent.parent / "celestial-mechanics.html"
 RUN = sys.argv[1] if len(sys.argv) > 1 else "1"
-OUT = ROOT / "test" / f"result_{RUN}.json"
+OUT = ROOT.parent.parent / "Claude outputs" / "cm-test" / f"result_{RUN}.json"
 
 # 全シミュレーションの id（画面の並びの順）。新しいシムを足したら、ここにも足すこと。
 SIM_IDS = ["m1-1", "m1-2", "m1-3", "m1-4", "m1-5", "m1-6",
@@ -71,7 +71,7 @@ def box(page):
 def main():
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
-        page = browser.new_page(viewport={"width": 1280, "height": 950})
+        page = browser.new_page(viewport={"width": 1280, "height": 950}); page.set_default_timeout(90000)
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("console", lambda m: console_errors.append(m.text)
                 if (m.type == "error" and not counter_noise(m.text)

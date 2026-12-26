@@ -252,7 +252,8 @@ function drawLawBanner(ctx, W, tag, txt) {
   ctx.beginPath(); ctx.moveTo(0, LAW_BAND + 0.5); ctx.lineTo(W, LAW_BAND + 0.5); ctx.stroke();
   /* 文字が帯からはみ出さないように、幅を見ながら大きさを決める。
      ※つきの長い法則文は1行に入りきらないので、「　」（※の前）や「（」で2行に折る。 */
-  var pad = tag ? 62 : 12, avail = W - pad * 2;
+  if (labK() > 1) tag = '';                 /* スマホでは、節の題にもある「第1法則」の札は出さず、文を大きくする */
+  var pad = tag ? 62 : 12, avail = (W - pad * 2) / labK();
   var size = 17, lines = [String(txt)];
   ctx.font = 'bold ' + size + 'px ' + FONT;
   while (size > 12 && ctx.measureText(lines[0]).width > avail) {
@@ -263,7 +264,7 @@ function drawLawBanner(ctx, W, tag, txt) {
     var s0 = lines[0], cut = s0.indexOf('　');
     if (cut <= 0) cut = s0.indexOf('（');
     if (cut > 0) lines = [s0.slice(0, cut), s0.slice(cut).replace(/^　/, '')];
-    size = 13;
+    size = 13 / (labK() > 1 ? 1.25 : 1);
     ctx.font = 'bold ' + size + 'px ' + FONT;
     while (size > 9 && Math.max(ctx.measureText(lines[0]).width,
       ctx.measureText(lines[1] || '').width) > avail) {
@@ -328,17 +329,17 @@ function drawLawList(ctx, W, lines) {
   ctx.restore();
   lines.forEach(function (ln, i) {
     var y = 13 + i * 16;
-    label(ctx, ln[0], 10, y, { align: 'left', size: 10.5, bold: true, color: COL.sub });
+    label(ctx, ln[0], 10, y, { align: 'left', size: 10.5, kmax: 1.1, bold: true, color: COL.sub });
     /* 法則の文は長いので、帯の右端からはみ出さない大きさまで小さくする */
     var size = 12;
     ctx.save();
     ctx.font = 'bold ' + size + 'px ' + FONT;
-    while (size > 8.5 && ctx.measureText(String(ln[1])).width > W - 68) {
+    while (size > 8.5 && ctx.measureText(String(ln[1])).width * Math.min(labK(), 1.1) > W - 76) {
       size -= 0.5;
       ctx.font = 'bold ' + size + 'px ' + FONT;
     }
     ctx.restore();
-    label(ctx, ln[1], 60, y, { align: 'left', size: size, bold: true, color: COL.ink });
+    label(ctx, ln[1], 60 + (labK() > 1 ? 6 : 0), y, { align: 'left', size: size, kmax: 1.1, bold: true, color: COL.ink });
   });
 }
 
@@ -362,6 +363,12 @@ function gravArrow(ctx, fx, fy, tx, ty, L, lab, labSide) {
 function velArrow(ctx, x, y, vx, vy, sc, lab, dxl, dyl) {
   var L = Math.hypot(vx, vy) * sc;
   if (L < 2) return;
+  /* ★力の矢印と同じ線の上に来るとき（まっすぐ落ちる・上がるなど）は、上へ少しはなして描く★ 重なると、どちらも読めないため */
+  var ux = vx * sc / L, uy = -vy * sc / L, up = 0, sx = ux > 0 ? uy : -uy, sy = ux > 0 ? -ux : ux;
+  _fArrows.forEach(function (a) {
+    if (a.cat !== 'V' && Math.hypot(a.x - x, a.y - y) < 4) up = Math.max(up, 13 * clamp((Math.abs(a.ux * ux + a.uy * uy) - 0.93) / 0.06, 0, 1));
+  });
+  x += sx * up; y += sy * up;
   var ex = x + vx * sc, ey = y - vy * sc;
   arrow(ctx, x, y, ex, ey, 'vel');
   if (lab) label(ctx, lab, ex + (dxl === undefined ? 10 : dxl), ey + (dyl === undefined ? -10 : dyl),

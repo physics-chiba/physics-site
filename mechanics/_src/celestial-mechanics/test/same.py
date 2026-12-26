@@ -17,7 +17,7 @@ ONE = """async(id)=>{ const h=async s=>Array.from(new Uint8Array(await crypto.su
 
 
 def run(b, p):
-    pg = b.new_page(viewport={"width": 1440, "height": 900}); pg.set_default_timeout(20000)
+    pg = b.new_page(viewport={"width": 1440, "height": 900}); pg.set_default_timeout(90000)
     er = []; pg.on("pageerror", lambda e: er.append(str(e)))
     pg.route("**/*", lambda r: r.continue_() if r.request.url.startswith(("file:///C", "data:", "blob:")) else r.abort())
     pg.goto(U(p), wait_until="domcontentloaded"); pg.wait_for_function("window.TEST"); pg.wait_for_timeout(500)

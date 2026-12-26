@@ -43,13 +43,14 @@
      ★アドレスが無いときだけ★ヒーローから見せる。 */
   if (hashGiven) {
     requestAnimationFrame(function () {
-      requestAnimationFrame(function () { scrollSimIntoView(hp.id); });
+      requestAnimationFrame(function () { if (_goNo === 0) scrollSimIntoView(hp.id); });
     });
   }
 
-  window.addEventListener('hashchange', function () {
+  window.addEventListener('hashchange', function (ev) {
     if (st._skipHash) { st._skipHash = false; return; }
-    var q = parseHash(location.hash);
+    /* 知らせが届くまでに古い予約がアドレスを書きかえることがあるので、知らせの中のアドレスを使う */
+    var q = parseHash(ev && ev.newURL && ev.newURL.indexOf('#') >= 0 ? ev.newURL.slice(ev.newURL.indexOf('#')) : location.hash);
     if (!DEFS[q.id]) return;
     /* ★いまの節と同じアドレスでも送る★（2026-12-12）
        ヒーローを見ているあいだも st.cur は最初の節（m1-1）なので、
@@ -57,8 +58,9 @@
     {
       gotoSim(q.id);
       /* ★描き直すと高さが変わるので、もう一度そろえ直す★ */
+      var no = _goNo;
       requestAnimationFrame(function () {
-        requestAnimationFrame(function () { scrollSimIntoView(q.id); });
+        requestAnimationFrame(function () { if (no === _goNo) scrollSimIntoView(q.id); });
       });
     }
   });

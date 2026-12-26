@@ -110,11 +110,11 @@ function gvWell(ctx, cam, Ms, side, W, H) {
         ctx.beginPath(); ctx.moveTo(pp.x, pp.y - 4); ctx.lineTo(pp.x, pp.y + 4); ctx.stroke();
         ctx.restore();
         if (sg > 0) label(ctx, fmt(rr / 1000, 0) + '千 km', pp.x, pp.y - 12,
-          { size: 9.5, color: COL.dim });
+          { size: 9.5, kmax: 1, color: COL.dim });
       });
     });
     label(ctx, 'r →', gvPt(cam, Ms, RMAX, 0, 0).x - 4, gvPt(cam, Ms, 0, 0, 0).y - 12,
-      { size: 10.5, color: COL.dim, align: 'right' });
+      { size: 10.5, kmax: 1, color: COL.dim, align: 'right' });
     /* ★たて軸（U）を書く★ ふつうの U–r グラフとして読めるように、
        0 を上にした目もりつきの軸を左はしに立てる。 */
     (function () {
@@ -187,7 +187,7 @@ function gvKindLegend(ctx, kind, trap) {
     { name: '放物線', note: 'E = 0', col: COL.para, dash: [8, 5], on: kind === 'para' },
     { name: '双曲線', note: 'E > 0', col: COL.hyper, dash: [12, 4, 3, 4], on: kind === 'hyper' }
   ];
-  var x0 = 8, y0 = 8, w = 196, h = 20 + rows.length * 17;
+  var x0 = 8, y0 = 8, w = labK() > 1 ? 232 : 196, h = 20 + rows.length * 17;
   ctx.save();
   ctx.fillStyle = 'rgba(255,255,255,.90)';
   ctx.strokeStyle = COL.grid; ctx.lineWidth = 1;
@@ -306,6 +306,7 @@ DEFS['m2-2'] = {
     '反発力が生じる理由は、この図の<b>すりばちが「山」になる</b>と思えば説明可能です。' +
     '詳しくは<b>電場や等電位線</b>を教科書で読んでみてください。',
   cw: 560, ch: 620,
+  cvnote: '※ 力の矢印の長さは、強い弱いが分かるように縮めて描いています（力の大きさに比例していません）。',
   drag3d: true,
   cam3d: { az: 0, el: 0, zoom: 1 },     /* 既定は「真横から」＝ふつうの U–r グラフ */
   /* ★上の軌道の図と、下のすりばちの図で、別々にチェックを持たせる★
@@ -617,14 +618,14 @@ DEFS['m2-2'] = {
          きょり dls は逆に短くなるので、上限にぶつかって
          「r₀ を 8000 km より近くしても矢印が長くならない（むしろ短くなる）」
          という状態になっていた（先生の指摘）。
-         → 上限 96 px にゆっくり近づく形（飽和する式）にして、
+         → 上限 61 px にゆっくり近づく形（飽和する式）にして、
            スライドバーの範囲（7000〜15000 km）では上限にぶつからないようにした。
            r₀ = 10000 km・M = 1 のときちょうど 44 px になるように定数を選んである。 */
       if (s.o.showF) {
         var Fm = P.grav.gm(v.Ms) / (q.r * q.r);
         var Fref = P.grav.gm(1.0) / (10000 * 10000);
         var fr = Fm / Fref;
-        var FL = clamp(61 * fr / (fr + 1.01), 8, Math.max(12, dls - 4));
+        var FL = Math.max(8, 61 * fr / (fr + 1.01))   /* 上は 61px に近づくだけ。中心までの距離では切らない（近づくほど長い、を守る） */;
         gravArrow(ctx, px, py, cx, cy, FL, '', 1);
         /* 数字は矢印の「横」に出す。矢じりのそばに置くと、地球の絵に重なって読めない */
         (function () {
@@ -642,7 +643,7 @@ DEFS['m2-2'] = {
         velArrow(ctx, px, py, q.vx, q.vy, vsc, 'v', 14, 15);
       }
       planetShape(ctx, px, py, 5.6, '#c7ced6');
-      label(ctx, '人工衛星', px - nx * 19, py - ny * 19,
+      if (!(m22Trap(v) && t > DEFS['m2-2'].tEnd(v) * 0.985)) label(ctx, '人工衛星', px - nx * 19, py - ny * 19,
         { size: 11, bold: true, color: COL.ink });
       /* ★初速度 0 のときは、谷底に着いたら「出てこれない！」と言う★
          ここで止めないと、計算上は谷底ではね返って戻ってきてしまい、
@@ -653,7 +654,7 @@ DEFS['m2-2'] = {
       }
     } else {
       /* ★3文字ぶんほど右へ★（先生の指示）左の凡例のカードとぶつかっていたため */
-      bubble(ctx, '人工衛星は画面の外へ出ていきました', W / 2 + 38, 74,
+      bubble(ctx, '人工衛星は画面の外へ出ていきました', W / 2 + 38, labK() > 1 ? 130 : 74,
         { size: 12.5, bg: '#ffffff', border: orbColor(o.kind), color: orbColor(o.kind) });
     }
     gvKindLegend(ctx, o.kind, m22Trap(v));
@@ -732,8 +733,11 @@ DEFS['m2-2'] = {
         var Fw = P.grav.gm(v.Ms) / (rr * rr);
         var Fw0 = P.grav.gm(1.0) / (10000 * 10000);
         var dR = clamp(Fw / Fw0 * 4200, 1200, rr * 0.85);
-        var f = (rr - dR) / rr;
-        var pF = gvPt(cam, v.Ms, q.x * f, q.y * f, P.grav.Uwell(v.Ms, rr - dR));
+        var tipF = function () { var f = (rr - dR) / rr; return gvPt(cam, v.Ms, q.x * f, q.y * f, P.grav.Uwell(v.Ms, rr - dR)); };
+        /* 向きは斜面にそう向き、長さは上の軌道の図と同じ決め方（近いほど長い。最大 61px）。
+           谷の底の近くでは、図の下へ続いていくように描く */
+        var pF = tipF(), fw = Fw / Fw0, dF = Math.hypot(pF.x - pBall.x, pF.y - pBall.y) || 1, LF = Math.max(12, 61 * fw / (fw + 1.01));
+        pF = { x: pBall.x + (pF.x - pBall.x) / dF * LF, y: pBall.y + (pF.y - pBall.y) / dF * LF };
         arrow(ctx, pBall.x, pBall.y, pF.x, pF.y, 'force');
         label(ctx, 'F', (pBall.x + pF.x) / 2, (pBall.y + pF.y) / 2 - 12,
           { size: 11.5, color: COL.force, bold: true });
@@ -1075,7 +1079,7 @@ DEFS['m2-1'] = {
       /* 長さの上限は「2天体の間の 0.92」まで。相手の天体を突きぬけると、
          どちらの天体が受けている力なのか分からなくなるため。 */
       var sep = Math.hypot(p2.x - p1.x, p2.y - p1.y);
-      var L = clamp(14 + 96 * LG, 5, Math.min(150, sep * 0.92));
+      var L = clamp((14 + 96 * LG) * Math.pow(o.a / q.r, 0.6), 5, Math.min(150, (vw.X(o.a * (1 - o.e)) - vw.X(0)) * 0.92))   /* 近いほど少し長い */;
       /* F の文字は、天体の名前と反対がわ（距離 r と同じがわ）に出す */
       gravArrow(ctx, p1.x, p1.y, p2.x, p2.y, L, 'F', -1);
       gravArrow(ctx, p2.x, p2.y, p1.x, p1.y, L, 'F', 1);
@@ -1478,7 +1482,7 @@ DEFS['m2-3'] = {
           farEnough ? ('F/m = ' + fmt(Fnow * 1000, 2) + ' m/s²') : '', 1);
       }
       if (s.o.showV) {
-        var vsc = 46 / Math.max(1e-9, o.v0);
+        var vsc = 46 / Math.sqrt(M23.GM / M23.R);      /* 円軌道の速さで 46px。k を上げると矢印も長くなる */
         /* 速さの文字は矢印の先の「下」に出す。上に出すと「人工衛星」の名前と重なる */
         velArrow(ctx, px, py, q.vx, q.vy, vsc, 'v = ' + fmt(q.v, 2) + ' km/s', 10, 16);
       }
@@ -1711,9 +1715,10 @@ DEFS['m2-4'] = {
     '運動方程式 $m\\dfrac{v^2}{r} = G\\dfrac{mM}{r^2}$ から <b>$v = \\sqrt{\\dfrac{GM}{r}} = \\sqrt{\\dfrac{GM}{R+h}}$</b>。' +
     'つまり<b>高いところほど、ゆっくり回る</b>（$h$ が大きいほど $v$ は小さい）。<br>' +
     '周期は $T = \\dfrac{2\\pi r}{v} = 2\\pi\\sqrt{\\dfrac{(R+h)^3}{GM}}$。' +
-    'これを $T = 1$ 日（正しくは 23 時間 56 分＝恒星日）遠いて解くと ' +
+    'これを $T = 1$ 日（正しくは 23 時間 56 分＝恒星日）と置いて解くと ' +
     '<b>r = 42164 km（地表からの高度 h = 35793 km）</b>。日本の「ひまわり」もこの高さにいます。',
   cw: 560, ch: 420,
+  cvnote: '※ 力の矢印の長さは、強い弱いが分かるように縮めて描いています（力の大きさに比例していません）。',
   loop: true,
   /* 万有引力は「人工衛星が受けるぶんだけ」を出す（地球が受ける反作用は描かない）。
      運動方程式 mv²/r = GmM/r² の左辺（円運動）と右辺（万有引力）を結びつけるため。 */
@@ -1876,15 +1881,14 @@ DEFS['m2-4'] = {
     planetShape(ctx, sx, sy, 5.4, '#c7ced6');
     label(ctx, '人工衛星', sx, sy - 13, { size: 10.5, color: COL.ink });
     /* 人工衛星が受ける万有引力（かならず地球の中心を向く＝向心力）。
-       長さは力の大きさに比例させる（高度 300 km で 62px）。
        高度を上げると短くなるのに、円運動はゆっくりになるので落ちてこない。 */
     if (s.o.showF) {
       var Fm = P.m24.GM / (r * r);                     /* [km/s²]（単位質量あたり） */
-      /* 長さは力の大きさに比例（高度 400 km で 46px）。ただし
-         「地球の中心を通りこさない」ように、衛星から中心までの 0.92 までで止める。 */
+      /* ★長さは力の平方根に合わせて縮める★（千葉さん 2026-12-26）高度 400 km で 25px、静止軌道で 11px。
+         力に比例させると静止軌道で 1px になって消え、上下限で切ると高度を上げても長さが変わらなかった。 */
       var Fref = P.m24.GM / Math.pow(P.m24.R + 400, 2);
       var dSat = Math.hypot(sx - cx, sy - cy);
-      var FL = clamp(Fm * (46 / Fref), 8, Math.max(10, dSat * 0.92));
+      var FL = 8 + 17 * Math.sqrt(Fm / Fref);
       gravArrow(ctx, sx, sy, cx, cy, FL, 'F/m = ' + fmt(Fm * 1000, 2) + ' m/s²', -1);
     }
     if (s.o.showV) {
@@ -1899,7 +1903,7 @@ DEFS['m2-4'] = {
 
     drawClock(ctx, W, 't = ' + fmt(t / 3600, 2) + ' 時間');
     label(ctx, '周期 T = ' + fmt(T / 3600, 2) + ' 時間　／　地球の自転 = 23.93 時間',
-      10, H - 12, { align: 'left', size: 11, color: COL.sub });
+      10, H - 12, { align: 'left', size: 11, kmax: 1.1, color: COL.sub });
     if (hintOn(s, t)) {
       var diff = Math.abs(T - P.m24.TDAY) / P.m24.TDAY;
       label(ctx, diff < 0.01 ? '衛星は地上の同じ地点の真上から動かない＝静止衛星'
@@ -2019,7 +2023,7 @@ DEFS['m2-5'] = {
     '$\\delta = 2\\arcsin(1/\\varepsilon)$ だけ曲がります。' +
     '<div class="colh">2. 太陽から見ると速さが変わる</div>' +
     '太陽から見た速度は<b>「惑星の速度」＋「惑星から見た速度」</b>のベクトルの足し算です。' +
-    '後ろの足す向きが変わるので、<b>合計の大きさが変わります</b>。' +
+    '足す向きが変わるので、<b>合計の大きさが変わります</b>。' +
     'つまり<b>「どこから見るか」を変えただけ</b>で、速さの見え方が変わるのです。' +
     '<div class="colh">3. では、エネルギーはどこから？</div>' +
     '<b>惑星の公転の運動エネルギーです。</b>探査機が引っぱられるとき、' +

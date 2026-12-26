@@ -17,7 +17,7 @@
 - ソースの zip は `Claude outputs/<ページ名>_src.zip` にある。`_src_rN.zip` は前の版の控え。
 - `Claude outputs/` は GitHub に上げていないので、zip はもう 1 台の PC には届かない。
   **そのページを次に直すときに `_src/<ページ名>/` に広げてから直す**（`../../CLAUDE.md` §3 の「移す途中の決まり」）。移したら zip は更新しない。
-- zip が無いページ（運動量・慣性力・天体）は、直す前にソースの場所を千葉さんに聞く。
+- zip が無いページ（運動量・慣性力）は、直す前にソースの場所を千葉さんに聞く。
 
 ## 図の約束
 
@@ -53,7 +53,7 @@
 | `rotation-box_tip-or-slip.html` | 箱の回転　～傾くのが先かすべるのが先か～ | rigid と同じ | 上のとおり。単独では直さない |
 | `circular-motion.html` | 円運動 | `#1-1`、`#mode1` | |
 | `inertia-force.html` | 慣性力 | `#1-1`、`#mode1` | ソースの zip が無い。直す前に場所を千葉さんに聞く |
-| `celestial-mechanics.html` | 万有引力・ケプラーの法則と天体物理学 | `#m1-1` の形（配布済み）。後ろに `!`・`?` で設定をつけたものも読む | ソースの zip が無い。各タブ最初の節（`#m1-1` など）の着地は 12/13 に直した |
+| `celestial-mechanics.html` | 万有引力・ケプラーの法則と天体物理学 | `#m1-1` の形（配布済み）。後ろに `!`・`?` で設定をつけたものも読む | 12/27 に今のデザインへ直した。ソースは `_src/celestial-mechanics/`。画面の番号とアドレスの番号がちがう（1-1 は `#m1-2` など。README.md に一覧） |
 | `fluid-force.html` | 流体から受ける力 | `#1-1`〜`#3-1` | ソースは `fluid-force_src.zip`（＝r18） |
 | `slope-drills_kadai.html` | 斜面ドリル　～物理基礎の力学の最重要項目の確認～ | `#A`〜`#H`（`#1-1`〜`#1-8` と `#G2`→H も読む） | `slope-drills_kadai_files/` の PDF を読むので、フォルダごと置く（1 枚の HTML の例外） |
 | `conservation-quiz-basic.html`／`-advanced.html` | 運動量保存則と力学的エネルギー保存則の適用範囲（advanced は「難関大受験編」） | `#q1`〜（basic は `#q15`、advanced は `#q10` まで）、advanced は `#advbox` も（配布済み。変えない）。basic は 12/26 に 18 問になり、問の番号とアドレスの番号がちがう（問 11 は `#q9` など。足した問は `#q8b`・`#q8c`・`#q14b`） | 12/26 に単振動のデザインへ移した。2 枚とも `_src/conservation-quiz/` から作る |

@@ -689,7 +689,7 @@ DEFS['m1-2'] = {
       'つまり<b>「半長軸に対して、焦点が中心からどれだけずれているか」の割合</b>。' +
       '$\\varepsilon = 0$ なら2つの焦点が重なって<b>円</b>、' +
       '$\\varepsilon$ が 1 に近いほど<b>細長い</b>楕円になる。<br>' +
-      '短半軸は $b = a\\sqrt{1-\\varepsilon^2}$、近日点は $a(1-\\varepsilon)$、遠日点は $a(1+\\varepsilon)$。<br>' +
+      '半短軸は $b = a\\sqrt{1-\\varepsilon^2}$、近日点は $a(1-\\varepsilon)$、遠日点は $a(1+\\varepsilon)$。<br>' +
       '<span class="mini">※ 焦点を原点にとると $r=\\dfrac{a(1-\\varepsilon^2)}{1+\\varepsilon\\cos\\theta}$ '
       + 'と書ける（これが「楕円軌道の式」）。$\\varepsilon=1$ で放物線、$\\varepsilon>1$ で双曲線になる。</span>',
     draw: function (ctx, s, t, W, H) { m12DrawMath(ctx, s, t, W, H); }
@@ -1112,7 +1112,7 @@ function m14Pick(v) {
 DEFS['m1-4'] = {
   id: 'm1-4', mode: 1, tab: '1-3 第3法則（T²/a³=一定）',
   desc: function () {
-    return CENTER() + 'のまわりを回る、軌道の大きさがちがう天体を同時に動かします。' +
+    return CENTER() + 'のまわりを回る、軌道の大きさが違う天体を同時に動かします。' +
       TODO('図の中の天体をクリックして、周期 $T$・半長軸 $a$・$T^2/a^3$（＝ $K$）を見比べよう。');
   },
   legendKeys: ['sun', 'orbit'],
@@ -1530,7 +1530,7 @@ DEFS['m1-5'] = {
   visFocus: 'S',                    /* まだ押していないうちは、オレンジで脈打たせて誘導する */
   vars: [
     {
-      k: 'k', label: '近地点の速さ $v_0=\\sqrt{k\\,GM/r_0}$ の $k$', unit: '',
+      k: 'k', label: 'はじめの速さ $v_0=\\sqrt{k\\,GM/r_0}$ の $k$', unit: '',
       /* ★説明は1行に収めること★（長いとスライドバーの欄がふくらんで読みにくくなる） */
       hint: '<b>円軌道の速さの $\\sqrt{k}$ 倍</b>という意味（2-1・2-2 と同じ）',
       min: 1.0, max: 1.9, step: 0.1, dec: 1, def: 1.0

@@ -81,8 +81,10 @@ function prep(cv, w, h) {
 /* 力の矢印が同じ作用点で重なったとき、少しだけずらして両方見えるようにする。
    キャンバスを描き直すたびに prep() がリセットする。 */
 var _fArrows = [];
+var LB_MOVE = [7, 11, 15, 20, 26, 33];
+var _ars = [];              /* いまの図に描いた力・速度の矢印の場所（文字がよけるのに使う） */
 var _lbs = [];              /* いまの図に描いた文字の場所（labelFree が重なりをよけるのに使う） */
-function resetArrowOverlap() { _fArrows.length = 0; _lbs.length = 0; }
+function resetArrowOverlap() { _fArrows.length = 0; _lbs.length = 0; _ars.length = 0; }
 function arrowShift(x1, y1, ux, uy, len, k) {
   var step = 5.5 * k, n = 0, i;
   for (i = 0; i < _fArrows.length; i++) {
@@ -118,7 +120,7 @@ function drawEqualTicks(ctx) {
       if (a.len < 19) continue;                           /* 短すぎる矢印には付けない */
       var g = null;
       for (j = 0; j < groups.length; j++) {
-        if (Math.abs(groups[j].len - a.len) <= 0.8) { g = groups[j]; break; }
+        if (Math.abs(groups[j].len - a.len) <= (cat === 'V' ? 0.15 : 0.8)) { g = groups[j]; break; }
       }
       if (!g) { g = { len: a.len, cat: a.cat, items: [] }; groups.push(g); }
       g.items.push(a);
@@ -167,6 +169,13 @@ function arrow(ctx, x1, y1, x2, y2, kind, scale, col) {
       x: x1, y: y1, ux: ux, uy: uy, len: len, cat: 'V',
       color: (kind === 'velx') ? COL.velx : ((kind === 'vely') ? COL.vely : COL.vel)
     });
+  }
+  if (kind === 'force' || kind === 'vel') {
+    var tf = ctx.getTransform(), n = Math.max(2, Math.ceil(len / 9)), i;
+    if (tf.b === 0) for (i = 0; i <= n; i++) {
+      var hw = i >= n - 1 ? 5 : 2.5, ax = x1 + dx * i / n, ay = y1 + dy * i / n;
+      _ars.push([(ax - hw) * tf.a / 2 + tf.e / 2, (ay - hw) * tf.d / 2 + tf.f / 2, (ax + hw) * tf.a / 2 + tf.e / 2, (ay + hw) * tf.d / 2 + tf.f / 2]);
+    }
   }
   var head = (kind === 'dim' ? 8 : (kind === 'vel' || kind === 'comp' || kind === 'velcomp' || kind === 'velx' || kind === 'vely' ? 10 : 12)) * k;
   if (head > len * 0.8) head = len * 0.8;
@@ -231,9 +240,11 @@ function splitSub(text) {
 }
 
 /* canvas の文字。添え字（v_0 など）に対応し、canvas の外にはみ出さないように寄せる */
+/* スマホでは 560px の図を 0.58 倍に縮めて出すので、字だけ大きめに描く（もとのままだと 6px ほどで読めない） */
+function labK() { return (typeof WINW !== 'undefined' && WINW < 600 && CVW > 500) ? 1.32 : 1; }
 function label(ctx, text, x, y, opt) {
   opt = opt || {};
-  var size = opt.size || 13;
+  var size = (opt.size || 13) * Math.min(labK(), opt.kmax || 9);        /* kmax … スマホで大きくする割合の上限 */
   var bold = opt.bold ? 'bold ' : '';
   var mainFont = bold + size + 'px ' + FONT;
   var subFont = bold + (size * 0.72).toFixed(1) + 'px ' + FONT;
@@ -249,6 +260,12 @@ function label(ctx, text, x, y, opt) {
     segs[i].w = ctx.measureText(segs[i].s).width;
     tw += segs[i].w;
   }
+  if (labK() > 1 && !opt.kmax && tw > CVW - 16 && opt.clamp !== false && !opt._fit) {     /* スマホで大きくして入らないときは、入る大きさまで戻す */
+    ctx.restore();
+    var o2 = {}; Object.keys(opt).forEach(function (k) { o2[k] = opt[k]; });
+    o2._fit = true; o2.size = (opt.size || 13) * (CVW - 16) / tw;
+    label(ctx, text, x, y, o2); return;
+  }
   var al = opt.align || 'center';
   var left = al === 'right' ? x - tw : (al === 'left' ? x : x - tw / 2);
   if (CVW > 0 && opt.clamp !== false) {
@@ -256,7 +273,36 @@ function label(ctx, text, x, y, opt) {
     else if (left + tw > CVW - 4) left = Math.max(4, CVW - 4 - tw);
     if (y < 9) y = 9; else if (y > CVH - 7) y = CVH - 7;
   }
-  _lbs.push([left, y - size * 0.6, left + tw, y + size * 0.6]);
+  /* ★先に描いた字と重なるときだけ、少しずらす★（重ならないときは、指定した場所のまま） */
+  var tf = ctx.getTransform(), kx = tf.a / 2, ky = tf.d / 2;
+  var boxAt = function (l, yy) {
+    return [l * kx + tf.e / 2, (yy - size * 0.6) * ky + tf.f / 2, (l + tw) * kx + tf.e / 2, (yy + size * 0.6) * ky + tf.f / 2];
+  };
+  var hit = function (b) {
+    var a = 0;
+    _lbs.forEach(function (q) {
+      var ox = Math.min(b[2], q[2]) - Math.max(b[0], q[0]) - 1, oy = Math.min(b[3], q[3]) - Math.max(b[1], q[1]) - 1.5;
+      if (ox > 0 && oy > 0) a += ox * oy;
+    });
+    _ars.forEach(function (q) {                    /* 矢印を隠すのもさける（文字どうしよりは軽く数える） */
+      var ox = Math.min(b[2], q[2]) - Math.max(b[0], q[0]), oy = Math.min(b[3], q[3]) - Math.max(b[1], q[1]) - 1.5;
+      if (ox > 0 && oy > 0) a += ox * oy * 0.5;
+    });
+    return a;
+  };
+  if (opt.fix !== true && tf.b === 0 && hit(boxAt(left, y)) > 2) {
+    var bst = hit(boxAt(left, y)) + 12, bl = left, by = y;
+    LB_MOVE.forEach(function (m) {
+      [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(function (g) {
+        var l2 = left + g[0] * m * 1.6, y2 = y + g[1] * m, sc;
+        if (CVW > 0 && (l2 < 4 || l2 + tw > CVW - 4 || y2 < 9 || y2 > CVH - 7)) return;
+        sc = hit(boxAt(l2, y2)) + m * (g[0] && g[1] ? 1.4 : 1);
+        if (sc < bst) { bst = sc; bl = l2; by = y2; }
+      });
+    });
+    left = bl; y = by;
+  }
+  _lbs.push(boxAt(left, y));
   var cx, sy;
   if (opt.halo !== false) {                 /* まず白フチを全部描く */
     ctx.strokeStyle = opt.haloColor || 'rgba(255,255,255,.92)';
@@ -285,7 +331,7 @@ function label(ctx, text, x, y, opt) {
 /* 文字を、ほかの文字・自分の矢印と重ならない場所に置く。cands＝[[x, y, align], …]（前にあるものほど優先）。
    ★動かない文字を先に描いてから呼ぶこと★ avoid＝よけたい四角 [x0, y0, x1, y1] の配列（なくてもよい） */
 function labelFree(ctx, text, cands, opt, avoid) {
-  var size = opt.size || 13, w, best = null, bs = 1e9, all = _lbs.concat(avoid || []);
+  var size = (opt.size || 13) * labK(), w, best = null, bs = 1e9, all = _lbs.concat(avoid || []);
   ctx.save(); ctx.font = (opt.bold ? 'bold ' : '') + size + 'px ' + FONT; w = ctx.measureText(String(text)).width; ctx.restore();
   cands.forEach(function (c, i) {
     var x0 = c[2] === 'right' ? c[0] - w : (c[2] === 'left' ? c[0] : c[0] - w / 2), h = size * 0.6, sc = i * 0.01;
@@ -296,6 +342,7 @@ function labelFree(ctx, text, cands, opt, avoid) {
     if (sc < bs) { bs = sc; best = c; }
   });
   var o = {}; Object.keys(opt).forEach(function (k) { o[k] = opt[k]; }); o.align = best[2] || 'center';
+  o.fix = true;
   label(ctx, text, best[0], best[1], o);
 }
 
@@ -589,8 +636,9 @@ function bubble(ctx, text, x, y, opt) {
   opt = opt || {};
   var up = !!opt.up;
   ctx.save();
-  ctx.font = 'bold ' + (opt.size || 14) + 'px ' + FONT;
-  var w = ctx.measureText(text).width + 18, h = (opt.size || 14) + 14;
+  var fs = (opt.size || 14) * labK();
+  ctx.font = 'bold ' + fs + 'px ' + FONT;
+  var w = ctx.measureText(text).width + 18, h = fs + 14;
   var bx = x - w / 2, by = up ? y : (y - h);
   var ty = up ? by : (by + h);          /* しっぽの根もとの辺 */
   var tip = up ? (y - 8) : (y + 8);     /* しっぽの先 */
@@ -721,6 +769,16 @@ function originMark(ctx, px, py, ox, oy) {
     { size: AX.name + 2, bold: true, color: AX.col });
 }
 
+/* きざみ s を丸めずに書くのに要る小数のけた数（0.25 → 2、2.5 → 1、5 → 0）。
+   けたが足りないと、0.25 が「0.3」、2.5 が「3」と書かれて、目盛りの位置と数字が合わない。 */
+function stepDec(s) {
+  for (var d = 0; d < 8; d++) {
+    var q = s * Math.pow(10, d);
+    if (Math.abs(q - Math.round(q)) < 1e-6 * q) return d;
+  }
+  return 8;
+}
+
 /* 軸を1本ひく（すべての図で共通）。
    P(値)→{x,y} 画面座標、nrm＝目盛りの数字を置く向き（単位ベクトル）、
    sign>0 で「値が増える向き」が正。opt.numDec で小数桁を固定できる。 */
@@ -739,7 +797,7 @@ function axisLine(ctx, P, lo, hi, nrm, name, sign, opt) {
   var tip = sg > 0 ? pHi : pLo;
   var tx = ux * sg, ty = uy * sg;
   arrowHead(ctx, tip.x + tx * AX.head, tip.y + ty * AX.head, tx, ty, AX.col);
-  var dec = opt.numDec !== undefined ? opt.numDec : (s < 1 ? 1 : 0);
+  var dec = opt.numDec !== undefined ? opt.numDec : stepDec(s);
   for (i = Math.ceil(lo / s) * s; i <= hi + 1e-9; i += s) {
     if (Math.abs(i) < 1e-9) continue;
     var p = P(i);

@@ -279,8 +279,9 @@ function buildToc() {
          ★描き直すと高さが変わるので、2コマ待ってからもう一度そろえ直す★ */
       scrollSimIntoView(id);
       if (window.requestAnimationFrame) {
+        var no = _goNo;
         requestAnimationFrame(function () {
-          requestAnimationFrame(function () { scrollSimIntoView(id); });
+          requestAnimationFrame(function () { if (no === _goNo) scrollSimIntoView(id); });
         });
       }
     });
@@ -321,6 +322,25 @@ function scrollSimIntoView(sid) {
   st.cur = sid;
   st._lockUntil = Date.now() + 800;
   quietHash();                 /* アドレスも飛んだ先にそろえる（2026-12-12） */
+  keepPlace(sid);
+}
+/* ★飛んだあとに上の節の高さが変わっても、見出しの位置を保つ★（2026-12-27）
+   式の書体が届くと高さが計算し直され、幅 360px 以下では見出しが 700px も下へずれていた。
+   6 秒のあいだだけ（遅い端末では書体が 2 秒ほどおくれて届く）。生徒が触ったら（スクロール・タップ・キー）すぐやめる。 */
+var _keep = null, _keepOn = false;
+function keepPlace(sid) {
+  _keep = { id: sid, until: Date.now() + 6000 };
+  if (_keepOn || !window.ResizeObserver || !$('simhost')) return;
+  _keepOn = true;
+  new ResizeObserver(function () {
+    var e = _keep && Date.now() < _keep.until && secEl(_keep.id);
+    if (!e) return;
+    var y = e.getBoundingClientRect().top + window.pageYOffset - tabBarH() - 10;
+    if (Math.abs(y - window.pageYOffset) > 1) { window.scrollTo(0, Math.max(0, y)); st._lockUntil = Date.now() + 800; }
+  }).observe($('simhost'));
+  ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (n) {
+    window.addEventListener(n, function () { _keep = null; }, { passive: true, capture: true });
+  });
 }
 
 function buildTabsFull() {
@@ -344,6 +364,8 @@ function buildTabsFull() {
 
 /* モードを切りかえて、そのモードの一番上（章の扉）へスクロールする */
 function gotoMode(mi) {
+  _goNo++;
+  _keep = null;                /* 前の飛び先を保つのをやめる */
   if (mi === st.mode && secEl(modeIds()[0])) { scrollModeTop(); return; }
   st.mode = mi;
   st.cur = modeIds()[0];
@@ -2237,7 +2259,11 @@ function syncHash() {
 
 /* ★縦つなぎなので「そのシムまでスクロールする」が仕事★（2026-10-21）
    別のモードのシムなら、まずモードを組み立て直してから飛ぶ。 */
+/* 飛ぶたびに 1 増やす。「2 コマ待ってそろえ直す」予約が、あとの移動を取り消さないようにするための番号 */
+var _goNo = 0;
 function gotoSim(id) {
+  _goNo++;
+  _keep = null;                /* 前の飛び先を保つのをやめる */
   if (!DEFS[id]) return;
   st.flashRes = null;          /* シムを変えたら、強調はいったん消す */
   var mi = modeOf(id);
