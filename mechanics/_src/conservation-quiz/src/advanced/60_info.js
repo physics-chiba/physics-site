@@ -2,7 +2,7 @@
 const QUIZ = {
   elastic:2,      /* 要点カード「弾性衝突」の行き先の問 */
   file:"mechanics/conservation-quiz-advanced.html",
-  sub:"難関大受験編", en:"Conservation Laws",
+  sub:"難関大受験編", subRed:true, en:"Conservation Laws",
   lead:'<b>どこまでを「系」とみなすか</b>が重要。2 つの保存則がそれぞれ成り立つかどうかを、力の図をかいて自分で判断しよう。',
   goal:'このページは、<b>共通テストで満点をねらう人・二次試験で難関大を受験するつもりの人</b>のための応用編である。<b>基本編のページ</b>で身につけた「内力か外力か」「保存力か非保存力か」の判断を、<b>台車の中の振動・壁とつながれたばね・斜めの衝突・円運動・天体・原子核</b>といった、ひとひねりある場面に広げていく。</p><p><b>どこまでを「系」とみなすか</b>が重要。2 つの保存則がそれぞれ成り立つかどうかを、力の図をかいて自分で判断できるようになることが、このページの目的である。',
   target:'ここが全問満点なら、<b>共通テストは高得点</b>。二次試験で難関大に挑む土台ができています。',
@@ -22,6 +22,6 @@ const MODES = [
   { id:"mode1", name:"ばね・斜め台", short:"問1〜4", en:"Springs and Inclined Blocks", qs:[1,2,3,4] },
   { id:"mode2", name:"円運動・天体・投射", short:"問5〜8", en:"Circular Motion, Orbits and Projectiles", qs:[5,6,7,8] },
   { id:"mode3", name:"原子", short:"問9・10", en:"Atomic Physics", qs:[9,10] },
-  { id:"mode4", name:"重心の運動", short:"重心", en:"Motion of the Center of Mass", qs:[], html:()=>ADV_HTML,
+  { id:"mode4", name:"重心の運動の解説＜重要＞", short:"重心", en:"Motion of the Center of Mass", qs:[], html:()=>ADV_HTML,
     toc:[["advbox","上級者向けの解説　― すべては 2 つの法則に行きつく ―"],["cmlab","重心ミニ実験室"],["advlinks","もっと知りたい人へ（参考サイト）"]] }
 ];
