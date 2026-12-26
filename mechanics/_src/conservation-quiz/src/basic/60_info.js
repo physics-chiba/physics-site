@@ -1,5 +1,6 @@
 /* 基本編：題名・章の分け方・短い題（80_page.js が読む） */
 const QUIZ = {
+  elastic:1,      /* 要点カード「弾性衝突」の行き先の問 */
   file:"mechanics/conservation-quiz-basic.html",
   sub:"基本編", en:"Conservation Laws",
   lead:'2 つの保存則は「いつでも使える」わけではない。<b>どんなときに運動量が保存され、どんなときに力学的エネルギーが保存されるのか</b>を、具体的な場面ごとに判断しよう。',

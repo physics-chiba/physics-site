@@ -1,5 +1,6 @@
 /* 難関大受験編：題名・章の分け方・短い題（80_page.js が読む） */
 const QUIZ = {
+  elastic:2,      /* 要点カード「弾性衝突」の行き先の問 */
   file:"mechanics/conservation-quiz-advanced.html",
   sub:"難関大受験編", en:"Conservation Laws",
   lead:'<b>どこまでを「系」とみなすか</b>が重要。2 つの保存則がそれぞれ成り立つかどうかを、力の図をかいて自分で判断しよう。',

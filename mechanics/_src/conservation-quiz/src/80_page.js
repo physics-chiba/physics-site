@@ -68,7 +68,7 @@ function buildPage(){
   $id("hero").innerHTML='<div class="hero-in"><div class="hero-top"><nav class="crumbs" aria-label="現在地"><a class="crumb-home" href="'+SITE_HOME+'" title="楽楽（らくらく）高校物理のトップページへ">'+ATOM+'<span>楽楽（らくらく）高校物理</span></a><span class="cs" aria-hidden="true">/</span><a class="crumb" href="'+SITE_HOME+'#sec-mechanics">力学</a><span class="cs" aria-hidden="true">/</span><span class="crumb now" aria-current="page">保存則クイズ　'+QUIZ.sub+'</span><span class="kdot"></span><span class="en">'+QUIZ.en+'</span></nav></div>'+
     '<h1 class="hero-title"><span class="t1">'+["運動量保存則と","力学的エネルギー保存則の","適用範囲"].map(s=>'<span class="nb" data-sh="'+s+'">'+s+'</span>').join("<wbr>")+'</span><span class="t2">〜'+QUIZ.sub+'〜</span></h1>'+
     '<div class="introrow"><p class="lead2">'+QUIZ.lead+'</p><button id="bToc" class="tocbtn" type="button" aria-haspopup="true" aria-expanded="false"><span class="ti" aria-hidden="true"></span>コンテンツ一覧</button></div><div id="tocpanel" class="tocpanel" hidden></div>'+
-    '<ol class="ideas">'+[["#venn","$m_1v_1+m_2v_2=$ 一定","外力の力積がないとき"],["#venn","$\\dfrac{1}{2}mv^2+U=$ 一定","非保存力の仕事がないとき"],["#q1","$e=1$（弾性衝突）","2 つの保存則がどちらも成り立つ衝突"]]
+    '<ol class="ideas">'+[["#venn","$m_1v_1+m_2v_2=$ 一定","外力の力積がないとき"],["#venn","$\\dfrac{1}{2}mv^2+U=$ 一定","非保存力の仕事がないとき"],["#q"+QUIZ.elastic,"$e=1$（弾性衝突）","2 つの保存則がどちらも成り立つ衝突"]]
       .map((a,i)=>'<li><a href="'+a[0]+'"><span class="in" aria-hidden="true"><b>'+(i+1)+'</b></span><span class="ie">'+mathify(a[1])+'</span><span class="ij">'+a[2]+'</span><span class="ia" aria-hidden="true">→</span></a></li>').join("")+'</ol></div>';
   $id("tabs").innerHTML='<div class="tabs-in"><div class="navsite"><a class="navhome" href="'+SITE_HOME+'" aria-label="ホーム（楽楽高校物理のトップページ）" title="ホーム（楽楽高校物理のトップページ）">'+HOMEICO+'</a><button class="navpages" id="bPages" type="button" aria-label="ページ一覧" aria-haspopup="dialog" aria-expanded="false" aria-controls="siteDrawer">'+LISTICO+'<span>ページ一覧</span></button></div>'+
     MODES.map((m,i)=>'<button class="tab" type="button" data-mode="'+m.id+'"><span class="tn">'+CIRC[i]+'</span><span class="tl">'+m.name+'</span><span class="ts">'+m.short+'</span></button>').join("")+'</div><span class="tprog" aria-hidden="true"></span>';
@@ -112,8 +112,13 @@ function buildPage(){
   document.addEventListener("click",(ev)=>{ const a=ev.target.closest&&ev.target.closest('a[href^="#"]'); if(!a||a.classList.contains("secpin")) return;
     const id=a.getAttribute("href").slice(1); if(id==="top"||!id) return; ev.preventDefault();
     if(!$id(id)) return;
-    closeToc(); setHash(id); go(id); });
-  window.addEventListener("hashchange",()=>go(location.hash.slice(1)));
+    closeToc();
+    /* 「戻る」で、押す前に見ていた章と位置へ帰れるように履歴を足す（足さないと、ページの外へ出て答えが消える） */
+    history.replaceState({m:document.querySelector(".mode.on").id,y:scrollY},""); history.pushState(null,"","#"+id); go(id); });
+  let back=0;
+  window.addEventListener("popstate",(e)=>{ const s=e.state; if(!s||!s.m) return; back=Date.now(); activateMode(s.m);
+    const f=()=>window.scrollTo({top:s.y,behavior:"auto"}); f(); requestAnimationFrame(()=>requestAnimationFrame(f)); });
+  window.addEventListener("hashchange",()=>{ if(Date.now()-back>300) go(location.hash.slice(1)); });
   if(!go(location.hash.slice(1),true)) activateMode(MODES[0].id);
   let rz=0; window.addEventListener("resize",()=>{ clearTimeout(rz); rz=setTimeout(redraw,120); });
   document.fonts.ready.then(redraw);

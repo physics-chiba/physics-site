@@ -15,7 +15,7 @@ DATA="""async()=>{ await document.fonts.ready; await Promise.all(['italic 17px K
   const im=[]; for(const f of [0,.2,.45,.7,1]) for(const all of [false,true]) for(const cm of [false,true]){ const c=document.createElement('canvas'); c.width=720;c.height=460; const P=new Painter(c.getContext('2d'));
     const w=sc.world,s=Math.min(720/(w.x1-w.x0),460/(w.y1-w.y0)); P.setView(s,-w.x0*s,w.y1*s); const t=sc.tEnd*f; P.ticksOn(); sc.draw(P,sc.st(t),t,{forces:all,allForces:all,inter:true,obs:false,labels:all,started:t>0,cm,t}); P.ticksDraw(); im.push(c.toDataURL()); }
   if(sc.stages){ const c=document.createElement('canvas'); c.width=560;c.height=400; drawStages(c.getContext('2d'),560,sc.stages); im.push(c.toDataURL()); }
-  if(sc.snaps){ const c=document.createElement('canvas'); c.width=600;c.height=400; drawSnaps(c.getContext('2d'),600,sc); im.push(c.toDataURL()); }
+  if(sc.snaps){ const c=document.createElement('canvas'); c.width=720;c.height=400; drawSnaps(c.getContext('2d'),720,sc); im.push(c.toDataURL()); }
   if(sc.momFig){ const c=document.createElement('canvas'); c.width=600;c.height=400; drawMomSum(c.getContext('2d'),600,sc.momFig); im.push(c.toDataURL()); }
   r.fig=im.join('|'); for(const k in r) r[k]=await H(r[k]); r.nfig=im.length; o[p.n]=r; } return o; }"""
 ANS="""(pat)=>{ const n=PROBS.length; PROBS.forEach((p,i)=>['p','e'].forEach((c,j)=>{ const ok=pat==='all'||(pat==='mix'&&(i+j)%3); const k=ok?p.ans[c]:p.opts[c].find(x=>x!==p.ans[c]); document.querySelector(`.opt[data-q="${p.n}"][data-c="${c}"][data-k="${k}"]`).click(); }));
