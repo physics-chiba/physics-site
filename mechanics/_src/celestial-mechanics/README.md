@@ -31,6 +31,7 @@
 - `python test/pages.py "<HTML>" 320x700,1440x900`：着地・横スクロール（箱の中も）・エラー・外への読みこみ。後ろに `play`（続けて `m1,m2`）を付けると、再生の動作と CPU も
 - `python test/labels.py "<HTML>" 390 "<画像の出力先>" m1,m2`：図の字の重なりと切れ。値の最小・最大 × 6 時刻
 - `python test/ticks.py "<HTML>" "<画像の出力先>"`：グラフの目盛りの数字と位置、時刻の単位
+- `python test/minus.py "<HTML>" "<画像の出力先>" 1280x1,390x1 m2-2,m2-3,m3-2`：負の数のマイナスが、実際の画面で見えるか（幅x拡大）。負の数が出るのはこの 3 節だけ
 - `python test/same.py <前の HTML> <今の HTML> m1,m2`：図・文字・計算結果を前の版とくらべる
 - `smoke.py`・`shots.py`・`scan.py` は前の作り（`dist/`）のもの。今は使わない
 

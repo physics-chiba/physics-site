@@ -3493,9 +3493,18 @@ function label(ctx, text, x, y, opt) {
     ctx.font = sg.sub ? subFont : mainFont;
     sy = y + (sg.sub ? size * 0.26 : 0);
     ctx.fillText(sg.s, cx, sy);
+    if (i === 0 && /^[-−][0-9]/.test(sg.s)) minusBar(ctx, sg.s.charAt(0), cx, sy);
     cx += sg.w;
   }
   ctx.restore();
+}
+
+/* 負の数のマイナスを、太さ 1.8 の線でなぞる。
+   図は 2 倍の細かさで描いてから縮めて見せるので、字のままの細い横線は、
+   画面の拡大が 100% のとき、縮めるときに抜けて「-1」が「1」に見える。 */
+function minusBar(ctx, ch, x, y) {
+  var m = ctx.measureText(ch), yc = y + (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 2;
+  ctx.fillRect(x - m.actualBoundingBoxLeft, yc - 0.9, m.actualBoundingBoxLeft + m.actualBoundingBoxRight, 1.8);
 }
 
 /* 文字を、ほかの文字・自分の矢印と重ならない場所に置く。cands＝[[x, y, align], …]（前にあるものほど優先）。
