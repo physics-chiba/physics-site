@@ -1527,6 +1527,15 @@ class Painter{
     c.restore();
     if(label!==false) this.jtext(X, Y+13, (typeof label==="string"?label:"観測者"), {size:10.5, align:"center", col:col||"#a8b2bd", bold:!!col});
   }
+  /* 吹き出しが占める四角（字をよけるため。計算は bubble と同じ） */
+  bubbleBox(Xpx,Ypx,text){
+    const c=this.c; c.save(); c.font='600 12.5px "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif';
+    const ls=String(text).split("\n"); let w=0; ls.forEach(l=>{ w=Math.max(w,c.measureText(l).width); }); c.restore();
+    const W=w+18, H=ls.length*16+12; let X=Xpx-W/2, Y=Ypx-H-10;
+    if(this.fitW && Xpx>0 && Xpx<this.fitW){ X=clamp(X,2,Math.max(2,this.fitW-W-2)); Y=Math.max(Y,this.capH); }
+    else if(this.cw){ X=clamp(X,2,Math.max(2,this.cw-W-2)); Y=Math.max(Y,2); }
+    return [X,Y,X+W,Y+H];
+  }
   /* 吹き出し（物体に追従） */
   bubble(Xpx,Ypx,text,col,sub,below){
     const c=this.c; c.save();
@@ -1703,7 +1712,7 @@ function drawMomSum(ctx, W, cfg){
    ========================================================================= */
 function snapsLayout(sc, W, hcap){
   const n=sc.snaps.length, col=W<520, pw=col?W:W/n;      /* せまい画面では、コマをたてにならべる */
-  const wW=sc.world.x1-sc.world.x0, wH=sc.world.y1-sc.world.y0;
+  const X=sc.snapW||[sc.world.x0,sc.world.x1], Y=sc.snapY||[sc.world.y0,sc.world.y1], wW=X[1]-X[0], wH=Y[1]-Y[0];      /* snapW・snapY：コマ図だけの横・たての範囲 */
   const s=Math.min((pw-14)/wW, (hcap||(col?215:sc.snapH||160))/wH);
   const base=(n>=3?0.60:0.78), s0=Math.min(((n>=3?560:520)/n-14)/wW, (hcap||sc.snapH||160)/wH);
   const hd=col?30:22, ph=hd+wH*s+(col?6:0);
@@ -1718,7 +1727,7 @@ function drawSnaps(ctx, W, sc, hcap){
   sc.snaps.forEach((sn,i)=>{
     const px=L.col?0:i*L.pw, py=L.col?i*(L.ph+10):0;
     ctx.save(); ctx.beginPath(); ctx.rect(px,py,L.pw,L.ph); ctx.clip();
-    P.setView(L.s, px+(L.pw-L.wW*L.s)/2 - sc.world.x0*L.s, py+L.hd+sc.world.y1*L.s);
+    P.setView(L.s, px+(L.pw-L.wW*L.s)/2 - (sc.snapW?sc.snapW[0]:sc.world.x0)*L.s + (sn.dx||0)*L.s, py+L.hd+(sc.snapY?sc.snapY[1]:sc.world.y1)*L.s);
     P.ticksOn();
     sc.draw(P, sc.st(sn.t), sn.t, {labels:(i===0), allForces:!!sn.forces, forces:!!sn.forces,
                                    inter:true, obs:false, started:true, snap:true,
@@ -4192,6 +4201,7 @@ const QUIZ = {
 const SHORT = {1:"ばね付き台車の上の小球　（出題元：京大 2014）",2:"ばねにつながった物体との弾性衝突",3:"斜め台に衝突する物体（固定なし）",
   4:"斜め台に衝突する物体（固定あり）",5:"ひもで結ばれた 2 物体の等速円運動",6:"地球と月（共通重心の周りをまわる）",
   7:"地球と月（太陽の周りをまわる）",8:"ひもで結ばれた 2 球の水平投射　（出題元：東大 2015）",9:"原子核崩壊（α 崩壊）",10:"コンプトン効果（X 線と電子）"};
+const QID = {};      /* 問の番号とアドレスがちがうときだけ書く（基本編を参照） */
 const MODES = [
   { id:"mode1", name:"ばね・斜め台", short:"問1〜4", en:"Springs and Inclined Blocks", qs:[1,2,3,4] },
   { id:"mode2", name:"円運動・天体・投射", short:"問5〜8", en:"Circular Motion, Orbits and Projectiles", qs:[5,6,7,8] },
@@ -4582,7 +4592,7 @@ function initQuiz(wrap){
     if(pe){ pe.classList.remove("hidden");
       pe.className="qpt p"+pt;
       pe.innerHTML='<b>'+pt+'</b> 点 / 2 点'; }
-    const art=document.getElementById("q"+n);
+    const art=document.getElementById(qid(n));
     if(art) art.classList.add("done","d"+pt);
     openPanel(prob);
     updateScore();
@@ -4600,7 +4610,7 @@ function initQuiz(wrap){
         const S=SHORT;
         document.getElementById("todotbl").innerHTML=
           '<span class="scelllab">押すと、その問題へ飛びます。</span>'+
-          undone.map(p=>`<a class="scell su" href="#q${p.n}" title="${S[p.n]||""}">問 ${p.n}</a>`).join("");
+          undone.map(p=>`<a class="scell su" href="#${qid(p.n)}" title="${S[p.n]||""}">問 ${p.n}</a>`).join("");
       }
     }
     if(window.updateSend) window.updateSend();
@@ -4611,7 +4621,7 @@ function initQuiz(wrap){
     const cells=SHOWN.map(p=>{
       const st=state[p.n], sc=(st.okP?1:0)+(st.okE?1:0); sum+=sc;
       const cls=sc===2?"s2":(sc===1?"s1":"s0");
-      return `<a class="scell ${cls}" href="#q${p.n}" title="問 ${p.n}へ">問 ${p.n}<b>${sc}</b></a>`;
+      return `<a class="scell ${cls}" href="#${qid(p.n)}" title="問 ${p.n}へ">問 ${p.n}<b>${sc}</b></a>`;
     }).join("");
     document.getElementById("scoretbl").innerHTML=
       '<span class="scelllab">まちがえた問題の<b>解説</b>をもう一度読んでみよう</span>'+cells;
@@ -4710,6 +4720,7 @@ function drawStatic(cv, sc){
 const CIRC="①②③④⑤⑥⑦⑧⑨";
 const $id=(i)=>document.getElementById(i);
 const SHOWN=PROBS;
+const qid=(n)=>QID[n]||"q"+n;      /* 問の番号 → アドレス（60_info.js の QID） */
 const probOf=(n)=>SHOWN.find(p=>p.n===n);
 const modeOfQ=(n)=>MODES.find(m=>m.qs.includes(n));
 
@@ -4755,7 +4766,7 @@ function cardHTML(p){
   const ahP=p.one?"小球の運動量":"2 物体の運動量の総和", ahE=p.one?"小球の力学的エネルギー":"2 物体の力学的エネルギーの総和";
   const note=p.eNote?`<span style="font-weight:400;font-size:.9em">（${typeof p.eNote==="string"?p.eNote:"ばねの弾性エネルギーを含む"}）</span>`:"";
   const col=(c,h)=>`<div class="anscol"><p class="ah">${h}は保存</p>${p.opts[c].map(k=>`<button type="button" class="opt" data-q="${p.n}" data-c="${c}" data-k="${k}">${OPT[k]}</button>`).join("")}</div>`;
-  return `<article class="sec q" id="q${p.n}"><div class="sL">
+  return `<article class="sec q" id="${qid(p.n)}"><div class="sL">
     <div class="sechead"><span class="secnum">問 ${p.n}</span><h2>${SHORT[p.n]||""}</h2><span class="qpt hidden" id="qpt${p.n}"></span></div>
     <div class="stmt">${p.stmt}</div><div class="figbox"><canvas id="fig${p.n}"></canvas></div>
     <div class="abline">${p.ab||""}</div>
@@ -4780,7 +4791,7 @@ function buildPage(){
   let h="";
   MODES.forEach((m,i)=>{
     h+=`<section class="mode" id="${m.id}"><header class="modehead"><div class="mh-num" aria-hidden="true"><span>${i+1}</span></div><div class="mh-body"><p class="mh-en">Chapter ${String(i+1).padStart(2,"0")} — ${m.en}</p><h2>${m.name}</h2></div></header>`;
-    if(m.qs.length) h+=`<div class="seclinks">${m.qs.map(n=>`<a href="#q${n}">問 ${n}　${SHORT[n]}</a>`).join("")}</div>`;
+    if(m.qs.length) h+=`<div class="seclinks">${m.qs.map(n=>`<a href="#${qid(n)}">問 ${n}　${SHORT[n]}</a>`).join("")}</div>`;
     if(i===0) h+=`<div class="card vcard" id="venn"><div class="vhead"><h3>運動についての、2 つの保存則の適用範囲</h3><button type="button" class="b" id="blankBtn"></button></div>${vennSVG()}</div>`;
     if(m.qs.length) h+=`<div class="card instr"><h3>【問題】</h3><p>次の問題では、次の 2 つの量は (a) (b) を比較してどうなるか。保存するか、保存しないかで答えよ。どの問題も空気抵抗は無視し、物体は全て質点とみなす。</p>
       <div class="two"><span>① 2 物体の運動量の総和</span><span>② 2 物体の力学的エネルギーの総和</span></div>
@@ -4859,7 +4870,7 @@ function closeToc(){ const p=$id("tocpanel"); if(p){ p.hidden=true; $id("bToc").
 function buildToc(){
   const p=$id("tocpanel"), b=$id("bToc");
   p.innerHTML='<div class="tochead"><b>コンテンツ一覧</b><button type="button" class="tocx" aria-label="閉じる">×</button></div>'+
-    MODES.map((m,i)=>'<div class="tocmode">'+CIRC[i]+' '+m.name+'</div><ul>'+(i?"":'<li><a href="#venn">2 つの保存則の適用範囲（図）</a></li>')+m.qs.map(n=>'<li><a href="#q'+n+'">問 '+n+'　'+SHORT[n]+'</a></li>').join("")+(m.toc||[]).map(t=>'<li><a href="#'+t[0]+'">'+t[1]+'</a></li>').join("")+'</ul>').join("");
+    MODES.map((m,i)=>'<div class="tocmode">'+CIRC[i]+' '+m.name+'</div><ul>'+(i?"":'<li><a href="#venn">2 つの保存則の適用範囲（図）</a></li>')+m.qs.map(n=>'<li><a href="#'+qid(n)+'">問 '+n+'　'+SHORT[n]+'</a></li>').join("")+(m.toc||[]).map(t=>'<li><a href="#'+t[0]+'">'+t[1]+'</a></li>').join("")+'</ul>').join("");
   b.addEventListener("click",(ev)=>{ ev.stopPropagation(); p.hidden=!p.hidden; b.setAttribute("aria-expanded",String(!p.hidden)); });
   p.querySelector(".tocx").addEventListener("click",closeToc);
   document.addEventListener("click",(ev)=>{ if(!p.hidden&&!p.contains(ev.target)) closeToc(); });

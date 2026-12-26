@@ -1,0 +1,1050 @@
+/* =========================================================
+   一次元運動と平面運動の基本 — デザイン定義
+   ・色は「力＝赤／速度＝青／加速度＝オレンジ」を主役に、UI は青系で統一
+   ・余白は 4 の倍数（4 / 6 / 8 / 12 / 16 / 24）だけを使う
+   ========================================================= */
+:root{
+  /* 文字と線 */
+  --ink:#16202b;
+  --ink2:#3d4c5a;
+  --sub:#66737f;
+  --line:#e2e7ec;
+  --line2:#cfd8e0;
+
+  /* 面 */
+  --bg:#f2f5f8;
+  --card:#ffffff;
+  --panel:#f7f9fb;
+  --panel2:#eef3f8;
+
+  /* アクセント */
+  --accent:#1663b5;
+  --accent-d:#0f4c8f;
+  --accent-l:#e8f0fa;
+  --orange:#e07b18;
+  --orange-d:#a85c0c;
+  --orange-l:#fff5e8;
+  --ok:#1c8f4a;
+  --ok-l:#e9f7ee;
+  --ng:#c0392b;
+
+  /* 物理量の色（矢印・グラフと共通） */
+  --force:#d1352b;
+  --vel:#1663b5;
+  --acc:#e07b18;
+
+  /* 角丸・影 */
+  --r-s:6px;
+  --r-m:9px;
+  --r-l:14px;
+  --sh-1:0 1px 2px rgba(22,32,43,.05);
+  --sh-2:0 2px 8px rgba(22,32,43,.07);
+  --sh-3:0 4px 16px rgba(22,32,43,.10);
+
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  --jp:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",
+       system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+/* ★横スクロール止めは html に書くこと★（2026-09-25）
+   body に overflow-x:hidden を書くと、その値がビューポートに伝わるしくみのせいで
+   position:sticky（タブの帯）が効かなくなる。html に書けば両方とも成り立つ。
+   clip を知らない古いブラウザのために hidden も先に書いておく。 */
+html{-webkit-text-size-adjust:100%;overflow-x:hidden;overflow-x:clip}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--jp); font-size:16px; line-height:1.7;
+  /* 横スクロール止めは html のほうに書いてある（sticky と両立させるため） */
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1320px;margin:0 auto;padding:20px 14px 72px}
+
+/* ===== 見出し ===== */
+h1{font-size:1.42rem;line-height:1.45;margin:0 0 2px;letter-spacing:.01em}
+.subtitle{font-size:1rem;color:var(--accent);font-weight:700;margin:0 0 8px}
+h2{font-size:1.08rem;margin:24px 0 8px}
+h3{font-size:.98rem;margin:0 0 6px;color:var(--accent-d);
+  display:flex;align-items:center;gap:7px}
+h3::before{content:'';width:4px;height:1.05em;border-radius:2px;background:var(--accent);flex:none}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-l);
+  padding:16px;margin:12px 0;box-shadow:var(--sh-1)}
+.purpose{border-left:5px solid var(--orange);background:linear-gradient(180deg,#fffdfa,#fff)}
+.purpose ol{margin:2px 0 0;padding-left:1.35em}
+.purpose li{margin:1px 0}
+.lead{font-weight:700;margin:0 0 2px;color:var(--orange-d)}
+.mini{font-size:.85rem;color:var(--sub);margin:4px 0;line-height:1.75}
+
+.val{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+
+canvas{display:block;background:#fff;border:1px solid var(--line);border-radius:var(--r-m);
+  width:100%;height:auto;touch-action:pan-y}
+canvas.dragcv{touch-action:none;cursor:grab}
+canvas.dragcv:active{cursor:grabbing}
+
+/* ===== ボタン ===== */
+button{
+  font-family:var(--jp);font-size:.88rem;font-weight:600;
+  border:1px solid var(--accent);border-radius:var(--r-m);
+  background:var(--accent);color:#fff;padding:5px 14px;cursor:pointer;
+  transition:background .12s,border-color .12s,color .12s,box-shadow .12s;
+  line-height:1.55;
+}
+button:hover{background:var(--accent-d);border-color:var(--accent-d)}
+button.sub{background:#fff;color:var(--accent)}
+button.sub:hover{background:var(--accent-l);color:var(--accent-d)}
+button.warm{background:#fff;color:var(--orange-d);border-color:#e6bb85}
+button.warm:hover{background:var(--orange-l);border-color:var(--orange)}
+button:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible,select:focus-visible,
+.gqopt:focus-visible{outline:3px solid rgba(22,99,181,.45);outline-offset:2px}
+.btnrow{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap;align-items:center}
+
+/* ===== タブ ===== */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 6px;align-items:center}
+/* =========================================================
+   コンテンツ一覧（目次ボタンとパネル）
+   ---------------------------------------------------------
+   ★rigid-body-dynamics.html と同じ見た目・動きにそろえてある★
+   （プロジェクトの「コンテンツ一覧の作り方_指示プロンプト.md」のとおり）
+   ・ボタンはイントロの文の右横。文の2行ぶんの高さ（min-height:3.2em）
+   ・パネルは画面のまん中・上寄せ。はみ出すぶんはパネルの中でスクロール
+   ・640px 以下では、文の下にボタンを置き、高さはふつうに戻す
+   ★.wrap に position:relative が要る★（パネルを絶対配置で中央に置くため）
+   ========================================================= */
+.introrow{display:flex;align-items:stretch;gap:14px}
+.introrow > .mini{flex:0 1 auto;margin:0}
+.tocbtn{flex:0 0 auto;align-self:stretch;min-height:3.2em;padding:6px 16px;border-radius:12px;
+  font-size:.9rem;font-weight:700;
+  background:#fff;color:var(--accent);border:1.5px solid var(--accent);box-shadow:var(--sh-2)}
+.tocbtn:hover{background:var(--accent-l)}
+.tocpanel{position:absolute;z-index:60;left:50%;transform:translateX(-50%);top:70px;
+  width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 100px);overflow:auto;
+  background:#fff;border:1px solid var(--line2);border-radius:14px;
+  box-shadow:0 12px 40px rgba(0,0,0,.22);padding:10px 16px 14px}
+.tocpanel[hidden]{display:none}
+.tochead{display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:6px;font-size:1rem}
+.tocx{background:none;border:none;color:var(--sub);font-size:1.3rem;line-height:1;
+  padding:2px 8px;cursor:pointer}
+.tocmode{font-weight:800;color:#1f3b57;margin:10px 0 2px;font-size:.95rem}
+.tocpanel ul{margin:0;padding-left:1.1em}
+.tocpanel li{margin:2px 0;font-size:.88rem}
+.tocpanel li.tocsub{margin-left:1.2em;font-size:.82rem;list-style:circle}
+.tocpanel a{color:var(--accent-d);text-decoration:none}
+.tocpanel a:hover{text-decoration:underline}
+.wrap{position:relative}
+@media (max-width:640px){
+  .introrow{flex-direction:column;gap:6px}
+  .tocbtn{min-height:0;align-self:flex-start}
+}
+
+/* ===== タブの帯（画面の上に貼りつける）=====
+   ★タブの列は折り返さず、1行の横スクロールにする★（先生の指示・2026-09-25）
+   折り返しを許すと、せまい画面で帯が画面の 1/4〜3/4 をふさいで図が見えなくなる。
+   スクロールバーは細く色をつけて「横に続きがある」と分からせる。
+   ※ 帯の外のボタン列（.cvbar のオレンジのボタンなど）は、これまでどおり折り返す。 */
+#tabbar{position:sticky;top:0;z-index:40;background:var(--bg);
+  padding:9px 0 5px;margin:0 0 6px;
+  box-shadow:0 7px 10px -9px rgba(22,32,43,.45)}
+#tabbar .tabs{margin:0 0 4px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
+  padding-bottom:2px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+#tabbar .tabs.sub{margin:0}
+#tabbar .tabs button{flex:none}          /* これが無いとボタンがつぶれる */
+#tabbar .tabs::-webkit-scrollbar{height:5px}
+#tabbar .tabs::-webkit-scrollbar-thumb{background:#c7d2dc;border-radius:3px}
+.tabs button{font-size:.9rem;border-radius:999px;background:#fff;color:var(--accent);
+  border-color:var(--line2);padding:6px 16px;font-weight:600;box-shadow:var(--sh-1)}
+.tabs button:hover{background:var(--accent-l);border-color:var(--accent);color:var(--accent-d)}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;
+  box-shadow:0 2px 6px rgba(22,99,181,.28)}
+.tabs.sub{margin:0 0 4px;gap:5px}
+.tabs.sub button{font-size:.83rem;padding:4px 12px;border-color:var(--line2);color:#2a5f96;
+  box-shadow:none;border-radius:8px}
+.tabs.sub button.on{background:#245a8d;border-color:#245a8d;color:#fff}
+/* ゲームのシミュレーションは色を変える */
+.tabs.sub button.game{border-color:#e6bb85;color:var(--orange-d);background:var(--orange-l)}
+.tabs.sub button.game:hover{border-color:var(--orange)}
+.tabs.sub button.game.on{background:var(--orange);border-color:var(--orange);color:#fff}
+/* 入り口のシミュレーション（1-0 太陽系の様子）は、法則のシムと区別できるよう灰青にする。
+   図の中で意味を持つ色（赤・紫・青緑・ピンク・青）はここでは使わない。 */
+.tabs.sub button.intro{border-color:#b9c6d4;color:#4a5f75;background:#f2f5f8}
+.tabs.sub button.intro:hover{border-color:#8ea3b8;background:#e8eef4;color:#33465c}
+.tabs.sub button.intro.on{background:#5b7189;border-color:#5b7189;color:#fff}
+
+/* 選んでいるモードのひとこと（ボタンの真下に ▲） */
+/* ★flex にしてはいけない★（2026-09-25）
+   文が1つの flex アイテムになるので、せまい画面でも折り返せず、
+   下に書いた paddingLeft と合わせて帯より横に長くなり、ページが横スクロールした。
+   ふつうのブロックにしておけば、文は自然に折り返す。 */
+#modetip{font-size:.8rem;color:var(--accent-d);margin:2px 0 8px;line-height:1.5}
+#modetip:not(:empty)::before{content:'▲';font-size:.62rem;color:var(--accent);
+  margin-right:6px;display:inline-block;transform:translateY(-1px)}
+
+/* 問題モードのスイッチ（モードのタブ列の右端） */
+.qswitch{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:7px;font-size:.85rem;
+  background:#fff;border:1px solid #b9e0c6;border-radius:999px;padding:5px 16px;cursor:pointer;
+  color:#186c3d;white-space:nowrap;font-weight:600;box-shadow:var(--sh-1)}
+.qswitch input{accent-color:var(--ok)}
+.qswitch:hover{background:var(--ok-l)}
+.qswitch.on{background:var(--ok);color:#fff;border-color:var(--ok);font-weight:700}
+
+/* ===== シミュレーション本体 ===== */
+#simhost{padding:16px 16px 18px}
+.simhead{display:flex;gap:10px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.simtitle{font-size:1.06rem;font-weight:700;color:var(--accent-d);margin:0 0 4px;flex:1 1 auto;
+  letter-spacing:.01em}
+.simdesc{font-size:.86rem;color:var(--ink2);margin:0 0 12px;line-height:1.7}
+
+.simgrid{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.simgrid .cv{flex:5 1 470px;min-width:280px;max-width:680px}
+.simgrid .side{flex:4 1 420px;min-width:280px;max-width:100%}
+/* ★d.wide を書いたシムだけ、図を横いっぱいに使い、読み物は図の下に回す★
+   4-5「地球と月の太陽まわりの運動」で、3つの図をよこ一列に並べて見くらべるため。
+   ミニコラムは1列だと1行が長くなりすぎるので、広い画面では2段組みにする。 */
+.simgrid.widecv{flex-direction:column;flex-wrap:nowrap}
+.simgrid.widecv .cv{flex:0 0 auto;width:100%;max-width:100%}
+.simgrid.widecv .side{flex:0 0 auto;width:100%;max-width:100%}
+@media (min-width:900px){
+  .simgrid.widecv .card.sidetext{column-count:2;column-gap:26px}
+  .simgrid.widecv .card.sidetext .q{column-span:all}
+}
+
+/* ===== 図のまわり ===== */
+/* 図の下のバー：状況を変えるオレンジのボタン（1行におさめる） */
+.cvbar{background:var(--panel);border:1px solid var(--line);border-top:0;
+  border-radius:0 0 var(--r-l) var(--r-l);padding:8px 10px}
+.cvbar .acts{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-start}
+.cvbar .acts button{font-size:.75rem;padding:3px 9px;border-radius:999px;white-space:nowrap;
+  flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* ボタンが多いとき（1-1・1-4・1-6・1-7）は、さらに小さくして1行におさめる */
+.cvbar .acts.n3 button{font-size:.72rem;padding:3px 8px}
+.cvbar .acts.n4 button{font-size:.685rem;padding:2px 7px;letter-spacing:-.01em}
+/* ★いまの状態がその条件になっているボタンは、濃く塗る★（上の「決まり」と同じ） */
+.cvbar .acts button.on{background:var(--orange);border-color:var(--orange);
+  color:#fff;font-weight:700;box-shadow:0 0 0 3px rgba(224,123,24,.18)}
+.cvbar .acts button.on:hover{background:var(--orange-d);border-color:var(--orange-d)}
+/* 「次はこれを押す」ボタン（3-2 の手順の誘導） */
+.cvbar .acts button.pulse{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:700}
+.cvbar .acts button.pulse:hover{background:var(--orange-d);border-color:var(--orange-d)}
+.cvside .cvopts{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:.77rem;
+  max-width:100%;
+  background:rgba(255,255,255,.96);border:1px solid var(--accent);border-radius:var(--r-m);
+  padding:5px 10px;box-shadow:0 0 0 3px var(--accent-l)}
+.cvside .cvopts label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer;
+  font-weight:600;color:var(--ink2);max-width:100%;min-width:0}
+.cvside .cvopts label.cvsel{flex:1 1 auto}
+.cvside .cvopts select{max-width:100%;min-width:0;flex:0 1 auto;
+  overflow:hidden;text-overflow:ellipsis}
+.cvside .cvopts .optsl{display:inline-flex;align-items:center;gap:7px}
+.cvside .cvopts .optsl input[type=range]{width:104px;accent-color:var(--accent)}
+.cvside .cvopts .optsl .vval{font-family:var(--mono);font-variant-numeric:tabular-nums;
+  font-size:.8rem;font-weight:600;min-width:5.2em;text-align:right}
+.cvside .cvopts select{font-family:var(--jp);font-size:.79rem;padding:2px 6px;
+  border:1px solid var(--line2);border-radius:var(--r-s);margin-left:4px;background:#fff}
+.cvside > *{max-width:100%}
+.cvside .opts{display:flex;flex-wrap:wrap;gap:1px 10px;align-items:center;font-size:.75rem;
+  background:rgba(255,255,255,.94);border:1px solid var(--line2);border-radius:var(--r-m);
+  padding:5px 9px;box-shadow:var(--sh-1);max-width:100%}
+.cvside .opts .visgap{display:inline-block;width:2.4em;flex:0 0 auto}
+.cvside .opts label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer;
+  color:var(--ink2)}
+.cvside input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;margin:0}
+
+/* 図（キャンバス）＋その左上にのせる操作エリア */
+.cvstage{position:relative}
+.cvtop{position:absolute;top:10px;left:10px;right:10px;z-index:2;
+  display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;pointer-events:none}
+.cvtop > *{pointer-events:auto}
+.cvside{display:flex;flex-direction:column;align-items:flex-start;gap:6px;
+  flex:1 1 165px;min-width:0}
+.cvstage canvas{border-radius:var(--r-l) var(--r-l) 0 0;border-bottom-color:var(--line)}
+.cvstage.nobar canvas{border-radius:var(--r-l)}   /* 下にボタンの帯がないときは四隅とも丸く */
+
+.cvvars{
+  display:grid;
+  grid-template-columns:minmax(0,max-content) 24px 4.8em 24px minmax(50px,86px);
+  gap:5px 6px;align-items:center;flex:0 1 auto;min-width:0;
+  background:rgba(255,255,255,.95);
+  border:1px solid var(--line2);border-radius:var(--r-m);
+  padding:8px 11px;box-shadow:var(--sh-2);
+  width:max-content;max-width:calc(100% - 20px);
+}
+.cvvars.two{
+  gap:4px 6px;padding:7px 9px;
+  grid-template-columns:
+    minmax(0,max-content) 24px 4.7em 24px minmax(44px,76px)
+    minmax(0,max-content) 24px 4.7em 24px minmax(44px,76px);
+}
+.cvvars .vrow{display:contents}          /* 行の中身をそのままグリッドに並べて、縦をそろえる */
+.cvvars .vlab{display:block;min-width:0;font-size:.79rem;color:var(--ink2);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;max-width:13em;justify-self:stretch}
+.cvvars.two .vlab{font-size:.76rem}
+.cvvars .vval{font-size:.82rem;text-align:right;justify-self:stretch}
+.cvvars.two .vval{font-size:.79rem}
+.cvvars .stp{width:100%;height:21px;padding:0;font-size:.95rem}
+.cvvars .vsl{width:100%;accent-color:var(--accent);height:16px;margin:0}
+.cvvars:empty{display:none}
+
+/* 左図の下の補足（小さく、控えめに） */
+.cvsub{font-size:.79rem;color:var(--sub);line-height:1.7;margin:8px 2px 0}
+
+/* ===== 変数ステッパー（右カラムの残りの変数） ===== */
+/* ★まず動かしてほしい変数★（vd.focus）。はじめの数回だけゆっくり点滅させて目を引く。
+   幅は1 px も増やさない（せまい画面で横スクロールが出るため）。 */
+@keyframes focpulse{
+  0%,100%{background:#ffe9c2;box-shadow:0 0 0 2px #e8951a}
+  50%{background:#ffb84d;box-shadow:0 0 0 3px #c96f04}
+}
+/* box-shadow は場所を取らないので、グリッドの列幅は1 px も変わらない */
+.vrow.foc .vlab{background:#ffe9c2;border-radius:3px;box-shadow:0 0 0 2px #e8951a;
+  animation:focpulse 1.5s ease-in-out 6}
+.vrow.foc .vval{color:#b5670a;font-weight:700}
+.vrow.foc .vsl{accent-color:#e8951a}
+/* 変数カードの上に出す「まずここ」の帯 */
+.focbar{display:inline-block;margin:0 0 5px;padding:2px 9px;border-radius:999px;
+  background:#e8951a;color:#fff;font-size:.75rem;font-weight:700;line-height:1.7}
+.focbar .tex{color:#fff}
+.vrow{display:flex;align-items:center;gap:6px;margin:6px 0;flex-wrap:nowrap}
+.vrow .vlab{font-size:.84rem;flex:1 1 auto;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;color:var(--ink2)}
+.stp{flex:none;width:28px;padding:2px 0;font-size:1rem;line-height:1.2;background:#fff;
+  color:var(--accent);border:1px solid var(--line2);border-radius:var(--r-s);font-weight:700}
+.stp:hover{background:var(--accent-l);border-color:var(--accent);color:var(--accent-d)}
+.vrow .vval{flex:none;width:5.6em;text-align:right;font-family:var(--mono);
+  font-variant-numeric:tabular-nums;font-size:.86rem;font-weight:600}
+input[type=range]{accent-color:var(--accent)}
+
+/* ===== 再生まわり ===== */
+.ctrl{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-l);
+  padding:10px 12px;margin-bottom:10px}
+.ctrl .row{display:flex;align-items:center;gap:8px;margin:5px 0;flex-wrap:wrap}
+.ctrl label{font-size:.85rem;color:var(--ink2)}
+.ctrl .btnrow{margin:0}
+.ctrl.playctrl{margin-bottom:10px}
+.ctrl .btnrow #bPlay{min-width:14.4em}   /* 文字が変わっても幅が動かないように */
+.tspan{display:inline-flex;align-items:center;gap:8px;flex:1 1 200px;min-width:180px}
+.tspan label{font-size:.82rem;color:var(--sub);flex:none}
+.tspan input[type=range]{flex:1 1 auto;min-width:60px;max-width:130px}
+.tspan .tval{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:.84rem;
+  flex:none;min-width:5.2em;text-align:right;font-weight:600}
+#qhint{margin:8px 0 0;font-size:.83rem;color:var(--ink2);line-height:1.6}
+
+/* グラフ操作のヒント（「…をひらく」行の右端に1回だけ） */
+.btnrow.openrow{align-items:center;margin:10px 0 8px}
+.ghint1{flex:1 1 210px;min-width:150px;font-size:.67rem;color:var(--sub);line-height:1.4;text-align:left}
+
+/* ===== 読み出し（図の下・2列） ===== */
+table.read{border-collapse:collapse;width:100%;font-size:.85rem;margin:5px 0}
+table.read td{border-bottom:1px dashed var(--line);padding:2px 5px}
+table.read td.k{color:var(--sub)}
+table.read td.v{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;
+  white-space:nowrap;font-weight:600}
+table.read#readout{display:block;background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--r-m);margin:10px 0 0;padding:6px 10px}
+table.read#readout tbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 20px}
+table.read#readout tr{display:flex;align-items:baseline;gap:8px;border-bottom:1px dashed var(--line)}
+table.read#readout tr:last-child,
+table.read#readout tr:nth-last-child(2):nth-child(odd){border-bottom:0}
+table.read#readout td{border:0;padding:2px 0}
+table.read#readout td.k{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.read#readout td.v{flex:1 1 auto;text-align:right}
+
+/* ===== 折りたたみグラフ＋右の式 ===== */
+.gsec{border:1px solid var(--line);border-radius:var(--r-l);background:#fff;margin:8px 0;
+  overflow:hidden;box-shadow:var(--sh-1)}
+.ghead{width:100%;text-align:left;background:var(--panel2);color:var(--accent-d);border:0;
+  border-radius:0;padding:7px 12px;font-size:.86rem;font-weight:700;cursor:pointer;
+  display:flex;align-items:center;gap:4px}
+.ghead:hover{background:#e4ecf5}
+.ghead .tri{display:inline-block;width:1.15em;font-size:.8em;color:var(--accent)}
+.gbody{padding:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;
+  border-top:1px solid var(--line)}
+.gbody.hide{display:none}
+.gbody .gleft{flex:1 1 265px;min-width:225px;max-width:390px}
+/* ★グラフの canvas は touch-action:pan-y★（none にしてはいけない）
+   none にすると、スマホでグラフの上に指を置いたときにページが縦にスクロールできなくなる。
+   pan-y なら「たてになぞる＝ページのスクロール／よこになぞる＝グラフを動かす」になり、
+   どちらもできる。パソコンではホイールとドラッグがこれまでどおり使える。 */
+.gbody canvas{border:0;touch-action:pan-y;cursor:crosshair;max-width:390px}
+.gform{flex:1 1 215px;min-width:185px;background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--r-m);padding:9px 11px;font-size:.84rem;overflow:hidden}
+.gform .fl{display:flex;gap:8px;align-items:center;margin:5px 0;flex-wrap:nowrap}
+.gform .fl:first-child{margin-top:0}
+.gform .fl:last-child{margin-bottom:0}
+.gform .fk{flex:none;font-size:.68rem;color:#fff;background:#8794a1;border-radius:999px;
+  padding:1px 8px;line-height:1.6;font-weight:700;letter-spacing:.04em}
+.gform .fl.f2 .fk{background:var(--accent)}
+.gform .fl.f3 .fk{background:var(--orange)}
+.gform .fv{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap}
+.gform .fv > span{display:inline-block;transform-origin:left center}
+/* 単位のことわり（計算結果の帯のすぐ下）。じゃまにならないよう小さく置く */
+.unitnote{margin:8px 2px 0;font-size:.78rem;color:var(--sub);line-height:1.7}
+.unitnote .unt{display:inline-block;font-size:.74rem;color:#fff;background:#8794a1;
+  border-radius:999px;padding:1px 9px;letter-spacing:.04em}
+.unitnote ul{margin:5px 0 0;padding-left:1.15em}
+.unitnote li{margin:2px 0}
+
+/* 公式の欄がないグラフのための「見えない場所とり」。
+   グラフの横幅（＝縦の高さ）を、公式つきのグラフとそろえるためだけのもの。 */
+.gspacer{flex:1 1 215px;min-width:185px;height:0}
+/* 左の列（表の下）に置いたグラフは、公式の欄がないぶん横に広く使う。
+   右の列（325 px）に合わせた 390 px のままだと、右半分が空いてさびしい。 */
+.gsec.inmain .gbody .gleft{max-width:100%;flex:1 1 100%}
+.gsec.inmain .gbody canvas{max-width:560px}
+.gsec.inmain .gspacer{display:none}
+
+/* 「式を拡大」：グラフの下に式を回して、幅いっぱいで大きく見せる */
+.gbody.bigf{flex-direction:column}
+.gbody.bigf .gleft{max-width:100%;width:100%;flex:0 0 auto}
+.gbody.bigf .gform{width:100%;flex:0 0 auto;font-size:1.22rem;padding:12px 14px}
+.gbody.bigf .gform .fl{margin:9px 0;gap:11px}
+.gbody.bigf .gform .fk{font-size:.86rem;padding:2px 11px}
+.gbody.bigf .gspacer{display:none}
+.gsel{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:.81rem;margin-bottom:7px;
+  color:var(--ink2)}
+.gsel select{font-family:var(--jp);font-size:.81rem;padding:2px 6px;border:1px solid var(--line2);
+  border-radius:var(--r-s);background:#fff}
+
+/* ===== 正の向きスイッチ ===== */
+.signsw{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.84rem;
+  background:var(--accent-l);border:1px solid #cfe0f0;border-radius:var(--r-l);
+  padding:8px 12px;margin:10px 0;color:var(--ink2)}
+.signsw button{font-size:.81rem;padding:3px 11px;border-radius:999px}
+
+/* ===== 補足・式 ===== */
+.note{background:var(--orange-l);border:1px solid #f0d6ac;border-left:4px solid var(--orange);
+  border-radius:var(--r-m);padding:9px 12px;font-size:.85rem;margin-top:10px;line-height:1.75}
+.note b{color:var(--orange-d)}
+.eq{background:var(--panel2);border:1px solid #dde5ee;border-radius:var(--r-m);
+  padding:8px 12px;margin:10px 0 0;font-size:.9rem;line-height:1.9;overflow-x:auto}
+
+/* ===== クイズ ===== */
+.quiz{background:var(--ok-l);border:1px solid #b9e0c6;border-radius:var(--r-l);
+  padding:10px 12px;margin:10px 0;font-size:.86rem}
+.quiz .qbtns{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.quiz .qbtns button{background:#fff;color:#186c3d;border-color:#8cc7a4;font-size:.83rem}
+.quiz .qbtns button:hover{background:#dff2e6}
+.quiz .qbtns button.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+.quiz.pulse{border-color:var(--orange);border-width:3px;background:var(--orange-l)}
+.quiz .qbtns button.pulse{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:700}
+.quiz .qbtns button.pulse:hover{background:var(--orange-d);border-color:var(--orange-d)}
+.quiz .ans{margin-top:6px;font-size:.84rem}
+.quiz .ans.ok{color:var(--ok);font-weight:700}
+.quiz .ans.ng{color:var(--ng);font-weight:700}
+
+/* 問題モードの3択 */
+.gquiz{background:#fffdf6;border:1px solid #e8d3a4;border-radius:var(--r-l);
+  padding:10px 12px;margin:10px 0;font-size:.86rem}
+.gquiz > b{color:var(--orange-d)}
+.gquiz .qsign{color:var(--ink2);font-weight:600}
+.gquiz .gqrow{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.gqopt{flex:1 1 150px;min-width:132px;background:#fff;border:2px solid var(--line2);
+  border-radius:var(--r-m);padding:5px;cursor:pointer;text-align:center;transition:border-color .12s}
+.gqopt:hover{border-color:var(--accent)}
+.gqopt.on{border-color:var(--ok);box-shadow:0 0 0 3px rgba(28,143,74,.16)}
+.gqopt canvas{border:0}
+.gqopt .lb{font-size:.79rem;color:var(--sub);font-weight:700}
+.gqmsg{font-size:.84rem;margin-top:6px}
+.gqmsg.ok{color:var(--ok);font-weight:700}
+.gqmsg.ng{color:var(--ng);font-weight:700}
+
+/* 「次はここ！」の合図（問題モードの誘導） */
+@keyframes pulseNext{
+  0%{box-shadow:0 0 0 0 rgba(224,123,24,.85)}
+  60%{box-shadow:0 0 0 17px rgba(224,123,24,0)}
+  100%{box-shadow:0 0 0 0 rgba(224,123,24,0)}
+}
+@keyframes blinkNext{
+  0%,100%{background:var(--orange);border-color:var(--orange)}
+  50%{background:#f7a13f;border-color:#f7a13f}
+}
+.pulse{animation:pulseNext 1.35s ease-out infinite}
+button.pulse{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:700;
+  animation:pulseNext 1.35s ease-out infinite, blinkNext 1.35s ease-in-out infinite}
+button.pulse:hover{background:var(--orange-d);border-color:var(--orange-d)}
+.gquiz.pulse{border-color:var(--orange);border-width:3px;background:var(--orange-l)}
+.nextmark{color:var(--orange-d);font-weight:700;font-size:1.02em}
+@media (prefers-reduced-motion:reduce){
+  .pulse,button.pulse{animation:none;box-shadow:0 0 0 4px rgba(224,123,24,.45)}
+  button{transition:none}
+}
+
+/* ===== 入試物理のくわしい解説 ===== */
+.longbox{font-size:.88rem;line-height:1.85}
+.longbox h3{margin:0 0 8px}
+.longbox h4{font-size:.9rem;margin:16px 0 4px;color:var(--accent-d);
+  border-left:4px solid var(--accent-l);padding-left:8px}
+.longbox p{margin:4px 0}
+.longbox ol,.longbox ul{margin:4px 0;padding-left:1.5em}
+.longbox li{margin:2px 0}
+.longbox .exam{background:var(--orange-l);border:1px solid #f0d6ac;border-radius:var(--r-m);
+  padding:9px 12px;margin:10px 0}
+.longbox .exam b{color:var(--orange-d)}
+.longbox .fmlbox{background:var(--panel2);border:1px solid #dde5ee;border-radius:var(--r-m);
+  padding:8px 12px;margin:6px 0;overflow-x:auto}
+.longbox .src{font-size:.8rem;color:var(--sub);margin-top:10px}
+
+/* ===== 矢印の凡例・URL ===== */
+#legend{display:flex;flex-wrap:wrap;gap:3px 14px;align-items:center;
+  padding:2px 2px 0;font-size:.72rem;color:#98a2ac;margin:18px 0 0}
+#legend .lg{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+#legend canvas{width:44px;height:13px;border:0;background:transparent;border-radius:0;flex:none;opacity:.9}
+
+/* ===== 画面が狭いとき ===== */
+@media (max-width:900px){
+  .cvvars.two{grid-template-columns:max-content 26px 5.1em 26px minmax(58px,88px)}
+}
+@media (max-width:640px){
+  body{font-size:15px}
+  .wrap{padding:14px 10px 60px}
+  h1{font-size:1.24rem}
+  .card{padding:12px;border-radius:12px}
+  #simhost{padding:12px}
+  .tabs button{padding:5px 12px;font-size:.85rem}
+  .simgrid{gap:14px}
+  .simgrid .cv{max-width:100%}
+  .cvtop{position:static;margin:8px 0 0;gap:8px}
+  .cvvars{max-width:100%;box-shadow:none}
+  .cvside{width:100%}
+  .cvstage canvas{border-radius:var(--r-l)}
+  .cvbar{border-top:1px solid var(--line);border-radius:var(--r-l);margin-top:8px}
+  .gbody{padding:8px}
+}
+
+/* =========================================================
+   ここから下は「万有引力とケプラーの法則」のページで足したぶん。
+   上の定義（トークン・カード・タブ・.cvbar・.gsec・.note・#readout）は
+   姉妹ページ basics-of-motion-on-plane.html と一字も変えていない。
+   ========================================================= */
+
+/* ① チェックボックスは図に重ねず、図の上の独立した行として出す
+      ※ もとの .cvtop は position:absolute（図に重ねるため）なので、
+        ここで必ず position:static に戻すこと。戻し忘れると、カードが
+        ページの左上へ飛んでいって画面から消える（実際に消えた）。 */
+.cvtop.toprow{position:static;top:auto;left:auto;right:auto;
+  display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;margin:0 0 8px}
+.cvtop.toprow .cvvars{box-shadow:var(--sh-1)}
+.cvtop.toprow .cvside{flex:1 1 210px}
+
+/* ② 計算結果の帯（図のすぐ下・オレンジのボタンの下） */
+.resbar{background:var(--panel);border:1px solid var(--line);border-top:0;
+  border-radius:0 0 var(--r-l) var(--r-l);padding:9px 12px;margin:0}
+.resbar .rtitle{font-size:.72rem;font-weight:700;color:var(--accent-d);letter-spacing:.04em;
+  margin:0 0 5px}
+.resbar .rrow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:stretch}
+.resbar .ritem{flex:1 1 auto;min-width:0;background:#fff;border:1px solid var(--line2);
+  border-radius:var(--r-m);padding:4px 10px;display:flex;align-items:baseline;gap:7px;
+  flex-wrap:wrap;white-space:nowrap}
+/* 値が長いとき（3.398×10⁶ km（半径の 47.5 倍）など）は、次の行へ折り返させる。
+   折り返させないと、狭い画面でページごと横スクロールが出る。 */
+.resbar .ritem .rv{min-width:0;overflow-wrap:anywhere}
+.resbar .ritem .rk{font-size:.76rem;color:var(--sub);flex:none}
+.resbar .ritem .rv{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:.88rem;
+  font-weight:700;flex:1 1 auto;text-align:right}
+/* K = T²/a³ は主役なので、いつも枠を強くして目立たせる */
+.resbar .ritem.kbox{background:var(--accent-l);border:2px solid var(--accent)}
+.resbar .ritem.kbox .rk{color:var(--accent-d);font-weight:700}
+.resbar .ritem.kbox .rv{color:var(--accent-d)}
+
+/* 複数の天体を見くらべる表（K の列がそろうことを一目で見せる） */
+.ktabwrap{overflow-x:auto;max-width:100%;margin:6px 0 0}
+table.ktab{border-collapse:collapse;width:100%;min-width:264px;font-size:.8rem;background:#fff;
+  border:1px solid var(--line2);border-radius:var(--r-m);overflow:hidden}
+table.ktab th,table.ktab td{padding:3px 8px;border-bottom:1px solid var(--line);text-align:right;
+  white-space:nowrap}
+table.ktab th{background:var(--panel2);color:var(--accent-d);font-size:.74rem;font-weight:700}
+table.ktab tr:last-child td{border-bottom:0}
+table.ktab td.nm{text-align:left;font-weight:600}
+table.ktab td.num,table.ktab th.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+/* K の列だけ色をつけて、縦に同じ数字がそろうのを見せる */
+table.ktab .kcol{background:var(--accent-l);color:var(--accent-d);font-weight:700}
+table.ktab th.kcol{background:#d9e7f6}
+/* ★いま選んでいる天体の行★（アニメ・表・T–a 図の3つを、同じ天体でつなぐ）
+   K の列にも色がついているので、行の色は ★K の列より濃く★しないと分からない。 */
+table.ktab tr.on td{background:#fdf0dc;color:var(--orange-d);font-weight:700}
+table.ktab tr.on td.nm{box-shadow:inset 3px 0 0 var(--orange)}
+table.ktab tr.on td.kcol{background:#f7e2c4;color:var(--orange-d)}
+.resbar .knote{font-size:.75rem;color:var(--sub);margin:5px 2px 0;line-height:1.6}
+
+/* ③ 図・帯・ボタンで1つの箱に見せる（角丸のつなぎ） */
+.cvstage.hasres canvas{border-radius:var(--r-l) var(--r-l) 0 0}
+.cvbar.midbar{border-radius:0}
+
+/* ④ 天体を選ぶボタン（1-1 で惑星をクリックする代わりにも使う） */
+.bodypick{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 0}
+.bodypick button{font-size:.74rem;padding:2px 9px;border-radius:999px;background:#fff;
+  border:1px solid var(--line2);color:var(--ink2);font-weight:600}
+.bodypick button:hover{background:var(--accent-l);border-color:var(--accent);color:var(--accent-d)}
+.bodypick button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.bodypick .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;
+  vertical-align:-1px;border:1px solid rgba(27,31,36,.35)}
+
+/* ⑤ 凡例に「色の四角」も出せるようにする（天体・軌道の色） */
+#legend .sw{display:inline-block;width:13px;height:13px;border-radius:3px;flex:none;
+  border:1px solid rgba(27,31,36,.25)}
+#legend .sw + .sw{margin-left:-3px}
+
+/* ⑥ 惑星の凡例（1-1・1-4） */
+.plegend{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center;font-size:.74rem;
+  color:var(--sub);margin:6px 2px 0}
+.plegend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.plegend i{width:11px;height:11px;border-radius:50%;display:inline-block;
+  border:1px solid rgba(27,31,36,.35)}
+
+/* 画面が狭いときは、計算結果の帯と表を小さくして横スクロールを出さない */
+@media (max-width:640px){
+  .resbar .ritem{flex:1 1 100%}
+  .resbar .ritem .rk{font-size:.72rem}
+  table.ktab{font-size:.72rem;min-width:240px}
+  table.ktab th,table.ktab td{padding:3px 5px}
+  table.ktab td.nm{white-space:normal}
+}
+
+/* ⑦ 図の左上の「主役のボタン」（1-2 の離心率・1-5 の軌道を大きくする） */
+.cvtop.toprow .cvleft{display:flex;flex-direction:column;align-items:flex-start;gap:6px;
+  flex:0 0 auto;max-width:100%}
+/* 変数カードを縮めるとラベルが「近地点で…」と切れて意味が分からなくなるので、縮めない。
+   1列目を max-content にして、入りきらないときは行を折り返させる。 */
+.cvtop.toprow .cvvars .vlab{max-width:none}
+.cvtop.toprow .cvvars{grid-template-columns:max-content 24px 4.8em 24px minmax(50px,86px)}
+/* ★2×2（2列）は、10列ぶんの幅が図の幅をこえないように小さめにとる★
+   ここを広げると、右の列のスライドバーが切れる（実際にそうなった）。 */
+/* ★2列（2×2）は「10列ぶんの幅が図をこえない」ことが最優先★
+   ここを広げると、右の列のスライドバーが切れる（実際にそうなった）。
+   ラベルは1行のままにしたいので、値・ボタン・スライドバーのほうを細くしている。 */
+/* ★左の列と右の列のあいだは、はっきり空ける★（2マスぶん＝1.8em）
+   ここを空けないと、右の列のラベルが左のスライドバーとくっついて見える。 */
+.cvtop.toprow .cvvars.two{gap:4px 4px;padding:7px 7px;
+  grid-template-columns:
+  max-content 20px 4.1em 20px minmax(36px,58px)
+  1.8em
+  max-content 20px 4.1em 20px minmax(36px,58px)}
+.cvvars.two .vhint.vh2a{grid-column:1/6}
+.cvvars.two .vhint.vh2b{grid-column:7/12}
+.cvtop.toprow .cvvars.two .vlab{font-size:.74rem;white-space:nowrap;max-width:none}
+.cvtop.toprow .cvvars.two .vlab .katex{font-size:.95em}
+.cvtop.toprow .cvvars.two .vval{font-size:.76rem}
+.cvtop.toprow .cvvars.two .stp{width:100%;height:19px;font-size:.85rem}
+/* 画面が狭いときは 1 列にもどす（10列だと入りきらないため） */
+@media (max-width:1120px){
+  .cvtop.toprow .cvvars.two{gap:5px 6px;
+    grid-template-columns:max-content 24px 4.6em 24px minmax(50px,86px)}
+  .cvvars.two .vhint.vh2a,.cvvars.two .vhint.vh2b{grid-column:1/-1}
+  .cvvars.two .vrow.vempty{display:none}
+  .cvvars.two .vgap{display:none}
+}
+@media (max-width:760px){
+  .cvtop.toprow .cvleft{width:100%}
+  .cvtop.toprow .cvside{width:100%;flex:1 1 100%}
+}
+.topacts{display:flex;flex-wrap:wrap;gap:5px;max-width:100%}
+.topacts button{background:var(--orange-l);border:2px solid var(--orange);color:var(--orange-d);
+  font-size:.83rem;padding:4px 13px;border-radius:999px;font-weight:700;box-shadow:var(--sh-1);
+  white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.topacts button:hover{background:#fbe4c8;border-color:var(--orange-d)}
+/* br: true のボタンの前に入る「行かえ」。flex の行をここで切る */
+.topacts .tbr{flex-basis:100%;height:0;margin:0}
+/* gap: true のボタンの前に入る「すき間」（2文字ぶん）。
+   ボタンを 1日 ｜ 1か月・1か月【毎日同じ時間に観測】 ｜ 1年 の3つのまとまりに見せる */
+.topacts .tgap{flex:0 0 22px;height:0}
+/* wrap: true を書いたボタンだけ、名前を2行に折り返してよい
+   （4-5 の「1か月（月が1周）【毎日同じ時間に観測】」のように長い名前のとき）
+   ★折り返す場所は label の中に <br> で書くこと★
+   max-width で折り返させると、flex がもとの長さのぶん場所を空けてしまい、
+   ボタンとボタンのあいだに大きなすき間ができる（実測ずみ）。
+   ★クラス名は twrap★ `wrap` はページ全体の外わく（.wrap＝margin:0 auto）に
+   すでに使っていて、ぶつかるとボタンが行のまん中に寄ってしまう（実際にそうなった）。 */
+.topacts button.twrap{white-space:normal;line-height:1.2;text-align:center;
+  padding-top:2px;padding-bottom:2px}
+/* ★決まり★ オレンジのボタンは「いまその状態のときだけ濃く塗る」。
+   その状態でないときは、うすいオレンジのまま（＝押せることは分かるが、いまはオフ）。
+   is() を持たない「押すたびに進むボタン」だけ、prim でいつも濃くしてよい。 */
+.topacts button.on{background:var(--orange);border-color:var(--orange);color:#fff}
+.topacts button.on:hover{background:var(--orange-d);border-color:var(--orange-d)}
+.topacts button.prim{background:var(--orange);border-color:var(--orange);color:#fff}
+.topacts button.prim:hover{background:var(--orange-d);border-color:var(--orange-d)}
+/* ★「いま、このボタンを押してほしい」を光らせて知らせる★（先生の指示）
+   ページ末尾の「▶スタートを光らせる共通パーツ」と同じ見え方にそろえてある。
+   使い方：topActions に glow: function(v, s){ … } を書くと、
+   true を返しているあいだだけ光る（いまは 2-1 の「重い方をより重く →」）。 */
+@keyframes tgPulse{
+  0%{box-shadow:0 0 0 0 rgba(224,123,24,.85)}
+  60%{box-shadow:0 0 0 15px rgba(224,123,24,0)}
+  100%{box-shadow:0 0 0 0 rgba(224,123,24,0)}
+}
+@keyframes tgBlink{
+  0%,100%{background:var(--orange);border-color:var(--orange)}
+  50%{background:#f7a13f;border-color:#f7a13f}
+}
+.topacts button.tglow{color:#fff;font-weight:700;
+  animation:tgPulse 1.35s ease-out infinite, tgBlink 1.35s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){
+  .topacts button.tglow{animation:none;background:var(--orange);border-color:var(--orange);
+    box-shadow:0 0 0 4px rgba(224,123,24,.55)}
+}
+/* ★これ以上進めないボタンは、押せないことを見た目でも示す★（先生の指示）
+   3-3 の「月を軽くする →」が ×1 まで来たときなど。
+   前は下限から上限（×80）へ戻っていて「勝手に重くなった」と見えていた。 */
+.topacts button[disabled]{opacity:.42;cursor:default;box-shadow:none;pointer-events:none}
+
+/* ⑧ 状況ボタンのうち「別の見方に切りかえる」ものは、色を変えて右へ寄せる */
+.cvbar .acts button.alt{margin-left:auto;background:#fff;color:var(--accent);
+  border-color:var(--accent);font-weight:700}
+.cvbar .acts button.alt:hover{background:var(--accent-l);color:var(--accent-d)}
+.cvbar .acts button.alt.on{background:var(--accent);border-color:var(--accent);color:#fff;
+  box-shadow:0 0 0 3px rgba(22,99,181,.16)}
+@media (max-width:640px){
+  .cvbar .acts button.alt{margin-left:0}
+}
+
+/* 画面が狭いときは、変数カードを「ラベルの行」と「操作の行」の2段にする
+   （1行に押しこむとラベルが「近地点で…」と切れて意味が分からなくなるため） */
+@media (max-width:640px){
+  /* 値の欄（4.4em）は「10000 km」や「0.250」が入る幅がいる。
+     せまくすると ＋ ボタンと数字が重なるので、5.6em までひろげてある。 */
+  .cvtop.toprow .cvvars,
+  .cvtop.toprow .cvvars.two{
+    grid-template-columns:26px 5.6em 26px minmax(40px,1fr);
+    gap:5px 6px;padding:8px 10px;
+    width:100%;max-width:100%;
+  }
+  .cvtop.toprow .cvvars .vlab,
+  .cvtop.toprow .cvvars.two .vlab{
+    grid-column:1 / -1;white-space:normal;max-width:100%;font-size:.78rem;
+    margin-top:3px;line-height:1.4;
+  }
+  .cvtop.toprow .cvvars .vval,
+  .cvtop.toprow .cvvars.two .vval{font-size:.82rem}
+  .cvtop.toprow .cvvars .stp,
+  .cvtop.toprow .cvvars.two .stp{height:22px;font-size:1rem}
+  .cvtop.toprow .cvvars .vrow + .vrow .vlab{border-top:1px dashed var(--line);padding-top:5px}
+  /* 2×2 のときの「すきまの列」と「空の行」は、1列にしたら要らない */
+  .cvvars.two .vgap{display:none}
+  .cvvars.two .vrow.vempty{display:none}
+  .cvvars.two .vhint.vh2a,.cvvars.two .vhint.vh2b{grid-column:1/-1}
+}
+
+/* ⑨ 「ぜひ押してほしい」チェックボックスの誘導（1-5 の面積速度） */
+.cvside .opts label.visfocus{background:var(--orange-l);border:2px solid var(--orange);
+  border-radius:999px;padding:2px 9px;margin:-2px 0;color:var(--orange-d);font-weight:700;
+  animation:pulseNext 1.5s ease-out infinite}
+.cvside .opts label.visfocus input{accent-color:var(--orange)}
+.cvside .opts .vbadge{background:var(--orange);color:#fff;border-radius:999px;
+  font-size:.66rem;padding:1px 7px;margin-left:5px;font-weight:700}
+@media (prefers-reduced-motion:reduce){ .cvside .opts label.visfocus{animation:none} }
+
+/* ⑩ グラフのすぐ上に置く切りかえ（1-4 の 両対数／両方リニア） */
+.gsw{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:0 0 7px;font-size:.78rem;
+  color:var(--ink2)}
+.gsw span{color:var(--sub)}
+.gsw button{font-size:.75rem;padding:2px 10px;border-radius:999px}
+
+/* ⑪ 右の列に置く「2つ目の図」と読み物 */
+.sidefig{background:#fff;border:1px solid var(--line);border-radius:var(--r-l);
+  padding:10px 12px;margin:10px 0;box-shadow:var(--sh-1)}
+.sidefig .sftitle{font-size:.86rem;font-weight:700;color:var(--accent-d);margin:0 0 7px}
+.sidefig canvas{border:0;border-radius:var(--r-m)}
+.sidefig .sfnote{font-size:.78rem;color:var(--sub);line-height:1.7;margin:7px 2px 0}
+.card.sidetext{padding:12px 14px;margin:10px 0;font-size:.87rem;line-height:1.85}
+.card.sidetext b{color:var(--accent-d)}
+.card.sidetext .q{font-weight:700;color:var(--orange-d);font-size:.95rem;display:block;
+  margin-bottom:4px}
+.sidemini{margin:8px 2px 0}
+
+/* 図の左上の「主役のボタン」が「いまオンになっている」ときの見せ方
+   （面積速度を比較 のような、押すたびに入り切りが変わるボタン） */
+.topacts button.on{box-shadow:0 0 0 3px rgba(224,123,24,.35)}
+
+/* 右の列に置く読み物（コラム）の中の小見出し・区切り・箇条書き
+   （1-0 の「地動説とケプラーの法則の歴史」で使う） */
+.card.sidetext .colh{font-weight:700;color:var(--accent-d);margin:12px 0 3px;font-size:.9rem}
+.card.sidetext .colhr{border:0;border-top:1px solid var(--line);margin:12px 0}
+/* ★2つの「運動方程式」を同じうすい色で染める★
+   回転の運動方程式 dL/dt=N と、まっすぐな運動の dp/dt=F が
+   「同じ形」であることを、色でも見せるため（先生の指示）。 */
+.eqsame{display:inline-block;background:#fff3d9;border:1px solid #f0d79a;
+  border-radius:5px;padding:1px 7px;margin:2px 0}
+.card.sidetext .colul{margin:2px 0 8px;padding-left:1.25em}
+.card.sidetext .colul li{margin:2px 0}
+/* 参考文献。URL は折り返して全部見せる（印刷しても読めるように） */
+.card.sidetext .reflist{margin:4px 0 8px;padding-left:1.15em;font-size:.86rem;line-height:1.7}
+.card.sidetext .reflist li{margin:6px 0}
+.card.sidetext .refnote{display:inline-block;font-size:.78rem;color:var(--sub);line-height:1.6}
+.card.sidetext .refurl{display:inline-block;font-size:.74rem;color:#7b8794;
+  word-break:break-all;line-height:1.5}
+
+/* 変数カードの下に出す「その変数の意味」の補足。
+   .cvvars はグリッドなので、包む箱も display:contents にしないと行がくずれる。 */
+.cvvars .vwrap{display:contents}
+.vwrap{display:block}
+/* ★max-width を em で切ること★ .cvvars は width:max-content のグリッドなので、
+   長い1行の説明をそのまま入れるとグリッド全体がふくらみ、
+   スライドバーも説明文もカードの外にはみ出して切れてしまう（実際にそうなった）。
+   % ではグリッドの幅が決まる前なので効かない。em で頭を打たせて折り返させる。 */
+.vwrap .vhint{grid-column:1/-1;font-size:.72rem;color:var(--sub);line-height:1.5;
+  margin:0 0 3px 2px;max-width:34em;white-space:normal;overflow-wrap:anywhere}
+/* ★2列（2×2）のときは、説明を「自分の列のぶんだけ」の幅にする★
+   grid-column:1/-1 のままだと、説明の行で折り返してしまい2列にならない。 */
+.cvvars.two .vhint{font-size:.72rem;color:var(--sub);line-height:1.5;
+  margin:0 0 4px 2px;white-space:normal;overflow-wrap:anywhere}
+.cvvars.two .vrow.vempty{visibility:hidden}
+.cvvars.two .vhint:empty{margin:0;min-height:0;line-height:0}
+
+/* 再生ボタンは1まわり小さく（図をより広く見せるため） */
+.ctrl.playctrl button{font-size:.82rem;padding:3px 11px}
+.ctrl .btnrow #bPlay{min-width:12.6em}
+
+/* 右の列の読み物の中に置く小さな表（2-1 の「種明かし」） */
+.card.sidetext table.mini{border-collapse:collapse;width:100%;margin:6px 0 8px;font-size:.8rem}
+.card.sidetext table.mini th,.card.sidetext table.mini td{
+  border:1px solid var(--line);padding:4px 7px;text-align:left;vertical-align:top;line-height:1.6}
+.card.sidetext table.mini th{background:var(--accent-l);color:var(--accent-d);font-weight:700;
+  white-space:nowrap}
+.card.sidetext table.mini td.c{text-align:center;white-space:nowrap}
+
+/* 読み物の中に置く図版（補足：地動説とケプラーの法則の歴史 の肖像画） */
+.longbox .colimg{display:block;width:100%;max-width:820px;height:auto;margin:10px auto 14px;
+  border:1px solid var(--line);border-radius:var(--r-m)}
+/* 1人だけの肖像画（ニュートン）は、横長の2人組より小さく置く */
+.longbox .colfig{margin:12px 0 16px;text-align:center}
+.longbox .colfig .colimg{max-width:280px;margin-bottom:6px}
+.longbox .colfig figcaption{font-size:.82rem;color:var(--sub)}
+
+/* 読み物の中から、別のシミュレーションへ飛ぶリンク */
+.card.sidetext a{color:var(--accent);font-weight:700;text-decoration:underline;
+  text-underline-offset:2px}
+.card.sidetext a:hover{color:var(--accent-d)}
+
+/* ===== モード3「入試物理」の、右の列のいちばん上に置く「問題の読み解き」 =====
+   ①問題文（少し簡略にしたもの）②解き方 ③シミュレーションでやってほしいこと
+   の3つを、小問ごとに1かたまりで書く。「見るポイント」の代わりになるもの。 */
+.card.probs{padding:11px 13px;margin:0 0 10px;font-size:.85rem;line-height:1.8}
+.card.probs .probhead{font-weight:700;color:var(--accent-d);font-size:.92rem;
+  margin:0 0 8px;padding-bottom:6px;border-bottom:2px solid var(--accent-l)}
+.card.probs .prob{margin:0 0 10px;padding:0 0 9px;border-bottom:1px dashed var(--line)}
+.card.probs .prob:last-child{margin-bottom:0;padding-bottom:0;border-bottom:0}
+.card.probs .pq{background:#f2f6fb;border-left:4px solid var(--accent);
+  padding:6px 9px;border-radius:0 var(--r-s) var(--r-s) 0;margin:0 0 5px;color:var(--ink)}
+.card.probs .pa{margin:0 0 3px 2px}
+.card.probs .pa b{color:var(--accent-d)}
+.card.probs .pd{margin:0 0 0 2px;color:var(--orange-d)}
+.card.probs .pd b{color:var(--orange-d)}
+.card.probs b{color:var(--accent-d)}
+.card.probs .pd b{color:var(--orange-d)}
+.card.probs a{color:var(--accent);font-weight:700;text-decoration:underline;
+  text-underline-offset:2px}
+
+/* 右の列の読み物（.card.sidetext）の中に置く肖像画（1-0 のケプラー） */
+.card.sidetext .colfig{margin:12px 0 2px;text-align:center}
+.card.sidetext .colfig .colimg{display:block;width:100%;max-width:220px;height:auto;
+  margin:0 auto 6px;border:1px solid var(--line);border-radius:var(--r-m);background:#fff}
+.card.sidetext .colfig figcaption{font-size:.78rem;color:var(--sub);line-height:1.7;text-align:left}
+
+/* 「どんな状況か」の帯（モード3）。問題文の青い帯とはっきり色を変える。 */
+.card.probs .psetup{background:#fff6e8;border:1px solid #f0cf9a;border-left:5px solid var(--orange);
+  border-radius:0 var(--r-s) var(--r-s) 0;padding:8px 11px;margin:0 0 8px;line-height:1.85}
+.card.probs .psetup .ptag{display:block;color:var(--orange-d);font-size:.82rem;
+  letter-spacing:.02em;margin-bottom:2px}
+.card.probs .psetup b{color:var(--orange-d)}
+
+/* ===== 「入試問題の読み解き」の中の、動かせる部品 ===== */
+/* ① その場のスライドバー */
+.card.probs .pvar{display:inline-grid;vertical-align:middle;
+  grid-template-columns:max-content 22px 4.6em 22px minmax(70px,120px);
+  gap:3px 5px;align-items:center;
+  background:#fff;border:1px solid var(--accent);border-radius:var(--r-m);
+  padding:4px 8px;margin:3px 2px;box-shadow:0 0 0 3px var(--accent-l);max-width:100%}
+.card.probs .pvar .pvlab{font-size:.76rem;color:var(--ink2);font-weight:700;white-space:nowrap}
+.card.probs .pvar .vval{font-family:var(--mono);font-variant-numeric:tabular-nums;
+  font-size:.78rem;font-weight:600;text-align:right}
+.card.probs .pvar .stp{width:100%;height:19px;padding:0;font-size:.85rem}
+.card.probs .pvar .vsl{width:100%;accent-color:var(--accent);height:16px;margin:0}
+/* ② 「計算結果」の数字へ飛ぶリンク */
+.card.probs .reslink{background:var(--accent-l);border:1px solid var(--accent);
+  color:var(--accent-d);font-weight:700;font-size:.83rem;padding:1px 7px;border-radius:999px;
+  margin:0 1px;cursor:pointer;line-height:1.6}
+.card.probs .reslink:hover{background:var(--accent);color:#fff}
+.card.probs .reslink .rlarrow{font-size:.7rem;margin-left:3px;opacity:.8}
+/* ③ 押すボタン（オレンジのボタンと同じことをする／グラフを開く） */
+.card.probs .pact{background:var(--orange-l);border:1px solid var(--orange);
+  color:var(--orange-d);font-weight:700;font-size:.83rem;padding:1px 9px;border-radius:999px;
+  margin:0 1px;cursor:pointer;line-height:1.6}
+.card.probs .pact:hover{background:var(--orange);color:#fff}
+.card.probs .pact.glink{background:#eef4fa;border-color:var(--accent);color:var(--accent-d)}
+.card.probs .pact.glink:hover{background:var(--accent);color:#fff}
+/* ④ 飛んだ先を光らせる。★つぎのリンクが押されるまで、ずっと強調しつづける★
+   （数秒で消すと「どれのことか分からない」と言われたため。かなり強く目立たせる。） */
+.resbar .ritem.flash{background:var(--orange);border:2px solid var(--orange-d);
+  box-shadow:0 0 0 5px rgba(224,123,24,.30), 0 3px 10px rgba(224,123,24,.45);
+  transform:scale(1.06);position:relative;z-index:2}
+.resbar .ritem.flash .rk,
+.resbar .ritem.flash .rv{color:#fff}
+.resbar .ritem.flash .rk .katex,
+.resbar .ritem.flash .rv .katex{color:#fff}
+.resbar .ritem.flash::after{content:'ここ';position:absolute;right:6px;top:-9px;
+  background:var(--orange-d);color:#fff;font-size:.62rem;font-weight:700;
+  padding:1px 6px;border-radius:999px;letter-spacing:.06em}
+/* いま見ているリンク自身も、塗って分かるようにする */
+.card.probs .reslink.on{background:var(--orange);border-color:var(--orange-d);color:#fff;
+  box-shadow:0 0 0 3px rgba(224,123,24,.25)}
+.card.probs .reslink.on:hover{background:var(--orange-d)}
+.elflash{animation:elfl 1.4s ease-out 1}
+@keyframes elfl{
+  0%{box-shadow:0 0 0 0 rgba(224,123,24,.55)}
+  30%{box-shadow:0 0 0 6px rgba(224,123,24,.30)}
+  100%{box-shadow:0 0 0 0 rgba(224,123,24,0)}
+}
+@media (prefers-reduced-motion:reduce){ .elflash{animation:none} }
+
+/* ===== スマホ（狭い画面）で、右の列がはみ出さないようにする =====
+   ★長い数式（KaTeX）は縮まない★ ので、文の箱のほうを
+   「中だけ横スクロール」にして、ページごと横スクロールになるのを防ぐ。
+   ※ 図の上の変数カードなど、はみ出すと操作できなくなるものには使わないこと。 */
+@media (max-width:760px){
+  .card.probs, .card.sidetext, .note{overflow-x:auto}
+  .card.sidetext table.mini{display:block;width:max-content;min-width:100%;overflow-x:auto}
+  /* 解説の中のスライドバーは「ラベルを上の行」にして、1行を短くする */
+  .card.probs .pvar{width:100%;margin:5px 0;
+    grid-template-columns:22px 4.4em 22px minmax(0,1fr)}
+  .card.probs .pvar .pvlab{grid-column:1/-1;white-space:normal;line-height:1.5}
+}
+
+/* 式（.eq）の下に置く注釈。高校で習わない記号の説明など。 */
+.eqnote{font-size:.78rem;color:var(--sub);line-height:1.8;margin:6px 2px 0;max-width:46em}
+.eqnote b{color:var(--ink2)}
+
+/* 「見るポイント」の中の小見出し（1-4 の「なぜ v を上げると T が長くなるのか」） */
+.note .q2{display:block;font-weight:700;color:var(--orange-d);font-size:.9rem;
+  margin:8px 0 3px;padding-top:7px;border-top:1px dashed #e2c79a}
+.note .mini{display:block;font-size:.78rem;color:var(--sub);line-height:1.75;
+  background:rgba(255,255,255,.7);border-radius:var(--r-s);padding:6px 8px;margin:5px 0}
+
+/* ===== 入試問題の問題文リンクと、その重ね窓 ===== */
+/* タイトルの横に置く「問題はこちら」ボタン。文字が長いので、
+   狭い画面では自然に次の行へ回りこむよう inline にしてある。 */
+.problink{display:inline;margin-left:10px;padding:2px 10px;border-radius:999px;
+  border:1px solid var(--orange-d);background:var(--orange);color:#fff;
+  font-size:.76rem;font-weight:700;line-height:1.9;cursor:pointer;
+  font-family:inherit;letter-spacing:0;vertical-align:2px}
+.problink:hover{background:var(--orange-d)}
+/* 解答のほうは青。先に目に入って「答えを見てしまう」のを、色でも分ける。 */
+.problink.ans{background:var(--accent-d);border-color:var(--accent-d)}
+.problink.ans:hover{background:#0b3a6e}
+.problink:focus-visible{outline:2px solid var(--accent-d);outline-offset:2px}
+
+.probov{position:fixed;inset:0;z-index:60;background:rgba(20,24,30,.72);
+  display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto}
+.probov[hidden]{display:none}
+.probov-in{background:#fff;border-radius:var(--r-m);max-width:960px;width:100%;
+  box-shadow:0 10px 40px rgba(0,0,0,.4);overflow:hidden}
+.probov-bar{display:flex;gap:10px;align-items:center;justify-content:space-between;
+  padding:8px 12px;background:var(--accent-d);color:#fff;position:sticky;top:0}
+.probov-ttl{font-size:.86rem;font-weight:700;line-height:1.6}
+.probov-x{border:0;border-radius:var(--r-s);background:rgba(255,255,255,.2);color:#fff;
+  padding:4px 12px;font-size:.82rem;font-weight:700;cursor:pointer;
+  font-family:inherit;white-space:nowrap}
+.probov-x:hover{background:rgba(255,255,255,.34)}
+.probov-lab{flex:1 1 auto;min-width:0}
+.probov-hint{display:inline-block;font-size:.72rem;font-weight:400;opacity:.9;margin-left:8px}
+/* シートは「はば に合わせる」がふつう。せまい画面では字が小さくなるので、
+   シートをクリック（タップ）すると大きくなり（1100 px）、中だけ横に動かせる。
+   ★シートは画像ではなく HTML★（2026-11-12）。もとの幅 820 px のまま組んで、
+   80_ui.js の fitProbSheet が transform:scale で のばす／ちぢめる。
+   中身は Shadow DOM の中なので、ここの CSS は外わく（.probsheet）にだけ効く。 */
+.probov-body{padding:10px;overflow:auto;max-height:calc(100vh - 90px)}
+.probsheet{display:block;overflow:hidden;cursor:zoom-in}
+.probsheet.zoom{cursor:zoom-out}
+
+/* ===== 描画対象（太陽と惑星／地球と人工衛星）の共通切りかえ =====
+   1-1〜1-4 で1つの値を共有する。タイトルの横に置くので、字は小さめ。 */
+.systog{display:inline-flex;align-items:center;gap:4px;margin-left:12px;vertical-align:2px;
+  padding:2px 6px 2px 8px;border-radius:999px;background:var(--panel2, #eef2f7);
+  border:1px solid #cfd9e4}
+.systog-lab{font-size:.72rem;font-weight:700;color:var(--sub);letter-spacing:0;margin-right:2px}
+.systog button{border:1px solid #cfd9e4;background:#fff;color:var(--ink2);
+  border-radius:999px;padding:2px 10px;font-size:.75rem;font-weight:700;cursor:pointer;
+  font-family:inherit;letter-spacing:0;white-space:nowrap}
+.systog button:hover{background:#e6eef7}
+.systog button.on{background:var(--accent-d);border-color:var(--accent-d);color:#fff}
+.systog button:focus-visible{outline:2px solid var(--orange-d);outline-offset:1px}
+
+/* ===== ケプラーの3法則を、四角で囲んでほかの文と区別する（1-0 の右の列）===== */
+.lawbox{margin:10px 0 12px;padding:10px 13px;border:1.5px solid var(--accent);
+  border-left:5px solid var(--accent);border-radius:var(--r-m);background:var(--accent-l)}
+.lawbox .lawlist{margin:0;padding-left:1.25em;list-style:none}
+.lawbox .lawlist li{margin:4px 0;font-size:.87rem;line-height:1.75;color:var(--ink);
+  text-indent:-1.25em}
+.lawbox .lawlist li b{color:var(--accent-d);margin-right:6px}
+.lawbox .lawnote{margin:8px 0 0;padding-top:7px;border-top:1px dashed #a9c4e2;
+  font-size:.79rem;line-height:1.8;color:var(--ink2)}
+.lawbox .lawnote b{color:var(--accent-d)}
+
+
+/* =========================================================
+   タイトルのすぐ下に置く読み物（d.topCard）と、YouTube の動画
+   ---------------------------------------------------------
+   ★ページを開いただけでは YouTube を読みにいかない★
+     ふだんは .ytbox（自前の板）だけ。押されたら JS が iframe に差しかえる。
+     これで「外部リクエスト 0・完全オフラインで動く」という決まりを守れる。
+   ========================================================= */
+.card.topcard{padding:12px 14px;margin:10px 0 0}
+.ytrow{display:flex;flex-wrap:wrap;gap:14px;align-items:stretch}
+.ytcell{flex:1 1 260px;min-width:230px;max-width:420px;display:flex;flex-direction:column;gap:5px}
+.ytnote{flex:1 1 300px;min-width:250px;font-size:.9rem;line-height:1.85}
+.ytnote b{color:var(--accent-d)}
+.ytnote .ytwarn{display:block;font-size:.78rem;color:var(--sub);margin-top:8px;line-height:1.6}
+/* 押す前の板（16:9）。押すと同じ大きさの iframe に入れかわる */
+.ytbox,.ytframe{width:100%;aspect-ratio:16/9;border-radius:var(--r-m);border:1px solid var(--line);
+  display:block}
+.ytbox{background:linear-gradient(160deg,#1d2b3c,#0d1626);color:#e8eef4;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  font-size:.9rem;font-weight:700;font-family:inherit;padding:8px}
+.ytbox:hover{background:linear-gradient(160deg,#26374c,#111c30);border-color:var(--accent)}
+.ytbox .ytmark{display:block;width:54px;height:38px;border-radius:9px;background:#e0402f;
+  position:relative}
+.ytbox .ytmark::after{content:"";position:absolute;left:21px;top:11px;
+  border-left:15px solid #fff;border-top:8px solid transparent;border-bottom:8px solid transparent}
+.ytbox .ytsub{font-size:.74rem;font-weight:400;color:#9fb4cc;line-height:1.5;text-align:center}
+.ytframe{border:0}
+/* 動画の上の題（何の動画かを、押す前に分かるようにする） */
+.yttitle{margin:0;font-size:.92rem;font-weight:700;color:var(--accent-d);line-height:1.5}
+.ytcap{font-size:.8rem;color:var(--sub);margin:0;line-height:1.6}
+.ytcap a{color:var(--accent);text-decoration:underline}
+@media (max-width:640px){
+  .ytcell{max-width:100%}
+}
+
+
+/* =========================================================
+   「以下を説明できますか？」の一覧（d.explainList）
+   ---------------------------------------------------------
+   ★左に問い、その右に答え★ 答えははじめ閉じてあり、問いを押すと開く。
+   ★せまい画面では たてに積む★（左 260 px を確保できなくなるので）。
+   ★開け閉めは hidden 属性で行う★（JS は display をさわらない）。
+   ========================================================= */
+.card.explist{padding:12px 14px;margin:12px 0 0}
+.explist .exphead{font-weight:700;color:var(--accent-d);font-size:1.02rem;letter-spacing:.02em}
+.explist .expnote{margin:4px 0 10px;font-size:.8rem;color:var(--sub);line-height:1.7}
+.exprow{display:grid;grid-template-columns:320px minmax(0,1fr);gap:6px 14px;
+  align-items:start;padding:5px 0;border-top:1px dashed var(--line)}
+.exprow:first-of-type{border-top:0}
+/* ★問いの札は2行組み★ 1行目＝▶と問い、2行目＝どの図を見るか。
+   1行に押しこむと、「どの図か」が問いの文の途中に割りこんで、
+   「1日が『24時間』と『23 オレンジの「1日」 時間56分』の…」のように読めなくなる。 */
+.expq{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 6px;width:100%;text-align:left;
+  padding:6px 9px;border:1px solid var(--line2);border-radius:var(--r-s);
+  background:var(--panel);color:var(--ink);font:inherit;font-size:.88rem;cursor:pointer;
+  line-height:1.6}
+.expq:hover{border-color:var(--accent);background:var(--accent-l);color:var(--accent-d)}
+.expq.on{border-color:var(--accent);background:var(--accent-l);color:var(--accent-d);font-weight:700}
+.expq .expmark{grid-column:1;grid-row:1;color:var(--accent);font-size:.72rem}
+.expq .expttl{grid-column:2;grid-row:1}
+.expq .expwhere{grid-column:2;grid-row:2;font-size:.72rem;color:var(--sub)}
+.expq.on .expwhere{color:var(--accent-d)}
+.expa{font-size:.86rem;line-height:1.9;color:var(--ink2);padding:6px 2px 2px}
+.expa b{color:var(--ink)}
+@media (max-width:760px){
+  .exprow{grid-template-columns:minmax(0,1fr)}
+  .expa{padding-left:16px;border-left:2px solid var(--accent-l)}
+}

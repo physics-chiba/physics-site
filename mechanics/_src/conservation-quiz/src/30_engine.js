@@ -318,6 +318,15 @@ class Painter{
     c.restore();
     if(label!==false) this.jtext(X, Y+13, (typeof label==="string"?label:"観測者"), {size:10.5, align:"center", col:col||"#a8b2bd", bold:!!col});
   }
+  /* 吹き出しが占める四角（字をよけるため。計算は bubble と同じ） */
+  bubbleBox(Xpx,Ypx,text){
+    const c=this.c; c.save(); c.font='600 12.5px "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif';
+    const ls=String(text).split("\n"); let w=0; ls.forEach(l=>{ w=Math.max(w,c.measureText(l).width); }); c.restore();
+    const W=w+18, H=ls.length*16+12; let X=Xpx-W/2, Y=Ypx-H-10;
+    if(this.fitW && Xpx>0 && Xpx<this.fitW){ X=clamp(X,2,Math.max(2,this.fitW-W-2)); Y=Math.max(Y,this.capH); }
+    else if(this.cw){ X=clamp(X,2,Math.max(2,this.cw-W-2)); Y=Math.max(Y,2); }
+    return [X,Y,X+W,Y+H];
+  }
   /* 吹き出し（物体に追従） */
   bubble(Xpx,Ypx,text,col,sub,below){
     const c=this.c; c.save();
@@ -494,7 +503,7 @@ function drawMomSum(ctx, W, cfg){
    ========================================================================= */
 function snapsLayout(sc, W, hcap){
   const n=sc.snaps.length, col=W<520, pw=col?W:W/n;      /* せまい画面では、コマをたてにならべる */
-  const wW=sc.world.x1-sc.world.x0, wH=sc.world.y1-sc.world.y0;
+  const X=sc.snapW||[sc.world.x0,sc.world.x1], Y=sc.snapY||[sc.world.y0,sc.world.y1], wW=X[1]-X[0], wH=Y[1]-Y[0];      /* snapW・snapY：コマ図だけの横・たての範囲 */
   const s=Math.min((pw-14)/wW, (hcap||(col?215:sc.snapH||160))/wH);
   const base=(n>=3?0.60:0.78), s0=Math.min(((n>=3?560:520)/n-14)/wW, (hcap||sc.snapH||160)/wH);
   const hd=col?30:22, ph=hd+wH*s+(col?6:0);
@@ -509,7 +518,7 @@ function drawSnaps(ctx, W, sc, hcap){
   sc.snaps.forEach((sn,i)=>{
     const px=L.col?0:i*L.pw, py=L.col?i*(L.ph+10):0;
     ctx.save(); ctx.beginPath(); ctx.rect(px,py,L.pw,L.ph); ctx.clip();
-    P.setView(L.s, px+(L.pw-L.wW*L.s)/2 - sc.world.x0*L.s, py+L.hd+sc.world.y1*L.s);
+    P.setView(L.s, px+(L.pw-L.wW*L.s)/2 - (sc.snapW?sc.snapW[0]:sc.world.x0)*L.s + (sn.dx||0)*L.s, py+L.hd+(sc.snapY?sc.snapY[1]:sc.world.y1)*L.s);
     P.ticksOn();
     sc.draw(P, sc.st(sn.t), sn.t, {labels:(i===0), allForces:!!sn.forces, forces:!!sn.forces,
                                    inter:true, obs:false, started:true, snap:true,

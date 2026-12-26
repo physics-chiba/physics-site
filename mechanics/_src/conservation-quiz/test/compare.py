@@ -1,10 +1,12 @@
-"""直す前の版（git のコミット）と、問題・答え・解説・計算・図・採点が同じかをくらべる。
+"""直す前の版（git のコミット。.html のファイルでもよい）と、問題・答え・解説・計算・図・採点が同じかをくらべる。
    python test/compare.py <新しい HTML のフォルダ> <basic|advanced> [くらべるコミット]"""
 import sys,json,subprocess,tempfile,os,hashlib
 from playwright.sync_api import sync_playwright
 D,K=sys.argv[1],sys.argv[2]; REV=sys.argv[3] if len(sys.argv)>3 else "7fb6dc1"
 N=f"conservation-quiz-{K}.html"; T=tempfile.mkdtemp(); OLD=os.path.join(T,N)
-open(OLD,"wb").write(subprocess.check_output(["git","show",f"{REV}:mechanics/{N}"]))
+open(OLD,"wb").write(open(REV,"rb").read() if REV.endswith(".html") else subprocess.check_output(["git","show",f"{REV}:mechanics/{N}"]))
+# 2026-12-26 に基本編へ問 9・10・17 を足した。前の番号 → 今の番号（足す前の版とくらべるとき）
+MAP={"9":"11","10":"12","11":"13","12":"14","13":"15","14":"16","15":"18"} if K=="basic" else {}
 URI=lambda p:"file:///"+os.path.abspath(p).replace("\\","/").replace(" ","%20")
 DATA="""async()=>{ await document.fonts.ready; await Promise.all(['italic 17px KaTeX_Math','16px KaTeX_Main'].map(f=>document.fonts.load(f)));
  const H=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-1',new TextEncoder().encode(s)))].slice(0,6).map(x=>x.toString(16)).join('');
@@ -31,9 +33,13 @@ with sync_playwright() as p:
         res[k]=r
     b.close()
 bad=0
+if len(res["old"]["data"])==len(res["new"]["data"]): MAP={}
 for n,o in res["old"]["data"].items():
-    w=res["new"]["data"].get(n); d=[k for k in o if not w or o[k]!=w[k]]; bad+=len(d)
+    w=res["new"]["data"].get(MAP.get(n,n)); d=[k for k in o if not w or o[k]!=w[k]]; bad+=len(d)
     print(f"問{n}: "+("同じ（文・計算・図 %d 枚）"%o["nfig"] if not d else "★ちがう "+str(d)))
+if MAP: print("問の数がちがうので、採点とグラフの値は問ごとにくらべる")
 for pat in ("all","mix","none"):
+    if MAP:
+        f=lambda r,i:(r[pat][0][i].replace(" ","") if pat!="mix" else "",r[pat][3][i]); d=[n for n in res["old"]["data"] if f(res["old"],int(n)-1)!=f(res["new"],int(MAP.get(n,n))-1)]; bad+=len(d); print(pat,res["new"][pat][1],"同じ" if not d else "★ちがう %s"%d); continue
     d=[i for i in range(4) if res["old"][pat][i]!=res["new"][pat][i]]; bad+=len(d); print("採点・グラフの値",pat,res["new"][pat][1],"同じ" if not d else "★ちがう %s"%d)
 print("OK" if not bad else "NG",len(res["new"]["data"]),"問")

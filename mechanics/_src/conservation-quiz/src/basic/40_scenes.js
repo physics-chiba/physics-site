@@ -606,6 +606,166 @@ function SC8(){
 }
 
 /* =======================================================================
+   問9・問10 : なめらかな曲面と斜面をもつ台（固定なし）に、小物体がすべり上がる
+     運動は、小物体の道のり s と速さ w（どちらも台から見た値）を RK4 で解く。台の速さは水平方向の運動量保存から出す。
+     N(1/m＋sin²φ/M)＝w²κ＋g cosφ（κ：曲面の曲がりぐあい。斜面では 0）
+   ======================================================================= */
+let RAMP=null;
+function rampRun(){
+  if(RAMP) return RAMP;
+  const m=2,M=1,v0=6,th=Math.PI/6,R=2.4,H=0.86,xs=-0.72;          /* xs：はじめの小物体の位置（台の左はし＝0） */
+  const sA=R*th, base=R*Math.sin(th)+(H-R*(1-Math.cos(th)))/Math.tan(th), P0=m*v0, t0=-xs/v0;
+  const geo=(s)=>{ if(s<=0) return [s,0,0,0]; if(s<sA){ const f=s/R; return [R*Math.sin(f),R*(1-Math.cos(f)),f,1/R]; }
+    return [R*Math.sin(th)+(s-sA)*Math.cos(th), R*(1-Math.cos(th))+(s-sA)*Math.sin(th), th, 0]; };
+  const Nof=(s,w)=>{ const g=geo(s), S=Math.sin(g[2]); return (w*w*g[3]+G*Math.cos(g[2]))/(1/m+S*S/M); };
+  const acc=(s,w)=>{ const f=geo(s)[2]; return -G*Math.sin(f)-Nof(s,w)*Math.sin(f)/M*Math.cos(f); };
+  const dt=2e-4, S=[0], W=[v0], X=[0]; let s=0,w=v0,x=0,top=0;
+  const VX=(s,w)=>(P0-m*w*Math.cos(geo(s)[2]))/(m+M);
+  while(s>=0){
+    const a1=acc(s,w), s2=s+w*dt/2, w2=w+a1*dt/2, a2=acc(s2,w2), s3=s+w2*dt/2, w3=w+a2*dt/2, a3=acc(s3,w3), s4=s+w3*dt, w4=w+a3*dt, a4=acc(s4,w4);
+    const sn=s+dt*(w+2*w2+2*w3+w4)/6, wn=w+dt*(a1+2*a2+2*a3+a4)/6;
+    x+=dt*(VX(s,w)+4*VX((s+sn)/2,(w+wn)/2)+VX(sn,wn))/6;
+    if(w>0&&wn<=0) top=(S.length-1+w/(w-wn))*dt;
+    s=sn; w=wn; S.push(s); W.push(w); X.push(x);
+  }
+  const n=S.length, tb=(n-2+S[n-2]/(S[n-2]-S[n-1]))*dt, Vb=2*m*v0/(m+M), vb=(m-M)*v0/(m+M), Xb=X[n-2]+Vb*(tb-(n-2)*dt);
+  const st=(t)=>{
+    let s,w,X0;
+    if(t<=t0){ s=v0*(t-t0); return {on:false,Xw:0,Vw:0,bx:s,by:0,f:0,vbx:v0,vby:0,N:0,w:v0}; }
+    const u=(t-t0)/dt;
+    if(t-t0>=tb){ const d=t-t0-tb; return {on:false,Xw:Xb+Vb*d,Vw:Vb,bx:Xb+vb*d,by:0,f:0,vbx:vb,vby:0,N:0,w:vb-Vb}; }
+    const i=Math.min(n-2,Math.floor(u)), k=u-i; s=Math.max(0,lerp(S[i],S[i+1],k)); w=lerp(W[i],W[i+1],k); X0=lerp(X[i],X[i+1],k);
+    const g=geo(s), V=VX(s,w);
+    return {on:true,Xw:X0,Vw:V,bx:X0+g[0],by:g[1],f:g[2],vbx:V+w*Math.cos(g[2]),vby:w*Math.sin(g[2]),N:Nof(s,w),w};
+  };
+  const pts=[[0,0]]; for(let i=1;i<=24;i++){ const f=th*i/24; pts.push([R*Math.sin(f),R*(1-Math.cos(f))]); } pts.push([base,H],[base,0]);
+  let A=0,C=0; pts.forEach((p,i)=>{ const q=pts[(i+1)%pts.length], c=p[0]*q[1]-q[0]*p[1]; A+=c; C+=(p[0]+q[0])*c; });
+  return RAMP={m,M,v0,H,base,pts,cx:C/(3*A),xs,t0,tTop:t0+top,tDown:t0+tb,u:P0/(m+M),st};
+}
+/* 図の中の字を、ほかの字・矢印・物体と重ならない所へ置く（問 9・10）。
+   labs：{x,y（画面 px の基準点）,t,col,size,ux,uy（置きたい向き）}　boxes：さけたい四角 [x0,y0,x1,y1]　segs：さけたい線 [x0,y0,x1,y1]
+   前のコマに置いた場所を少しだけ優先して、字がちらちら動かないようにする（mem） */
+function placeLabels(P,labs,segs,boxes,mem){
+  const c=P.c, put=[], hit=(a,b,g)=>Math.min(a[2],b[2])-Math.max(a[0],b[0])>-g&&Math.min(a[3],b[3])-Math.max(a[1],b[1])>-g;
+  const cross=(a,s)=>{ let n=0; for(let i=0;i<=12;i++){ const x=s[0]+(s[2]-s[0])*i/12,y=s[1]+(s[3]-s[1])*i/12; if(x>a[0]-2&&x<a[2]+2&&y>a[1]-2&&y<a[3]+2) n++; } return n; };
+  const wid=(t,z)=>{ let w=0,s=1; for(const q of t){ if(q==="_"){ s=.72; continue; } w+=z*s*(q==="M"?1.05:q==="m"?.88:q==="N"?.9:q==="'"?.3:q==="床"?1:.56); } return w; };
+  labs.forEach(l=>{
+    const w=wid(l.t,l.size), h=l.size*(l.t.includes("_")?1.0:.86); let best=null;
+    for(const d of [11,15,20,26,33,41,50]) for(let k=0;k<16;k++){
+      const th=k*Math.PI/8, ux=Math.cos(th), uy=Math.sin(th), X=l.x+ux*(d+w*.3*Math.abs(ux)), Y=l.y+uy*d, b=[X-w/2,Y-h/2,X+w/2,Y+h/2+(l.t.includes("_")?2:0)];
+      let q=d*1.1-9*(ux*l.ux+uy*l.uy);
+      if(b[0]<3||b[2]>(P.cw||1e9)-3) q+=2000;
+      put.forEach(z=>{ if(hit(b,z,2)) q+=1000; }); boxes.forEach(z=>{ if(hit(b,z,1)) q+=z[4]||60; }); segs.forEach(z=>{ q+=9*cross(b,z); });
+      if(mem&&mem[l.t]&&mem[l.t][0]===d&&mem[l.t][1]===k) q-=7;
+      if(!best||q<best.q) best={q,X,Y,b,d,k};
+    }
+    if(mem) mem[l.t]=[best.d,best.k];
+    put.push(best.b);
+    if(best.d>=26){ const X=clamp(l.x,best.b[0],best.b[2]), Y=clamp(l.y,best.b[1],best.b[3]); c.save(); c.strokeStyle=l.col; c.globalAlpha=.55; c.lineWidth=.9; c.beginPath(); c.moveTo(l.x,l.y); c.lineTo(X,Y); c.stroke(); c.restore(); }
+    P.mtext(best.X,best.Y,l.t,{col:l.col,size:l.size,align:"center"});
+  });
+}
+function SCRamp(down){
+  const r=rampRun(), {m,M,v0,H,base,u}=r, bs=0.34, FSC=1.7, tEnd=down?r.tDown+0.17:r.tTop, sT=r.st(r.tTop), hT=sT.by, VS=down?10:12;
+  const x1=down?r.st(tEnd).Xw+base+2.0:sT.Xw+base+1.05, x0=down?-1.6:-1.35;
+  const Xg=(s)=>(m*s.bx+M*(s.Xw+r.cx))/(m+M), Xg0=Xg(r.st(0));
+  let DX=0; const mem={};
+  const sc={
+    totalOffset:false, showVG:true, cmFrame:true, id:down?"q10":"q9", world:{x0,x1,y0:down?-2.7:-1.6,y1:down?4.05:2.95}, minPxPerM:down?58:88, maxH:350, tEnd,
+    figWorld:{x0:-1.35,x1:3.2,y0:-0.35,y1:1.45}, figH:200, snapY:[-0.95,2.0], snapW:down?[-1.25,3.30]:[-1.25,2.95],
+    slowmo:down?{label:'台からおりる瞬間', t0:r.tDown-0.16, t1:tEnd, k:0.12}:{label:'最高点に近づくところ', t0:r.tTop-0.22, t1:r.tTop, k:0.12},
+    assume:'数値は $m=2.0$ kg（小物体）、$M=1.0$ kg（台）、$v_0=6.0$ m/s（床も台の面もなめらか）として計算。'+
+      (down?'床におりたあとの速さは、小物体が $v=2.0$ m/s、台が $V=8.0$ m/s。':'最高点での速さは、小物体も台も $u=4.0$ m/s、高さは $h=0.61$ m。'),
+    snapTitle:down?"■ (a)・最高点・(b)":"■ (a)・途中・(b)",
+    snaps:down?[{label:"(a) すべり上がる前",t:0},{label:"最高点（同じ速さ）",t:r.tTop,dx:-sT.Xw-0.3},{label:"(b) 床におりた後",t:r.tDown+0.07,dx:-r.st(r.tDown+0.07).bx-0.85}]
+              :[{label:"(a) すべり上がる前",t:0},{label:"すべり上がっている途中",t:r.t0+(r.tTop-r.t0)*0.5,dx:-r.st(r.t0+(r.tTop-r.t0)*0.5).Xw-0.45},{label:"(b) 最高点（同じ速さ）",t:r.tTop,dx:-sT.Xw-0.45}],
+    st:r.st,
+    preBubbles(s){ return [{x:base*0.72,y:H+0.12,text:"台は静止",col:COL.B}]; },
+    draw(P,s,t,o){
+      DX=o.cm?Xg(s)-Xg0:0;
+      const auto=!o.figure, labs=[], segs=[], boxes=[];
+      /* 矢印をかいて、字はあとでまとめて置く（問題の図だけは、前からの置き方） */
+      const V=(x,y,dx,dy,col,lab,op)=>{ if(!auto){ P.vec(x,y,dx,dy,col,lab,op); return; }
+        P.vec(x,y,dx,dy,col,null,op); const X=P.X(x),Y=P.Y(y),X2=X+dx*P.k,Y2=Y+dy*P.k,l=Math.hypot(dx,dy)||1; if(l*P.k<.7) return;
+        segs.push([X,Y,X2,Y2]); labs.push({x:X2,y:Y2,t:lab,col,size:op.size||14,ux:dx/l,uy:dy/l}); };
+      const bx=s.bx-DX, Xw=s.Xw-DX, vx=s.vbx-(o.cm?u:0), VW=s.Vw-(o.cm?u:0), nx=-Math.sin(s.f), ny=Math.cos(s.f), top=Math.abs(t-r.tTop)<0.004;
+      const L0=o.snap?-20:(o.figure?-1.3:x0+0.04), L1=o.snap?20:(o.figure?3.15:x1-0.04), c=P.c;
+      P.ground(0,L0,L1,null,o.cm?-DX*P.s:0);
+      if(o.cm){ c.save(); c.strokeStyle="#c9a86a"; c.lineWidth=2.4; c.lineCap="round"; c.beginPath(); c.rect(P.X(L0),P.Y(0),P.X(L1)-P.X(L0),15); c.clip();
+        for(let g=Math.floor((L0+DX)/0.8)*0.8; g<L1+DX; g+=0.8){ const X=P.X(g-DX); c.beginPath(); c.moveTo(X,P.Y(0)+2); c.lineTo(X,P.Y(0)+12); c.stroke(); } c.restore(); }
+      if(o.cm&&!o.figure&&!o.snap) P.jtextW(x0+0.06,(down?3.88:2.80),"■ 重心とともに動く観測者から見た運動（グラフは地面から見た値）",{size:10.5,col:"#7a5aa8",bold:true});
+      else if(!o.figure) P.jtextW(x0+0.06,(down?3.88:2.80),"床も台の面もなめらか",{size:11,col:"#aab3bd",cap:1});
+      P.poly(r.pts.map(p=>[p[0]+Xw,p[1]]),"#f4f7fa",COL.ink,2.2);
+      if(o.labels&&!auto){ P.mtextW(Xw+base-0.27,0.20,"M",{size:15,col:COL.B,align:"center"}); P.mtextW(bx-0.36,s.by+0.24,"m",{size:15,align:"center",col:COL.A}); }
+      c.save(); c.translate(P.X(bx),P.Y(s.by)); c.rotate(-s.f); c.beginPath(); c.rect(-P.L(bs)/2,-P.L(bs),P.L(bs),P.L(bs));
+      c.fillStyle="#fff"; c.fill(); c.strokeStyle=COL.ink; c.lineWidth=2.2; c.stroke(); c.restore();
+      if(top&&!o.figure&&!down){ P.line(bx-1.15,hT,bx,hT,"#5b6672",1.2,[4,3]); P._skipTick=true;      /* 最高点の高さ h */
+        P.arrowPx(bx-1.0,0,0,-P.L(hT)/P.k,"#5b6672",1.4,7); P.arrowPx(bx-1.0,hT,0,P.L(hT)/P.k,"#5b6672",1.4,7); P._skipTick=false; segs.push([P.X(bx-1),P.Y(0),P.X(bx-1),P.Y(hT)],[P.X(bx-1.15),P.Y(hT),P.X(bx),P.Y(hT)]); labs.push({x:P.X(bx-1),y:P.Y(hT/2),t:"h",col:"#5b6672",size:14,ux:-1,uy:0}); }
+      /* 速度：小物体は物体の右上から、台は台の右上から */
+      const lv=o.cm?"v'":(t<=r.t0?"v_0":(top?"u":"v")), lV=o.cm?"V'":(top?"u":"V"), kv=VS*P.k/P.s;
+      const yv=s.by+bs+(o.snap&&!s.on?0.36:0.16)+(s.on?0.30*Math.min(1,s.by/0.3):0);
+      if(Math.hypot(vx,s.vby)*VS>4) V(vx<0?bx-0.02:bx+0.10,yv+(s.vby<0?-s.vby*kv+0.22:0),vx*VS,-s.vby*VS,COL.A,lv,{off:12,lw:2.6,head:12,tick:"vel"});
+      if(Math.abs(VW)*VS>4) V(Xw+base-(VW>0?0.16:0.02),H+0.16,VW*VS,0,COL.B,lV,{off:12,lw:2.6,head:12,tick:"vel"});
+      if(o.inner!==false&&s.on){
+        const F=s.N*FSC, Nx=nx*F, Ny=-ny*F;
+        if(!o.snap){ decomp(P,bx,s.by,Nx,Ny,"#f9a3d3","","",11); decomp(P,bx,s.by,-Nx,-Ny,"#f9a3d3","","",11); }
+        V(bx,s.by,Nx,Ny,COL.iA,"N",{off:11,lw:3,head:11}); V(bx,s.by,-Nx,-Ny,COL.iB,"N'",{off:12,lw:3,head:11});
+        c.save(); c.beginPath(); c.arc(P.X(bx),P.Y(s.by),4,0,7); c.fillStyle=COL.inner; c.fill(); c.restore();
+      }
+      if(o.allForces){
+        const cx=bx+nx*bs/2, cy=s.by+ny*bs/2;
+        V(cx+(s.on?-5:4)/P.s,cy,0,m*G*FSC,COL.mg,"mg",{lw:2});
+        if(!s.on) V(bx-4/P.s,0,0,-m*G*FSC,COL.N,"N",{lw:2});
+        V(Xw+r.cx,H*0.36,0,M*G*FSC,COL.mg,"Mg",{lw:2});
+        V(Xw+r.cx-24/P.s,0,0,-(M*G+(s.on?s.N*Math.cos(s.f):0))*FSC,COL.N,"N_床",{lw:2});
+      }
+      if(!o.figure&&!o.snap&&!(P.fitW&&down&&o.allForces&&!o.cm)){      /* スマホの問 10：力を全部出すあいだは、観測者を出さない（重なるため） */
+        const xg=Xg(s)-DX, y=(down?-2.7:-1.6)+22/P.s;
+        c.save(); c.strokeStyle="#e6b0b0"; c.setLineDash([3,3]); c.lineWidth=1; c.beginPath(); c.moveTo(P.X(xg),P.Y(0)); c.lineTo(P.X(xg),P.Y(y)-32); c.stroke(); c.restore();
+        P.observer(xg,y,"重心系の観測者","#7a5aa8");
+        const gl=o.cm||P.fitW||P.X(xg)+150>P.cw?"重心":"重心（水平方向は等速 u）";
+        P.jtext(P.X(xg)+12,P.Y(y)-(P.s<45?10:24),gl,{size:10.5,col:"#c0392b"});
+        { const X=P.X(xg),Y=P.Y(y),q=Y-(P.s<45?10:24); boxes.push([X-8,Y-36,X+8,Y,300],[X+11,q-7,X+14+gl.length*10.5,q+7,1000],[X-40,Y+5,X+40,Y+20,1000]); }
+      }
+      if(auto){
+        if(o.labels) labs.push({x:P.X(bx)-P.L(bs/2),y:P.Y(s.by+bs*0.6),t:"m",col:COL.A,size:15,ux:-1,uy:0},{x:P.X(Xw+base),y:P.Y(H*0.32),t:"M",col:COL.B,size:15,ux:1,uy:0});
+        boxes.push([P.X(bx)-P.L(bs*.55),P.Y(s.by+bs),P.X(bx)+P.L(bs*.55),P.Y(s.by),25]);
+        boxes.push([-1e4,P.Y(0)-1,1e4,P.Y(0)+9,22],[-1e4,P.Y(sc.world.y0)+(P.fitW?4:-2),1e4,1e5,2000]);
+        if(!o.snap){ const e=o.started?sc.events.filter(e=>t>=e.t0&&t<=Math.min(e.t1,e.bubT1===undefined?9:e.bubT1)).pop():null, b=e?[e.at(s),e.bub]:(o.started?null:[[sc.preBubbles(s)[0].x,sc.preBubbles(s)[0].y],sc.preBubbles(s)[0].text]);
+          if(b) boxes.push([...P.bubbleBox(P.X(b[0][0]),P.Y(b[0][1]),b[1]),1000]); }
+        r.pts.forEach((p,i)=>{ if(i>0&&i<r.pts.length) segs.push([P.X(p[0]+Xw),P.Y(p[1]),P.X(r.pts[i-1][0]+Xw),P.Y(r.pts[i-1][1])]); });
+        placeLabels(P,labs,segs,boxes,o.snap?null:mem);
+      }
+    },
+    readout(s,t){ return [{k:MV("v","x")+"（小物体）",v:fmt(s.vbx,2),u:"m/s",wide:1},{k:MV("V")+"（台）",v:fmt(s.Vw,2),u:"m/s",wide:1},
+      {k:"小物体の高さ",v:fmt(s.by,2),u:"m",wide:1},
+      {k:"運動量 "+MV("p","x")+" の和",v:fmt(m*s.vbx+M*s.Vw,2),u:"kg·m/s",wide:1},
+      {k:"力学的 "+MV("E")+" の和",v:fmt(.5*m*(s.vbx**2+s.vby**2)+.5*M*s.Vw**2+m*G*s.by,2),u:"J",wide:1}];},
+    q(s){ const p1=m*s.vbx,p2=M*s.Vw,K1=.5*m*(s.vbx**2+s.vby**2),K2=.5*M*s.Vw**2,U=m*G*s.by;
+      return {p:{parts:[{label:"m の p_x",col:COL.A,val:p1,mass:m},{label:"M の p_x",col:COL.B,val:p2,mass:M}],total:p1+p2,ylabel:"合計 p_y（鉛直）",ytotal:m*s.vby},
+              e:{parts:[{label:"m の K",col:COL.A,val:K1},{label:"M の K",col:COL.B,val:K2},{label:"重力の位置エネルギー",col:COL.U,val:U}],total:K1+K2+U}};},
+    events:[
+      {t0:r.t0,t1:r.tTop-(down?0:0.10),bubT1:r.t0+0.34,col:COL.inner,bub:"内力！\n（2 物体がおよぼし合う垂直抗力）",
+       text:"小物体と台がおよぼし合う垂直抗力 $N$・$N'$ は<b>内力</b>。水平成分は大きさが同じで逆向きなので、小物体はおそくなり、台は速くなるが、<b>水平方向の運動量の和は変わらない</b>。",
+       at:(s)=>[s.bx-DX+(down?1.6:1.2),(down?2.3:1.68)]}
+    ].concat(down?[
+      {t0:r.tTop,t1:r.tDown,bubT1:r.tTop+0.26,col:COL.C,bub:"最高点：同じ速さ u",
+       text:"最高点に達した瞬間、小物体は台に対して止まっていて、2 物体は<b>同じ速さ $u$</b> で動く。このあとも小物体は台を右向きにおし続けるので、すべりおりるあいだも<b>台はさらに速くなる</b>。",
+       at:(s)=>[s.bx-DX,(down?2.3:1.68)]},
+      {t0:r.tDown,t1:tEnd,col:COL.C,bub:"床におりた！",
+       text:"小物体が床におりると、位置エネルギーは $0$ にもどる。<b>水平方向の運動量も、力学的エネルギーも、はじめと同じ</b>。全体としては、弾性衝突と同じ結果になる。",
+       at:(s)=>[s.bx-DX,1.35]}
+    ]:[
+      {t0:r.tTop-0.10,t1:tEnd,col:COL.C,bub:"最高点：同じ速さ u",
+       text:"最高点に達した瞬間、小物体は台に対して止まる。このとき 2 物体は<b>同じ速さ $u$</b> で動いている。減った運動エネルギーは、すべて重力による位置エネルギー $mgh$ に変わった。",
+       at:(s)=>[s.bx-DX-0.1,1.72]}
+    ])
+  };
+  return sc;
+}
+const SC16=()=>SCRamp(false), SC17=()=>SCRamp(true);
+
+/* =======================================================================
    問9 : ばねでつながれた同質量の2物体（対称に引いて放す）
    ======================================================================= */
 function SC9(){
@@ -669,22 +829,23 @@ function SC9(){
 /* =======================================================================
    問10 : ばねでつながれた質量の異なる2物体（右を固定してから外す）
    ======================================================================= */
-function SC10(){
-  const m1=1,m2=2,k=20,L0=1.3,A1=0.5;
+/* eq＝true：右も同じ質量 m（問 17） */
+function SC10(eq){
+  const m1=1,m2=eq?1:2,k=20,L0=1.3,A1=0.5;
   const om1=Math.sqrt(k/m1);              // 右を固定している間の左球の角振動数
   const tH=Math.PI/(2*om1);               // 自然長・速さ最大の瞬間に固定を外す
   const v1H=A1*om1, Vcm=m1*v1H/(m1+m2);
   const mu=m1*m2/(m1+m2), om2=Math.sqrt(k/mu), amp2=v1H/om2;
   const x2f=3.85, XcmH=(m1*(x2f-L0)+m2*x2f)/(m1+m2);
-  const r1=0.22,r2=0.30, tB=tH+Math.PI/(2*om2), tEnd=tH+3.30;
+  const r1=eq?0.25:0.22,r2=eq?0.25:0.30, tB=tH+Math.PI/(2*om2), tEnd=tH+(eq?2.25:3.30);
   const Xc0=(m1*(x2f-L0-A1)+m2*x2f)/(m1+m2);   // t=0 の重心の位置
   let DX=0;                                    // 重心系表示のときの平行移動量
   const E0=0.5*k*A1*A1;
   return {
-    totalOffset:false, showVG:true, cmFrame:true, id:"q10", xr:[1.35,6.88], world:{x0:1.35,x1:6.55,y0:-1.45,y1:2.85}, minPxPerM:64, maxH:275, tEnd, springE:true,
+    totalOffset:false, showVG:true, cmFrame:true, id:"q10", xr:[1.35,eq?7.10:6.88], world:{x0:1.35,x1:6.55,y0:-1.45,y1:eq?3.15:2.85}, minPxPerM:64, maxH:eq?294:275, tEnd, springE:true,
     slowmo:{label:'固定を外す瞬間', t0:Math.max(0,tH-0.05), t1:tH+0.28, k:0.10},
-    assume:'数値は $m=1.0$ kg（左）、$2m=2.0$ kg（右）、$k=20$ N/m、自然長 1.3 m、左球を 0.5 m 引いた状態から出発。右球の固定は $t=0.35$ s で外す。',
-    snaps:[{label:"(a) 手を放した直後",t:tH+0.004},
+    assume:'数値は '+(eq?'$m=1.0$ kg（左右とも同じ質量）、':'$m=1.0$ kg（左）、$2m=2.0$ kg（右）、')+'$k=20$ N/m、自然長 1.3 m、左球を 0.5 m 引いた状態から出発。右球の固定は $t=0.35$ s で外す。',
+    snaps:[{label:eq?"(a) 固定を外した直後":"(a) 手を放した直後",t:tH+0.004},
            {label:"ばねが縮んでいる途中",t:tH+(tB-tH)*0.5},
            {label:"(b) ばねが最も縮んだとき",t:tB}],
     st(t){
@@ -703,11 +864,11 @@ function SC10(){
       const x1=s.x1-DX, x2=s.x2-DX, Xc=s.Xc-DX;
       const Vc=(m1*s.v1+m2*s.v2)/(m1+m2);
       const v1=o.cm? s.v1-Vc : s.v1, v2=o.cm? s.v2-Vc : s.v2;
-      P.ground(0,1.38,o.figure||o.snap?6.52:6.86,null, o.cm? -DX*P.s : 0);
+      P.ground(0,1.38,o.figure||o.snap?6.52:(eq?7.08:6.86),null, o.cm? -DX*P.s : 0);
       if(o.cm){                          // 重心系では地面が動いて見える → 目印を流す
         const c2=P.c, step=0.8;
         c2.save(); c2.strokeStyle="#c9a86a"; c2.lineWidth=2.4; c2.lineCap="round";
-        c2.beginPath(); c2.rect(P.X(1.38),P.Y(0),P.X(6.86)-P.X(1.38),15); c2.clip();
+        c2.beginPath(); c2.rect(P.X(1.38),P.Y(0),P.X(eq?7.08:6.86)-P.X(1.38),15); c2.clip();
         for(let g=Math.floor((1.0+DX)/step)*step; g<7.4+DX; g+=step){
           const X=P.X(g-DX); c2.beginPath(); c2.moveTo(X,P.Y(0)+2); c2.lineTo(X,P.Y(0)+12); c2.stroke();
         }
@@ -724,17 +885,17 @@ function SC10(){
           P.jtextW(Xc,-1.16,"重心（等速直線運動）",{size:10.5,col:"#c0392b",align:"center"});
         } else {
           P.observer(Xc,-0.90,"重心系の観測者","#7a5aa8");
-          P.jtextW(Xc+0.16,-0.28, o.cm?"重心":(s.hold?"重心":"重心（等速直線運動）"),{size:10.5,col:"#c0392b"});
+          P.jtextW(Xc+0.16,eq?-0.64:-0.28, o.cm||(eq&&P.fitW)?"重心":(s.hold?"重心":"重心（等速直線運動）"),{size:10.5,col:"#c0392b"});
         }
       }
       P.spring(x1,yc,x2,yc,7,6,"#0f7a5a",2);
-      if(!o.started) P.jtextW((x1+x2)/2-0.45,-0.40,"ばね",{size:11.5,col:"#0f7a5a",align:"center",bold:true});
+      if(!o.started&&!(eq&&P.fitW&&o.allForces)) P.jtextW((x1+x2)/2-0.45,-0.40,"ばね",{size:11.5,col:"#0f7a5a",align:"center",bold:true});
       P.ball(x1,r1,r1,"#fff",COL.ink,2.2); P.ball(x2,r2,r2,"#fff",COL.ink,2.2);
       if(!o.figure) P.ball(Xc,yc,0.07,"#e02020","#a01010",1.2);
       if(s.hold){ drawHand(P, x2, yc, r2, 1);
-        P.jtextW(x2+r2*2.6,yc+0.80,"手で押さえる",{size:10.5,col:"#8a5a12",align:"center"}); }
+        if(!eq||!P.fitW||P.fitW>320) P.jtextW(x2+r2*2.6+(eq?0.32:0),yc+0.80,"手で押さえる",{size:10.5,col:"#8a5a12",align:"center"}); }
       if(o.labels){ P.mtextW(x1,yLab,"m",{size:15,align:"center",col:COL.A});
-        P.mtextW(x2,yLab,"2m",{size:15,align:"center",col:COL.B}); }
+        P.mtextW(x2,yLab,eq?"m":"2m",{size:15,align:"center",col:COL.B}); }
       vArrow(P,x1,yV,v1,26,o.cm?"v_1'":"v_1",COL.A,0,true);
       vArrow(P,x2,yV,v2,26,o.cm?"v_2'":"v_2",COL.B,0,true);
       if(o.inner!==false && Math.abs(s.u)>0.02){
@@ -749,27 +910,27 @@ function SC10(){
       if(o.inner!==false && s.hold && Math.abs(s.u)>0.03){
         const Fh=k*s.u, L=Math.abs(Fh)*4.0*(Fh>=0?1:-1);
         P.vec(x2+r2,yc,L,0,COL.ext,"F",{off:11,lw:2.6,head:9});
-        P.jtextW(x2+0.95,-0.44,"外力（手が押さえる力）",{size:10.5,col:COL.ext,align:"center"});
+        P.jtextW(x2+(eq?(P.fitW&&P.fitW<300?1.45:1.20):0.95),eq?-0.68:-0.44,"外力（手が押さえる力）",{size:10.5,col:COL.ext,align:"center"});
       }
       if(o.allForces){
         mgArrow(P,x1+3/P.s,r1,m1,2.0,"mg");  NArrow(P,x1,0,m1*G,2.0,"N",-12);
-        mgArrow(P,x2+3/P.s,r2,m2,2.0,"2mg"); NArrow(P,x2,0,m2*G,2.0,"N",13);
+        mgArrow(P,x2+3/P.s,r2,m2,2.0,eq?"mg":"2mg"); NArrow(P,x2,0,m2*G,2.0,"N",13);
       }
     },
     readout(s,t){ return [{k:MV("v","1"),v:fmt(s.v1,2),u:"m/s"},{k:MV("v","2"),v:fmt(s.v2,2),u:"m/s"},
       {k:"運動量 "+MV("p")+" の和",v:fmt(m1*s.v1+m2*s.v2,2),u:"kg·m/s",wide:1},
       {k:"力学的 "+MV("E")+" の和",v:fmt(.5*m1*s.v1**2+.5*m2*s.v2**2+.5*k*s.u*s.u,2),u:"J",wide:1}];},
     q(s){ const p1=m1*s.v1,p2=m2*s.v2,K1=.5*m1*s.v1*s.v1,K2=.5*m2*s.v2*s.v2,U=.5*k*s.u*s.u;
-      return {p:{parts:[{label:"左 m",col:COL.A,val:p1,mass:m1},{label:"右 2m",col:COL.B,val:p2,mass:m2}],total:p1+p2},
+      return {p:{parts:[{label:"左 m",col:COL.A,val:p1,mass:m1},{label:eq?"右 m":"右 2m",col:COL.B,val:p2,mass:m2}],total:p1+p2},
               e:{parts:[{label:"左の K",col:COL.A,val:K1},{label:"右の K",col:COL.B,val:K2},
                         {label:"ばねの弾性エネルギー",col:COL.U,val:U}],total:K1+K2+U}};},
     events:[
       {t0:0.02,t1:tH,col:COL.ext,bub:"外力！\n（右球を固定する力）",
        text:"右球を固定している間は、手（外力）が系に力積を与えるので<b>運動量の総和は増えていく</b>（グラフの黒線）。いっぽう固定された球は動かないので外力は仕事をせず、力学的エネルギーは一定のまま。",
-       at:(s)=>[(s.x1+s.x2)/2-DX, r2*0.8+1.88]},
+       at:(s)=>[(s.x1+s.x2)/2-DX, r2*0.8+(eq?2.08:1.88)]},
       {t0:tH,t1:tEnd,bubT1:tH+0.50,col:COL.C,bub:"固定を外した！",
-       text:"ここから先は外力がない。運動量の総和は $mv_1+2mv_2$ に固定され、<b>重心は右向きに等速直線運動</b>する。ばねの弾性力は内力かつ保存力なので、力学的エネルギーも保存される。",
-       at:(s)=>[(s.x1+s.x2)/2-DX, r2*0.8+1.88]}
+       text:eq?"ここから先は外力がない。運動量の総和は変わらず、<b>重心は右向きに等速直線運動</b>する。質量が同じなので、2 球は<b>交互に一瞬止まりながら</b>右へ進む。弾性力は内力かつ保存力なので、力学的エネルギーも保存される。":"ここから先は外力がない。運動量の総和は $mv_1+2mv_2$ に固定され、<b>重心は右向きに等速直線運動</b>する。ばねの弾性力は内力かつ保存力なので、力学的エネルギーも保存される。",
+       at:(s)=>[(s.x1+s.x2)/2-DX, r2*0.8+(eq?2.08:1.88)]}
     ]
   };
 }
@@ -1041,7 +1202,7 @@ function SC14(){
     id:"q14", xr:[1.88,7.35], world:{x0:2.30,x1:7.35,y0:-1.35,y1:3.15}, minPxPerM:70, maxH:334, tEnd,
     figWorld:{x0:2.40,x1:7.10,y0:-0.35,y1:1.55}, figH:200,
     totalOffset:false, showVG:true, cmFrame:true,
-    assume:'数値は $m=1.0$ kg（弾丸）、$M=5.0$ kg（木材）、$v=3.0$ m/s、抵抗力は問 13 と同じ $9.0$ N として計算。床はなめらか。',
+    assume:'数値は $m=1.0$ kg（弾丸）、$M=5.0$ kg（木材）、$v=3.0$ m/s、抵抗力は問 12 と同じ $9.0$ N として計算。床はなめらか。',
     slowmo:{label:'打ちこまれる瞬間', t0:t1-0.06, t1:t1+0.28, k:0.12},
     snaps:[{label:"(a) 打ちこむ直前",t:t1-0.10},
            {label:"木材の中を進んでいる途中",t:t1+tPen*0.5},
@@ -1200,4 +1361,4 @@ function SC15(){
     ]
   };
 }
-
+const SC18=()=>SC10(true);      /* 問 17 */

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="運動量保存則と力学的エネルギー保存則は、どんなときに使えるか。衝突・摩擦・分裂・滑車・ばねなど 15 の場面を、アニメとグラフで確かめる高校物理のクイズ。">
+<meta name="description" content="運動量保存則と力学的エネルギー保存則は、どんなときに使えるか。衝突・摩擦・分裂・滑車・ばねなど 18 の場面を、アニメとグラフで確かめる高校物理のクイズ。">
 <meta name="theme-color" content="#0e1115">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1115'/%3E%3Ccircle cx='25' cy='32' r='15' fill='none' stroke='%234fa8ff' stroke-width='4'/%3E%3Ccircle cx='39' cy='32' r='15' fill='none' stroke='%23e07b18' stroke-width='4'/%3E%3C/svg%3E">
 <title>運動量保存則と力学的エネルギー保存則の適用範囲</title>
@@ -1527,6 +1527,15 @@ class Painter{
     c.restore();
     if(label!==false) this.jtext(X, Y+13, (typeof label==="string"?label:"観測者"), {size:10.5, align:"center", col:col||"#a8b2bd", bold:!!col});
   }
+  /* 吹き出しが占める四角（字をよけるため。計算は bubble と同じ） */
+  bubbleBox(Xpx,Ypx,text){
+    const c=this.c; c.save(); c.font='600 12.5px "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif';
+    const ls=String(text).split("\n"); let w=0; ls.forEach(l=>{ w=Math.max(w,c.measureText(l).width); }); c.restore();
+    const W=w+18, H=ls.length*16+12; let X=Xpx-W/2, Y=Ypx-H-10;
+    if(this.fitW && Xpx>0 && Xpx<this.fitW){ X=clamp(X,2,Math.max(2,this.fitW-W-2)); Y=Math.max(Y,this.capH); }
+    else if(this.cw){ X=clamp(X,2,Math.max(2,this.cw-W-2)); Y=Math.max(Y,2); }
+    return [X,Y,X+W,Y+H];
+  }
   /* 吹き出し（物体に追従） */
   bubble(Xpx,Ypx,text,col,sub,below){
     const c=this.c; c.save();
@@ -1703,7 +1712,7 @@ function drawMomSum(ctx, W, cfg){
    ========================================================================= */
 function snapsLayout(sc, W, hcap){
   const n=sc.snaps.length, col=W<520, pw=col?W:W/n;      /* せまい画面では、コマをたてにならべる */
-  const wW=sc.world.x1-sc.world.x0, wH=sc.world.y1-sc.world.y0;
+  const X=sc.snapW||[sc.world.x0,sc.world.x1], Y=sc.snapY||[sc.world.y0,sc.world.y1], wW=X[1]-X[0], wH=Y[1]-Y[0];      /* snapW・snapY：コマ図だけの横・たての範囲 */
   const s=Math.min((pw-14)/wW, (hcap||(col?215:sc.snapH||160))/wH);
   const base=(n>=3?0.60:0.78), s0=Math.min(((n>=3?560:520)/n-14)/wW, (hcap||sc.snapH||160)/wH);
   const hd=col?30:22, ph=hd+wH*s+(col?6:0);
@@ -1718,7 +1727,7 @@ function drawSnaps(ctx, W, sc, hcap){
   sc.snaps.forEach((sn,i)=>{
     const px=L.col?0:i*L.pw, py=L.col?i*(L.ph+10):0;
     ctx.save(); ctx.beginPath(); ctx.rect(px,py,L.pw,L.ph); ctx.clip();
-    P.setView(L.s, px+(L.pw-L.wW*L.s)/2 - sc.world.x0*L.s, py+L.hd+sc.world.y1*L.s);
+    P.setView(L.s, px+(L.pw-L.wW*L.s)/2 - (sc.snapW?sc.snapW[0]:sc.world.x0)*L.s + (sn.dx||0)*L.s, py+L.hd+(sc.snapY?sc.snapY[1]:sc.world.y1)*L.s);
     P.ticksOn();
     sc.draw(P, sc.st(sn.t), sn.t, {labels:(i===0), allForces:!!sn.forces, forces:!!sn.forces,
                                    inter:true, obs:false, started:true, snap:true,
@@ -2786,6 +2795,166 @@ function SC8(){
 }
 
 /* =======================================================================
+   問9・問10 : なめらかな曲面と斜面をもつ台（固定なし）に、小物体がすべり上がる
+     運動は、小物体の道のり s と速さ w（どちらも台から見た値）を RK4 で解く。台の速さは水平方向の運動量保存から出す。
+     N(1/m＋sin²φ/M)＝w²κ＋g cosφ（κ：曲面の曲がりぐあい。斜面では 0）
+   ======================================================================= */
+let RAMP=null;
+function rampRun(){
+  if(RAMP) return RAMP;
+  const m=2,M=1,v0=6,th=Math.PI/6,R=2.4,H=0.86,xs=-0.72;          /* xs：はじめの小物体の位置（台の左はし＝0） */
+  const sA=R*th, base=R*Math.sin(th)+(H-R*(1-Math.cos(th)))/Math.tan(th), P0=m*v0, t0=-xs/v0;
+  const geo=(s)=>{ if(s<=0) return [s,0,0,0]; if(s<sA){ const f=s/R; return [R*Math.sin(f),R*(1-Math.cos(f)),f,1/R]; }
+    return [R*Math.sin(th)+(s-sA)*Math.cos(th), R*(1-Math.cos(th))+(s-sA)*Math.sin(th), th, 0]; };
+  const Nof=(s,w)=>{ const g=geo(s), S=Math.sin(g[2]); return (w*w*g[3]+G*Math.cos(g[2]))/(1/m+S*S/M); };
+  const acc=(s,w)=>{ const f=geo(s)[2]; return -G*Math.sin(f)-Nof(s,w)*Math.sin(f)/M*Math.cos(f); };
+  const dt=2e-4, S=[0], W=[v0], X=[0]; let s=0,w=v0,x=0,top=0;
+  const VX=(s,w)=>(P0-m*w*Math.cos(geo(s)[2]))/(m+M);
+  while(s>=0){
+    const a1=acc(s,w), s2=s+w*dt/2, w2=w+a1*dt/2, a2=acc(s2,w2), s3=s+w2*dt/2, w3=w+a2*dt/2, a3=acc(s3,w3), s4=s+w3*dt, w4=w+a3*dt, a4=acc(s4,w4);
+    const sn=s+dt*(w+2*w2+2*w3+w4)/6, wn=w+dt*(a1+2*a2+2*a3+a4)/6;
+    x+=dt*(VX(s,w)+4*VX((s+sn)/2,(w+wn)/2)+VX(sn,wn))/6;
+    if(w>0&&wn<=0) top=(S.length-1+w/(w-wn))*dt;
+    s=sn; w=wn; S.push(s); W.push(w); X.push(x);
+  }
+  const n=S.length, tb=(n-2+S[n-2]/(S[n-2]-S[n-1]))*dt, Vb=2*m*v0/(m+M), vb=(m-M)*v0/(m+M), Xb=X[n-2]+Vb*(tb-(n-2)*dt);
+  const st=(t)=>{
+    let s,w,X0;
+    if(t<=t0){ s=v0*(t-t0); return {on:false,Xw:0,Vw:0,bx:s,by:0,f:0,vbx:v0,vby:0,N:0,w:v0}; }
+    const u=(t-t0)/dt;
+    if(t-t0>=tb){ const d=t-t0-tb; return {on:false,Xw:Xb+Vb*d,Vw:Vb,bx:Xb+vb*d,by:0,f:0,vbx:vb,vby:0,N:0,w:vb-Vb}; }
+    const i=Math.min(n-2,Math.floor(u)), k=u-i; s=Math.max(0,lerp(S[i],S[i+1],k)); w=lerp(W[i],W[i+1],k); X0=lerp(X[i],X[i+1],k);
+    const g=geo(s), V=VX(s,w);
+    return {on:true,Xw:X0,Vw:V,bx:X0+g[0],by:g[1],f:g[2],vbx:V+w*Math.cos(g[2]),vby:w*Math.sin(g[2]),N:Nof(s,w),w};
+  };
+  const pts=[[0,0]]; for(let i=1;i<=24;i++){ const f=th*i/24; pts.push([R*Math.sin(f),R*(1-Math.cos(f))]); } pts.push([base,H],[base,0]);
+  let A=0,C=0; pts.forEach((p,i)=>{ const q=pts[(i+1)%pts.length], c=p[0]*q[1]-q[0]*p[1]; A+=c; C+=(p[0]+q[0])*c; });
+  return RAMP={m,M,v0,H,base,pts,cx:C/(3*A),xs,t0,tTop:t0+top,tDown:t0+tb,u:P0/(m+M),st};
+}
+/* 図の中の字を、ほかの字・矢印・物体と重ならない所へ置く（問 9・10）。
+   labs：{x,y（画面 px の基準点）,t,col,size,ux,uy（置きたい向き）}　boxes：さけたい四角 [x0,y0,x1,y1]　segs：さけたい線 [x0,y0,x1,y1]
+   前のコマに置いた場所を少しだけ優先して、字がちらちら動かないようにする（mem） */
+function placeLabels(P,labs,segs,boxes,mem){
+  const c=P.c, put=[], hit=(a,b,g)=>Math.min(a[2],b[2])-Math.max(a[0],b[0])>-g&&Math.min(a[3],b[3])-Math.max(a[1],b[1])>-g;
+  const cross=(a,s)=>{ let n=0; for(let i=0;i<=12;i++){ const x=s[0]+(s[2]-s[0])*i/12,y=s[1]+(s[3]-s[1])*i/12; if(x>a[0]-2&&x<a[2]+2&&y>a[1]-2&&y<a[3]+2) n++; } return n; };
+  const wid=(t,z)=>{ let w=0,s=1; for(const q of t){ if(q==="_"){ s=.72; continue; } w+=z*s*(q==="M"?1.05:q==="m"?.88:q==="N"?.9:q==="'"?.3:q==="床"?1:.56); } return w; };
+  labs.forEach(l=>{
+    const w=wid(l.t,l.size), h=l.size*(l.t.includes("_")?1.0:.86); let best=null;
+    for(const d of [11,15,20,26,33,41,50]) for(let k=0;k<16;k++){
+      const th=k*Math.PI/8, ux=Math.cos(th), uy=Math.sin(th), X=l.x+ux*(d+w*.3*Math.abs(ux)), Y=l.y+uy*d, b=[X-w/2,Y-h/2,X+w/2,Y+h/2+(l.t.includes("_")?2:0)];
+      let q=d*1.1-9*(ux*l.ux+uy*l.uy);
+      if(b[0]<3||b[2]>(P.cw||1e9)-3) q+=2000;
+      put.forEach(z=>{ if(hit(b,z,2)) q+=1000; }); boxes.forEach(z=>{ if(hit(b,z,1)) q+=z[4]||60; }); segs.forEach(z=>{ q+=9*cross(b,z); });
+      if(mem&&mem[l.t]&&mem[l.t][0]===d&&mem[l.t][1]===k) q-=7;
+      if(!best||q<best.q) best={q,X,Y,b,d,k};
+    }
+    if(mem) mem[l.t]=[best.d,best.k];
+    put.push(best.b);
+    if(best.d>=26){ const X=clamp(l.x,best.b[0],best.b[2]), Y=clamp(l.y,best.b[1],best.b[3]); c.save(); c.strokeStyle=l.col; c.globalAlpha=.55; c.lineWidth=.9; c.beginPath(); c.moveTo(l.x,l.y); c.lineTo(X,Y); c.stroke(); c.restore(); }
+    P.mtext(best.X,best.Y,l.t,{col:l.col,size:l.size,align:"center"});
+  });
+}
+function SCRamp(down){
+  const r=rampRun(), {m,M,v0,H,base,u}=r, bs=0.34, FSC=1.7, tEnd=down?r.tDown+0.17:r.tTop, sT=r.st(r.tTop), hT=sT.by, VS=down?10:12;
+  const x1=down?r.st(tEnd).Xw+base+2.0:sT.Xw+base+1.05, x0=down?-1.6:-1.35;
+  const Xg=(s)=>(m*s.bx+M*(s.Xw+r.cx))/(m+M), Xg0=Xg(r.st(0));
+  let DX=0; const mem={};
+  const sc={
+    totalOffset:false, showVG:true, cmFrame:true, id:down?"q10":"q9", world:{x0,x1,y0:down?-2.7:-1.6,y1:down?4.05:2.95}, minPxPerM:down?58:88, maxH:350, tEnd,
+    figWorld:{x0:-1.35,x1:3.2,y0:-0.35,y1:1.45}, figH:200, snapY:[-0.95,2.0], snapW:down?[-1.25,3.30]:[-1.25,2.95],
+    slowmo:down?{label:'台からおりる瞬間', t0:r.tDown-0.16, t1:tEnd, k:0.12}:{label:'最高点に近づくところ', t0:r.tTop-0.22, t1:r.tTop, k:0.12},
+    assume:'数値は $m=2.0$ kg（小物体）、$M=1.0$ kg（台）、$v_0=6.0$ m/s（床も台の面もなめらか）として計算。'+
+      (down?'床におりたあとの速さは、小物体が $v=2.0$ m/s、台が $V=8.0$ m/s。':'最高点での速さは、小物体も台も $u=4.0$ m/s、高さは $h=0.61$ m。'),
+    snapTitle:down?"■ (a)・最高点・(b)":"■ (a)・途中・(b)",
+    snaps:down?[{label:"(a) すべり上がる前",t:0},{label:"最高点（同じ速さ）",t:r.tTop,dx:-sT.Xw-0.3},{label:"(b) 床におりた後",t:r.tDown+0.07,dx:-r.st(r.tDown+0.07).bx-0.85}]
+              :[{label:"(a) すべり上がる前",t:0},{label:"すべり上がっている途中",t:r.t0+(r.tTop-r.t0)*0.5,dx:-r.st(r.t0+(r.tTop-r.t0)*0.5).Xw-0.45},{label:"(b) 最高点（同じ速さ）",t:r.tTop,dx:-sT.Xw-0.45}],
+    st:r.st,
+    preBubbles(s){ return [{x:base*0.72,y:H+0.12,text:"台は静止",col:COL.B}]; },
+    draw(P,s,t,o){
+      DX=o.cm?Xg(s)-Xg0:0;
+      const auto=!o.figure, labs=[], segs=[], boxes=[];
+      /* 矢印をかいて、字はあとでまとめて置く（問題の図だけは、前からの置き方） */
+      const V=(x,y,dx,dy,col,lab,op)=>{ if(!auto){ P.vec(x,y,dx,dy,col,lab,op); return; }
+        P.vec(x,y,dx,dy,col,null,op); const X=P.X(x),Y=P.Y(y),X2=X+dx*P.k,Y2=Y+dy*P.k,l=Math.hypot(dx,dy)||1; if(l*P.k<.7) return;
+        segs.push([X,Y,X2,Y2]); labs.push({x:X2,y:Y2,t:lab,col,size:op.size||14,ux:dx/l,uy:dy/l}); };
+      const bx=s.bx-DX, Xw=s.Xw-DX, vx=s.vbx-(o.cm?u:0), VW=s.Vw-(o.cm?u:0), nx=-Math.sin(s.f), ny=Math.cos(s.f), top=Math.abs(t-r.tTop)<0.004;
+      const L0=o.snap?-20:(o.figure?-1.3:x0+0.04), L1=o.snap?20:(o.figure?3.15:x1-0.04), c=P.c;
+      P.ground(0,L0,L1,null,o.cm?-DX*P.s:0);
+      if(o.cm){ c.save(); c.strokeStyle="#c9a86a"; c.lineWidth=2.4; c.lineCap="round"; c.beginPath(); c.rect(P.X(L0),P.Y(0),P.X(L1)-P.X(L0),15); c.clip();
+        for(let g=Math.floor((L0+DX)/0.8)*0.8; g<L1+DX; g+=0.8){ const X=P.X(g-DX); c.beginPath(); c.moveTo(X,P.Y(0)+2); c.lineTo(X,P.Y(0)+12); c.stroke(); } c.restore(); }
+      if(o.cm&&!o.figure&&!o.snap) P.jtextW(x0+0.06,(down?3.88:2.80),"■ 重心とともに動く観測者から見た運動（グラフは地面から見た値）",{size:10.5,col:"#7a5aa8",bold:true});
+      else if(!o.figure) P.jtextW(x0+0.06,(down?3.88:2.80),"床も台の面もなめらか",{size:11,col:"#aab3bd",cap:1});
+      P.poly(r.pts.map(p=>[p[0]+Xw,p[1]]),"#f4f7fa",COL.ink,2.2);
+      if(o.labels&&!auto){ P.mtextW(Xw+base-0.27,0.20,"M",{size:15,col:COL.B,align:"center"}); P.mtextW(bx-0.36,s.by+0.24,"m",{size:15,align:"center",col:COL.A}); }
+      c.save(); c.translate(P.X(bx),P.Y(s.by)); c.rotate(-s.f); c.beginPath(); c.rect(-P.L(bs)/2,-P.L(bs),P.L(bs),P.L(bs));
+      c.fillStyle="#fff"; c.fill(); c.strokeStyle=COL.ink; c.lineWidth=2.2; c.stroke(); c.restore();
+      if(top&&!o.figure&&!down){ P.line(bx-1.15,hT,bx,hT,"#5b6672",1.2,[4,3]); P._skipTick=true;      /* 最高点の高さ h */
+        P.arrowPx(bx-1.0,0,0,-P.L(hT)/P.k,"#5b6672",1.4,7); P.arrowPx(bx-1.0,hT,0,P.L(hT)/P.k,"#5b6672",1.4,7); P._skipTick=false; segs.push([P.X(bx-1),P.Y(0),P.X(bx-1),P.Y(hT)],[P.X(bx-1.15),P.Y(hT),P.X(bx),P.Y(hT)]); labs.push({x:P.X(bx-1),y:P.Y(hT/2),t:"h",col:"#5b6672",size:14,ux:-1,uy:0}); }
+      /* 速度：小物体は物体の右上から、台は台の右上から */
+      const lv=o.cm?"v'":(t<=r.t0?"v_0":(top?"u":"v")), lV=o.cm?"V'":(top?"u":"V"), kv=VS*P.k/P.s;
+      const yv=s.by+bs+(o.snap&&!s.on?0.36:0.16)+(s.on?0.30*Math.min(1,s.by/0.3):0);
+      if(Math.hypot(vx,s.vby)*VS>4) V(vx<0?bx-0.02:bx+0.10,yv+(s.vby<0?-s.vby*kv+0.22:0),vx*VS,-s.vby*VS,COL.A,lv,{off:12,lw:2.6,head:12,tick:"vel"});
+      if(Math.abs(VW)*VS>4) V(Xw+base-(VW>0?0.16:0.02),H+0.16,VW*VS,0,COL.B,lV,{off:12,lw:2.6,head:12,tick:"vel"});
+      if(o.inner!==false&&s.on){
+        const F=s.N*FSC, Nx=nx*F, Ny=-ny*F;
+        if(!o.snap){ decomp(P,bx,s.by,Nx,Ny,"#f9a3d3","","",11); decomp(P,bx,s.by,-Nx,-Ny,"#f9a3d3","","",11); }
+        V(bx,s.by,Nx,Ny,COL.iA,"N",{off:11,lw:3,head:11}); V(bx,s.by,-Nx,-Ny,COL.iB,"N'",{off:12,lw:3,head:11});
+        c.save(); c.beginPath(); c.arc(P.X(bx),P.Y(s.by),4,0,7); c.fillStyle=COL.inner; c.fill(); c.restore();
+      }
+      if(o.allForces){
+        const cx=bx+nx*bs/2, cy=s.by+ny*bs/2;
+        V(cx+(s.on?-5:4)/P.s,cy,0,m*G*FSC,COL.mg,"mg",{lw:2});
+        if(!s.on) V(bx-4/P.s,0,0,-m*G*FSC,COL.N,"N",{lw:2});
+        V(Xw+r.cx,H*0.36,0,M*G*FSC,COL.mg,"Mg",{lw:2});
+        V(Xw+r.cx-24/P.s,0,0,-(M*G+(s.on?s.N*Math.cos(s.f):0))*FSC,COL.N,"N_床",{lw:2});
+      }
+      if(!o.figure&&!o.snap&&!(P.fitW&&down&&o.allForces&&!o.cm)){      /* スマホの問 10：力を全部出すあいだは、観測者を出さない（重なるため） */
+        const xg=Xg(s)-DX, y=(down?-2.7:-1.6)+22/P.s;
+        c.save(); c.strokeStyle="#e6b0b0"; c.setLineDash([3,3]); c.lineWidth=1; c.beginPath(); c.moveTo(P.X(xg),P.Y(0)); c.lineTo(P.X(xg),P.Y(y)-32); c.stroke(); c.restore();
+        P.observer(xg,y,"重心系の観測者","#7a5aa8");
+        const gl=o.cm||P.fitW||P.X(xg)+150>P.cw?"重心":"重心（水平方向は等速 u）";
+        P.jtext(P.X(xg)+12,P.Y(y)-(P.s<45?10:24),gl,{size:10.5,col:"#c0392b"});
+        { const X=P.X(xg),Y=P.Y(y),q=Y-(P.s<45?10:24); boxes.push([X-8,Y-36,X+8,Y,300],[X+11,q-7,X+14+gl.length*10.5,q+7,1000],[X-40,Y+5,X+40,Y+20,1000]); }
+      }
+      if(auto){
+        if(o.labels) labs.push({x:P.X(bx)-P.L(bs/2),y:P.Y(s.by+bs*0.6),t:"m",col:COL.A,size:15,ux:-1,uy:0},{x:P.X(Xw+base),y:P.Y(H*0.32),t:"M",col:COL.B,size:15,ux:1,uy:0});
+        boxes.push([P.X(bx)-P.L(bs*.55),P.Y(s.by+bs),P.X(bx)+P.L(bs*.55),P.Y(s.by),25]);
+        boxes.push([-1e4,P.Y(0)-1,1e4,P.Y(0)+9,22],[-1e4,P.Y(sc.world.y0)+(P.fitW?4:-2),1e4,1e5,2000]);
+        if(!o.snap){ const e=o.started?sc.events.filter(e=>t>=e.t0&&t<=Math.min(e.t1,e.bubT1===undefined?9:e.bubT1)).pop():null, b=e?[e.at(s),e.bub]:(o.started?null:[[sc.preBubbles(s)[0].x,sc.preBubbles(s)[0].y],sc.preBubbles(s)[0].text]);
+          if(b) boxes.push([...P.bubbleBox(P.X(b[0][0]),P.Y(b[0][1]),b[1]),1000]); }
+        r.pts.forEach((p,i)=>{ if(i>0&&i<r.pts.length) segs.push([P.X(p[0]+Xw),P.Y(p[1]),P.X(r.pts[i-1][0]+Xw),P.Y(r.pts[i-1][1])]); });
+        placeLabels(P,labs,segs,boxes,o.snap?null:mem);
+      }
+    },
+    readout(s,t){ return [{k:MV("v","x")+"（小物体）",v:fmt(s.vbx,2),u:"m/s",wide:1},{k:MV("V")+"（台）",v:fmt(s.Vw,2),u:"m/s",wide:1},
+      {k:"小物体の高さ",v:fmt(s.by,2),u:"m",wide:1},
+      {k:"運動量 "+MV("p","x")+" の和",v:fmt(m*s.vbx+M*s.Vw,2),u:"kg·m/s",wide:1},
+      {k:"力学的 "+MV("E")+" の和",v:fmt(.5*m*(s.vbx**2+s.vby**2)+.5*M*s.Vw**2+m*G*s.by,2),u:"J",wide:1}];},
+    q(s){ const p1=m*s.vbx,p2=M*s.Vw,K1=.5*m*(s.vbx**2+s.vby**2),K2=.5*M*s.Vw**2,U=m*G*s.by;
+      return {p:{parts:[{label:"m の p_x",col:COL.A,val:p1,mass:m},{label:"M の p_x",col:COL.B,val:p2,mass:M}],total:p1+p2,ylabel:"合計 p_y（鉛直）",ytotal:m*s.vby},
+              e:{parts:[{label:"m の K",col:COL.A,val:K1},{label:"M の K",col:COL.B,val:K2},{label:"重力の位置エネルギー",col:COL.U,val:U}],total:K1+K2+U}};},
+    events:[
+      {t0:r.t0,t1:r.tTop-(down?0:0.10),bubT1:r.t0+0.34,col:COL.inner,bub:"内力！\n（2 物体がおよぼし合う垂直抗力）",
+       text:"小物体と台がおよぼし合う垂直抗力 $N$・$N'$ は<b>内力</b>。水平成分は大きさが同じで逆向きなので、小物体はおそくなり、台は速くなるが、<b>水平方向の運動量の和は変わらない</b>。",
+       at:(s)=>[s.bx-DX+(down?1.6:1.2),(down?2.3:1.68)]}
+    ].concat(down?[
+      {t0:r.tTop,t1:r.tDown,bubT1:r.tTop+0.26,col:COL.C,bub:"最高点：同じ速さ u",
+       text:"最高点に達した瞬間、小物体は台に対して止まっていて、2 物体は<b>同じ速さ $u$</b> で動く。このあとも小物体は台を右向きにおし続けるので、すべりおりるあいだも<b>台はさらに速くなる</b>。",
+       at:(s)=>[s.bx-DX,(down?2.3:1.68)]},
+      {t0:r.tDown,t1:tEnd,col:COL.C,bub:"床におりた！",
+       text:"小物体が床におりると、位置エネルギーは $0$ にもどる。<b>水平方向の運動量も、力学的エネルギーも、はじめと同じ</b>。全体としては、弾性衝突と同じ結果になる。",
+       at:(s)=>[s.bx-DX,1.35]}
+    ]:[
+      {t0:r.tTop-0.10,t1:tEnd,col:COL.C,bub:"最高点：同じ速さ u",
+       text:"最高点に達した瞬間、小物体は台に対して止まる。このとき 2 物体は<b>同じ速さ $u$</b> で動いている。減った運動エネルギーは、すべて重力による位置エネルギー $mgh$ に変わった。",
+       at:(s)=>[s.bx-DX-0.1,1.72]}
+    ])
+  };
+  return sc;
+}
+const SC16=()=>SCRamp(false), SC17=()=>SCRamp(true);
+
+/* =======================================================================
    問9 : ばねでつながれた同質量の2物体（対称に引いて放す）
    ======================================================================= */
 function SC9(){
@@ -2849,22 +3018,23 @@ function SC9(){
 /* =======================================================================
    問10 : ばねでつながれた質量の異なる2物体（右を固定してから外す）
    ======================================================================= */
-function SC10(){
-  const m1=1,m2=2,k=20,L0=1.3,A1=0.5;
+/* eq＝true：右も同じ質量 m（問 17） */
+function SC10(eq){
+  const m1=1,m2=eq?1:2,k=20,L0=1.3,A1=0.5;
   const om1=Math.sqrt(k/m1);              // 右を固定している間の左球の角振動数
   const tH=Math.PI/(2*om1);               // 自然長・速さ最大の瞬間に固定を外す
   const v1H=A1*om1, Vcm=m1*v1H/(m1+m2);
   const mu=m1*m2/(m1+m2), om2=Math.sqrt(k/mu), amp2=v1H/om2;
   const x2f=3.85, XcmH=(m1*(x2f-L0)+m2*x2f)/(m1+m2);
-  const r1=0.22,r2=0.30, tB=tH+Math.PI/(2*om2), tEnd=tH+3.30;
+  const r1=eq?0.25:0.22,r2=eq?0.25:0.30, tB=tH+Math.PI/(2*om2), tEnd=tH+(eq?2.25:3.30);
   const Xc0=(m1*(x2f-L0-A1)+m2*x2f)/(m1+m2);   // t=0 の重心の位置
   let DX=0;                                    // 重心系表示のときの平行移動量
   const E0=0.5*k*A1*A1;
   return {
-    totalOffset:false, showVG:true, cmFrame:true, id:"q10", xr:[1.35,6.88], world:{x0:1.35,x1:6.55,y0:-1.45,y1:2.85}, minPxPerM:64, maxH:275, tEnd, springE:true,
+    totalOffset:false, showVG:true, cmFrame:true, id:"q10", xr:[1.35,eq?7.10:6.88], world:{x0:1.35,x1:6.55,y0:-1.45,y1:eq?3.15:2.85}, minPxPerM:64, maxH:eq?294:275, tEnd, springE:true,
     slowmo:{label:'固定を外す瞬間', t0:Math.max(0,tH-0.05), t1:tH+0.28, k:0.10},
-    assume:'数値は $m=1.0$ kg（左）、$2m=2.0$ kg（右）、$k=20$ N/m、自然長 1.3 m、左球を 0.5 m 引いた状態から出発。右球の固定は $t=0.35$ s で外す。',
-    snaps:[{label:"(a) 手を放した直後",t:tH+0.004},
+    assume:'数値は '+(eq?'$m=1.0$ kg（左右とも同じ質量）、':'$m=1.0$ kg（左）、$2m=2.0$ kg（右）、')+'$k=20$ N/m、自然長 1.3 m、左球を 0.5 m 引いた状態から出発。右球の固定は $t=0.35$ s で外す。',
+    snaps:[{label:eq?"(a) 固定を外した直後":"(a) 手を放した直後",t:tH+0.004},
            {label:"ばねが縮んでいる途中",t:tH+(tB-tH)*0.5},
            {label:"(b) ばねが最も縮んだとき",t:tB}],
     st(t){
@@ -2883,11 +3053,11 @@ function SC10(){
       const x1=s.x1-DX, x2=s.x2-DX, Xc=s.Xc-DX;
       const Vc=(m1*s.v1+m2*s.v2)/(m1+m2);
       const v1=o.cm? s.v1-Vc : s.v1, v2=o.cm? s.v2-Vc : s.v2;
-      P.ground(0,1.38,o.figure||o.snap?6.52:6.86,null, o.cm? -DX*P.s : 0);
+      P.ground(0,1.38,o.figure||o.snap?6.52:(eq?7.08:6.86),null, o.cm? -DX*P.s : 0);
       if(o.cm){                          // 重心系では地面が動いて見える → 目印を流す
         const c2=P.c, step=0.8;
         c2.save(); c2.strokeStyle="#c9a86a"; c2.lineWidth=2.4; c2.lineCap="round";
-        c2.beginPath(); c2.rect(P.X(1.38),P.Y(0),P.X(6.86)-P.X(1.38),15); c2.clip();
+        c2.beginPath(); c2.rect(P.X(1.38),P.Y(0),P.X(eq?7.08:6.86)-P.X(1.38),15); c2.clip();
         for(let g=Math.floor((1.0+DX)/step)*step; g<7.4+DX; g+=step){
           const X=P.X(g-DX); c2.beginPath(); c2.moveTo(X,P.Y(0)+2); c2.lineTo(X,P.Y(0)+12); c2.stroke();
         }
@@ -2904,17 +3074,17 @@ function SC10(){
           P.jtextW(Xc,-1.16,"重心（等速直線運動）",{size:10.5,col:"#c0392b",align:"center"});
         } else {
           P.observer(Xc,-0.90,"重心系の観測者","#7a5aa8");
-          P.jtextW(Xc+0.16,-0.28, o.cm?"重心":(s.hold?"重心":"重心（等速直線運動）"),{size:10.5,col:"#c0392b"});
+          P.jtextW(Xc+0.16,eq?-0.64:-0.28, o.cm||(eq&&P.fitW)?"重心":(s.hold?"重心":"重心（等速直線運動）"),{size:10.5,col:"#c0392b"});
         }
       }
       P.spring(x1,yc,x2,yc,7,6,"#0f7a5a",2);
-      if(!o.started) P.jtextW((x1+x2)/2-0.45,-0.40,"ばね",{size:11.5,col:"#0f7a5a",align:"center",bold:true});
+      if(!o.started&&!(eq&&P.fitW&&o.allForces)) P.jtextW((x1+x2)/2-0.45,-0.40,"ばね",{size:11.5,col:"#0f7a5a",align:"center",bold:true});
       P.ball(x1,r1,r1,"#fff",COL.ink,2.2); P.ball(x2,r2,r2,"#fff",COL.ink,2.2);
       if(!o.figure) P.ball(Xc,yc,0.07,"#e02020","#a01010",1.2);
       if(s.hold){ drawHand(P, x2, yc, r2, 1);
-        P.jtextW(x2+r2*2.6,yc+0.80,"手で押さえる",{size:10.5,col:"#8a5a12",align:"center"}); }
+        if(!eq||!P.fitW||P.fitW>320) P.jtextW(x2+r2*2.6+(eq?0.32:0),yc+0.80,"手で押さえる",{size:10.5,col:"#8a5a12",align:"center"}); }
       if(o.labels){ P.mtextW(x1,yLab,"m",{size:15,align:"center",col:COL.A});
-        P.mtextW(x2,yLab,"2m",{size:15,align:"center",col:COL.B}); }
+        P.mtextW(x2,yLab,eq?"m":"2m",{size:15,align:"center",col:COL.B}); }
       vArrow(P,x1,yV,v1,26,o.cm?"v_1'":"v_1",COL.A,0,true);
       vArrow(P,x2,yV,v2,26,o.cm?"v_2'":"v_2",COL.B,0,true);
       if(o.inner!==false && Math.abs(s.u)>0.02){
@@ -2929,27 +3099,27 @@ function SC10(){
       if(o.inner!==false && s.hold && Math.abs(s.u)>0.03){
         const Fh=k*s.u, L=Math.abs(Fh)*4.0*(Fh>=0?1:-1);
         P.vec(x2+r2,yc,L,0,COL.ext,"F",{off:11,lw:2.6,head:9});
-        P.jtextW(x2+0.95,-0.44,"外力（手が押さえる力）",{size:10.5,col:COL.ext,align:"center"});
+        P.jtextW(x2+(eq?(P.fitW&&P.fitW<300?1.45:1.20):0.95),eq?-0.68:-0.44,"外力（手が押さえる力）",{size:10.5,col:COL.ext,align:"center"});
       }
       if(o.allForces){
         mgArrow(P,x1+3/P.s,r1,m1,2.0,"mg");  NArrow(P,x1,0,m1*G,2.0,"N",-12);
-        mgArrow(P,x2+3/P.s,r2,m2,2.0,"2mg"); NArrow(P,x2,0,m2*G,2.0,"N",13);
+        mgArrow(P,x2+3/P.s,r2,m2,2.0,eq?"mg":"2mg"); NArrow(P,x2,0,m2*G,2.0,"N",13);
       }
     },
     readout(s,t){ return [{k:MV("v","1"),v:fmt(s.v1,2),u:"m/s"},{k:MV("v","2"),v:fmt(s.v2,2),u:"m/s"},
       {k:"運動量 "+MV("p")+" の和",v:fmt(m1*s.v1+m2*s.v2,2),u:"kg·m/s",wide:1},
       {k:"力学的 "+MV("E")+" の和",v:fmt(.5*m1*s.v1**2+.5*m2*s.v2**2+.5*k*s.u*s.u,2),u:"J",wide:1}];},
     q(s){ const p1=m1*s.v1,p2=m2*s.v2,K1=.5*m1*s.v1*s.v1,K2=.5*m2*s.v2*s.v2,U=.5*k*s.u*s.u;
-      return {p:{parts:[{label:"左 m",col:COL.A,val:p1,mass:m1},{label:"右 2m",col:COL.B,val:p2,mass:m2}],total:p1+p2},
+      return {p:{parts:[{label:"左 m",col:COL.A,val:p1,mass:m1},{label:eq?"右 m":"右 2m",col:COL.B,val:p2,mass:m2}],total:p1+p2},
               e:{parts:[{label:"左の K",col:COL.A,val:K1},{label:"右の K",col:COL.B,val:K2},
                         {label:"ばねの弾性エネルギー",col:COL.U,val:U}],total:K1+K2+U}};},
     events:[
       {t0:0.02,t1:tH,col:COL.ext,bub:"外力！\n（右球を固定する力）",
        text:"右球を固定している間は、手（外力）が系に力積を与えるので<b>運動量の総和は増えていく</b>（グラフの黒線）。いっぽう固定された球は動かないので外力は仕事をせず、力学的エネルギーは一定のまま。",
-       at:(s)=>[(s.x1+s.x2)/2-DX, r2*0.8+1.88]},
+       at:(s)=>[(s.x1+s.x2)/2-DX, r2*0.8+(eq?2.08:1.88)]},
       {t0:tH,t1:tEnd,bubT1:tH+0.50,col:COL.C,bub:"固定を外した！",
-       text:"ここから先は外力がない。運動量の総和は $mv_1+2mv_2$ に固定され、<b>重心は右向きに等速直線運動</b>する。ばねの弾性力は内力かつ保存力なので、力学的エネルギーも保存される。",
-       at:(s)=>[(s.x1+s.x2)/2-DX, r2*0.8+1.88]}
+       text:eq?"ここから先は外力がない。運動量の総和は変わらず、<b>重心は右向きに等速直線運動</b>する。質量が同じなので、2 球は<b>交互に一瞬止まりながら</b>右へ進む。弾性力は内力かつ保存力なので、力学的エネルギーも保存される。":"ここから先は外力がない。運動量の総和は $mv_1+2mv_2$ に固定され、<b>重心は右向きに等速直線運動</b>する。ばねの弾性力は内力かつ保存力なので、力学的エネルギーも保存される。",
+       at:(s)=>[(s.x1+s.x2)/2-DX, r2*0.8+(eq?2.08:1.88)]}
     ]
   };
 }
@@ -3221,7 +3391,7 @@ function SC14(){
     id:"q14", xr:[1.88,7.35], world:{x0:2.30,x1:7.35,y0:-1.35,y1:3.15}, minPxPerM:70, maxH:334, tEnd,
     figWorld:{x0:2.40,x1:7.10,y0:-0.35,y1:1.55}, figH:200,
     totalOffset:false, showVG:true, cmFrame:true,
-    assume:'数値は $m=1.0$ kg（弾丸）、$M=5.0$ kg（木材）、$v=3.0$ m/s、抵抗力は問 13 と同じ $9.0$ N として計算。床はなめらか。',
+    assume:'数値は $m=1.0$ kg（弾丸）、$M=5.0$ kg（木材）、$v=3.0$ m/s、抵抗力は問 12 と同じ $9.0$ N として計算。床はなめらか。',
     slowmo:{label:'打ちこまれる瞬間', t0:t1-0.06, t1:t1+0.28, k:0.12},
     snaps:[{label:"(a) 打ちこむ直前",t:t1-0.10},
            {label:"木材の中を進んでいる途中",t:t1+tPen*0.5},
@@ -3380,7 +3550,7 @@ function SC15(){
     ]
   };
 }
-
+const SC18=()=>SC10(true);      /* 問 17 */
 
 /* =========================================================================
    Part 4 : 問題データ（問題文・解答・解説）とページ組み立て
@@ -3458,7 +3628,7 @@ const PROBS = [
 
 
 /* =========================================================================
-   Part 5 : 問3 〜 問15 の問題文・解答・解説
+   Part 5 : 問3 〜 問18 の問題文・解答・解説
    ========================================================================= */
 PROBS.push(
 /* ------------------------------- 問3 ------------------------------- */
@@ -3634,7 +3804,81 @@ PROBS.push(
 
 /* ------------------------------- 問9 ------------------------------- */
 {
-  n:9, scene:SC14,
+  n:9, scene:SC16,
+  stmt:`
+    <p>なめらかで水平な床の上に、なめらかな曲面と斜面をもつ質量 $M$ の台が静止している。
+    <b>台は床の上を自由に動くことができる</b>。
+    質量 $m$ の小物体を速さ $v_0$ で台に向けてすべらせると、小物体は台の上をすべり上がり、
+    台も右へ動き始めた。やがて小物体は、台の上で最高点に達した。</p>`,
+  ab:"<span>(a) 小物体が台をすべり上がる前</span><span>(b) 小物体が最高点に達した瞬間</span><span style='margin-right:0'>を比べたとき、</span>",
+  ans:{p:"yes", e:"yes"},
+  opts:{p:["yes","no"], e:["yes","no"]},
+  exp:`
+    <h3>① 運動量の総和 … <span style="color:#1c8f4a">保存される</span></h3>
+    <p>小物体と台がおよぼし合う垂直抗力 $N$ と $N'$ は<b>内力</b>。
+    床はなめらかなので、2 物体の全体に<b>水平方向の外力ははたらかない</b>。よって水平方向の運動量の和は変わらない。</p>
+    <p>最高点に達した瞬間、小物体は<b>台に対して止まっている</b>。
+    つまり、床から見ると小物体と台は<b>同じ速さ $u$</b> で右へ動いている。</p>
+    <div class="eq">$$mv_0=(m+M)u \\quad\\Longrightarrow\\quad u=\\frac{m}{m+M}v_0$$</div>
+    <div class="warn"><b>よくある誤解</b>：「最高点だから速さは $0$」ではない。
+    $0$ なのは<b>台から見た速度</b>である。床から見れば、小物体は台と一緒に $u$ で動いている。</div>
+    <p><b>鉛直方向</b>：(a) では、どちらの物体にも鉛直方向の速度はない。
+    (b) の最高点でも、小物体の鉛直方向の速度は $0$ である（台は水平にしか動かない）。
+    よって鉛直成分は (a) でも (b) でも $0$ で、<b>運動量の総和は、向きも大きさも (a) と (b) で等しい</b>。</p>
+    <div class="kv"><b>途中の鉛直成分</b>：すべり上がる途中では、小物体に上向きの速度があるので、鉛直成分は $0$ ではない（グラフの赤い破線）。
+    いつも一定なのは水平成分である。<b>問 7 では</b>、(b) の瞬間に小物体が下向きの速度をもっているので、
+    保存されるのは水平方向だけだった。</div>
+
+    <h3>② 力学的エネルギーの総和 … <span style="color:#1c8f4a">保存される</span></h3>
+    <p>はたらく力は<b>重力（保存力）</b>と<b>垂直抗力</b>だけで、摩擦はない。
+    2 物体がおよぼし合う垂直抗力がする仕事は、小物体と台で打ち消し合う。最高点の高さを $h$ とすると</p>
+    <div class="eq">$$\\tfrac12 mv_0^{2}=\\tfrac12 (m+M)u^{2}+mgh$$</div>
+    <p>数値（$m=2.0$ kg、$M=1.0$ kg、$v_0=6.0$ m/s）では $u=4.0$ m/s で、</p>
+    <div class="eq">$$36\\ \\text{J}\\;\\longrightarrow\\;24\\ \\text{J}+12\\ \\text{J}=36\\ \\text{J}$$</div>
+    <p>運動エネルギーは $12$ J 減るが、その分は位置エネルギー $mgh$ になっている。</p>
+    <div class="kv"><b>完全非弾性衝突（問 2）とのちがい</b>：「同じ速さになる」ところは同じで、$u$ の式も同じ形になる。
+    しかし問 2 では、減った運動エネルギーが熱や音に変わってしまう。この問題では位置エネルギーとしてたくわえられ、
+    あとで運動エネルギーにもどる（→ 問 10）。</div>
+    <div class="concl">結論：① 保存される　② 保存される。</div>`
+},
+
+/* ------------------------------- 問10 ------------------------------- */
+{
+  n:10, scene:SC17,
+  stmt:`
+    <p>問 9 と同じ装置で、最高点に達したあとの運動を考える。
+    小物体は台の上をすべりおりて床にもどり、その後、小物体と台は離れて、それぞれ一定の速さで動いた。
+    ただし、$m \\gt M$ とする。</p>`,
+  ab:"<span>(a) 小物体が台をすべり上がる前</span><span>(b) 小物体が床におりた後</span><span style='margin-right:0'>を比べたとき、</span>",
+  ans:{p:"yes", e:"yes"},
+  opts:{p:["yes","no"], e:["yes","no"]},
+  exp:`
+    <h3>① 運動量の総和 … <span style="color:#1c8f4a">保存される</span></h3>
+    <p>すべりおりるときも、2 物体がおよぼし合う垂直抗力は<b>内力</b>で、水平方向の外力はない。
+    床におりた後の小物体の速度を $v$、台の速度を $V$（どちらも右向きを正）とすると</p>
+    <div class="eq">$$mv_0=mv+MV$$</div>
+    <p><b>鉛直方向</b>：(b) では小物体は床の上を進んでいるので、鉛直方向の速度は $0$ である。
+    鉛直成分は (a) でも (b) でも $0$ だから、<b>運動量の総和は、向きも大きさも (a) と (b) で等しい</b>。</p>
+    <div class="kv"><b>途中の鉛直成分</b>：台の上にいるあいだは、鉛直成分は $0$ ではない（グラフの赤い破線）。
+    床からの垂直抗力が重力より大きいときと小さいときがあり、<b>全体では外力の力積が打ち消し合って</b>、$0$ にもどる。</div>
+
+    <h3>② 力学的エネルギーの総和 … <span style="color:#1c8f4a">保存される</span></h3>
+    <p>床にもどると、位置エネルギーは $0$ にもどる。最高点でたくわえられていた $mgh$ は、すべて運動エネルギーに変わる。</p>
+    <div class="eq">$$\\tfrac12 mv_0^{2}=\\tfrac12 mv^{2}+\\tfrac12 MV^{2}$$</div>
+    <p>2 つの式を連立して、台が動いている（$V\\neq 0$）ほうの解をとると</p>
+    <div class="eq">$$v=\\frac{m-M}{m+M}v_0,\\qquad V=\\frac{2m}{m+M}v_0$$</div>
+    <p>数値（$m=2.0$ kg、$M=1.0$ kg、$v_0=6.0$ m/s）では $v=2.0$ m/s、$V=8.0$ m/s。</p>
+    <div class="eq">$$36\\ \\text{J}\\;\\longrightarrow\\;4.0\\ \\text{J}+32\\ \\text{J}=36\\ \\text{J}$$</div>
+    <div class="kv"><b>弾性衝突と同じ式</b>：この $v$ と $V$ は、質量 $m$ の球が、静止している質量 $M$ の球に<b>弾性衝突</b>したときの答えと同じである。
+    はじめと終わりだけを見れば、台に「ぶつかって離れた」のと同じことになる。</div>
+    <div class="kv"><b>小物体はどちらへ進むか</b>：$m \\gt M$ なら $v \\gt 0$ で、床におりた後も右へ進む。
+    $m=M$ なら止まり（問 1 と同じ）、$m \\lt M$ なら左へもどる。</div>
+    <div class="concl">結論：① 保存される　② 保存される。</div>`
+},
+
+/* ------------------------------- 問11 ------------------------------- */
+{
+  n:11, scene:SC14,
   stmt:`
     <p>図のように、水平な床の上に置かれた質量 $M$、長さ $L$ の木材に、質量 $m$ の弾丸を水平に打ちこむ。
     弾丸は木材の中を水平に進んでいく。弾丸が木材から受ける抵抗力は、速度や場所によらず<b>一定</b>とする。
@@ -3662,21 +3906,21 @@ PROBS.push(
     <p>失われた $3.75$ J が熱になった。これは<b>完全非弾性衝突とまったく同じ構造</b>である。</p>
     <div class="kv"><b>進入する深さ</b>：失われるエネルギーは
     「抵抗力 $f$ × <b>弾丸が木材に対してすべった距離 $d$</b>」。よって $fd=3.75$ J となる。
-    次の<b>問 10</b>（木材を固定した場合）と同じ $f=9.0$ N を使うと $d=0.42$ m で、
+    次の<b>問 12</b>（木材を固定した場合）と同じ $f=9.0$ N を使うと $d=0.42$ m で、
     固定したときの $\\dfrac{L}{3}=0.50$ m より<b>浅い</b>。一般に
     $d=\\dfrac{M}{m+M}\\cdot\\dfrac{L}{3}$ となる。木材も動くぶん、すべる距離が短くなるのである。</div>
     <div class="concl">結論：① 保存される　② 保存されない。<br>
     適用範囲の図では、<b>運動量保存の円だけに入る部分</b>にあたる。</div>
-    <div class="warn"><b>問 10 とならべて覚える</b>：問 9 と問 10 は<b>②はどちらも保存されず、①だけが変わる</b>。
+    <div class="warn"><b>問 12 とならべて覚える</b>：問 11 と問 12 は<b>②はどちらも保存されず、①だけが変わる</b>。
     運動量を決めるのは「その向きに外力があるか（＝固定されているか）」、
     エネルギーを決めるのは「非保存力が仕事をするか」。<b>別々に判断する</b>練習として、2 問セットで見直そう。</div>`
 },
 
-/* ------------------------------- 問10 ------------------------------- */
+/* ------------------------------- 問12 ------------------------------- */
 {
-  n:10, scene:SC13,
+  n:12, scene:SC13,
   stmt:`
-    <p>問 9 と同じ木材（質量 $M$、長さ $L$）と弾丸（質量 $m$）を使う。抵抗力の大きさも問 9 と同じ一定値とする。</p>
+    <p>問 11 と同じ木材（質量 $M$、長さ $L$）と弾丸（質量 $m$）を使う。抵抗力の大きさも問 11 と同じ一定値とする。</p>
     <p>こんどは<b>木材を床に固定し</b>、同じ弾丸を同じ速さ $v$ で水平に打ちこむと、
     弾丸は $\\dfrac{L}{3}$ の深さまで進入して止まった。</p>`,
   ab:"<span>(a) 打ちこむ直前</span><span>(b) 弾丸が止まったとき</span><span style='margin-right:0'>を比べたとき、</span>",
@@ -3705,9 +3949,9 @@ PROBS.push(
     適用範囲の図では、<b>2 つの円のどちらにも入らない、いちばん外側の部分</b>にあたる。</div>`
 },
 
-/* ------------------------------- 問11 ------------------------------- */
+/* ------------------------------- 問13 ------------------------------- */
 {
-  n:11, scene:SC15, one:true,
+  n:13, scene:SC15, one:true,
   stmt:`
     <p class="onlyone"><b>【この問題のみ】</b>ほかの問題は「2 物体」について考えるが、<b>この問題のみ、2 物体ではなく「小球 1 個」だけ</b>を対象として、その<b>運動量</b>と<b>力学的エネルギー</b>が保存されるかどうかを答えること。</p>
     <p>質量 $m$ の小球を、高さ $h$ の点から<b>静かに放す</b>。小球は落下して床に衝突し、はね返った。
@@ -3742,9 +3986,9 @@ PROBS.push(
     <b>床にぶつかる瞬間</b>だけは別で、$e=1$ でないかぎりエネルギーは失われる。
     落下中・上昇中の各区間ではエネルギー保存が使える——<b>区間を分けて考える</b>のがコツである。</div>`
 },
-/* ------------------------------- 問12 ------------------------------- */
+/* ------------------------------- 問14 ------------------------------- */
 {
-  n:12, scene:SC11,
+  n:14, scene:SC11,
   stmt:`
     <p>質量 $m$ と $M$ の 2 つの小球を、少し離して<b>同じ高さ</b>で持ち、<b>同時に静かに放す</b>。
     2 つの小球はふれ合うことなく、それぞれ自由落下する。</p>`,
@@ -3777,9 +4021,9 @@ PROBS.push(
     逆に「内力しかなければ保存される」は正しい。</div>`
 },
 
-/* ------------------------------- 問13 ------------------------------- */
+/* ------------------------------- 問15 ------------------------------- */
 {
-  n:13, scene:SC12,
+  n:15, scene:SC12,
   stmt:`
     <p>定滑車に糸をかけ、両端に質量 $m$ および $M\\;(M \\gt m)$ の小球 A、B を取りつけた。
     A は水平な床に接し、B は床から $h$ の高さに保持されて、糸はたるみのない状態になっている。</p>
@@ -3832,9 +4076,9 @@ PROBS.push(
     ①は<b>力積</b>で、②は<b>仕事</b>で判断する——この 2 つは別ものである。</div>`
 },
 
-/* ------------------------------- 問14 ------------------------------- */
+/* ------------------------------- 問16 ------------------------------- */
 {
-  n:14, scene:SC9, eNote:true,
+  n:16, scene:SC9, eNote:true,
   stmt:`
     <p>なめらかで水平な床の上に、軽いばねの両端に取りつけられた質量 $m$ の 2 つの小球がある。
     ばねが自然長のときの位置から、2 つの小球を<b>左右に同じ長さだけ</b>引き離して、静かに同時に手を放す。</p>`,
@@ -3857,9 +4101,42 @@ PROBS.push(
     適用範囲の図の<b>重なっている部分</b>（ばねの弾性力による運動）にあたる。</div>`
 },
 
-/* ------------------------------- 問15 ------------------------------- */
+/* ------------------------------- 問17 ------------------------------- */
 {
-  n:15, scene:SC10, eNote:true,
+  n:17, scene:SC18, eNote:true,
+  stmt:`
+    <p>問 16 と同じように、なめらかで水平な床の上に、軽いばねの両端に取りつけられた質量 $m$ の 2 つの小球がある。
+    右の小球を手で固定したまま、左の小球だけを左へ引いてばねを自然長より伸ばす。
+    <b>まず左の小球から手を放し、ばねが自然長にもどった瞬間に、右の小球の固定を外す</b>。</p>`,
+  ab:"<span>(a) 右の小球の固定を外した直後</span><span>(b) ばねが最も縮んだとき</span><span style='margin-right:0'>を比べたとき、</span>",
+  ans:{p:"yes", e:"yes"},
+  opts:{p:["yes","no"], e:["yes","no"]},
+  exp:`
+    <h3>① 運動量の総和 … <span style="color:#1c8f4a">保存される</span></h3>
+    <p>右の小球の固定を外したあとは、水平方向にはたらく力はばねの弾性力（<b>内力</b>）だけになる。
+    固定を外した瞬間の左の小球の速さを $v_0$ とすると、右の小球はまだ止まっているので</p>
+    <div class="eq">$$mv_1+mv_2=mv_0=\\text{一定}\\;(\\neq 0)$$</div>
+    <p>ばねが最も縮んだとき、2 球は同じ速度になるので、どちらも $\\dfrac{v_0}{2}$ である。</p>
+    <p>問 16 では同時に手を放したので、総和は $0$ で<b>重心は静止</b>していた。
+    この問題では左の小球が<b>先に動き出して</b>いるので総和は $0$ ではなく、
+    <b>重心は右向きに速さ $\\dfrac{v_0}{2}$ で等速直線運動</b>する。</p>
+    <div class="kv"><b>2 球は交互に止まる</b>：質量が同じなので、ばねが次に自然長にもどったとき、
+    左の小球が止まり、右の小球が $v_0$ で動く（弾性衝突の問 1 と同じ速度の入れかわり）。
+    さらに次の自然長では、また左が $v_0$、右が $0$ になる。2 球はこれをくり返しながら右へ進む。</div>
+    <div class="warn"><b>固定を外す前（アニメーションの前半）</b>は、右の小球を押さえる手が<b>外力</b>としてはたらいている。
+    この間は運動量の総和が $0$ から増えていく（グラフの黒線が上がる）。</div>
+
+    <h3>② 力学的エネルギーの総和 … <span style="color:#1c8f4a">保存される</span></h3>
+    <p>ばねの弾性力は<b>保存力</b>で、床はなめらかである。ばねの自然長からの変形の大きさを $x$ とすると</p>
+    <div class="eq">$$\\tfrac12 k x^{2}+\\tfrac12 m v_1^{2}+\\tfrac12 m v_2^{2}=\\tfrac12 m v_0^{2}=\\text{一定}$$</div>
+    <p>最も縮んだときは、運動エネルギーが $\\tfrac14 mv_0^{2}$、弾性エネルギーが $\\tfrac14 mv_0^{2}$ で、半分ずつになる。</p>
+    <div class="concl">結論：① 保存される　② 保存される。<br>
+    問 16 との違いは、総和が $0$ かどうか、つまり<b>重心が止まっているか、等速で動くか</b>である。</div>`
+},
+
+/* ------------------------------- 問18 ------------------------------- */
+{
+  n:18, scene:SC10, eNote:true,
   stmt:`
     <p>なめらかで水平な床の上に、軽いばねの両端に取りつけられた 2 つの小球がある。
     左の小球の質量は $m$、右の小球の質量は $2m$ である。
@@ -3873,7 +4150,7 @@ PROBS.push(
     <p>右の小球の固定を外したあとは、2 球にはたらく水平方向の力はばねの弾性力（<b>内力</b>）だけになる。
     したがって (a) と (b) の間で運動量の総和は変わらない。</p>
     <div class="eq">$$m v_1 + 2m v_2 = \\text{一定}\\;(\\neq 0)$$</div>
-    <p>ここが問 14 との大きな違いである。問 14 では総和が $0$ だったので<b>重心は静止</b>していたが、
+    <p>ここが問 16 との大きな違いである。問 16 では総和が $0$ だったので<b>重心は静止</b>していたが、
     この問題では左の小球が<b>先に動き出して</b>いるため、固定を外した瞬間にはすでに右向きの運動量をもっている。
     そのため総和は $0$ ではなく、</p>
     <div class="eq">$$V_{\\text{重心}}=\\frac{m v_1 + 2m v_2}{m+2m}=\\text{一定}$$</div>
@@ -3895,7 +4172,7 @@ PROBS.push(
 );
 
 /* =========================================================================
-   短い解説（3 点セット）  問1〜問15
+   短い解説（3 点セット）  問1〜問18
    ========================================================================= */
 const BRIEF = {1:`<div class="bl"><b>＜慣性系から見た運動の様子＞</b>
   なめらかな床の上を A が B に衝突し、A は止まって B が同じ速さで動き出す。</div>
@@ -3970,6 +4247,24 @@ const BRIEF = {1:`<div class="bl"><b>＜慣性系から見た運動の様子＞<
   <b>よって力学的エネルギーは保存する。</b></div>`,
 
 9:`<div class="bl"><b>＜慣性系から見た運動の様子＞</b>
+  小物体が台をすべり上がりながら台を右へ押し、最高点で 2 物体は同じ速さ $u$ になる。</div>
+<div class="bl"><b>＜2 物体の運動量が保存するかの判断理由＞</b>
+  内力：2 物体の間の垂直抗力。外力：重力・床からの垂直抗力（どちらも鉛直向き）。
+  水平方向の外力はなく、鉛直成分は (a) でも (b) でも $0$。<b>よって運動量は保存する（$mv_0=(m+M)u$）。</b></div>
+<div class="bl"><b>＜2 物体の力学的エネルギーが保存するかの判断理由＞</b>
+  はたらく力 → 保存力：重力。非保存力：なし（面はなめらかで、2 物体間の垂直抗力がする仕事は打ち消し合う）。
+  <b>よって力学的エネルギーは保存する（位置エネルギー $mgh$ を含めて一定）。</b></div>`,
+
+10:`<div class="bl"><b>＜慣性系から見た運動の様子＞</b>
+  小物体が台をすべりおりるあいだも台を右へ押し続け、床におりた後、台が小物体より速く右へ進む。</div>
+<div class="bl"><b>＜2 物体の運動量が保存するかの判断理由＞</b>
+  内力：2 物体の間の垂直抗力。外力：重力・床からの垂直抗力（どちらも鉛直向き）。
+  水平方向の外力はなく、鉛直成分は (a) でも (b) でも $0$。<b>よって運動量は保存する（$mv_0=mv+MV$）。</b></div>
+<div class="bl"><b>＜2 物体の力学的エネルギーが保存するかの判断理由＞</b>
+  はたらく力 → 保存力：重力。非保存力：なし（面はなめらかで、2 物体間の垂直抗力がする仕事は打ち消し合う）。
+  <b>よって力学的エネルギーは保存する（弾性衝突と同じ結果になる）。</b></div>`,
+
+11:`<div class="bl"><b>＜慣性系から見た運動の様子＞</b>
   弾丸が木材にめりこみながら木材を押し、やがて 2 物体は一体となって同じ速さで動く。</div>
 <div class="bl"><b>＜2 物体の運動量が保存するかの判断理由＞</b>
   内力：弾丸と木材の間の抵抗力。外力：重力・垂直抗力（つり合う。床はなめらか）。
@@ -3978,7 +4273,7 @@ const BRIEF = {1:`<div class="bl"><b>＜慣性系から見た運動の様子＞<
   はたらく力 → 保存力：重力（仕事をしない）。非保存力：<b>抵抗力</b>。
   <b>よって力学的エネルギーは保存しない（完全非弾性衝突と同じ）。</b></div>`,
 
-10:`<div class="bl"><b>＜慣性系から見た運動の様子＞</b>
+12:`<div class="bl"><b>＜慣性系から見た運動の様子＞</b>
   固定された木材に弾丸が水平に打ちこまれ、$L/3$ の深さまで進んで止まる。木材は動かない。</div>
 <div class="bl"><b>＜2 物体の運動量が保存するかの判断理由＞</b>
   内力：弾丸と木材の間の抵抗力。外力：<b>ストッパーと床が木材を支える力</b>（水平方向にもはたらく）。
@@ -3987,7 +4282,7 @@ const BRIEF = {1:`<div class="bl"><b>＜慣性系から見た運動の様子＞<
   はたらく力 → 保存力：重力（仕事をしない）。非保存力：<b>抵抗力</b>（すべりながら仕事をする）。
   <b>よって力学的エネルギーは保存しない（すべて熱になる）。</b></div>`,
 
-11:`<div class="bl"><b>＜慣性系から見た運動の様子＞</b>
+13:`<div class="bl"><b>＜慣性系から見た運動の様子＞</b>
   高さ $h$ から落ちた小球が床ではね返り、$e^{2}h$ の高さまで上がる。</div>
 <div class="bl"><b>＜小球の運動量が保存するかの判断理由＞</b>
   内力：なし（小球 1 個だけを考えている）。外力：重力と、衝突の瞬間に床がおよぼす大きな垂直抗力。
@@ -3996,7 +4291,7 @@ const BRIEF = {1:`<div class="bl"><b>＜慣性系から見た運動の様子＞<
   はたらく力 → 保存力：重力。非保存力：床との衝突で変形にともなう力（$e\\lt 1$）。
   <b>よって力学的エネルギーは保存しない（$mgh \\to mge^{2}h$）。</b></div>`,
 
-12:`<div class="bl"><b>＜慣性系から見た運動の様子＞</b>
+14:`<div class="bl"><b>＜慣性系から見た運動の様子＞</b>
   2 つの小球がふれ合うことなく、同じ加速度で並んで自由落下していく。</div>
 <div class="bl"><b>＜2 物体の運動量が保存するかの判断理由＞</b>
   内力：なし（2 物体はふれ合っていない）。外力：重力。
@@ -4005,7 +4300,7 @@ const BRIEF = {1:`<div class="bl"><b>＜慣性系から見た運動の様子＞<
   はたらく力 → 保存力：重力。非保存力：なし（空気の抵抗を無視）。
   <b>よって力学的エネルギーは保存する。</b></div>`,
 
-13:`<div class="bl"><b>＜慣性系から見た運動の様子＞</b>
+15:`<div class="bl"><b>＜慣性系から見た運動の様子＞</b>
   重い B が下降し、軽い A が同じ速さで上昇する。糸はぴんと張ったまま。</div>
 <div class="bl"><b>＜2 物体の運動量が保存するかの判断理由＞</b>
   内力：糸の張力。ただし滑車で向きが変わるので、A にも B にも<b>上向き</b>にはたらき打ち消し合わない。
@@ -4015,7 +4310,7 @@ const BRIEF = {1:`<div class="bl"><b>＜慣性系から見た運動の様子＞<
   はたらく力 → 保存力：重力。張力は A に $+Th$、B に $-Th$ の仕事をし、動いた距離 $h$ が等しいので<b>2 物体全体では仕事の和が 0</b>。
   <b>よって力学的エネルギーは保存する。</b></div>`,
 
-14:`<div class="bl"><b>＜慣性系から見た運動の様子＞</b>
+16:`<div class="bl"><b>＜慣性系から見た運動の様子＞</b>
   引き伸ばしたばねを放すと、2 球が重心をはさんで対称に振動する。</div>
 <div class="bl"><b>＜2 物体の運動量が保存するかの判断理由＞</b>
   内力：ばねの弾性力。外力：重力・垂直抗力（つり合う）。
@@ -4024,7 +4319,16 @@ const BRIEF = {1:`<div class="bl"><b>＜慣性系から見た運動の様子＞<
   はたらく力 → 保存力：ばねの弾性力。非保存力：なし。
   <b>よって力学的エネルギーは保存する。</b></div>`,
 
-15:`<div class="bl"><b>＜慣性系から見た運動の様子＞</b>
+17:`<div class="bl"><b>＜慣性系から見た運動の様子＞</b>
+  左球が先に動き出し、右球の固定を外すと、2 球は交互に一瞬止まりながら右へ進む。</div>
+<div class="bl"><b>＜2 物体の運動量が保存するかの判断理由＞</b>
+  内力：ばねの弾性力。外力：重力・垂直抗力（つり合う）。固定を外したあとは水平方向の外力なし。
+  <b>よって (a)(b) 間では運動量は保存する（重心は等速直線運動）。</b></div>
+<div class="bl"><b>＜2 物体の力学的エネルギーが保存するかの判断理由＞</b>
+  はたらく力 → 保存力：ばねの弾性力。非保存力：なし（手は動かない球を押さえるだけで仕事をしない）。
+  <b>よって力学的エネルギーは保存する。</b></div>`,
+
+18:`<div class="bl"><b>＜慣性系から見た運動の様子＞</b>
   左球が先に動き出し、右球の固定を外すと、2 球は重心とともに右へ進みながら振動する。</div>
 <div class="bl"><b>＜2 物体の運動量が保存するかの判断理由＞</b>
   内力：ばねの弾性力。外力：重力・垂直抗力（つり合う）。手を放したあとは水平方向の外力なし。
@@ -4044,7 +4348,7 @@ const QUIZ = {
   sub:"基本編", en:"Conservation Laws",
   lead:'2 つの保存則は「いつでも使える」わけではない。<b>どんなときに運動量が保存され、どんなときに力学的エネルギーが保存されるのか</b>を、具体的な場面ごとに判断しよう。',
   goal:'2 つの保存則は「いつでも使える」わけではない。<b>どんなときに運動量が保存され、どんなときに力学的エネルギーが保存されるのか</b>を、具体的な場面ごとに判断できるようになることが、このページの目的である。',
-  target:'問 1 〜 15 が満点なら<b>共通テスト 80 点レベル</b>です！　ぜひマスターしてください。',
+  target:'問 1 〜 18 が満点なら<b>共通テスト 80 点レベル</b>です！　ぜひマスターしてください。',
   other:{ href:"conservation-quiz-advanced.html", t:"上級者向け：難関大受験編はこちら" },
   msgs:{
     gold:'🎉 <b>素晴らしい！</b>努力してますね。共通テスト高得点目指して頑張ろうね！',
@@ -4056,13 +4360,16 @@ const QUIZ = {
 };
 const SHORT = {1:"弾性衝突",2:"完全非弾性衝突",3:"摩擦のある板の上をすべる物体",4:"ばね付き物体の衝突",
   5:"分裂　（出題元：センター試験 2016）",6:"2 次元の衝突",7:"斜め台をすべる物体（固定なし）",8:"斜め台をすべる物体（固定あり）",
-  9:"木材に打ちこまれた弾丸（固定なし）",10:"木材に打ちこまれた弾丸（固定あり）",
-  11:"床ではね返る小球",12:"自由落下する 2 物体",13:"定滑車でつないだ 2 物体",
-  14:"ばねでつながれた 2 球（同質量）",15:"ばねでつながれた 2 球（違う質量、片側が先に動き出す）"};
+  9:"斜面をすべり上がる物体（最高点まで）",10:"斜面をすべり上がる物体（床におりた後）",
+  11:"木材に打ちこまれた弾丸（固定なし）",12:"木材に打ちこまれた弾丸（固定あり）",
+  13:"床ではね返る小球",14:"自由落下する 2 物体",15:"定滑車でつないだ 2 物体",
+  16:"ばねでつながれた 2 球（同質量）",17:"ばねでつながれた 2 球（同じ質量、片側が先に動き出す）",18:"ばねでつながれた 2 球（違う質量、片側が先に動き出す）"};
+/* アドレス：配布済みの #q9〜#q15 は、問の番号が変わっても、前と同じ問題を開く（2026-12-26 に問 9・10・17 を足した） */
+const QID = {9:"q8b",10:"q8c",11:"q9",12:"q10",13:"q11",14:"q12",15:"q13",16:"q14",17:"q14b",18:"q15"};
 const MODES = [
   { id:"mode1", name:"衝突・摩擦・分裂", short:"問1〜6", en:"Collisions, Friction and Splitting", qs:[1,2,3,4,5,6] },
-  { id:"mode2", name:"固定あり・なし", short:"問7〜10", en:"Fixed or Free to Move", qs:[7,8,9,10] },
-  { id:"mode3", name:"落下・滑車・ばね", short:"問11〜15", en:"Falling, Pulleys and Springs", qs:[11,12,13,14,15] }
+  { id:"mode2", name:"固定あり・なし", short:"問7〜12", en:"Fixed or Free to Move", qs:[7,8,9,10,11,12] },
+  { id:"mode3", name:"落下・滑車・ばね", short:"問13〜18", en:"Falling, Pulleys and Springs", qs:[13,14,15,16,17,18] }
 ];
 
 /* =========================================================================
@@ -4447,7 +4754,7 @@ function initQuiz(wrap){
     if(pe){ pe.classList.remove("hidden");
       pe.className="qpt p"+pt;
       pe.innerHTML='<b>'+pt+'</b> 点 / 2 点'; }
-    const art=document.getElementById("q"+n);
+    const art=document.getElementById(qid(n));
     if(art) art.classList.add("done","d"+pt);
     openPanel(prob);
     updateScore();
@@ -4465,7 +4772,7 @@ function initQuiz(wrap){
         const S=SHORT;
         document.getElementById("todotbl").innerHTML=
           '<span class="scelllab">押すと、その問題へ飛びます。</span>'+
-          undone.map(p=>`<a class="scell su" href="#q${p.n}" title="${S[p.n]||""}">問 ${p.n}</a>`).join("");
+          undone.map(p=>`<a class="scell su" href="#${qid(p.n)}" title="${S[p.n]||""}">問 ${p.n}</a>`).join("");
       }
     }
     if(window.updateSend) window.updateSend();
@@ -4476,7 +4783,7 @@ function initQuiz(wrap){
     const cells=SHOWN.map(p=>{
       const st=state[p.n], sc=(st.okP?1:0)+(st.okE?1:0); sum+=sc;
       const cls=sc===2?"s2":(sc===1?"s1":"s0");
-      return `<a class="scell ${cls}" href="#q${p.n}" title="問 ${p.n}へ">問 ${p.n}<b>${sc}</b></a>`;
+      return `<a class="scell ${cls}" href="#${qid(p.n)}" title="問 ${p.n}へ">問 ${p.n}<b>${sc}</b></a>`;
     }).join("");
     document.getElementById("scoretbl").innerHTML=
       '<span class="scelllab">まちがえた問題の<b>解説</b>をもう一度読んでみよう</span>'+cells;
@@ -4575,6 +4882,7 @@ function drawStatic(cv, sc){
 const CIRC="①②③④⑤⑥⑦⑧⑨";
 const $id=(i)=>document.getElementById(i);
 const SHOWN=PROBS;
+const qid=(n)=>QID[n]||"q"+n;      /* 問の番号 → アドレス（60_info.js の QID） */
 const probOf=(n)=>SHOWN.find(p=>p.n===n);
 const modeOfQ=(n)=>MODES.find(m=>m.qs.includes(n));
 
@@ -4620,7 +4928,7 @@ function cardHTML(p){
   const ahP=p.one?"小球の運動量":"2 物体の運動量の総和", ahE=p.one?"小球の力学的エネルギー":"2 物体の力学的エネルギーの総和";
   const note=p.eNote?`<span style="font-weight:400;font-size:.9em">（${typeof p.eNote==="string"?p.eNote:"ばねの弾性エネルギーを含む"}）</span>`:"";
   const col=(c,h)=>`<div class="anscol"><p class="ah">${h}は保存</p>${p.opts[c].map(k=>`<button type="button" class="opt" data-q="${p.n}" data-c="${c}" data-k="${k}">${OPT[k]}</button>`).join("")}</div>`;
-  return `<article class="sec q" id="q${p.n}"><div class="sL">
+  return `<article class="sec q" id="${qid(p.n)}"><div class="sL">
     <div class="sechead"><span class="secnum">問 ${p.n}</span><h2>${SHORT[p.n]||""}</h2><span class="qpt hidden" id="qpt${p.n}"></span></div>
     <div class="stmt">${p.stmt}</div><div class="figbox"><canvas id="fig${p.n}"></canvas></div>
     <div class="abline">${p.ab||""}</div>
@@ -4645,7 +4953,7 @@ function buildPage(){
   let h="";
   MODES.forEach((m,i)=>{
     h+=`<section class="mode" id="${m.id}"><header class="modehead"><div class="mh-num" aria-hidden="true"><span>${i+1}</span></div><div class="mh-body"><p class="mh-en">Chapter ${String(i+1).padStart(2,"0")} — ${m.en}</p><h2>${m.name}</h2></div></header>`;
-    if(m.qs.length) h+=`<div class="seclinks">${m.qs.map(n=>`<a href="#q${n}">問 ${n}　${SHORT[n]}</a>`).join("")}</div>`;
+    if(m.qs.length) h+=`<div class="seclinks">${m.qs.map(n=>`<a href="#${qid(n)}">問 ${n}　${SHORT[n]}</a>`).join("")}</div>`;
     if(i===0) h+=`<div class="card vcard" id="venn"><div class="vhead"><h3>運動についての、2 つの保存則の適用範囲</h3><button type="button" class="b" id="blankBtn"></button></div>${vennSVG()}</div>`;
     if(m.qs.length) h+=`<div class="card instr"><h3>【問題】</h3><p>次の問題では、次の 2 つの量は (a) (b) を比較してどうなるか。保存するか、保存しないかで答えよ。どの問題も空気抵抗は無視し、物体は全て質点とみなす。</p>
       <div class="two"><span>① 2 物体の運動量の総和</span><span>② 2 物体の力学的エネルギーの総和</span></div>
@@ -4724,7 +5032,7 @@ function closeToc(){ const p=$id("tocpanel"); if(p){ p.hidden=true; $id("bToc").
 function buildToc(){
   const p=$id("tocpanel"), b=$id("bToc");
   p.innerHTML='<div class="tochead"><b>コンテンツ一覧</b><button type="button" class="tocx" aria-label="閉じる">×</button></div>'+
-    MODES.map((m,i)=>'<div class="tocmode">'+CIRC[i]+' '+m.name+'</div><ul>'+(i?"":'<li><a href="#venn">2 つの保存則の適用範囲（図）</a></li>')+m.qs.map(n=>'<li><a href="#q'+n+'">問 '+n+'　'+SHORT[n]+'</a></li>').join("")+(m.toc||[]).map(t=>'<li><a href="#'+t[0]+'">'+t[1]+'</a></li>').join("")+'</ul>').join("");
+    MODES.map((m,i)=>'<div class="tocmode">'+CIRC[i]+' '+m.name+'</div><ul>'+(i?"":'<li><a href="#venn">2 つの保存則の適用範囲（図）</a></li>')+m.qs.map(n=>'<li><a href="#'+qid(n)+'">問 '+n+'　'+SHORT[n]+'</a></li>').join("")+(m.toc||[]).map(t=>'<li><a href="#'+t[0]+'">'+t[1]+'</a></li>').join("")+'</ul>').join("");
   b.addEventListener("click",(ev)=>{ ev.stopPropagation(); p.hidden=!p.hidden; b.setAttribute("aria-expanded",String(!p.hidden)); });
   p.querySelector(".tocx").addEventListener("click",closeToc);
   document.addEventListener("click",(ev)=>{ if(!p.hidden&&!p.contains(ev.target)) closeToc(); });

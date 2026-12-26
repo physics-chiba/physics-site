@@ -6,6 +6,7 @@
 const CIRC="①②③④⑤⑥⑦⑧⑨";
 const $id=(i)=>document.getElementById(i);
 const SHOWN=PROBS;
+const qid=(n)=>QID[n]||"q"+n;      /* 問の番号 → アドレス（60_info.js の QID） */
 const probOf=(n)=>SHOWN.find(p=>p.n===n);
 const modeOfQ=(n)=>MODES.find(m=>m.qs.includes(n));
 
@@ -51,7 +52,7 @@ function cardHTML(p){
   const ahP=p.one?"小球の運動量":"2 物体の運動量の総和", ahE=p.one?"小球の力学的エネルギー":"2 物体の力学的エネルギーの総和";
   const note=p.eNote?`<span style="font-weight:400;font-size:.9em">（${typeof p.eNote==="string"?p.eNote:"ばねの弾性エネルギーを含む"}）</span>`:"";
   const col=(c,h)=>`<div class="anscol"><p class="ah">${h}は保存</p>${p.opts[c].map(k=>`<button type="button" class="opt" data-q="${p.n}" data-c="${c}" data-k="${k}">${OPT[k]}</button>`).join("")}</div>`;
-  return `<article class="sec q" id="q${p.n}"><div class="sL">
+  return `<article class="sec q" id="${qid(p.n)}"><div class="sL">
     <div class="sechead"><span class="secnum">問 ${p.n}</span><h2>${SHORT[p.n]||""}</h2><span class="qpt hidden" id="qpt${p.n}"></span></div>
     <div class="stmt">${p.stmt}</div><div class="figbox"><canvas id="fig${p.n}"></canvas></div>
     <div class="abline">${p.ab||""}</div>
@@ -76,7 +77,7 @@ function buildPage(){
   let h="";
   MODES.forEach((m,i)=>{
     h+=`<section class="mode" id="${m.id}"><header class="modehead"><div class="mh-num" aria-hidden="true"><span>${i+1}</span></div><div class="mh-body"><p class="mh-en">Chapter ${String(i+1).padStart(2,"0")} — ${m.en}</p><h2>${m.name}</h2></div></header>`;
-    if(m.qs.length) h+=`<div class="seclinks">${m.qs.map(n=>`<a href="#q${n}">問 ${n}　${SHORT[n]}</a>`).join("")}</div>`;
+    if(m.qs.length) h+=`<div class="seclinks">${m.qs.map(n=>`<a href="#${qid(n)}">問 ${n}　${SHORT[n]}</a>`).join("")}</div>`;
     if(i===0) h+=`<div class="card vcard" id="venn"><div class="vhead"><h3>運動についての、2 つの保存則の適用範囲</h3><button type="button" class="b" id="blankBtn"></button></div>${vennSVG()}</div>`;
     if(m.qs.length) h+=`<div class="card instr"><h3>【問題】</h3><p>次の問題では、次の 2 つの量は (a) (b) を比較してどうなるか。保存するか、保存しないかで答えよ。どの問題も空気抵抗は無視し、物体は全て質点とみなす。</p>
       <div class="two"><span>① 2 物体の運動量の総和</span><span>② 2 物体の力学的エネルギーの総和</span></div>
@@ -155,7 +156,7 @@ function closeToc(){ const p=$id("tocpanel"); if(p){ p.hidden=true; $id("bToc").
 function buildToc(){
   const p=$id("tocpanel"), b=$id("bToc");
   p.innerHTML='<div class="tochead"><b>コンテンツ一覧</b><button type="button" class="tocx" aria-label="閉じる">×</button></div>'+
-    MODES.map((m,i)=>'<div class="tocmode">'+CIRC[i]+' '+m.name+'</div><ul>'+(i?"":'<li><a href="#venn">2 つの保存則の適用範囲（図）</a></li>')+m.qs.map(n=>'<li><a href="#q'+n+'">問 '+n+'　'+SHORT[n]+'</a></li>').join("")+(m.toc||[]).map(t=>'<li><a href="#'+t[0]+'">'+t[1]+'</a></li>').join("")+'</ul>').join("");
+    MODES.map((m,i)=>'<div class="tocmode">'+CIRC[i]+' '+m.name+'</div><ul>'+(i?"":'<li><a href="#venn">2 つの保存則の適用範囲（図）</a></li>')+m.qs.map(n=>'<li><a href="#'+qid(n)+'">問 '+n+'　'+SHORT[n]+'</a></li>').join("")+(m.toc||[]).map(t=>'<li><a href="#'+t[0]+'">'+t[1]+'</a></li>').join("")+'</ul>').join("");
   b.addEventListener("click",(ev)=>{ ev.stopPropagation(); p.hidden=!p.hidden; b.setAttribute("aria-expanded",String(!p.hidden)); });
   p.querySelector(".tocx").addEventListener("click",closeToc);
   document.addEventListener("click",(ev)=>{ if(!p.hidden&&!p.contains(ev.target)) closeToc(); });

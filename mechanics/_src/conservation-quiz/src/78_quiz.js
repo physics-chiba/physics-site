@@ -105,7 +105,7 @@ function initQuiz(wrap){
     if(pe){ pe.classList.remove("hidden");
       pe.className="qpt p"+pt;
       pe.innerHTML='<b>'+pt+'</b> 点 / 2 点'; }
-    const art=document.getElementById("q"+n);
+    const art=document.getElementById(qid(n));
     if(art) art.classList.add("done","d"+pt);
     openPanel(prob);
     updateScore();
@@ -123,7 +123,7 @@ function initQuiz(wrap){
         const S=SHORT;
         document.getElementById("todotbl").innerHTML=
           '<span class="scelllab">押すと、その問題へ飛びます。</span>'+
-          undone.map(p=>`<a class="scell su" href="#q${p.n}" title="${S[p.n]||""}">問 ${p.n}</a>`).join("");
+          undone.map(p=>`<a class="scell su" href="#${qid(p.n)}" title="${S[p.n]||""}">問 ${p.n}</a>`).join("");
       }
     }
     if(window.updateSend) window.updateSend();
@@ -134,7 +134,7 @@ function initQuiz(wrap){
     const cells=SHOWN.map(p=>{
       const st=state[p.n], sc=(st.okP?1:0)+(st.okE?1:0); sum+=sc;
       const cls=sc===2?"s2":(sc===1?"s1":"s0");
-      return `<a class="scell ${cls}" href="#q${p.n}" title="問 ${p.n}へ">問 ${p.n}<b>${sc}</b></a>`;
+      return `<a class="scell ${cls}" href="#${qid(p.n)}" title="問 ${p.n}へ">問 ${p.n}<b>${sc}</b></a>`;
     }).join("");
     document.getElementById("scoretbl").innerHTML=
       '<span class="scelllab">まちがえた問題の<b>解説</b>をもう一度読んでみよう</span>'+cells;

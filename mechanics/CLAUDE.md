@@ -56,7 +56,7 @@
 | `celestial-mechanics.html` | 万有引力・ケプラーの法則と天体物理学 | `#m1-1` の形（配布済み）。後ろに `!`・`?` で設定をつけたものも読む | ソースの zip が無い。各タブ最初の節（`#m1-1` など）の着地は 12/13 に直した |
 | `fluid-force.html` | 流体から受ける力 | `#1-1`〜`#3-1` | ソースは `fluid-force_src.zip`（＝r18） |
 | `slope-drills_kadai.html` | 斜面ドリル　～物理基礎の力学の最重要項目の確認～ | `#A`〜`#H`（`#1-1`〜`#1-8` と `#G2`→H も読む） | `slope-drills_kadai_files/` の PDF を読むので、フォルダごと置く（1 枚の HTML の例外） |
-| `conservation-quiz-basic.html`／`-advanced.html` | 運動量保存則と力学的エネルギー保存則の適用範囲（advanced は「難関大受験編」） | `#q1`〜（basic は 15、advanced は 10 まで）、advanced は `#advbox` も（配布済み。変えない） | 12/26 に単振動のデザインへ移した。2 枚とも `_src/conservation-quiz/` から作る |
+| `conservation-quiz-basic.html`／`-advanced.html` | 運動量保存則と力学的エネルギー保存則の適用範囲（advanced は「難関大受験編」） | `#q1`〜（basic は `#q15`、advanced は `#q10` まで）、advanced は `#advbox` も（配布済み。変えない）。basic は 12/26 に 18 問になり、問の番号とアドレスの番号がちがう（問 11 は `#q9` など。足した問は `#q8b`・`#q8c`・`#q14b`） | 12/26 に単振動のデザインへ移した。2 枚とも `_src/conservation-quiz/` から作る |
 | `cart-spring-arc.html` | 動く台の上のばねと円弧面上の運動（校内模試 2026 の問題） | なし | 古いデザイン |
 | `circular-motion-loop.html`・`spring-launch.html` | 円運動する車…／ばねで打ち出される小球… | なし | index.html に載っていない（各ページの「ページ一覧」からだけ開ける）。古いデザイン |
 | `thermal-energy.html`・`thermo-dynamics.html` | 熱とエネルギー／熱力学 〜 気体分子運動論と熱機関 〜 | `../thermo/` と同じ | `../thermo/` の写し。直し方は `../thermo/CLAUDE.md` |

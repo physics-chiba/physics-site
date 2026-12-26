@@ -1,0 +1,98 @@
+<!-- ============================================================
+     ヒーロー（暗い地・方眼・オレンジの光）
+     momentum-and-collision.html と同じ骨組み。中身は 85_design.js が入れる。
+     ★h1・リード・#bToc・#tocpanel は、もともとページの頭にあったものを
+       そのままここへ移しただけ★（id は変えない）。
+     ============================================================ -->
+<header class="hero" id="hero">
+  <div class="hero-in">
+    <div class="hero-top">
+      <nav class="crumbs" aria-label="現在地" id="crumbs"></nav>
+    </div>
+    <h1 class="hero-title"><span class="t1"><span class="nb" data-sh="万有引力・">万有引力・</span><span class="nb" data-sh="ケプラーの法則と">ケプラーの法則と</span><span class="nb" data-sh="天体物理学">天体物理学</span></span></h1>
+    <div class="introrow">
+      <p class="mini lead2">惑星や人工衛星がどう動くかを、自分で数値を変えながら動かして確かめるページ。<br>
+      それぞれのタブからシミュレーションを選び、「スタート」を押して運動を見て、なぜその形になるのかを納得いくまで考えよう。</p>
+      <button id="bToc" class="tocbtn" type="button" aria-haspopup="true" aria-expanded="false"><span class="ti" aria-hidden="true"></span>コンテンツ一覧</button>
+    </div>
+    <div id="tocpanel" class="tocpanel" hidden></div>
+    <figure class="stage" aria-label="ケプラーの3法則を横に3つならべたアニメーション。左から 楕円軌道、面積速度が等しい、遠い惑星ほど1周が長い">
+      <canvas id="heroCv"></canvas>
+      <figcaption class="stagecap"><span class="live" aria-hidden="true"></span><span class="sct" id="heroCap"></span>
+        <span class="stagectl" role="group" aria-label="アニメーションの再生"></span></figcaption>
+    </figure>
+    <ol class="ideas" id="ideas"></ol>
+  </div>
+</header>
+
+<!-- ★タブの帯は画面の上に貼りつける（position:sticky）★
+     長いページでも「いまどのモード・どのシミュレーションを見ているか」がいつも見える。
+     ★帯に入れるのはタブの列だけ★——モードのひとこと（#modetip）を中に入れると、
+     文が2〜3行になったときに帯が急に高くなって、図の場所がなくなる。
+     ★このページのタブは2段（モードとシム）で、どちらも1行の横スクロール★（設計メモ 157）。
+     見本の「641〜1239px で2段に折り返す」は使わない。 -->
+<div class="tabbar" id="tabbar">
+  <div class="tabs-in">
+    <div class="navsite" id="navsite"></div>
+    <div class="tabcols">
+      <!-- ★シムのタブ列（#simtabs）は消した★（先生の指示・2026-10-21）
+           1つのモードの中は縦につながったので、タブで飛ぶ必要がなくなった。
+           モードの中の飛び先は、モードの先頭の .modejump（飛び先リンク）にある。 -->
+      <div class="tabs" id="modetabs"></div>
+    </div>
+  </div>
+  <span class="tprog" aria-hidden="true"></span>
+</div>
+
+<div class="wrap">
+
+<div id="modetip"></div>
+
+<div class="card" id="simhost"></div>
+
+<div class="card longbox" id="longbox" style="display:none"></div>
+
+<!-- 矢印・色の説明。いま見ているシミュレーションで「実際に出てくるもの」だけを表示する
+     （def の legendKeys で指定。関係ない色まで並べると読むのがつらいため） -->
+<div id="legend">
+  <span class="lg" data-lk="force"><canvas data-kind="force"></canvas>万有引力（力）</span>
+  <span class="lg" data-lk="vel"><canvas data-kind="vel"></canvas>速度</span>
+  <span class="lg" data-lk="acc"><canvas data-kind="acc"></canvas>加速度</span>
+  <span class="lg" data-lk="comp"><canvas data-kind="comp"></canvas>分力</span>
+  <span class="lg" data-lk="dim"><canvas data-kind="dim"></canvas>寸法・距離</span>
+  <span class="lg" data-lk="sun"><i class="sw" data-col="sun"></i>太陽・中心の天体</span>
+  <span class="lg" data-lk="orbit"><i class="sw" data-col="orbit"></i>軌道</span>
+  <span class="lg" data-lk="bound"><i class="sw" data-col="bound"></i>円・楕円（<span class="tex">E&lt;0</span>）</span>
+  <span class="lg" data-lk="para"><i class="sw" data-col="para"></i>放物線（<span class="tex">E=0</span>）</span>
+  <span class="lg" data-lk="hyper"><i class="sw" data-col="hyper"></i>双曲線（<span class="tex">E&gt;0</span>）</span>
+  <span class="lg" data-lk="upot"><i class="sw" data-col="upot"></i>位置エネルギー <span class="tex">U</span> のグラフ</span>
+  <span class="lg" data-lk="angm"><i class="sw" data-col="angm"></i>角運動量 <span class="tex">\vec{L}</span></span>
+  <span class="lg" data-lk="sect"><i class="sw" data-col="sect1"></i><i class="sw" data-col="sect2"></i><i class="sw" data-col="sect3"></i>面積速度の扇形</span>
+</div>
+
+<div class="card purpose">
+  <p class="lead">【このシミュレーションの目的】</p>
+  <ol>
+    <li><b>ケプラーの3法則</b>（①楕円軌道　②面積速度一定　③<span class="tex">T^2/a^3 = K</span>（一定））を、図とグラフでつかむ。</li>
+    <li><b>万有引力の法則</b> <span class="tex">F = G\dfrac{mM}{r^2}</span> と運動方程式から、ケプラーの法則が<b>導かれる</b>ことを確かめる。</li>
+    <li><b>万有引力による位置エネルギー</b> <span class="tex">U = -G\dfrac{mM}{r}</span> の形と、無限遠を基準にとる意味を理解する。</li>
+    <li><b>力学的エネルギー</b> <span class="tex">E = K + U</span> の符号で軌道の形（円・楕円・放物線・双曲線）が決まることを知る。</li>
+  </ol>
+</div>
+
+</div>
+
+<!-- 暗い地のフッター（章の目次・ホーム・ページ一覧）。中身は 85_design.js が入れる。
+     ★99_footer.html（GoatCounter と ▶スタートを光らせる部品）には いっさい触らない★ -->
+<footer id="pagefoot"></footer>
+
+<!-- 入試問題の問題文（画像）を大きく見せる重ね窓 -->
+<div id="probov" class="probov" hidden>
+  <div class="probov-in">
+    <div class="probov-bar">
+      <span class="probov-lab"><span class="probov-ttl" id="probovTtl"></span><span class="probov-hint">図をクリックすると大きくなります</span></span>
+      <button type="button" id="bProbClose" class="probov-x">✕ 閉じる</button>
+    </div>
+    <div class="probov-body"><div id="probovSheet" class="probsheet"></div></div>
+  </div>
+</div>
