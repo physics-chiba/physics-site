@@ -210,7 +210,24 @@ class Painter{
     const c=this.c; c.save();
     c.font=(o.bold?"700 ":"")+(o.size||12)+'px "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif';
     c.fillStyle=o.col||COL.grey; c.textBaseline="middle"; c.textAlign=o.align||"left";
+    if(this.fitW && this._fitText(str,Xpx,Ypx,o)){ c.restore(); return; }
     c.fillText(str,Xpx,Ypx); c.restore();
+  }
+  /* せまい画面（fitW＝図の幅。広い画面では 0）：面の説明と「■ 重心とともに…」は図の上の帯へ。ほかの長い文字は、はみ出すぶん小さくして内側へ寄せる */
+  _fitText(str,X,Y,o){
+    const c=this.c, F=this.fitW, w=c.measureText(str).width, sz=o.size||12;
+    if(o.cap || str[0]==="■"){
+      const max=F-16, lines=[]; let cur="";
+      for(const ch of str){ if(c.measureText(cur+ch).width>max && !"）。、".includes(ch)){ lines.push(cur); cur=ch; } else cur+=ch; }
+      lines.push(cur); c.textAlign="left";
+      lines.forEach(l=>{ c.fillText(l,8,this.capY); this.capY+=14; }); return true;
+    }
+    if(str.length<5) return false;                          /* 「台車」などの短い名札は、物体についたまま動かす */
+    const al=o.align||"left", l=al==="center"?X-w/2:(al==="right"?X-w:X), over=Math.max(l+w-(F-4), 4-l);
+    if(over<=0 || l>F || l+w<0) return false;
+    const k=Math.max(8.5/sz, Math.min(1,(F-8)/w, al==="left"?(F-4-X)/w:1)), W=w*k;
+    c.font=c.font.replace(/[\d.]+px/, (sz*k)+"px"); c.textAlign="left";
+    c.fillText(str, clamp(al==="center"?X-W/2:(al==="right"?X-W:X), 4, Math.max(4,F-4-W)), Y); return true;
   }
   jtextW(x,y,str,o){ this.jtext(this.X(x),this.Y(y),str,o); }
   /* 白地の小ラベル（線の上に重ねて置く） */
@@ -309,6 +326,7 @@ class Painter{
     let w=0; lines.forEach(l=>{ w=Math.max(w,c.measureText(l).width); });
     const padX=9, padY=6, lh=16, W=w+padX*2, H=lines.length*lh+padY*2;
     let X=Xpx-W/2, Y=below? Ypx+10 : Ypx-H-10;
+    if(this.fitW && Xpx>0 && Xpx<this.fitW){ X=clamp(X,2,Math.max(2,this.fitW-W-2)); Xpx=clamp(Xpx,X+14,X+W-14); Y=Math.max(Y,this.capH); }
     c.fillStyle="rgba(255,255,255,.96)"; c.strokeStyle=col||COL.v; c.lineWidth=1.6;
     const r=8; c.beginPath();
     c.moveTo(X+r,Y); c.arcTo(X+W,Y,X+W,Y+H,r); c.arcTo(X+W,Y+H,X,Y+H,r);
@@ -476,10 +494,10 @@ function drawMomSum(ctx, W, cfg){
 function snapsLayout(sc, W, hcap){
   const n=sc.snaps.length, col=W<520, pw=col?W:W/n;      /* せまい画面では、コマをたてにならべる */
   const wW=sc.world.x1-sc.world.x0, wH=sc.world.y1-sc.world.y0;
-  const s=Math.min((pw-14)/wW, (hcap||sc.snapH||160)/wH);
+  const s=Math.min((pw-14)/wW, (hcap||(col?215:sc.snapH||160))/wH);
   const base=(n>=3?0.60:0.78), s0=Math.min(((n>=3?560:520)/n-14)/wW, (hcap||sc.snapH||160)/wH);
-  const ph=22+wH*s;
-  return {n,pw,s,wW,wH,col,ph,k:col?Math.min(1,base*s/s0):base,H:col?ph*n+10*(n-1):ph};
+  const hd=col?30:22, ph=hd+wH*s+(col?6:0);
+  return {n,pw,s,wW,wH,col,hd,ph,k:col?Math.min(1,base*s/s0):base,H:col?ph*n+10*(n-1):ph};
 }
 function drawSnaps(ctx, W, sc, hcap){
   const L=snapsLayout(sc,W,hcap);
@@ -490,7 +508,7 @@ function drawSnaps(ctx, W, sc, hcap){
   sc.snaps.forEach((sn,i)=>{
     const px=L.col?0:i*L.pw, py=L.col?i*(L.ph+10):0;
     ctx.save(); ctx.beginPath(); ctx.rect(px,py,L.pw,L.ph); ctx.clip();
-    P.setView(L.s, px+(L.pw-L.wW*L.s)/2 - sc.world.x0*L.s, py+22+sc.world.y1*L.s);
+    P.setView(L.s, px+(L.pw-L.wW*L.s)/2 - sc.world.x0*L.s, py+L.hd+sc.world.y1*L.s);
     P.ticksOn();
     sc.draw(P, sc.st(sn.t), sn.t, {labels:(i===0), allForces:!!sn.forces, forces:!!sn.forces,
                                    inter:true, obs:false, started:true, snap:true,
@@ -706,32 +724,40 @@ class Sim{
     }
     this.eSeries=q0.e.parts.map((pp,k)=>({label:pp.label,col:pp.col,dash:pp.dash,vals:this.qs.map(q=>q.e.parts[k].val)}));
     this.eSeries.push({label:"合計",col:COL.tot,vals:this.qs.map(q=>q.e.total),thick:true});
-    // メッセージ欄の高さ確保：最長メッセージを不可視でレンダリングして測る
+    this.fitMsg();
+  }
+
+  /* メッセージ欄の高さ：いちばん長い文を、実際と同じ形（div で包む）で見えない所に置いて測る。幅が変わったら測り直す */
+  fitMsg(){
+    const sc=this.sc, w=this.host.clientWidth; if(!w || w===this._msgW) return; this._msgW=w;
     const probe=document.createElement("div");
     probe.className="msgbox"; probe.style.position="absolute"; probe.style.visibility="hidden";
-    probe.style.width=(this.host.clientWidth||600)+"px"; probe.style.left="-9999px";
+    probe.style.width=w+"px"; probe.style.left="-9999px";
     document.body.appendChild(probe);
     let maxH=0;
     const cands=(sc.events||[]).map(e=>e.text).concat(["静止 $v=0$"]);
-    cands.forEach(tx=>{ probe.innerHTML=mathify(tx); maxH=Math.max(maxH,probe.offsetHeight); });
+    cands.forEach(tx=>{ probe.innerHTML='<div style="width:100%">'+mathify(tx)+"</div>"; maxH=Math.max(maxH,probe.offsetHeight); });
     document.body.removeChild(probe);
     this.msg.style.height=Math.max(maxH,34)+"px";
   }
 
   /* ---------------- レイアウト ---------------- */
   resize(){
+    this.fitMsg();
     const sc=this.sc, dpr=Math.min(2,window.devicePixelRatio||1);
     const availW=Math.max(240,this.wrap.clientWidth||this.host.clientWidth||600);
     const wW=sc.world.x1-sc.world.x0, wH=sc.world.y1-sc.world.y0;
     const maxH=sc.maxH||330;
     let s=Math.min(availW/wW, maxH/wH);
-    const cssW=Math.max(availW, wW*s), cssH=wH*s;
+    const cssW=Math.max(availW, wW*s);
+    const P=this.P, nar=cssW<430; P.fitW=nar?cssW:0; P.capH=nar?(sc.cmFrame?48:20):0;      /* せまい画面では、図の上に説明の帯をつくる */
+    const cssH=wH*s+P.capH+(nar?6:0);
     this.cssW=cssW; this.cssH=cssH; this.scale=s;
     this.cv.style.width=cssW+"px"; this.cv.style.height=cssH+"px";
     this.cv.width=Math.round(cssW*dpr); this.cv.height=Math.round(cssH*dpr);
     this.ctx.setTransform(dpr,0,0,dpr,0,0);
     this.P.k=Math.min(1, s/(sc.minPxPerM||1));      /* 図が縮むせまい画面では、矢印も同じ割合で短くする（長さの比は変わらない） */
-    this.P.setView(s, -sc.world.x0*s + (cssW-wW*s)/2, sc.world.y1*s);
+    this.P.setView(s, -sc.world.x0*s + (cssW-wW*s)/2, sc.world.y1*s+P.capH);
     // graph
     const gW=Math.max(240,this.host.clientWidth||600);
     const two=gW>=520; const gH=two?192:360;
@@ -817,7 +843,7 @@ class Sim{
   /* ---------------- 描画 ---------------- */
   draw(){
     const sc=this.sc, P=this.P, c=this.ctx, t=this.t;
-    c.clearRect(0,0,this.cssW,this.cssH);
+    c.clearRect(0,0,this.cssW,this.cssH); P.capY=11;
     const st=sc.st(t);
     const opt={forces:this.showF, allForces:this.showF, inter:true, obs:false, labels:this.showLab, started:this.started, cm:!!this.cmOn, t:t};
     P.ticksOn(); sc.draw(P,st,t,opt); P.ticksDraw();

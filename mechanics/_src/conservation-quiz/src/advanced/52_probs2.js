@@ -537,7 +537,7 @@ const LAB = {
 
 function draw(cv, mode, t){
   const dpr=Math.min(2,window.devicePixelRatio||1);
-  const W=Math.max(260, Math.min(620, (cv.parentElement&&cv.parentElement.clientWidth)||520));
+  const W=Math.max(200, Math.min(620, (cv.parentElement&&cv.parentElement.clientWidth)||520));
   const H=Math.round(W*0.60);
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){
     cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);

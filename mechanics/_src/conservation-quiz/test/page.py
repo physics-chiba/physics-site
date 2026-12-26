@@ -40,7 +40,9 @@ with sync_playwright() as p:
             pg.evaluate("qs=>qs.forEach(q=>{['p','e'].forEach(c=>document.querySelector(`#q${q} .opt[data-c=${c}]`).click()); document.querySelector(`#q${q} .expbtn`).click();})",qs); pg.wait_for_timeout(250)
             bad+=[m+" "+x for x in pg.evaluate(WIDE)]; over+=pg.evaluate(OVER)
             if OUT:
+                pg.add_style_tag(content="#tabs,.secpin{visibility:hidden!important}")
                 for q in qs: pg.locator(f"#q{q} .sL").screenshot(path=f"{OUT}/{K}_{w}_L{q}.png"); pg.evaluate("q=>{const s=SIMS.find(s=>s.cv.closest('#q'+q)); s.t=s.sc.tEnd*.45; s.started=true; s.showF=true; s.draw();}",q); pg.locator(f"#sim{q}").screenshot(path=f"{OUT}/{K}_{w}_S{q}.png"); pg.locator(f"#exp{q}").screenshot(path=f"{OUT}/{K}_{w}_E{q}.png")
+                pg.evaluate("document.querySelectorAll('style').forEach(s=>{if(s.textContent.startsWith('#tabs,.secpin'))s.remove()})")
                 if not qs: pg.locator("#"+m).screenshot(path=f"{OUT}/{K}_{w}_{m}.png")
         if pg.locator("#scorebox.hidden").count() or pg.locator("#todobox:not(.hidden)").count(): bad.append("得点が出ない")
         # アドレスで開いたときの着地
