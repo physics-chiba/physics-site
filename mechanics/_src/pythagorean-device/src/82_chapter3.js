@@ -1,6 +1,6 @@
 /* =========================================================================
    82_chapter3.js：③ 章「２体運動と運動量保存」（2026-12-24）
-   九つの短い 3D のアニメを 3×3 のカードに並べ、その下に、動く台の上のばねと円弧（固定あり・固定なし）を左右に並べる。
+   十二の短い 3D のアニメを 3×4 のカードに並べ、その下に、動く台の上のばねと円弧（固定あり・固定なし）を左右に並べる。
    運動は free/duo.js（元は conservation-quiz-basic.html と cart-spring-arc.html）。文字は図の中ではなくカードに書く。
    3D を描く場所は 1 つだけで、見えているカードに順に写す。
    ========================================================================= */
@@ -28,13 +28,16 @@ var D3_MK={ p:["運動量　保存",'<i class="mk mk-p" aria-hidden="true">p</i>
 var D3_KIND={ both:"pe", mom:"p", hor:"he", ene:"e" };
 var D3=[
   ["1","弾性衝突","both",.52,"赤は止まり、青が同じ速さで動き出す。質量が等しい弾性衝突では、このように速度が入れかわる。"],
+  ["2","完全非弾性衝突","mom",.8,"黒いマジックテープでくっつき、一体になって進む。質量が等しいので、速さはぶつかる前の半分になる。力学的エネルギーは減少するが、運動量は保存されている。"],
   ["3","摩擦のある板の上を滑る物体","mom",.45,"摩擦力は上の物体を遅くし板を速くする。２体はやがて同じ速さになる。"],
   ["4","ばね付き物体の衝突","both",.42,"ばねが元に戻ると、速さが入れかわって離れる。つまり、A と同様に、質量が等しい弾性衝突なので速度が入れかわっている。"],
   ["5","分裂","both",.55,"縮んだばねが、２体を反対向きに押し出す。",1],
   ["6","2 次元の弾性衝突","both",.3,"斜めに当たると、向きも速さも変わる。それでも、運動量のベクトルの和は変わらず、重心速度も一定である。",2],
+  ["8","斜面を滑り上がる運動","hor",.5,"摩擦がなく、水平方向には外力もない。小物体が最高点に来たとき、小物体と台の速度は等しくなる。"],
   ["7","斜め台を滑る物体","hor",.62,"水平方向には外力がないので、水平方向の運動量の和は 0 のまま。",1],
   ["9","木材に打ちこまれた弾丸","mom",.5,"弾丸は木材の中で遅くなり、木材は動き出す。最後は一体になって進む。"],
   ["14","ばねでつながれた 2 球（同じ質量）　同時に放す","both",.2,"左右に同じだけ引いて、同時に放す。二つはいつも逆向きに同じ速さで動き、重心は動かない。",1],
+  ["16","ばねでつながれた 2 球（同じ質量）　片方を先に放す","both",.4,"右の球を押さえたまま、左の球を放す。その後右も放すと、重心が一定の速さで進む。質量が等しいので、二つの球は交互に一瞬止まる。",1],
   ["15","ばねでつながれた 2 球（違う質量）　片方を先に放す","both",.4,"右の球を押さえたまま、左の球を放す。その後右も放すと、伸び縮みしながら、重心が一定の速さで進む。",1]
 ];
 function D3_card(k,title,kind,still,text,cm,g,sym){ var ks=D3_KIND[kind].split(""), lab=ks.map(function(q){ return D3_MK[q][0].replace("　","が").replace("ー保存","ーが保存"); }).join("、");
@@ -45,7 +48,7 @@ function D3_ctl(){ return '<div class="dctl">'+H_chk("vel","速度を表示",tru
 var D3_SIM={o:{sliders:[]},init:function(root){ D3_init(root); },draw:function(){}};
 MODES.push({id:"mode3", name:"２体運動と運動量保存", en:"Two Bodies and Momentum", secs:["s31","s32"],
   stage:function(){ return '<div class="dtop"><p class="dq">２物体全体について、運動量の合計は保存するでしょうか？力学的エネルギーの合計は？</p>'+D3_legend()+'</div>'; }});
-DEFS.s31={num:1,mode:2,title:"２体運動",sim:D3_SIM,html:function(sid){ return '<article class="sec full dsec" id="'+sid+'"><div class="sechead"><span class="secnum">③-1</span><h2>２体運動</h2></div>'+D3_ctl()+'<div class="dgrid">'+D3.map(function(d,i){ return D3_card(d[0],d[1],d[2],d[3],d[4],d[5],null,"ABCDEFGHI"[i]); }).join("")+'</div><p class="dnote"><span class="dn-f"><span class="dv dfa" aria-hidden="true"></span><span class="dv dfb" aria-hidden="true"></span>赤紫と紫の矢印は、それぞれが及ぼしあう力</span><span class="dn-c"><span class="dg" aria-hidden="true"></span>丸い印は重心　<span class="dv dvk" aria-hidden="true"></span>黒い矢印は重心速度（F は水平方向だけ）</span></p></article>'; }};
+DEFS.s31={num:1,mode:2,title:"２体運動",sim:D3_SIM,html:function(sid){ return '<article class="sec full dsec" id="'+sid+'"><div class="sechead"><span class="secnum">③-1</span><h2>２体運動</h2></div>'+D3_ctl()+'<div class="dgrid">'+D3.map(function(d,i){ return D3_card(d[0],d[1],d[2],d[3],d[4],d[5],null,"ABCDEFGHIJKL"[i]); }).join("")+'</div><p class="dnote"><span class="dn-f"><span class="dv dfa" aria-hidden="true"></span><span class="dv dfb" aria-hidden="true"></span>赤紫と紫の矢印は、それぞれが及ぼしあう力</span><span class="dn-c"><span class="dg" aria-hidden="true"></span>丸い印は重心　<span class="dv dvk" aria-hidden="true"></span>黒い矢印は重心速度（G と H は水平方向だけ）</span></p></article>'; }};
 DEFS.s32={num:2,mode:2,title:"ばね付き台車",sim:D3_SIM,html:function(sid){ return '<article class="sec full dsec" id="'+sid+'"><div class="sechead"><span class="secnum">③-2</span><h2>ばね付き台車</h2></div><p class="dlead">ばねで小球を打ち出し、斜面と円弧を走らせる。違いは、台を床に固定したかどうか。詳しくはこちら。<a href="cart-spring-arc.html">動く台の上のばねと円弧面上の運動</a>　よく出るこの台上の運動を、数値を変えてシミュレーションできます。</p>'+D3_ctl()+'<div class="dgrid two">'+
   D3_card("fix","台を固定する","ene",.62,"床が台を押さえる力（外力）がはたらくので、小球の水平方向の運動量は変わっていく。力学的エネルギーは保存される。",0,"arc")+
   D3_card("free","台を固定しない","hor",.62,"水平方向は外力がはたらかないので、２体全体の水平方向の運動量の和は保存。最初止まっているので常に和は０で、小球が左へ動くと、台は右へ動く。力学的エネルギーは保存される。小球が円弧の真横に来た瞬間、台は一度止まる。",0,"arc")+'</div><p class="dnote"><span>小球と台の質量は等しく、摩擦はないとする。</span><span class="dn-f"><span class="dv dfa" aria-hidden="true"></span><span class="dv dfb" aria-hidden="true"></span>赤紫と紫の矢印は、それぞれが及ぼしあう力</span><span class="dn-c"><span class="dg" aria-hidden="true"></span>丸い印は重心　<span class="dv dvk" aria-hidden="true"></span>黒い矢印は重心速度（どちらも水平方向だけ）</span></p></article>'+

@@ -515,7 +515,9 @@ function drawSnaps(ctx, W, sc, hcap){
                                    onlyInner:!!sn.onlyInner, t:sn.t});
     P.ticksDraw();
     ctx.restore();
-    P.jtext(px+L.pw/2, py+12, sn.label, {size:12, align:"center", col:"#31465e", bold:true});
+    let ts=12;                            // 題がコマの幅より長いときだけ、字を小さくする
+    for(; ts>9; ts-=0.5){ ctx.save(); ctx.font="700 "+ts+'px "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif'; const tw=ctx.measureText(sn.label).width; ctx.restore(); if(tw<=L.pw-6) break; }
+    P.jtext(px+L.pw/2, py+12, sn.label, {size:ts, align:"center", col:"#31465e", bold:true});
     if(i>0){ ctx.save(); ctx.strokeStyle="#e6eaef"; ctx.lineWidth=1;
       ctx.beginPath(); if(L.col){ ctx.moveTo(8,py-5); ctx.lineTo(W-8,py-5); } else { ctx.moveTo(px,4); ctx.lineTo(px,L.H-4); } ctx.stroke(); ctx.restore(); }
   });
