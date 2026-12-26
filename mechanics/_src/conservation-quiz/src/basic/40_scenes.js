@@ -15,10 +15,9 @@ function vArrow2(P,cx,cy,vx,vy,VSC,lab,col){
   if(Math.hypot(dx,dy)<4) return;
   P.vec(cx, cy, dx, dy, col||COL.v, lab, {off:12,lw:2.2,tick:"vel"});
 }
-function fLen(F,FSC){ return Math.max(18, Math.min(56, F*FSC)); }
-function fClip(F,FSC){ const v=F*FSC; return v<18-1e-9 || v>56+1e-9; }   // 頭打ちの矢印は「同じ大きさ」判定から外す
-function mgArrow(P,cx,cy,m,FSC,lab,op){ P.vec(cx,cy,0,fLen(m*G,FSC),COL.mg,lab||"mg",Object.assign({off:11,lw:2,noTick:fClip(m*G,FSC)},op||{})); }
-function NArrow(P,cx,ycon,N,FSC,lab,offpx){ P.vec(cx+(offpx||0)/P.s,ycon,0,-fLen(N,FSC),COL.N,lab||"N",{off:11,lw:2,noTick:fClip(N,FSC)}); }
+function fLen(F,FSC){ return F*FSC; }      /* 力の矢印の長さ＝力の大きさ×縮尺（頭打ちなし。1 枚の図の中では同じ縮尺を使う） */
+function mgArrow(P,cx,cy,m,FSC,lab,op){ P.vec(cx,cy,0,fLen(m*G,FSC),COL.mg,lab||"mg",Object.assign({off:11,lw:2},op||{})); }
+function NArrow(P,cx,ycon,N,FSC,lab,offpx){ P.vec(cx+(offpx||0)/P.s,ycon,0,-fLen(N,FSC),COL.N,lab||"N",{off:11,lw:2}); }
 
 /* 鉛直の速度ベクトル（つねに物体の上側の空間を使う） */
 function vArrowV(P,x,y,v,VSC,lab,col){
@@ -212,9 +211,9 @@ function SC3(){
         P.jtextW(s.xm,-1.06,"動摩擦力（内力）",{size:10.5,col:COL.inner,align:"center"});
       }
       if(o.allForces){
-        mgArrow(P,s.xm+3/P.s,bh+mh/2,m,3.4,"mg"); NArrow(P,s.xm,bh,N1,3.4,"N",-8);
-        mgArrow(P,s.XM+bw*0.16,bh/2,M,3.4,"Mg");
-        NArrow(P,s.XM+bw*0.16,0,(m+M)*G,3.4,"N'",-9);
+        mgArrow(P,s.xm+3/P.s,bh+mh/2,m,1.7,"mg"); NArrow(P,s.xm,bh,N1,1.7,"N",-8);
+        mgArrow(P,s.XM+bw*0.16,bh/2,M,1.7,"Mg");
+        NArrow(P,s.XM+bw*0.16,0,(m+M)*G,1.7,"N'",-9);
       }
     },
     readout(s,t){ return [{k:MV("v")+"（小物体）",v:fmt(s.vm,2),u:"m/s",wide:1},{k:MV("V")+"（板）",v:fmt(s.vM,2),u:"m/s",wide:1},
@@ -227,7 +226,7 @@ function SC3(){
     events:[
       {t0:0.04,t1:t1,col:COL.inner,bub:"内力！\n（お互いにはたらく力）",
        text:"小物体と板がおよぼし合う動摩擦力は<b>内力</b>。だから運動量の総和は変わらない。しかし動摩擦力は<b>非保存力</b>なので、力学的エネルギーは減っていく。",
-       below:true, at:(s)=>[s.xm, -0.06]},
+       at:(s)=>[s.xm, bh+mh+0.78]},
       {t0:t1,t1:tEnd,bubT1:t1+0.45,col:COL.U,bub:"板に対して静止",
        text:"速度がそろい、以後は一体で等速。失われた力学的エネルギーは $\\mu m g\\,\\ell$（$\\ell$ は板の上をすべった相対距離）で、すべて<b>熱エネルギー（摩擦熱）</b>になった。",
        at:(s)=>[s.xm, bh+mh+0.95]}
@@ -346,8 +345,8 @@ function SC5(){
         P.jtextW(s.xA+0.4,-0.55,"ばねの弾性力（内力）",{size:10.5,col:COL.inner,align:"center"});
       }
       if(o.allForces){
-        mgArrow(P,s.xA-0.50,hA/2,M,2.2,"Mg"); NArrow(P,s.xA-0.50,0,M*G,2.2,"N",-8);
-        mgArrow(P,s.xB+3/P.s,yB,m,2.2,"mg");
+        mgArrow(P,s.xA-0.50,hA/2,M,1.7,"Mg"); NArrow(P,s.xA-0.50,0,M*G,1.7,"N",-8);
+        mgArrow(P,s.xB+3/P.s,yB,m,1.7,"mg");
       }
     },
     readout(s,t){ return [{k:MV("V")+"（B）",v:fmt(s.va,2),u:"m/s",wide:1},{k:MV("v")+"（A）",v:fmt(s.vb,2),u:"m/s",wide:1},
@@ -453,7 +452,7 @@ function SC6(){
        at:(s)=>[(s.p1[0]+s.p2[0])/2, Math.max(s.p1[1],s.p2[1])+0.62]},
       {t0:t1+DT,t1:tEnd,bubT1:t1+DT+0.5,col:COL.C,bub:"弾性衝突（2次元）",
        text:"運動量は<b>ベクトルとして</b>保存される（$m\\vec{v}+M\\vec{V}=m\\vec{v}'+M\\vec{V}'$）。弾性衝突なので運動エネルギーの和も保存される。",
-       at:(s)=>[(s.p1[0]+s.p2[0])/2, Math.max(s.p1[1],s.p2[1])+0.62]}
+       at:(s)=>[6.10, 3.95]}
     ]
   };
 }
@@ -486,7 +485,7 @@ function SC7(){
       P.poly([[s.Xw,0],[s.Xw,h],[s.Xw+base,0]],"#f4f7fa",COL.ink,2.2);
       if(o.labels){ P.mtextW(s.Xw+base*0.45,h*0.28,"M",{size:15,col:COL.B,align:"center"});
         P.mtextW(s.bx-0.40,s.by+0.40,"m",{size:15,align:"center",col:COL.A}); }
-      P.mtextW(s.Xw-0.10,-0.32,"A",{size:12,col:"#c3ccd6",align:"center"});
+      if(!o.snap) P.mtextW(s.Xw-0.10,-0.32,"A",{size:12,col:"#c3ccd6",align:"center"});
       const c=P.c; c.save(); c.translate(P.X(s.bx),P.Y(s.by)); c.rotate(th);
       c.beginPath(); c.rect(-P.L(bs)/2,-P.L(bs),P.L(bs),P.L(bs));
       c.fillStyle="#fff"; c.fill(); c.strokeStyle=COL.ink; c.lineWidth=2.2; c.stroke(); c.restore();
@@ -506,12 +505,12 @@ function SC7(){
         P.vec(xc,yy, Nx,0,COL.iA,"N_x",{off:12,lw:2.6,head:13,size:13});
         P.vec(xc,yy,-Nx,0,COL.iB,"N_x",{off:12,lw:2.6,head:13,size:13});
         c.save(); c.beginPath(); c.arc(P.X(xc),P.Y(yy),4,0,7); c.fillStyle=COL.inner; c.fill(); c.restore();
-        P.jtextW(xc,yy-0.26,o.snap?"水平成分は打ち消し合う":"内力の水平成分：大きさが同じで逆向き → 打ち消し合う",{size:10.5,col:COL.inner,align:"center"});
+        P.jtextW(xc,yy-(o.snap?0.50:0.26),o.snap?"水平成分は打ち消し合う":"内力の水平成分：大きさが同じで逆向き → 打ち消し合う",{size:10.5,col:COL.inner,align:"center"});
       }
       if(o.allForces){
-        mgArrow(P,s.bx-bs*0.5*Math.sin(th)+4/P.s, s.by+bs*0.5*Math.cos(th), m,2.4,"mg");
-        mgArrow(P,s.Xw+base*0.40,0.55,M,2.4,"Mg");
-        NArrow(P,s.Xw+base*0.80,0,M*G+Nf*Math.cos(th),2.4,"N_床",-9);
+        mgArrow(P,s.bx-bs*0.5*Math.sin(th)+4/P.s, s.by+bs*0.5*Math.cos(th), m,1.9,"mg");
+        mgArrow(P,s.Xw+base*0.40,0.55,M,1.9,"Mg");
+        NArrow(P,s.Xw+base*0.80,0,M*G+Nf*Math.cos(th),1.9,"N_床",-9);
       }
       /* 重心（水平方向には動かない）と観測者 */
       if(!o.figure && !o.snap){
@@ -550,7 +549,7 @@ function SC8(){
   const t1=Math.sqrt(2*Send/a), Xw=2.60, base=h/Math.tan(th), Nf=m*G*Math.cos(th);
   const nx=Math.sin(th), ny=Math.cos(th);
   return {
-    id:"q8", world:{x0:1.30,x1:5.80,y0:-1.20,y1:2.80}, minPxPerM:74, maxH:345, tEnd:t1,
+    id:"q8", xr:[1.20,6.60], world:{x0:1.30,x1:5.80,y0:-1.20,y1:2.80}, minPxPerM:74, maxH:345, tEnd:t1,
     slowmo:{label:'すべり出しの瞬間', t0:0, t1:0.30, k:0.10},
     assume:'数値は $m=1.0$ kg、$M=3.0$ kg、$\\theta=30^\\circ$、$h=1.4$ m（斜面はなめらか・台は固定）として計算。',
     snaps:[{label:"(a) 運動開始直後",t:0.02},{label:"すべり降りている途中",t:t1*0.55},{label:"(b) 地面についたとき",t:t1}],
@@ -558,7 +557,7 @@ function SC8(){
       return {Xw,Vw:0,bx:Xw+sp*Math.cos(th),by:h-sp*Math.sin(th),vbx:vs*Math.cos(th),vby:-vs*Math.sin(th),s};},
     preBubbles(s){ return [{x:s.bx+0.35,y:s.by+0.62,text:"静止 v=0",col:COL.A}]; },
     draw(P,s,t,o){
-      P.ground(0,1.30,5.80);
+      P.ground(0,o.figure||o.snap?1.30:1.22,o.figure||o.snap?5.80:6.58);
       P.jtextW(1.40,2.66,"斜面はなめらか。台はストッパーで固定",{size:11,col:"#aab3bd",cap:1});
       P.poly([[Xw,0],[Xw,h],[Xw+base,0]],"#f4f7fa",COL.ink,2.2);
       P.rectW(Xw-0.18,0,0.18,0.34,"#222","#222",1.5,1);
@@ -583,9 +582,9 @@ function SC8(){
         P.jtextW(Xw+0.35,-0.78,"ストッパーからの外力",{size:10.5,col:COL.ext,align:"center"});
       }
       if(o.allForces){
-        mgArrow(P,s.bx-bs*0.5*Math.sin(th)+4/P.s, s.by+bs*0.5*Math.cos(th), m,3.0,"mg");
-        mgArrow(P,Xw+base*0.40,0.55,M,3.0,"Mg");
-        NArrow(P,Xw+base*0.62,0,M*G+Nf*Math.cos(th),3.0,"N_床",-9);
+        mgArrow(P,s.bx-bs*0.5*Math.sin(th)+4/P.s, s.by+bs*0.5*Math.cos(th), m,1.9,"mg");
+        mgArrow(P,Xw+base*0.40,0.55,M,1.9,"Mg");
+        NArrow(P,Xw+base*0.76,0,M*G+Nf*Math.cos(th),1.9,"N_床",-9);
       }
     },
     readout(s,t){ return [{k:MV("v","x")+"（m）",v:fmt(s.vbx,2),u:"m/s",wide:1},{k:MV("v","y")+"（m）",v:fmt(s.vby,2),u:"m/s",wide:1},
@@ -598,10 +597,10 @@ function SC8(){
     events:[
       {t0:0.15,t1:t1*0.72,col:COL.ext,bub:"外力！\n（ストッパー）",
        text:"ストッパーが台を押さえている。これは<b>外力</b>なので、2 物体の運動量の総和は保存されない（水平・鉛直とも増えていく）。",
-       at:(s)=>[Xw+0.16,0.30]},
+       at:(s)=>[5.15,1.65]},
       {t0:t1*0.72,t1:t1,col:COL.C,bub:"エネルギーは保存",
        text:"はたらく力は<b>重力（保存力）</b>と、仕事をしない<b>垂直抗力</b>だけ。摩擦がないので力学的エネルギーは保存される（$mgh=\\tfrac12 mv^2$）。",
-       at:(s)=>[s.bx+0.2,s.by+0.85]}
+       at:(s)=>[s.bx+0.2,s.by+1.30]}
     ]
   };
 }
@@ -682,7 +681,7 @@ function SC10(){
   let DX=0;                                    // 重心系表示のときの平行移動量
   const E0=0.5*k*A1*A1;
   return {
-    totalOffset:false, showVG:true, cmFrame:true, id:"q10", world:{x0:1.35,x1:6.55,y0:-1.45,y1:2.85}, minPxPerM:64, maxH:275, tEnd, springE:true,
+    totalOffset:false, showVG:true, cmFrame:true, id:"q10", xr:[1.35,6.88], world:{x0:1.35,x1:6.55,y0:-1.45,y1:2.85}, minPxPerM:64, maxH:275, tEnd, springE:true,
     slowmo:{label:'固定を外す瞬間', t0:Math.max(0,tH-0.05), t1:tH+0.28, k:0.10},
     assume:'数値は $m=1.0$ kg（左）、$2m=2.0$ kg（右）、$k=20$ N/m、自然長 1.3 m、左球を 0.5 m 引いた状態から出発。右球の固定は $t=0.35$ s で外す。',
     snaps:[{label:"(a) 手を放した直後",t:tH+0.004},
@@ -704,11 +703,11 @@ function SC10(){
       const x1=s.x1-DX, x2=s.x2-DX, Xc=s.Xc-DX;
       const Vc=(m1*s.v1+m2*s.v2)/(m1+m2);
       const v1=o.cm? s.v1-Vc : s.v1, v2=o.cm? s.v2-Vc : s.v2;
-      P.ground(0,1.38,6.52,null, o.cm? -DX*P.s : 0);
+      P.ground(0,1.38,o.figure||o.snap?6.52:6.86,null, o.cm? -DX*P.s : 0);
       if(o.cm){                          // 重心系では地面が動いて見える → 目印を流す
         const c2=P.c, step=0.8;
         c2.save(); c2.strokeStyle="#c9a86a"; c2.lineWidth=2.4; c2.lineCap="round";
-        c2.beginPath(); c2.rect(P.X(1.38),P.Y(0),P.X(6.52)-P.X(1.38),15); c2.clip();
+        c2.beginPath(); c2.rect(P.X(1.38),P.Y(0),P.X(6.86)-P.X(1.38),15); c2.clip();
         for(let g=Math.floor((1.0+DX)/step)*step; g<7.4+DX; g+=step){
           const X=P.X(g-DX); c2.beginPath(); c2.moveTo(X,P.Y(0)+2); c2.lineTo(X,P.Y(0)+12); c2.stroke();
         }
@@ -733,7 +732,7 @@ function SC10(){
       P.ball(x1,r1,r1,"#fff",COL.ink,2.2); P.ball(x2,r2,r2,"#fff",COL.ink,2.2);
       if(!o.figure) P.ball(Xc,yc,0.07,"#e02020","#a01010",1.2);
       if(s.hold){ drawHand(P, x2, yc, r2, 1);
-        P.jtextW(x2+r2*2.6,yc+0.62,"手で押さえる",{size:10.5,col:"#8a5a12",align:"center"}); }
+        P.jtextW(x2+r2*2.6,yc+0.80,"手で押さえる",{size:10.5,col:"#8a5a12",align:"center"}); }
       if(o.labels){ P.mtextW(x1,yLab,"m",{size:15,align:"center",col:COL.A});
         P.mtextW(x2,yLab,"2m",{size:15,align:"center",col:COL.B}); }
       vArrow(P,x1,yV,v1,26,o.cm?"v_1'":"v_1",COL.A,0,true);
@@ -827,8 +826,8 @@ function SC11(){
         P.jtextW(2.60,-0.46,o.snap?"外力：重力だけ":"外力：重力（鉛直向き）だけ",{size:10.5,col:"#c0392b"});
       }
       if(o.allForces){ const low=(s.y<1.75);
-        mgArrow(P,xA+3/P.s,s.y,m,2.6,"mg",low?{off:0,lx:-25,ly:-2}:null);
-        mgArrow(P,xB+3/P.s,s.y,M,2.6,"Mg",low?{off:0,lx:-27,ly:-2}:null); }
+        mgArrow(P,xA+3/P.s,s.y,m,1.9,"mg",low?{off:0,lx:-25,ly:-2}:null);
+        mgArrow(P,xB+3/P.s,s.y,M,1.9,"Mg",low?{off:0,lx:-27,ly:-2}:null); }
     },
     readout(s,t){ return [{k:"速さ",v:fmt(-s.v,2),u:"m/s"},
       {k:"合計 "+MV("p","y"),v:fmt((m+M)*s.v,2),u:"kg·m/s",wide:1},
@@ -902,15 +901,17 @@ function SC12(){
       vArrowV(P,xA-0.42,s.yA,s.vA,15,"v",COL.A);
       vArrowV(P,xB+0.42,s.yB,s.vB,15,"V",COL.B);
       if(o.inner!==false){
-        P.arrowPx(xA,s.yA+r,0,-34,COL.iA,2.6,10);
-        P.arrowPx(xB,s.yB+r,0,-34,COL.iB,2.6,10);
+        const FS=1.8;                                  // この図の力の縮尺（px/N）。張力 T・重力・軸の力で共通
+        P.arrowPx(xA,s.yA+r,0,-Tn*FS,COL.iA,2.6,10);
+        P.arrowPx(xB,s.yB+r,0,-Tn*FS,COL.iB,2.6,10);
         P.mtextW(xA-0.26,s.yA+r+0.44,"T",{col:COL.iA,size:14,align:"center"});
         P.mtextW(xB+0.26,s.yB+r+0.44,"T",{col:COL.iB,size:14,align:"center"});
-        P.arrowPx(Xp,Yp+Rp,0,-40,"#c0392b",2.8,11);
+        P.arrowPx(Xp,Yp,0,-2*Tn*FS,"#c0392b",2.8,11);      // 滑車の軸が支える力＝張力 2 つ分（軽い滑車）
+        P.mtextW(Xp+0.26,Yp+0.46,"2T",{col:"#c0392b",size:14,align:"center"});
         P.jtextW(2.60,-0.82,o.snap?"内力：糸の張力（上向き）":"内力：糸の張力 … 2 つとも上向きで、打ち消し合わない",{size:10.5,col:COL.inner});
         P.jtextW(2.60,-1.17,o.snap?"外力：重力・軸の力":"外力：重力・滑車の軸が支える力（赤）",{size:10.5,col:"#c0392b"});
       }
-      if(o.allForces){ mgArrow(P,xA-3/P.s,s.yA,m,2.4,"mg",{off:0,lx:-26,ly:-6}); mgArrow(P,xB+3/P.s,s.yB,M,2.4,"Mg"); }
+      if(o.allForces){ mgArrow(P,xA-3/P.s,s.yA,m,1.8,"mg",{off:0,lx:-26,ly:-6}); mgArrow(P,xB+3/P.s,s.yB,M,1.8,"Mg"); }
     },
     readout(s,t){ return [{k:MV("v")+"（A・上向き）",v:fmt(s.vA,2),u:"m/s",wide:1},
       {k:"合計 "+MV("p","y"),v:fmt(m*s.vA+M*s.vB,2),u:"kg·m/s",wide:1},
@@ -956,7 +957,7 @@ function SC13(){
     return {ph:2, d:D, xb:XB+D, vb:0, xW:XB, vW:0};
   };
   return {
-    id:"q13", world:{x0:2.30,x1:7.05,y0:-1.15,y1:2.60}, minPxPerM:78, maxH:300, tEnd,
+    id:"q13", xr:[1.92,7.05], world:{x0:2.30,x1:7.05,y0:-1.15,y1:2.60}, minPxPerM:78, maxH:300, tEnd,
     figWorld:{x0:2.40,x1:6.95,y0:-0.35,y1:1.55}, figH:200,
     totalOffset:false,
     assume:'数値は $m=1.0$ kg（弾丸）、$M=5.0$ kg（木材）、$v=3.0$ m/s、$L=1.5$ m として計算。抵抗力は一定で $9.0$ N、進入する深さは $L/3=0.5$ m。',
@@ -967,7 +968,7 @@ function SC13(){
     st,
     preBubbles(s){ return [{x:XB+L/2,y:hB+0.86,text:"床に固定されている",col:COL.B}]; },
     draw(P,s,t,o){
-      P.ground(0,2.32,7.03);
+      P.ground(0,o.figure||o.snap?2.32:1.94,7.03);
       if(!o.figure && !o.snap) P.jtextW(2.36,2.36,"木材は床に固定されている",{size:11,col:"#aab3bd",cap:1});
       P.rectW(s.xW,0,L,hB,"#efe3cf","#8a6a3a",2.4,2);
       /* ストッパー */
@@ -996,7 +997,7 @@ function SC13(){
         P.jtextW(2.36,-0.52,o.snap?"内力：弾丸と木材の抵抗力":"内力：弾丸と木材の間の抵抗力（作用・反作用）",{size:10.5,col:COL.inner});
         P.jtextW(2.36,-0.88,o.snap?"外力：ストッパー・床の力":"外力：ストッパーと床が木材を支える力（水平にもはたらく）",{size:10.5,col:"#c0392b"});
       }
-      if(o.allForces){ mgArrow(P,s.xW+L*0.30,hB*0.5,M,1.6,"Mg"); NArrow(P,s.xW+L*0.30,0,M*G,1.6,"N",-10); }
+      if(o.allForces){ mgArrow(P,s.xW+L*0.30,hB*0.5,M,1.1,"Mg",{off:0,lx:-17,ly:-8}); NArrow(P,s.xW+L*0.30,0,M*G,1.1,"N",-10); }
     },
     readout(s,t){ return [{k:MV("v")+"（弾丸）",v:fmt(s.vb,2),u:"m/s",wide:1},
       {k:"進入した深さ",v:fmt(s.d,2),u:"m",wide:1},
@@ -1037,7 +1038,7 @@ function SC14(){
     return {ph:2, d:D, xb:xW+D, vb:vf, xW, vW:vf};
   };
   return {
-    id:"q14", world:{x0:2.30,x1:7.35,y0:-1.35,y1:3.15}, minPxPerM:70, maxH:334, tEnd,
+    id:"q14", xr:[1.88,7.35], world:{x0:2.30,x1:7.35,y0:-1.35,y1:3.15}, minPxPerM:70, maxH:334, tEnd,
     figWorld:{x0:2.40,x1:7.10,y0:-0.35,y1:1.55}, figH:200,
     totalOffset:false, showVG:true, cmFrame:true,
     assume:'数値は $m=1.0$ kg（弾丸）、$M=5.0$ kg（木材）、$v=3.0$ m/s、抵抗力は問 13 と同じ $9.0$ N として計算。床はなめらか。',
@@ -1053,9 +1054,9 @@ function SC14(){
       const VG=(m*s.vb+M*s.vW)/(m+M);
       const xb=s.xb-DX, xW=s.xW-DX;
       const vb=o.cm? s.vb-VG : s.vb, vW=o.cm? s.vW-VG : s.vW;
-      P.ground(0,2.32,7.33,null, o.cm? -DX*P.s : 0);
+      P.ground(0,o.figure||o.snap?2.32:1.90,7.33,null, o.cm? -DX*P.s : 0);
       if(o.cm) P.jtextW(2.36,-1.24,"■ 重心とともに動く観測者から見た運動（グラフは地面から見た値）",{size:10.5,col:"#7a5aa8",bold:true});
-      else if(!o.figure && !o.snap) P.jtextW(5.10,2.92,"床はなめらか（木材は自由に動ける）",{size:11,col:"#aab3bd",cap:1});
+      else if(!o.figure && !o.snap) P.jtextW(5.62,2.92,P.capH?"床はなめらか（木材は自由に動ける）":"床はなめらか",{size:11,col:"#aab3bd",cap:1});
       P.rectW(xW,0,L,hB,"#efe3cf","#8a6a3a",2.4,2);
       if(o.labels){ P.mtextW(xW+L*0.62,hB*0.46,"M",{size:15,align:"center",col:COL.B});
         P.mtextW(xb-0.34,hB*0.55+0.30,"m",{size:15,align:"center",col:COL.A}); }
@@ -1082,10 +1083,10 @@ function SC14(){
         P.mtextW(xb+0.42,hB*0.55-0.32,"f",{col:COL.iB,size:14,align:"center"});
       }
       if(o.inner!==false){
-        P.jtextW(2.36,2.92,o.snap?"内力：弾丸と木材の抵抗力":"内力：弾丸と木材の間の抵抗力（作用・反作用）",{size:10.5,col:COL.inner});
-        P.jtextW(2.36,2.58,o.snap?"外力：重力と垂直抗力のみ":"外力：重力と垂直抗力（つり合う）… 水平方向の外力はない",{size:10.5,col:"#c0392b"});
+        P.jtextW(2.36,o.snap?2.92:2.98,o.snap?"内力：弾丸と木材の抵抗力":"内力：弾丸と木材の間の抵抗力（作用・反作用）",{size:10.5,col:COL.inner});
+        P.jtextW(2.36,o.snap?2.58:2.70,o.snap?"外力：重力と垂直抗力のみ":"外力：重力と垂直抗力（つり合う）… 水平方向の外力はない",{size:10.5,col:"#c0392b"});
       }
-      if(o.allForces){ mgArrow(P,xW+L*0.30,hB*0.5,M,1.6,"Mg"); NArrow(P,xW+L*0.30,0,M*G,1.6,"N",-10); }
+      if(o.allForces){ mgArrow(P,xW+L*0.30,hB*0.5,M,1.1,"Mg",{off:0,lx:-17,ly:-8}); NArrow(P,xW+L*0.30,0,M*G,1.1,"N",-10); }
     },
     readout(s,t){ return [{k:MV("v")+"（弾丸）",v:fmt(s.vb,2),u:"m/s"},{k:MV("V")+"（木材）",v:fmt(s.vW,2),u:"m/s"},
       {k:"進入した深さ",v:fmt(s.d,2),u:"m",wide:1},
@@ -1166,8 +1167,8 @@ function SC15(){
       if(o.inner!==false){
         if(s.ph===1){
           const NF=m*(v1+v2)/DT;
-          P.vec(X+0.40,0,0,-Math.min(58,NF*0.28),"#c0392b","N",{off:11,lw:3.0,head:11,noTick:true});
-          if(!o.snap) P.jtextW(X+0.78,0.42,"床からの垂直抗力（撃力）",{size:10.5,col:"#c0392b"});
+          P.vec(X,0,0,-NF*0.28,"#c0392b","N",{off:11,lw:3.0,head:11,noTick:true});
+          if(!o.snap){ P.jtextW(X-0.14,0.72,"床からの",{size:10,col:"#c0392b",align:"right"}); P.jtextW(X-0.14,0.52,"垂直抗力（撃力）",{size:10,col:"#c0392b",align:"right"}); }
           else P.jtextW(X-0.05,1.62,"垂直抗力（撃力）",{size:10,col:"#c0392b",align:"center"});
         }
         P.jtextW(2.92,-0.52,o.snap?"内力：なし（小球 1 個）":"内力：なし（小球 1 個だけを考えている）",{size:10.5,col:COL.inner});

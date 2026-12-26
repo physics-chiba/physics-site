@@ -327,6 +327,7 @@ class Painter{
     const padX=9, padY=6, lh=16, W=w+padX*2, H=lines.length*lh+padY*2;
     let X=Xpx-W/2, Y=below? Ypx+10 : Ypx-H-10;
     if(this.fitW && Xpx>0 && Xpx<this.fitW){ X=clamp(X,2,Math.max(2,this.fitW-W-2)); Xpx=clamp(Xpx,X+14,X+W-14); Y=Math.max(Y,this.capH); }
+    else if(this.cw){ X=clamp(X,2,Math.max(2,this.cw-W-2)); Y=Math.max(Y,2); }
     c.fillStyle="rgba(255,255,255,.96)"; c.strokeStyle=col||COL.v; c.lineWidth=1.6;
     const r=8; c.beginPath();
     c.moveTo(X+r,Y); c.arcTo(X+W,Y,X+W,Y+H,r); c.arcTo(X+W,Y+H,X,Y+H,r);
@@ -748,7 +749,7 @@ class Sim{
     this.fitMsg();
     const sc=this.sc, dpr=Math.min(2,window.devicePixelRatio||1);
     const availW=Math.max(240,this.wrap.clientWidth||this.host.clientWidth||600);
-    const wW=sc.world.x1-sc.world.x0, wH=sc.world.y1-sc.world.y0;
+    const xr=sc.xr||[sc.world.x0,sc.world.x1], wW=xr[1]-xr[0], wH=sc.world.y1-sc.world.y0;      /* xr：動きが全部入る横の範囲（せまい画面で端が切れないように） */
     const maxH=sc.maxH||330;
     let s=Math.min(availW/wW, maxH/wH);
     const cssW=Math.max(availW, wW*s);
@@ -759,7 +760,7 @@ class Sim{
     this.cv.width=Math.round(cssW*dpr); this.cv.height=Math.round(cssH*dpr);
     this.ctx.setTransform(dpr,0,0,dpr,0,0);
     this.P.k=Math.min(1, s/(sc.minPxPerM||1));      /* 図が縮むせまい画面では、矢印も同じ割合で短くする（長さの比は変わらない） */
-    this.P.setView(s, -sc.world.x0*s + (cssW-wW*s)/2, sc.world.y1*s+P.capH);
+    P.cw=cssW; this.P.setView(s, -xr[0]*s + (cssW-wW*s)/2, sc.world.y1*s+P.capH);
     // graph
     const gW=Math.max(240,this.host.clientWidth||600);
     const two=gW>=520; const gH=two?192:360;

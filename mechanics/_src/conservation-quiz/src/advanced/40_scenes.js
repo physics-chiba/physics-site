@@ -2,7 +2,7 @@
    難関大受験編 Part 3 : 共通ヘルパ ＋ 問11〜問20 のシーン
    ========================================================================= */
 
-/* ---- 共通の描画ヘルパ（基礎編と同じもの） ---- */
+/* ---- 共通の描画ヘルパ（基本編と同じもの） ---- */
 function MV(a,b){ return '<i style="font-family:KaTeX_Math,serif">'+a+'</i>'+(b?'<sub style="font-size:.8em">'+b+'</sub>':''); }
 function vArrow(P,cx,ytop,v,VSC,lab,col,dy,labMid){
   if(Math.abs(v)*VSC<4) return;
@@ -15,10 +15,9 @@ function vArrow2(P,cx,cy,vx,vy,VSC,lab,col){
   if(Math.hypot(dx,dy)<4) return;
   P.vec(cx, cy, dx, dy, col||COL.v, lab, {off:12,lw:2.2,tick:"vel"});
 }
-function fLen(F,FSC){ return Math.max(18, Math.min(56, F*FSC)); }
-function fClip(F,FSC){ const v=F*FSC; return v<18-1e-9 || v>56+1e-9; }
-function mgArrow(P,cx,cy,m,FSC,lab){ P.vec(cx,cy,0,fLen(m*G,FSC),COL.mg,lab||"mg",{off:11,lw:2,noTick:fClip(m*G,FSC)}); }
-function NArrow(P,cx,ycon,N,FSC,lab,offpx){ P.vec(cx+(offpx||0)/P.s,ycon,0,-fLen(N,FSC),COL.N,lab||"N",{off:11,lw:2,noTick:fClip(N,FSC)}); }
+function fLen(F,FSC){ return F*FSC; }      /* 力の矢印の長さ＝力の大きさ×縮尺（頭打ちなし。1 枚の図の中では同じ縮尺を使う） */
+function mgArrow(P,cx,cy,m,FSC,lab){ P.vec(cx,cy,0,fLen(m*G,FSC),COL.mg,lab||"mg",{off:11,lw:2}); }
+function NArrow(P,cx,ycon,N,FSC,lab,offpx){ P.vec(cx+(offpx||0)/P.s,ycon,0,-fLen(N,FSC),COL.N,lab||"N",{off:11,lw:2}); }
 
 /* =======================================================================
    問11 : 台車の中で、2 本のばねにつながれた小球が振動する
@@ -89,7 +88,7 @@ function SC11(){
       }
       if(o.inner!==false && Math.abs(s.u)>0.015){
         /* ばねは 2 本 → 弾性力は全部で 4 つ。同じばねの両端は等しく、左右では大きさが違う */
-        const LA=kA*s.u*4.4, LB=kB*s.u*4.4;
+        const q=o.snap?0.62:1, LA=kA*s.u*4.4*q, LB=kB*s.u*4.4*q;      // コマ図では矢印どうしが重ならない長さにする（4 本とも同じ割合）
         const pairs=[[xL+wt, yF1,  LA, COL.iB],[s.xm-r, yF1, -LA, COL.iA],
                      [s.xm+r, yF2, -LB, COL.iA],[xR-wt, yF2,  LB, COL.iB]];
         pairs.forEach(([x,y,L,cc])=>{
@@ -101,9 +100,9 @@ function SC11(){
         P.jtextW(s.xM,yCap,o.snap?"ばねの弾性力（内力）":"ばねの弾性力（内力）… 同じばねの両端は大きさが等しい",{size:10.5,col:COL.inner,align:"center"});
       }
       if(o.allForces){
-        mgArrow(P,s.xm+3/P.s,yb,m,2.0,"mg");
-        mgArrow(P,s.xM+cw*0.34,base+ch*0.42,M,2.0,"Mg");
-        NArrow(P,s.xM+cw*0.34,0,(m+M)*G,2.0,"N",-10);
+        mgArrow(P,s.xm+3/P.s,yb,m,1.5,"mg");
+        mgArrow(P,s.xM+cw*0.34,base+ch*0.42,M,1.5,"Mg");
+        NArrow(P,s.xM+cw*0.34,0,(m+M)*G,1.5,"N",-10);
       }
     },
     readout(s,t){ return [{k:MV("v")+"（小球）",v:fmt(s.vm,2),u:"m/s",wide:1},{k:MV("V")+"（台車）",v:fmt(s.vM,2),u:"m/s",wide:1},
@@ -157,7 +156,7 @@ function SC12(){
     return {xA:xA0, xB:xB0f-v0*(t-t3), vA:0, vB:-v0, u:0, contact:false, def:0, ph:4};
   };
   return {
-    id:"q2", world:{x0:2.55,x1:6.45,y0:-1.45,y1:2.85}, minPxPerM:76, maxH:306, tEnd, springE:true,
+    id:"q2", xr:[1.62,6.66], world:{x0:2.55,x1:6.45,y0:-1.45,y1:2.85}, minPxPerM:76, maxH:306, tEnd, springE:true,
     figWorld:{x0:2.60,x1:6.40,y0:-0.30,y1:1.75}, figH:200,
     totalOffset:false, showVG:true, cmFrame:true,
     assume:'数値は $m=1.0$ kg（A・B とも同じ質量）、$v_0=2.0$ m/s、ばね定数 $k=50$ N/m、衝突は弾性衝突（接触時間 $\\Delta t=0.22$ s）として計算。床はなめらか。',
@@ -172,7 +171,7 @@ function SC12(){
       DX12 = o.cm ? (XG-XG0) : 0;
       const xA=s.xA-DX12, xB=s.xB-DX12, XwD=Xw-DX12;
       const vA=o.cm? s.vA-VG : s.vA, vB=o.cm? s.vB-VG : s.vB;
-      P.ground(0,2.57,6.43,null, o.cm? -DX12*P.s : 0);
+      P.ground(0,o.figure||o.snap?2.57:1.64,6.43,null, o.cm? -DX12*P.s : 0);
       if(o.cm) P.jtextW(2.60,-1.30,"■ 重心とともに動く観測者から見た運動（グラフは地面から見た値）",{size:10.5,col:"#7a5aa8",bold:true});
       else P.jtextW(2.63,2.70,"床はなめらか",{size:11,col:"#aab3bd",cap:1});
       P.wall(XwD,0,1.60,1);
@@ -267,7 +266,7 @@ function SC13(){
             vbx:vx1, vby:vy1-G*tau, Xw:XwE+Vx1*tau, VX:Vx1};
   };
   return {
-    id:"q3", world:{x0:2.70,x1:7.15,y0:-1.35,y1:2.95}, minPxPerM:62, maxH:305, tEnd,
+    id:"q3", xr:[2.22,7.42], world:{x0:2.70,x1:7.15,y0:-1.35,y1:2.95}, minPxPerM:62, maxH:305, tEnd,
     totalOffset:false, showVG:true, cmFrame:true, figT:0.004,
     assume:'数値は $m=1.0$ kg（小球）、$M=3.0$ kg（斜め台）、$\\theta=30^\\circ$、'+
            '落とす高さ $0.82$ m（斜面に当たる直前の速さ $v_0=4.0$ m/s）、斜面に垂直な向きのはねかえり係数 $e=1$ として計算。床も斜面もなめらか。',
@@ -284,7 +283,7 @@ function SC13(){
       const bx=s.bx-DX, Xw=s.Xw-DX;
       const VG=(m*s.vbx+M*s.VX)/(m+M);
       const vbx=o.cm? s.vbx-VG : s.vbx, VX=o.cm? s.VX-VG : s.VX;
-      P.ground(0,2.72,7.13, null, o.cm? -DX*P.s : 0);
+      P.ground(0,o.figure||o.snap?2.72:2.24,o.figure||o.snap?7.13:7.40, null, o.cm? -DX*P.s : 0);
       P.jtextW(2.76,2.46,"床も斜面もなめらか",{size:11,col:"#aab3bd",cap:1});
       if(o.figure){                                    // 落ちてきた道すじ（破線）
         P.c.save(); P.c.strokeStyle="#c9d6e4"; P.c.setLineDash([4,4]); P.c.lineWidth=1.2;
@@ -317,13 +316,13 @@ function SC13(){
         P.arrowPx(bxC-DX,byC-r*0.1,-L*ux, L*uy,COL.iB,3.0,11);
         P.c.save(); P.c.beginPath(); P.c.arc(P.X(bxC-DX),P.Y(byC-r*0.1),4.5,0,7); P.c.fillStyle=COL.inner; P.c.fill(); P.c.restore();
         P.jtextW(bxC-DX-0.55,byC+0.80,"内力（斜面に垂直）",{size:10.5,col:COL.inner,align:"center"});
-        NArrow(P,Xw+bs*0.34,0,60,1.0,"N",-10);
+        NArrow(P,Xw+bs*0.34,0,J/DT*cs+M*G,L/(J/DT),"N",-10);      // 床の力＝内力の鉛直成分＋Mg（内力と同じ縮尺）
         P.jtextW(Xw+bs*0.34,-0.52,"外力（床から）",{size:10.5,col:COL.N,align:"center"});
       }
       if(o.allForces && s.ph!==1){
-        mgArrow(P,bx+3/P.s,s.by,m,3.0,"mg");
-        mgArrow(P,Xw+bs*0.74,h*0.30,M,3.0,"Mg");
-        NArrow(P,Xw+bs*0.74,0,M*G,3.0,"N",-10);
+        mgArrow(P,bx+3/P.s,s.by,m,1.9,"mg");
+        mgArrow(P,Xw+bs*0.74,h*0.30,M,1.9,"Mg");
+        NArrow(P,Xw+bs*0.74,0,M*G,1.9,"N",-10);
       }
     },
     readout(s,t){ return [{k:MV("v","x"),v:fmt(s.vbx,2),u:"m/s"},{k:MV("v","y"),v:fmt(s.vby,2),u:"m/s"},
@@ -376,7 +375,7 @@ function SC14(){
     return {ph:2, bx:bxC+vx1*tau, by:byC+vy1*tau-0.5*G*tau*tau, vbx:vx1, vby:vy1-G*tau, VX:0};
   };
   return {
-    id:"q4", world:{x0:2.70,x1:7.15,y0:-1.35,y1:2.95}, minPxPerM:62, maxH:305, tEnd,
+    id:"q4", xr:[1.70,7.15], world:{x0:2.70,x1:7.15,y0:-1.35,y1:2.95}, minPxPerM:62, maxH:305, tEnd,
     totalOffset:false, showVG:true, cmFrame:true, figT:0.004,
     assume:'数値は $m=1.0$ kg（小球）、$M=3.0$ kg（斜め台・ストッパーで固定）、$\\theta=30^\\circ$、'+
            '落とす高さ $0.82$ m（斜面に当たる直前の速さ $v_0=4.0$ m/s）、はねかえり係数 $e=1$ として計算。斜面はなめらか。',
@@ -392,7 +391,7 @@ function SC14(){
       DX14 = o.cm ? (XG-XG0) : 0;
       const bx=s.bx-DX14, XwD=Xw-DX14;
       const vbx=o.cm? s.vbx-VG : s.vbx;
-      P.ground(0,2.72,7.13, null, o.cm? -DX14*P.s : 0);
+      P.ground(0,o.figure||o.snap?2.72:1.72,7.13, null, o.cm? -DX14*P.s : 0);
       if(o.cm) P.jtextW(2.76,-1.24,"■ 重心とともに動く観測者から見た運動（グラフは地面から見た値）",{size:10.5,col:"#7a5aa8",bold:true});
       else P.jtextW(2.76,2.46,"斜面はなめらか。台はストッパーで固定",{size:11,col:"#aab3bd",cap:1});
       if(o.figure){
@@ -431,9 +430,9 @@ function SC14(){
         P.jtextW(XwD+bs*0.46,-0.52,"外力（ストッパー・床から）",{size:10.5,col:COL.ext,align:"center"});
       }
       if(o.allForces && s.ph!==1){
-        mgArrow(P,bx+3/P.s,s.by,m,3.0,"mg");
-        mgArrow(P,XwD+bs*0.74,h*0.30,M,3.0,"Mg");
-        NArrow(P,XwD+bs*0.74,0,M*G,3.0,"N",-10);
+        mgArrow(P,bx+3/P.s,s.by,m,1.9,"mg");
+        mgArrow(P,XwD+bs*0.74,h*0.30,M,1.9,"Mg");
+        NArrow(P,XwD+bs*0.74,0,M*G,1.9,"N",-10);
       }
     },
     readout(s,t){ return [{k:MV("v","x"),v:fmt(s.vbx,2),u:"m/s"},{k:MV("v","y"),v:fmt(s.vby,2),u:"m/s"},
@@ -755,7 +754,7 @@ function SC18(){
   const CX=(s)=>(s.ax+s.bx)/2, CY=(s)=>(s.ay+s.by)/2;
   const CX0=Ox, CY0=Oy-l/2, PINX=3.70, PINY=2.30;
   return {
-    id:"q8", world:{x0:2.30,x1:5.60,y0:1.00,y1:3.95}, minPxPerM:60, maxH:440, tEnd,
+    id:"q8", xr:[2.15,5.60], world:{x0:2.30,x1:5.60,y0:0.55,y1:3.95}, minPxPerM:60, maxH:440, tEnd,
     figWorld:{x0:2.42,x1:5.30,y0:2.40,y1:3.80}, figH:215,
     totalOffset:false, showVG:true, cmFrame:true, figT:0.004,
     eNoteG:"重力による位置エネルギーを含む",
@@ -829,10 +828,11 @@ function SC18(){
         P.mtextW(bx,by-r-0.24,"m",{size:15,align:"center",col:COL.B});
         P.mtextW(bx+0.06,by+0.26,"O",{size:15,align:"center",col:"#5b6672"});
       }else{
-        P.jtextW(ax-0.48*ux,ay-0.48*uy,"A",{size:11.5,col:COL.A,align:"center",bold:true});
-        P.jtextW(bx+0.48*ux,by+0.48*uy,"B",{size:11.5,col:COL.B,align:"center",bold:true});
-        if(o.labels){ P.mtextW(ax-0.48*ux+0.34*qx,ay-0.48*uy+0.34*qy,"m",{size:14,align:"center",col:COL.A});
-          P.mtextW(bx+0.48*ux+0.34*qx,by+0.48*uy+0.34*qy,"m",{size:14,align:"center",col:COL.B}); }
+        const z=o.snap?1.7:1;                     // 小さいコマ図では、名札を少し離す
+        P.jtextW(ax-0.26*z*ux,ay-0.26*z*uy,"A",{size:11.5,col:COL.A,align:"center",bold:true});
+        P.jtextW(bx+0.26*z*ux,by+0.26*z*uy,"B",{size:11.5,col:COL.B,align:"center",bold:true});
+        if(o.labels){ P.mtextW(ax-0.26*ux+0.22*qx,ay-0.26*uy+0.22*qy,"m",{size:14,align:"center",col:COL.A});
+          P.mtextW(bx+0.26*ux+0.22*qx,by+0.26*uy+0.22*qy,"m",{size:14,align:"center",col:COL.B}); }
         if(!s.free) P.mtextW(bx+0.32,by+0.26,"O",{size:14,align:"center",col:"#5b6672"});
       }
       /* 速度 */
@@ -840,21 +840,23 @@ function SC18(){
       vArrow2(P,bx,by,s.vbx-VGx,s.vby-VGy,17,"V",COL.B);
       /* 力 */
       if(o.inner!==false){
-        P.arrowPx(ax+r*ux,ay+r*uy, 22*ux,-22*uy,COL.iA,2.6,10);
-        P.arrowPx(bx-r*ux,by-r*uy,-22*ux, 22*uy,COL.iB,2.6,10);
-        P.mtextW(ax+0.20*ux+0.32*qx, ay+0.20*uy+0.32*qy,"T",{col:COL.iA,size:13,align:"center"});
-        P.mtextW(bx-0.20*ux+0.32*qx, by-0.20*uy+0.32*qy,"T",{col:COL.iB,size:13,align:"center"});
+        const LT=s.free?26:22;      // B をはなしたあとは T＝mg（m(v0/2)²÷(l/2)＝mg）なので、重力と同じ長さ
+        P.arrowPx(ax+r*ux,ay+r*uy, LT*ux,-LT*uy,COL.iA,2.6,10);
+        P.arrowPx(bx-r*ux,by-r*uy,-LT*ux, LT*uy,COL.iB,2.6,10);
+        const sq=(Math.abs(qy)<0.25? -Math.sign(qx) : Math.sign(qy))||1, sm=ax>=bx?1:-1;      // T の字は上がわ、mg の字は外がわに置く
+        P.mtextW(ax+0.13*ux+0.15*qx*sq, ay+0.13*uy+0.15*qy*sq,"T",{col:COL.iA,size:13,align:"center"});
+        P.mtextW(bx-0.13*ux+0.15*qx*sq, by-0.13*uy+0.15*qy*sq,"T",{col:COL.iB,size:13,align:"center"});
         if(!s.free){
           P.arrowPx(bx,by+r,0,-22,"#c0392b",2.6,10);
-          P.jtextW(2.34,1.72,"内力：ひもの張力",{size:10.5,col:COL.inner});
-          P.jtextW(2.34,1.42,"外力：天井が B を支える力・重力",{size:10.5,col:"#c0392b"});
+          P.jtextW(2.34,o.snap?1.10:1.72,"内力：ひもの張力",{size:10.5,col:COL.inner});
+          P.jtextW(2.34,o.snap?0.78:1.42,"外力：天井が B を支える力・重力",{size:10.5,col:"#c0392b"});
         }else{
-          P.arrowPx(ax,ay,0,26,"#c0392b",2.4,9);
-          P.arrowPx(bx,by,0,26,"#c0392b",2.4,9);
-          if(!o.snap){ P.mtextW(ax+0.30,ay-0.20,"mg",{col:"#c0392b",size:13,align:"center"});
-            P.mtextW(bx+0.30,by-0.20,"mg",{col:"#c0392b",size:13,align:"center"}); }
-          P.jtextW(2.34,1.72,"内力：ひもの張力",{size:10.5,col:COL.inner});
-          P.jtextW(2.34,1.42,"外力：重力だけ（鉛直向き）",{size:10.5,col:"#c0392b"});
+          P.arrowPx(ax,ay,0,26,"#c0392b",2.4,9,"inner");      // T＝mg なので、T と同じ「等しい印」にする
+          P.arrowPx(bx,by,0,26,"#c0392b",2.4,9,"inner");
+          if(!o.snap){ P.mtextW(ax+0.23*sm,ay-22*P.k/P.s,"mg",{col:"#c0392b",size:13,align:"center"});
+            P.mtextW(bx-0.23*sm,by-22*P.k/P.s,"mg",{col:"#c0392b",size:13,align:"center"}); }
+          P.jtextW(2.34,o.snap?1.10:1.72,"内力：ひもの張力",{size:10.5,col:COL.inner});
+          P.jtextW(2.34,o.snap?0.78:1.42,"外力：重力だけ（鉛直向き）",{size:10.5,col:"#c0392b"});
         }
       }
       if(o.cm && !o.figure && !o.snap)
@@ -889,10 +891,10 @@ function SC18(){
        at:(s)=>[4.95, 2.15]},
       {t0:tRel,t1:tRel+tHalf*0.45,col:COL.inner,bub:"B をはなした！外力は重力だけ",
        text:"天井からの力がなくなり、外力は<b>重力（鉛直向き）</b>だけになった。ひもの張力は<b>内力</b>である。したがって<b>水平方向の運動量だけ</b>が保存される（$mv_0$ のまま）。鉛直方向は重力の力積でどんどん増えていく。",
-       at:(s)=>[4.95, 2.15]},
+       at:(s)=>[4.95, 1.75]},
       {t0:tRel+tHalf*0.45,t1:tEnd,bubT1:tRel+tHalf*0.95,col:COL.C,bub:"重心は放物運動",
        text:"重心は<b>水平方向は等速・鉛直方向は自由落下</b>、つまり放物運動をする。2 球はその重心のまわりを<b>等速円運動</b>する。ひもの張力は速度に垂直で仕事をしないので、力学的エネルギーの総和は最初から最後まで<b>一定</b>である。",
-       at:(s)=>[4.95, 2.15]}
+       at:(s)=>[4.95, 3.05]}
     ]
   };
 }
@@ -903,19 +905,20 @@ function SC18(){
 function SC19(){
   const m1=1, m2=5;                       // α 粒子 : 娘核（相対値）
   const v1=3.0, v2=-m1*v1/m2;
-  const Xc=4.50, Yc=1.70, t0=0.18, tEnd=2.05;
+  const Xc=3.90, Yc=1.70, t0=0.18, tEnd=2.05;
+  const SP=0.27;                          // 図の動きの速さの倍率（α 粒子と娘核で共通。速さの比は正しい）
   const d=0.12, R0=0.46, R1=0.16, R2=0.40;
   const Enuc=0.5*m1*v1*v1+0.5*m2*v2*v2;
   const st=(t)=>{
     if(t<t0) return {sp:false, x1:Xc, x2:Xc, v1:0, v2:0};
     const τ=t-t0;
-    return {sp:true, x1:Xc+m2*d+v1*τ, x2:Xc-m1*d+v2*τ, v1, v2, near:τ<0.16};
+    return {sp:true, x1:Xc+m2*d+SP*v1*τ, x2:Xc-m1*d+SP*v2*τ, v1, v2, near:τ<0.16};
   };
   return {
     id:"q9", world:{x0:1.60,x1:7.40,y0:-1.45,y1:3.95}, minPxPerM:54, maxH:320, tEnd,
     totalOffset:false, showVG:true, cmFrame:true,
     eNoteG:"質量欠損のエネルギーは含めない", pUnit:"運動量 p（相対値）", eUnit:"エネルギー E（相対値）",
-    assume:'数値は α 粒子 $m=1.0$、娘核 $M=5.0$（相対値）、α 粒子の速さ $3.0$ として計算。まわりに他の物体はなく、重力の影響は無視できる。',
+    assume:'数値は α 粒子 $m=1.0$、娘核 $M=5.0$（相対値）、α 粒子の速さ $3.0$ として計算。まわりに他の物体はなく、重力の影響は無視できる。図の動きは約 0.3 倍の速さ（2 つとも同じ割合）。',
     slowmo:{label:'崩壊の瞬間', t0:Math.max(0,t0-0.06), t1:t0+0.18, k:0.10},
     snaps:[{label:"(a) 崩壊前（静止）",t:t0-0.05},
            {label:"崩壊の瞬間（内力）",t:t0+0.004},
@@ -938,8 +941,8 @@ function SC19(){
         P.jtextW(s.x1,Yc-R1-0.34,"α 粒子",{size:10.5,col:"#c2700f",align:"center"});
         if(o.labels){ P.mtextW(s.x1,Yc+R1+0.36,"m",{size:14,align:"center",col:COL.A});
           P.mtextW(s.x2,Yc+R2+0.34,"M-m",{size:14,align:"center",col:COL.B}); }
-        vArrow2(P,s.x1+R1,Yc,s.v1,0,24,"v",COL.A);
-        vArrow2(P,s.x2-R2,Yc,s.v2,0,24,"V",COL.B);
+        vArrow2(P,s.x1+R1,Yc,s.v1,0,16,"v",COL.A);
+        vArrow2(P,s.x2-R2,Yc,s.v2,0,16,"V",COL.B);
         if(o.inner!==false && s.near){
           P.arrowPx(s.x1,Yc+0.62, 40,0,COL.iA,2.8,10);
           P.arrowPx(s.x2,Yc+0.62,-40,0,COL.iB,2.8,10);
@@ -1018,7 +1021,7 @@ function SC20(){
     totalOffset:false, showVG:true, cmFrame:true,
     eNoteG:"X 線のエネルギーを含む", pUnit:"運動量 p（相対値）", eUnit:"エネルギー E（相対値）",
     assume:'数値は電子の質量 $m=4.0$、入射 X 線の運動量 $h/\\lambda=3.0$、散乱角 $\\theta=60^\\circ$（光速 $c=1$ とする相対値）として計算。'+
-           '$hc/\\lambda$ をエネルギー、$h/\\lambda$ を運動量、電子の運動エネルギーを $\\tfrac12 mv^2$ とした。結果は $h/\\lambda\\prime=2.11$、$mv=2.67$、$\\varphi=43^\\circ$。',
+           '$hc/\\lambda$ をエネルギー、$h/\\lambda$ を運動量、電子の運動エネルギーを $\\tfrac12 mv^2$ とした。結果は $h/\\lambda^{\\prime}=2.11$、$mv=2.67$、$\\varphi=43^\\circ$。',
     slowmo:{label:'衝突の瞬間', t0:t0-0.10, t1:t0+0.14, k:0.08},
     snaps:[{label:"(a) 衝突前",t:t0-0.30},
            {label:"衝突の瞬間（内力だけ）",t:t0+0.14},
@@ -1091,7 +1094,7 @@ function SC20(){
        text:"X 線（光子）と電子がおよぼし合う力は<b>内力</b>だけで、外からはたらく力はない。したがって<b>運動量はベクトルとして保存</b>される。$x$ 成分・$y$ 成分をそれぞれ式にすると、図の ⓑ ⓒ の 2 式になる。",
        at:(s)=>[2.55, 2.85]},
       {t0:t0+0.40,t1:tEnd,bubT1:t0+0.85,col:COL.C,bub:"エネルギーも保存",
-       text:"X 線のエネルギー $hc/\\lambda$ と電子の運動エネルギーの和も保存される（図の ⓐ 式）。X 線はエネルギーの一部を電子にわたすので、散乱 X 線は<b>波長がのびる</b>（$\\lambda\\prime \\gt \\lambda$）。これがコンプトン効果である。",
+       text:"X 線のエネルギー $hc/\\lambda$ と電子の運動エネルギーの和も保存される（図の ⓐ 式）。X 線はエネルギーの一部を電子にわたすので、散乱 X 線は<b>波長がのびる</b>（$\\lambda^{\\prime} \\gt \\lambda$）。これがコンプトン効果である。",
        at:(s)=>[2.55, 2.85]}
     ]
   };
