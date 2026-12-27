@@ -852,7 +852,7 @@ DEFS['m1-3'] = {
     }
   ],
   mainVars: ['kv', 'phi'],
-  tEnd: function (v) { return m13Orb(v).T; },
+  tEnd: function (v) { return m13Orb(v).T * 2; },      /* 2 周期分を再生する（2026-12-27 千葉さん） */
   rate: function (v) { return m13Orb(v).T / 10; },
   loop: true,
   tFmt: function (t, v) { return tText(v, t); },
@@ -1237,21 +1237,28 @@ DEFS['m1-4'] = {
     {
       /* 天体の顔ぶれが「描画対象」で変わるので、series は custom の中で組み立てる */
       key: 'rt', short: '$r$–$t$ 図', title: '$r$–$t$ 図（それぞれの距離）', open: false,
-      custom: function (v) {
-        var S = m14Set(v), N = 400, T = S.tEnd / 7.5, i;
+      /* ★いまの時刻が入る区切り（T ごと）を描き、点を動かす★（2026-12-27）
+         前は 0〜T だけの止まった絵で、時間を進めても何も変わらなかった。
+         ドラッグ・拡大しているとき（gview）は、見えている範囲の線を描く。 */
+      custom: function (v, s, t) {
+        var S = m14Set(v), N = 400, T = S.tEnd / 7.5, i, k1 = S.tPlot(1), gv = s && s.gview.rt;
+        if (s) t = s.t;      /* 渡される t は tGraph（1 区切りぶん）で頭打ちなので、本当の時刻を使う */
+        var t0 = Math.floor((t || 0) / T + 1e-9) * T, ta = t0, tb = t0 + T;
+        if (gv) { ta = Math.max(0, gv.xmin / k1); tb = Math.max(ta, gv.xmax / k1); }
         var series = S.ids.map(function (id) {
           var p = S.body(id), pts = [];
           for (i = 0; i <= N; i++) {
-            var tt = T * i / N;
+            var tt = ta + (tb - ta) * i / N;
             pts.push([S.tPlot(tt), planetXY(p, tt).r]);
           }
           return { color: p.col, name: p.name, width: 1.8, pts: pts };
         });
         var last = S.body(S.ids[S.ids.length - 1]);
         return {
-          xmin: 0, xmax: S.tPlot(T), ymin: 0, ymax: last.a * 1.12,
+          xmin: S.tPlot(t0), xmax: S.tPlot(t0 + T), ymin: 0, ymax: last.a * 1.12,
           xlabel: S.tPlotLab, ylabel: 'r [' + S.uL + ']',
-          legend: true, series: series
+          legend: true, legendY: 50, series: series,      /* 凡例は、いちばん外の天体の線の下（線と点をかくさない） */
+          cursors: S.ids.map(function (id) { var p = S.body(id); return { color: p.col, x: S.tPlot(t || 0), y: planetXY(p, t || 0).r }; })
         };
       }
     }

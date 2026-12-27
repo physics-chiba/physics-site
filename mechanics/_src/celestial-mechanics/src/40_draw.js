@@ -995,8 +995,8 @@ function plot(cv, spec) {
     spec.legend.forEach(function (lg) { lw0 = Math.max(lw0, ctx.measureText(lg.name).width); });
     ctx.restore();
     lgBox = {
-      x: pad.l + gw - lw0 - 26, y: pad.t + 8, w: lw0,
-      bot: pad.t + 8 + spec.legend.length * 13 - 4
+      x: pad.l + gw - lw0 - 26, y: spec.legendY || pad.t + 8, w: lw0,
+      bot: (spec.legendY || pad.t + 8) + spec.legend.length * 13 - 4
     };
   }
 

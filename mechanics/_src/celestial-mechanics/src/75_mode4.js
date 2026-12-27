@@ -1132,7 +1132,7 @@ DEFS['m4-4'] = {
       key: 'uni', short: '$a$–$t$ 図（宇宙の大きさ）', open: true, H: 250,
       title: '$a$–$t$ 図（宇宙の大きさ）　※ 投げ上げたボールの $y$–$t$ 図とそっくり',
       when: function (v) { return v.topic === 3; },
-      custom: function (v) {
+      custom: function (v, s, t) {
         var tH = P.m44.tH();
         function curve(Om, tmax) {
           var i, pts = [];
@@ -1144,8 +1144,10 @@ DEFS['m4-4'] = {
         }
         var teNow = DEFS['m4-4'].tEnd(v);
         var tmax = Math.max(teNow, 1200);
+        /* 閉じた宇宙（Ω>1）は、いちばん大きいとき a = Ω/(Ω−1)。点が枠の上に出ないように軸をとる */
+        var ymax = Math.max(3.2, v.om > 1.000001 ? v.om / (v.om - 1) * 1.35 : 0);      /* 1.35：てっぺんが右上の凡例にかくれない */
         return {
-          xmin: 0, xmax: tmax, ymin: 0, ymax: 3.2,
+          xmin: 0, xmax: tmax, ymin: 0, ymax: ymax,
           xlabel: 't [億年]', ylabel: 'a（いまの宇宙を1とした大きさ）', legend: true,
           series: [
             { color: COL.hyper, width: 2.0, dash: [5, 4], pts: curve(0.3, tmax), name: 'Ω=0.3（E>0 永遠に膨張）' },
@@ -1153,7 +1155,7 @@ DEFS['m4-4'] = {
             { color: COL.bound, width: 2.6, pts: curve(v.om, tmax), name: 'いまの Ω=' + fmt(v.om, 2) }
           ],
           cursors: [{
-            color: COL.vel, x: 0, y: 1, r: 5, name: '', lx: 0, ly: 0, align: 'left'
+            color: COL.bound, x: t || 0, y: P.m44.aOf(v.om, (t || 0) / tH), r: 5      /* いまの時刻。前は (0, 1) に止まっていた */
           }]
         };
       },
