@@ -7088,7 +7088,11 @@ var M2S4 = {
   fork: 440, Q: 200, TMAX: 60   /* 時間バーの最大（22 回目。60 s で止まる） */
 };
 function m2s4F0(L) { return Math.sqrt(M2S4.g / L) / TAU; }
-function m2s4Near(s, L) { return Math.abs(m2s4F0(L) - s.v.fp) < 0.03; }   /* 共振する振り子：固有振動数が手の振動数に近いもの（図の色と右の説明で同じ判定） */
+/* 共振する振り子：固有振動数が手の振動数にいちばん近い長さのもの（差 0.03 Hz 未満）。C と F は近いが、片方だけにする（2026-12-27 千葉さん）。同じ長さの B・E は両方。図の色と右の説明で同じ判定 */
+function m2s4Near(s, L) {
+  var d = function (l) { return Math.abs(m2s4F0(l) - s.v.fp); }, dm = Math.min.apply(null, M2S4.P.map(function (p) { return d(p[1]); }));
+  return d(L) < 0.03 && d(L) - dm < 1e-9;
+}
 function m2s4Reset(s) { m2s4ResetP(s); m2s4ResetF(s); }
 function m2s4ResetP(s) { s.pd = M2S4.P.map(function () { return { th: 0, w: 0 }; }); s.tp = 0; s.stg = s.stg || [{}, {}]; s.stg[0] = { on: false, slow: false, t: 0 }; }
 function m2s4ResetF(s) { s.fk = { aL: 0, aR: 0, hit: false, mute: false }; s.stg = s.stg || [{}, {}]; s.stg[1] = { on: false, slow: false, t: 0 }; }
@@ -7305,7 +7309,7 @@ function drawM2S4F(s, ctx, W, H) {
 function m2s4Info(s) {
   if (!s.info1) return;
   var best = M2S4.P.map(function (p) { return [p[0], m2s4F0(p[1])]; }).filter(function (q, i) { return m2s4Near(s, M2S4.P[i][1]); });
-  var h1 = '<p>いまの $f$ に固有振動数が近い振り子：<b>' + (best.length ? best.map(function (q) { return q[0]; }).join('・') : 'なし') + '</b></p><p class="sub">揺れは少しずつ育つので、数秒〜十数秒待とう。B と E は同じ長さ。</p>';
+  var h1 = '<p>いまの $f$ に固有振動数がいちばん近い振り子：<b>' + (best.length ? best.map(function (q) { return q[0]; }).join('・') : 'なし') + '</b></p><p class="sub">揺れは少しずつ育つので、数秒〜十数秒待とう。B と E は同じ長さ。</p>';
   if (s.info1._h !== h1) { s.info1._h = h1; s.info1.innerHTML = mathify(h1); }
   var R = m2s4R(s), h2 = '<p>440 Hz のおんさが共鳴する大きさ（いちばん大きいときを 100 % とする）：<b>' + Math.round(R * 100) + ' %</b></p><p class="sub">振動数が同じ（440 Hz）ときだけ大きく共鳴する。たたいたおんさを手で押さえても、共鳴した 440 Hz のおんさは鳴り続ける。</p>';
   if (s.info2._h !== h2) { s.info2._h = h2; s.info2.innerHTML = mathify(h2); }
