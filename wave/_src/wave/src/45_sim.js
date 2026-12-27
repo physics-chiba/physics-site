@@ -550,7 +550,7 @@ Sim.prototype.draw = function () {
     if (String(this.tsl.max) !== String(te)) this.tsl.max = String(te);
     this.tsl.value = String(this.t);
     this.tsl.style.setProperty('--p', (this.t / te * 100).toFixed(2) + '%');
-    var tv = this.def.tFmt ? this.def.tFmt(this.t) : fmt(this.t, 1) + ' s';   /* def.tFmt：時刻の書き方（②-8 は「分」） */ if (this.tval.textContent !== tv) this.tval.textContent = tv;   /* 小数点以下 1 けた（2026-10-16 千葉さん） */
+    var tv = this.def.tFmt ? this.def.tFmt(this.t, this) : fmt(this.t, 1) + ' s';   /* def.tFmt：時刻の書き方（②-8 は「分」） */ if (this.tval.textContent !== tv) this.tval.textContent = tv;   /* 小数点以下 1 けた（2026-10-16 千葉さん） */
     if (this.def.tInfo) { var ti = this.def.tInfo(this); if (this.tinfo.innerHTML !== ti) this.tinfo.innerHTML = ti; }
     if (this.def.tInfoNum) this.setRoll(this.def.tInfoNum(this));
     this.syncSliders();
@@ -572,16 +572,18 @@ Sim.prototype.renderRight = function () {
 };
 
 /* ---------- アニメの心臓（同時に動くのは 1 つだけ） ---------- */
-var _loopOn = false, _lastTs = 0;
+var _loopOn = false, _lastTs = 0, _ema = 16, _slowN = 0, _cap = 2;      /* _ema：1 コマの時間のならし平均〔ms〕、_cap：この PC で再生中に使う細かさ */
 function startLoop() {
-  if (_loopOn) return; _loopOn = true; _lastTs = 0;
+  if (_loopOn) return; _loopOn = true; _lastTs = 0; _slowN = 0; _ema = 16;
   requestAnimationFrame(loop);
 }
 function loop(ts) {
-  var dt = _lastTs ? Math.min(0.05, (ts - _lastTs) / 1000) : 0; _lastTs = ts;
+  var raw = _lastTs ? ts - _lastTs : 0, dt = Math.min(0.1, raw / 1000); _lastTs = ts;
+  if (raw > 0 && raw < 400) { _ema += (raw - _ema) * 0.12; if (_ema > 26) { if (++_slowN > 10 && _cap > 1) { _cap = _cap > 1.5 ? 1.5 : _cap > 1.25 ? 1.25 : 1; _slowN = 0; _ema = 20; } } else _slowN = 0; }
+  DPR_CAP = _cap;
   var any = false;
-  SIMS.forEach(function (s) { if (s.playing) { any = true; s.step(dt); } });
-  if (any) requestAnimationFrame(loop); else _loopOn = false;
+  SIMS.forEach(function (s) { if (s.playing) { any = true; s._ran = true; s.step(dt); } });
+  if (any) requestAnimationFrame(loop); else { _loopOn = false; DPR_CAP = 2; if (_cap < 2) SIMS.forEach(function (s) { if (s._ran) s.draw(); }); SIMS.forEach(function (s) { s._ran = false; }); }
 }
 window.addEventListener('resize', function () {
   clearTimeout(window.__rz); window.__rz = setTimeout(function () {

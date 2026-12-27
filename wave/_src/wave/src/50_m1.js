@@ -13,6 +13,7 @@ var M1 = {
 /* =====================================================================
    ①-1 物理本編の波動分野とは：同じ波を 1 次元・2 次元・3 次元で同時に描く
    ===================================================================== */
+var M1EL = 38;                                       /* 立体の最初の向き：オレンジの線が横一直線の正面から、この角だけ見下ろす（2026-12-27 千葉さん） */
 var M1S0_NAMES = ['1 次元（ひも）', '2 次元（水面を上から）', '3 次元（水面を立体で）'];
 DEFS.m1s0 = {
   id: 'm1s0', mode: 'mode1', num: 1,
@@ -20,7 +21,7 @@ DEFS.m1s0 = {
   /* 文は千葉さんの指定（2026-12-27）。右（せまい画面では下）に同位相・逆位相のスイッチを置く */
   desc: '<span class="dtx">物理本編の波動分野は、物理基礎の波動を特に 2 次元に拡張していきます。その結果、波同士の重なり合いは平面的な模様を描き、私たちがよく目にする干渉や屈折、反射現象が起こることが、全て説明できます。<br>最重要なのが「<b>位相（タイミング）</b>」の考え方です。<span class="todo"><span class="onw">右</span><span class="onn">下</span>のスイッチをクリックして。</span></span>',
   strobe: false, baseRate: 0.1,
-  init: function (s) { s.cam = { az: -35, el: 32 }; s.phS = false; s.phO = false; },
+  init: function (s) { s.cam = { az: 0, el: M1EL }; s.phS = false; s.phO = false; },
   tEnd: function () { return M1.s0.tEnd; },
   tFmt: function (t) { return fmt(t, 2) + ' s'; },
   height: function () { return 8; },
@@ -41,13 +42,13 @@ DEFS.m1s0 = {
     /* 3 次元の図の下の余白：真上からの視点に変える（2026-12-27 千葉さん）。もう一度押すと斜め上からにもどる */
     var b3 = s.pcv[2].parentNode; b3.classList.add('hasflat'); s.nm3 = b3.querySelector('.triname');
     s.bTop = el('button', 'b flatb'); s.bTop.type = 'button'; b3.appendChild(s.bTop);
-    s.bTop.addEventListener('click', function () { var top = m1s0Top(s); s.cam.az = top ? -35 : 0; s.cam.el = top ? 32 : 90; s.draw(); }); m1s0TopLabel(s);
+    s.bTop.addEventListener('click', function () { var top = m1s0Top(s); s.cam.az = 0; s.cam.el = top ? M1EL : 90; s.draw(); }); m1s0TopLabel(s);
     /* 説明の文の右：同位相・逆位相の点のスイッチ */
     var ds = s.L.closest('.sec').querySelector('.secdesc'); ds.classList.add('withsw'); s.phBox = el('div', 'phsw'); ds.appendChild(s.phBox);
     phaseSw(s, s.phBox, '波源と同位相の点', '波源と逆位相の点');
     s.phBox.appendChild(el('p', 'phnote', '同位相：● と実線　逆位相：○ と破線<br>うすい印：まだ波が届いていない所'));
   },
-  onDefaults: function (s) { s.cam.az = -35; s.cam.el = 32; s.flat = false; m1s0Flat(s); s.swSync(); },
+  onDefaults: function (s) { s.cam.az = 0; s.cam.el = M1EL; s.flat = false; m1s0Flat(s); s.swSync(); },
   draw: function (s) { drawM1S0(s); }
 };
 function m1s0Flat(s) {
@@ -101,13 +102,14 @@ function drawM1S0(s) {
   phaseR(s, lam, cx / P).forEach(function (p) { [-1, 1].forEach(function (g) { glowDot(ctx, cx + g * p.r * P, cy - y(p.r) * a, p.opp, p.r <= q.v * t); }); });
   srcDot(ctx, cx, cy - y(0) * a);
   label(ctx, '波源', cx, cy + a + 16, { size: 12, bold: true });
+  [-1, 1].forEach(function (d) { goTag(ctx, cx + d * w / 4, cy - a - 22, d, w < 300 ? 11 : 13); });
   };
   rope(s.pcv[0], hs[0]);
   /* 2 次元：上から。まわりに余白（下の余白にボタン） */
   {
     var mx = narrow ? 22 : 30, mt = 24, mb = 54, wh = hs[1] - mt - mb;
     ctx = prep(s.pcv[1], w, hs[1]); ctx.fillStyle = '#fbfaf7'; ctx.fillRect(0, 0, w, hs[1]); cy = mt + wh / 2;
-    waterField(ctx, mx, mt, w - 2 * mx, wh, function (i, j) { return y(Math.hypot(i + mx - cx, j - wh / 2) / P); });
+    waterRadial(ctx, mx, mt, w - 2 * mx, wh, cx - mx, wh / 2, function (r) { return y(r / P); });
     ctx.save(); ctx.strokeStyle = WCOL.cut; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(mx, cy); ctx.lineTo(w - mx, cy); ctx.stroke(); ctx.restore();
     ctx.save(); ctx.beginPath(); ctx.rect(mx, mt, w - 2 * mx, wh); ctx.clip();
     phaseR(s, lam, Math.hypot(cx, wh) / P).forEach(function (p) { var c = []; for (var k = 0; k <= 120; k++) c.push({ x: cx + p.r * P * Math.cos(k / 120 * TAU), y: cy + p.r * P * Math.sin(k / 120 * TAU) }); glowLine(ctx, c, p.opp, p.r <= q.v * t); });
@@ -124,7 +126,7 @@ function drawM1S0(s) {
   ctx.fillStyle = '#fbfaf7'; ctx.fillRect(0, 0, w, hs[2]);
   var R = 5, Lz = 0.42, pj0 = mkProj(s.cam.az, s.cam.el, 1, 0, 0), S = fitScale(pj0, R, R, Lz, w, hs[2] - 42, 12), pj = mkProj(s.cam.az, s.cam.el, S.S, S.cx, S.cy);
   var Pj = function (x, yy, z) { return pj.p([x, yy, z * Lz]); }, mob = window.innerWidth <= 760;
-  meshSurf(ctx, { x0: -R, x1: R, y0: -R, y1: R, nx: mob ? 46 : 70, ny: mob ? 36 : 56, f: function (x, yy) { return y(Math.hypot(x, yy)); }, P: Pj, alpha: meshAlpha(s.cam.el), w: 0.8 });
+  meshSurf(ctx, { x0: -R, x1: R, y0: -R, y1: R, nx: mob ? 40 : 54, ny: mob ? 32 : 44, f: function (x, yy) { return y(Math.hypot(x, yy)); }, P: Pj, alpha: meshAlpha(s.cam.el), w: 0.8 });
   var cut = []; for (var i = 0; i <= 200; i++) { var x = -R + 2 * R * i / 200; cut.push(Pj(x, 0, y(Math.abs(x)))); }
   polyLine(ctx, cut, WCOL.cut, 3);
   phaseR(s, lam, R * Math.SQRT2 - 0.01).forEach(function (p) {
@@ -151,7 +153,7 @@ function fitScale(pj0, X, Y, Z, w, h, mg) {
 }
 function plotF(ctx, f, x0, x1, Y, col, w) {
   ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.beginPath();
-  for (var x = x0; x <= x1; x += 1.5) { if (x === x0) ctx.moveTo(x, Y(f(x))); else ctx.lineTo(x, Y(f(x))); }
+  for (var x = x0; x < x1; x += 2.5) { if (x === x0) ctx.moveTo(x, Y(f(x))); else ctx.lineTo(x, Y(f(x))); } ctx.lineTo(x1, Y(f(x1)));
   ctx.stroke(); ctx.restore();
 }
 
@@ -369,9 +371,7 @@ function drawM1S1(s, ctx, W, H) {
   starShape(ctx, xp, yp, rf ? 7 : 10, '#e07b18'); label(ctx, 'P', xp + 13, yp - 12, { size: 14, bold: true, color: WCOL.B });
   /* 波源から P までの距離 x */
   if (q.x > 0.15) dimH(ctx, g.x0, xp, base, '#14171c', 'x', {});
-  if (s.kind !== 'pos') {                                   /* 波の進む向き（図の右下） */
-    var ay = H - 13, ax = W - 74, neg = s.kind === 'neg'; label(ctx, '波の進む向き', ax - 8, ay, { size: 11, color: COL.vel, align: 'right' }); arrow(ctx, neg ? ax + 54 : ax, ay, neg ? ax : ax + 54, ay, 'vel', COL.vel);
-  }
+  goTag(ctx, (g.x0 + g.x1) / 2, Math.max(16, g.cy - g.amp - (g.small ? 74 : 86)), s.kind === 'neg' ? -1 : 1, g.small ? 12 : 13.5);      /* 波形の上（吹き出しの上） */
   if (!s.stp) return;                           /* 吹き出しは、右の「式を組み立てる」で進んだ所まで */
   var sz = W < 400 ? 10.5 : g.small ? 12 : 13, top = g.cy - g.amp - 12;
   /* 吹き出し：① は左の上、② は下、③ は P の上（① とぶつからない位置に寄せる） */

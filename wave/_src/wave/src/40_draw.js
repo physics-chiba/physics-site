@@ -24,10 +24,12 @@ var COL = {
 
 var CVW = 0, CVH = 0, CVID = '';
 /* canvas を高解像度で用意して ctx を返す（論理サイズ w×h で描ける） */
+/* 図の細かさの上限。動きがおそい PC では、再生中だけ loop() が下げる（止まると 2 にもどして描き直す） */
+var DPR_CAP = 2;
 function prep(cv, w, h) {
   CVW = w; CVH = h; CVID = cv.id || '';
   _fArrows.length = 0;
-  var dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));   /* 画面の解像度に合わせる（ふつうの画面で 1.5 倍に描くと重い） */
+  var dpr = Math.min(DPR_CAP, Math.max(1, window.devicePixelRatio || 1));   /* 画面の解像度に合わせる（ふつうの画面で 1.5 倍に描くと重い） */
   var W2 = Math.round(w * dpr), H2 = Math.round(h * dpr);
   if (cv.width !== W2 || cv.height !== H2) { cv.width = W2; cv.height = H2; }
   cv.style.height = h + 'px';

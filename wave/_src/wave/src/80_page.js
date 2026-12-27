@@ -5,19 +5,19 @@
    ========================================================================= */
 'use strict';
 var MODES = [
-  { id: 'mode1', name: '波の式', secs: ['m1s0', 'm1s1', 'm1s2', 'm1s3', 'm1s4'], rotSwitch: false,
+  { id: 'mode1', name: '正弦波の式', eq: '$y=A\\sin\\left\\{2\\pi\\left(\\dfrac{t}{T}-\\dfrac{x}{\\lambda}\\right)+\\phi\\right\\}$', secs: ['m1s0', 'm1s1', 'm1s2', 'm1s3', 'm1s4'], rotSwitch: false,
     en: 'The Wave Equation',
     lead: '波は、波源の振動が次々とまわりに伝わる現象である。波源が単振動をするとき、離れた点は少し<b>遅れて</b>同じ振動をする。この「遅れ」を式に入れると、位置 $x$ と時刻 $t$ の変位 $y$ を表す<b>波の式</b>ができる。式を組み立て、図と行き来し、最後は式だけから波のようすを読み取ろう。' },
   { id: 'mode2', name: '波の重なり合い（干渉）', short: '干渉', secs: ['m2s1', 'm2s2'], rotSwitch: false,
     en: 'Interference',
     lead: '2 つの波源から出た波が水面で重なると、強めあう所と弱めあう所が決まった模様をつくる。' },
-  { id: 'mode3', name: '波の進み方（透過・反射・屈折）', short: '反射・屈折', secs: [], rotSwitch: false,
+  { id: 'mode3', name: '波の進み方（透過・反射・屈折）', short: '反射・屈折', secs: ['m3s1', 'm3s2', 'm3s3'], rotSwitch: false,
     en: 'Reflection and Refraction',
     lead: '平面に広がる波が、壁や、波の速さが変わる境界に当たったときの進み方を調べる。' },
-  { id: 'mode4', name: 'ホイヘンスの原理と回折', short: 'ホイヘンス・回折', secs: [], rotSwitch: false,
+  { id: 'mode4', name: 'ホイヘンスの原理と回折', short: 'ホイヘンス・回折', secs: ['m4s1', 'm4s2', 'm4s3', 'm4s4'], rotSwitch: false,
     en: 'Huygens’ Principle',
     lead: '波面の各点から出る素元波を使って、波の進み方・反射・屈折・回折をひとつながりに説明する。' },
-  { id: 'mode5', name: 'ドップラー効果', short: 'ドップラー効果', secs: [], rotSwitch: false,
+  { id: 'mode5', name: 'ドップラー効果', short: 'ドップラー効果', secs: ['m5s1', 'm5s2'], rotSwitch: false,
     en: 'The Doppler Effect',
     lead: '波源や観測者が動くと、観測される振動数が変わる。音だけでなく、すべての波で起こることを水面波で見る。' }
 ];
@@ -54,9 +54,9 @@ function buildPage() {
         '<span class="stagectl" role="group" aria-label="アニメの操作"><button type="button" class="slow" aria-pressed="false" title="ゆっくり再生">🐢 スロー</button><button type="button" class="pp" aria-label="一時停止"><i></i></button></span></figcaption>' +
       '</figure>' +
       '<ol class="ideas">' +
-        '<li><a href="#1-2"><span class="in" aria-label="①"><b>1</b></span><span class="ie">$y=A\\sin2\\pi\\left(\\dfrac{t}{T}-\\dfrac{x}{\\lambda}\\right)$</span><span class="ij">波源の振動が $x/v$ 遅れて伝わる</span><span class="ia" aria-hidden="true">→</span></a></li>' +
+        '<li><a href="#1-2"><span class="in" aria-label="①"><b>1</b></span><span class="ie">$y=A\\sin\\left\\{2\\pi\\left(\\dfrac{t}{T}-\\dfrac{x}{\\lambda}\\right)+\\phi\\right\\}$</span><span class="ij">波源の振動が $x/v$ 遅れて伝わる</span><span class="ia" aria-hidden="true">→</span></a></li>' +
         '<li><a href="#2-2"><span class="in" aria-label="②"><b>2</b></span><span class="ie"><span class="iew">経路差</span> $|l_1-l_2|=m\\lambda$</span><span class="ij">2 つの波源からの波が強めあう点</span><span class="ia" aria-hidden="true">→</span></a></li>' +
-        '<li><a href="#3-3"><span class="in" aria-label="③"><b>3</b></span><span class="ie">$\\dfrac{\\sin i}{\\sin r}=\\dfrac{v_1}{v_2}=\\dfrac{\\lambda_1}{\\lambda_2}$</span><span class="ij">波の速さが変わると、折れて進む</span><span class="ia" aria-hidden="true">→</span></a></li>' +
+        '<li><a href="#3-3"><span class="in" aria-label="③"><b>3</b></span><span class="ie">$\\dfrac{\\sin i}{\\sin r}=\\dfrac{v_1}{v_2}=\\dfrac{\\lambda_1}{\\lambda_2}=n_{12}$</span><span class="ij">波の速さが変わると、折れて進む</span><span class="ia" aria-hidden="true">→</span></a></li>' +
       '</ol>' +
     '</div>';
   document.getElementById('tabs').innerHTML = '<div class="tabs-in"><div class="navsite"><a class="navhome" href="' + SITE_HOME + '" aria-label="ホーム（楽楽高校物理のトップページ）" title="ホーム（楽楽高校物理のトップページ）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.8 12 4l8.5 6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></a><button class="navpages" id="bPages" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="siteDrawer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor" opacity=".55"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor" opacity=".55"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor"/></svg><span>ページ一覧</span></button></div>' +
@@ -66,7 +66,7 @@ function buildPage() {
   MODES.forEach(function (m, i) {
     h += '<section class="mode" id="' + m.id + '">' +
       '<header class="modehead"><div class="mh-num" aria-hidden="true"><span>' + (i + 1) + '</span></div><div class="mh-body"><p class="mh-en">Chapter ' + String(i + 1).padStart(2, '0') + ' — ' + m.en + '</p>' +
-      '<h2><span class="mh-c">' + CIRC[i] + '</span>' + m.name + '</h2><p class="mh-lead">' + m.lead + '</p></div></header>' +
+      '<h2><span class="mh-c">' + CIRC[i] + '</span>' + m.name + (m.eq ? '<span class="mh-eq">' + m.eq + '</span>' : '') + '</h2><p class="mh-lead">' + m.lead + '</p></div></header>' +
       (m.secs.filter(function (sid) { return DEFS[sid]; }).length < 2 ? '' :          /* セクションが 1 つだけのモード（①）は、セクションへのリンクを出さない（2026-10-12 千葉さん） */
       '<div class="seclinks">' + m.secs.filter(function (sid) { return DEFS[sid]; }).map(function (sid) {
         return '<a href="#' + (i + 1) + '-' + DEFS[sid].num + '" data-toc="' + sid + '">' + CIRC[i] + '-' + DEFS[sid].num + '　' + (DEFS[sid].short || DEFS[sid].title) + '</a>'; }).join('') + '</div>') +

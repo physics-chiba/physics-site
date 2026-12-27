@@ -36,11 +36,21 @@ function dimV(ctx, x, y1, y2, col, name, side) {
   return sym(ctx, name, x + (side || 1) * 11, (a + b) / 2, { size: 15, color: col });
 }
 /* 媒質の点（玉） */
+/* 「→ 波の進む向き」：青い矢印と言葉。(x, y) は全体の中央、dir：1 は右向き、−1 は左向き */
+function goTag(ctx, x, y, dir, sz) {
+  sz = sz || 13; ctx.save(); ctx.font = '700 ' + sz + 'px ' + FONT; var w = ctx.measureText('波の進む向き').width, a = sz * 2.6, l = x - (a + 7 + w) / 2; ctx.restore();
+  arrow(ctx, dir > 0 ? l : l + a, y, dir > 0 ? l + a : l, y, 'vel', COL.vel); label(ctx, '波の進む向き', l + a + 7, y, { size: sz, bold: true, color: COL.vel, align: 'left' });
+}
+/* 小さな玉。1 度だけ描いた絵を覚えて、はりつける（毎コマ 100 個ものグラデーションを作ると重い。2026-12-27） */
+var _bead = {};
 function bead(ctx, x, y, r, col) {
-  ctx.save(); var gr = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r);
-  gr.addColorStop(0, '#ffffff'); gr.addColorStop(.35, col); gr.addColorStop(1, col);
-  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
-  ctx.strokeStyle = 'rgba(20,23,28,.35)'; ctx.lineWidth = 0.8; ctx.stroke(); ctx.restore();
+  var k = r + col, c = _bead[k], q = 3, R = Math.ceil(r + 1.5);
+  if (!c) {
+    c = _bead[k] = document.createElement('canvas'); c.width = c.height = 2 * R * q; var g = c.getContext('2d'); g.scale(q, q); g.translate(R, R);
+    var gr = g.createRadialGradient(-r * .35, -r * .4, r * .1, 0, 0, r); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.35, col); gr.addColorStop(1, col);
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.strokeStyle = 'rgba(20,23,28,.35)'; g.lineWidth = 0.8; g.stroke();
+  }
+  ctx.drawImage(c, x - R, y - R, 2 * R, 2 * R);
 }
 /* 山の位置 */
 function crestsOf(f, x0, x1, dx, amin) {

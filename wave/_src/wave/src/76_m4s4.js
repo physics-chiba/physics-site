@@ -1,0 +1,97 @@
+/* ===== 76_m4s4.js ===== */
+/* =========================================================================
+   76_m4s4.js … ④-4 透過・反射・屈折・回折の小学生の隊列による理解（2026-12-27 千葉さん）
+   手をつないだ小学生の横一列＝波面、列と列の間＝波長、進む速さ＝波の速さ。スライダーはなし。4 つの図を同時に動かす
+   ・長さは、列の幅 270 px のときの px。v1（砂浜）と v2（海）、列が出る間かく T は、4 つの図で共通
+   ・1 人ずつ、波の射線にそって動かす（列の形は計算の結果として曲がる。曲げる細工はしない）
+   ========================================================================= */
+'use strict';
+var M44 = { v1: 42, n: Math.SQRT2, T: 1.25, W: 270, H: 350, tEnd: 30, i: 45 * RAD, i2: 40 * RAD, bd: { t: 165, r: 292, f: 150, d: 150 } };      /* bd：境界・壁の高さ。i：屈折の入射角（屈折角は 30°）、i2：反射の入射角 */
+var M44K = [
+  { k: 't', name: '透過', cap: '海に入ると遅くなる。前の列から順に遅くなるので、列と列の間がつまる。<b>波長が短くなる</b>。' },
+  { k: 'r', name: '反射', cap: '壁に着いた人から順に、はね返る。列は、来たときと<b>同じ角</b>でもどっていく。' },
+  { k: 'f', name: '屈折', cap: '先に海に入った人から遅くなる。まだ砂浜にいる人は速いので、<b>列が折れ曲がる</b>。' },
+  { k: 'd', name: '回折', cap: 'すき間を通りぬけた人たちは、横にも広がっていく。<b>壁の後ろ側にも回りこむ</b>。' }
+];
+DEFS.m4s4 = {
+  id: 'm4s4', mode: 'mode4', num: 4,
+  title: '透過・反射・屈折・回折の小学生の隊列による理解', short: '小学生の隊列による理解',
+  desc: '小学生が手をつないで横一列になり、何列も続けて歩いていく。<b>1 つの列が波面</b>、<b>列と列の間が波長</b>と考えよう。<span class="todo">スタートを押して、4 つの場面で列がどう変わるか見くらべよう。</span>',
+  noReal: true, strobe: false, baseRate: 1,
+  tEnd: function () { return M44.tEnd; },
+  tFmt: function (t) { return fmt(t, 1) + ' s'; },
+  height: function () { return 8; },
+  afterBuild: function (s) {
+    document.getElementById('m4s4').classList.add('wide1'); s.cv.style.display = 'none'; s.cw.classList.add('bare');
+    s.tri = el('div', 'tri4'); s.cw.appendChild(s.tri);
+    s.pcv = M44K.map(function (q) { var b = el('div', 'tribox'); b.appendChild(el('p', 'triname', q.name)); var c = el('canvas'); c.setAttribute('aria-label', q.name + '：小学生の隊列が進む様子'); b.appendChild(c); b.appendChild(el('p', 'tricap', mathify(q.cap))); s.tri.appendChild(b); return c; });
+    s.L.querySelector('.playbar').appendChild(s.bDef); s.row1b.hidden = true;
+  },
+  draw: function (s) { if (s.pcv) M44K.forEach(function (q, n) { drawM44(s, n, q.k); }); }
+};
+/* 隊列の中の 1 人の位置。kind、横の番号 j、歩き始めてからの時間 τ → { x, y, sea, back（うしろ向き）, a（うすさ）, th } */
+var M44J = { t: [-54, -18, 18, 54], r: [-45, -15, 15, 45], f: [-68, -34, 0, 34, 68], d: [-120, -96, -72, -48, -24, 0, 24, 48, 72, 96, 120] };
+function m44Pos(kind, j, tau) {
+  var q = M44, D = q.v1 * tau, B = q.bd[kind], p = M44J[kind][j], cx = q.W / 2, z, i, x;
+  if (kind === 't') { z = D - B; return { x: cx - 22 + p, y: z < 0 ? D : B + z / q.n, sea: z > 0 }; }
+  if (kind === 'd') { z = D - B; if (z < 0) return { x: cx + p, y: D }; if (Math.abs(p) > 50) return { x: cx + p, y: B - 9, a: Math.max(0, 1 - z / 14) }; var th = p / 48 * 72 * RAD; return { x: cx + p + z * Math.sin(th), y: B + z * Math.cos(th), th: th }; }
+  i = kind === 'r' ? q.i2 : q.i; x = p / Math.cos(i); var c0 = cx + (kind === 'r' ? 0 : -8), s0 = B / Math.cos(i) - (kind === 'r' ? 165 : 10); z = D - s0 - x * Math.sin(i);      /* z：壁・境界に着いてからの道のり */
+  if (z < 0) return { x: c0 + x + z * Math.sin(i), y: B + z * Math.cos(i) };
+  if (kind === 'r') return { x: c0 + x + z * Math.sin(i), y: B - z * Math.cos(i), back: true };
+  var r = Math.asin(Math.sin(i) / q.n); return { x: c0 + x + z / q.n * Math.sin(r), y: B + z / q.n * Math.cos(r), sea: true };
+}
+/* 小学生 1 人（紅白帽・体操服）。覚えておいた絵をはる。(x, y)：足もと */
+var _kid = {};
+function m44Kid(ctx, x, y, cap, o, step, k) {
+  var key = [cap, !!o.sea, !!o.back, step].join(), c = _kid[key], Q = 4, w = 26, h = 40;
+  if (!c) {
+    c = _kid[key] = document.createElement('canvas'); c.width = w * Q; c.height = h * Q; var g = c.getContext('2d'); g.scale(Q, Q); g.translate(w / 2, h - 5); g.lineJoin = g.lineCap = 'round'; g.strokeStyle = '#3b2a1c'; g.lineWidth = 0.9;
+    var sk = '#f7cfa6', box = function (col, x, y, w, h, r) { g.fillStyle = col; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); g.stroke(); }, st = step ? 1 : -1;
+    if (!o.sea) { [[-2.7, st], [2.7, -st]].forEach(function (l) { box(sk, l[0] - 1.6, -7, 3.2, 6 + l[1] * 1.3, 1.2); box('#fff', l[0] - 2.2, -2.2 + l[1] * 1.3, 4.4, 2.8, 1.2); }); }
+    box('#24427a', -5.2, -11, 10.4, 5.2, 1.6); box('#fff', -5.4, -18.5, 10.8, 8.6, 2.6);
+    g.fillStyle = sk; g.beginPath(); g.arc(0, -24, 6.6, 0, TAU); g.fill(); g.stroke();
+    if (o.back) { g.fillStyle = '#4a3020'; g.beginPath(); g.arc(0, -24, 6.4, -0.1, Math.PI + 0.1); g.fill(); }
+    else { g.fillStyle = '#2b1d14'; [-2.4, 2.4].forEach(function (e) { g.beginPath(); g.arc(e, -23.2, 0.95, 0, TAU); g.fill(); }); g.fillStyle = 'rgba(240,120,110,.55)'; [-4.2, 4.2].forEach(function (e) { g.beginPath(); g.arc(e, -21.3, 1.3, 0, TAU); g.fill(); }); g.beginPath(); g.arc(0, -21.6, 1.5, 0.2, Math.PI - 0.2); g.stroke(); }
+    g.fillStyle = cap; g.beginPath(); g.arc(0, -25.2, 7, Math.PI, TAU); g.closePath(); g.fill(); g.stroke(); if (!o.back) { g.beginPath(); g.ellipse(0, -25.2, 7.6, 1.7, 0, 0, TAU); g.fill(); g.stroke(); }
+    if (o.sea) { g.strokeStyle = 'rgba(255,255,255,.95)'; g.fillStyle = 'rgba(120,190,232,.75)'; g.lineWidth = 1.3; g.beginPath(); g.ellipse(0, -5.6, 8.6, 3, 0, 0, TAU); g.fill(); g.stroke(); }
+  }
+  ctx.drawImage(c, x - w / 2 * k, y - (h - 5) * k, w * k, h * k);
+}
+function drawM44(s, n, kind) {
+  var w = Math.max(120, Math.floor(s.pcv[n].parentNode.clientWidth)), k = w / M44.W, h = Math.round(M44.H * k), ctx = prep(s.pcv[n], w, h), B = M44.bd[kind], t = s.t, m, j, q = M44, kk = w < 200 ? 1.12 : 1, KS = kk * (kind === 'd' ? 0.84 : 1), L = [], js = M44J[kind];
+  ctx.save(); ctx.scale(k, k);
+  var sand = '#f1dfb8', sea = '#7cc0ea', W = q.W, H = q.H;
+  ctx.fillStyle = kind === 'd' ? sea : sand; ctx.fillRect(0, 0, W, H);
+  if (kind === 'd') ctx.fillStyle = sand, ctx.fillRect(0, 0, W, H);
+  if (kind === 't' || kind === 'f') {
+    ctx.fillStyle = sea; ctx.fillRect(0, B, W, H - B); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.moveTo(0, B - 3); for (j = 0; j <= 18; j++) ctx.quadraticCurveTo((j - 0.5) * 15, B + (j % 2 ? -7 : 2), j * 15, B - 2); ctx.lineTo(W, B + 5); ctx.lineTo(0, B + 5); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (j = 0; j < 22; j++) { var a = (j * 97) % W, b = B + 18 + (j * 53) % (H - B - 24); ctx.moveTo(a, b); ctx.quadraticCurveTo(a + 6, b - 4, a + 12, b); } ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(160,120,60,.35)'; for (j = 0; j < 46; j++) { var px = (j * 71) % W, py = (j * 131) % (kind === 't' || kind === 'f' ? B - 8 : H); ctx.fillRect(px, py, 1.6, 1.6); }
+  /* 隊列：0 番の列は、始めから少し入った所にいる */
+  for (m = 0; m < 40; m++) { var tau = t - m * q.T + 0.95; if (tau < -0.3) break; if (tau > 16) continue; L.push({ m: m, P: js.map(function (_, j) { return m44Pos(kind, j, tau); }), tau: tau }); }
+  /* つないだ手 */
+  L.forEach(function (r) {
+    var red = r.m % 2 === 0; ctx.lineWidth = 3.2; ctx.lineCap = ctx.lineJoin = 'round';
+    for (var j = 0; j + 1 < r.P.length; j++) {
+      var a = r.P[j], b = r.P[j + 1], al = Math.min(a.a === undefined ? 1 : a.a, b.a === undefined ? 1 : b.a), oy = -15 * KS; if (al < 0.02 || (kind === 'd' && (a.th === undefined) !== (b.th === undefined))) continue; ctx.globalAlpha = al; ctx.beginPath(); ctx.moveTo(a.x, a.y + oy);
+      if (a.th !== undefined) { var c = m44Mid(js, j, r.tau); ctx.quadraticCurveTo(2 * c.x - (a.x + b.x) / 2, 2 * c.y - (a.y + b.y) / 2 + oy, b.x, b.y + oy); } else ctx.lineTo(b.x, b.y + oy);
+      ctx.strokeStyle = '#8a5a34'; ctx.lineWidth = 4.4; ctx.stroke(); ctx.strokeStyle = red ? '#ff8d7e' : '#fff3dc'; ctx.lineWidth = 2.8; ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  });
+  /* 壁 */
+  var wall = function (x0, x1, y, hh) { ctx.fillStyle = '#9a6b3f'; ctx.fillRect(x0, y, x1 - x0, hh); ctx.strokeStyle = 'rgba(60,35,15,.55)'; ctx.lineWidth = 1.2; ctx.strokeRect(x0, y, x1 - x0, hh); ctx.beginPath(); for (var u = x0 + 20; u < x1; u += 20) { ctx.moveTo(u, y); ctx.lineTo(u, y + hh); } ctx.stroke(); };
+  if (kind === 'r') wall(-2, W + 2, B + 1, H - B);
+  var all = []; L.forEach(function (r) { r.P.forEach(function (p, j) { all.push([p, r.m, j, r.tau]); }); }); all.sort(function (a, b) { return a[0].y - b[0].y; });
+  var wd = kind !== 'd', kid = function (c) { var p = c[0]; if (p.y < -6 || p.y > H + 34 || p.x < -14 || p.x > W + 14 || p.a === 0) return; ctx.globalAlpha = p.a === undefined ? 1 : p.a; var st = Math.floor(c[3] * (p.sea ? 2.4 : 3.4) + c[2] * 0.5) % 2; m44Kid(ctx, p.x, p.y - (st ? 0.8 : 0), c[1] % 2 ? '#ffffff' : '#e23b2e', p, st, KS); ctx.globalAlpha = 1; };
+  all.forEach(function (c) { if (!wd && c[0].y >= B - 1) { wd = true; wall(-2, W / 2 - 60, B - 6, 13); wall(W / 2 + 60, W + 2, B - 6, 13); } kid(c); }); if (!wd) { wall(-2, W / 2 - 60, B - 6, 13); wall(W / 2 + 60, W + 2, B - 6, 13); }
+  /* 名前と波長 */
+  ctx.restore(); var sz = w < 200 ? 10 : 12.5, pill = function (tx, x, y, col) { m2Pill(ctx, tx, x * k, y * k, sz, col || '#14171c'); }, l1 = q.v1 * q.T, l2 = l1 / q.n;
+  if (kind === 't') { pill('砂浜：速い', W - 46, 14); pill('海：遅い', W - 40, H - 14); [[B - 12 - l1, l1, '1'], [B + 62, l2, '2']].forEach(function (d) { var x = (W - 40) * k; ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.beginPath(); ctx.roundRect(x - 9, (d[0] - 4) * k, 44 * k, (d[1] + 8) * k, 6); ctx.fill(); ctx.restore(); dimV(ctx, x, d[0] * k, (d[0] + d[1]) * k, '#14171c', '', 1); sym(ctx, 'λ', x + 15, (d[0] + d[1] / 2) * k, { size: w < 200 ? 14 : 18, sub: d[2] }); }); }
+  if (kind === 'f') { pill('砂浜：速い', W - 46, 14); pill('海：遅い', 40, H - 14); }
+  if (kind === 'r') pill('壁', W - 24, H - 22, '#5d4425');
+  if (kind === 'd') { pill('壁', 24, B + 22, '#5d4425'); }
+}
+/* 回折：となりの 2 人の間の、まん中の向きの点（つないだ手を、まるくかくため） */
+function m44Mid(js, j, tau) { var p = (js[j] + js[j + 1]) / 2, z = M44.v1 * tau - M44.bd.d, th = p / 48 * 72 * RAD; return { x: M44.W / 2 + p + z * Math.sin(th), y: M44.bd.d + z * Math.cos(th) }; }

@@ -41,7 +41,7 @@ DEFS.m1s4 = {
     /* 図 */
     var g2 = el('div', 'g2 one'); s.cw.appendChild(g2); s.g2 = g2;
     s.wg = new WGraph({
-      host: g2, key: 'yx4', title: '波形（$y$-$x$ 図）', xKey: 'm1s4-x', xsym: 'x', xunit: 'm', ysym: 'y', yunit: 'm', noReset: true, lockY: true,
+      host: g2, key: 'yx4', title: '$y$-$x$ 図（波形）', xKey: 'm1s4-x', xsym: 'x', xunit: 'm', ysym: 'y', yunit: 'm', noReset: true, lockY: true,
       xDef: function () { return { lo: 0, hi: Math.max(2.0, 1.2 * s.q.lam) }; }, yDef: function () { return { lo: -0.3, hi: 0.3 }; }, H: function () { return 250; }, N: 600,
       series: function () { return [{ color: WCOL.wave, width: 2.6, f: function (x) { return EQN.y(s.q, x, s.t); } }]; },
       front: function (ctx, g) {

@@ -13,13 +13,14 @@ function meshSurf(ctx, o) {
   for (j = 0; j <= ny; j++) { var row = []; for (i = 0; i <= nx; i++) { var x = o.x0 + (o.x1 - o.x0) * i / nx, y = o.y0 + (o.y1 - o.y0) * j / ny, z = o.f(x, y), p = o.P(x, y, z); row.push([p.x, p.y, z / amp]); } pt.push(row); }
   for (i = 0; i < MESH_N; i++) bins.push([]);
   var add = function (a, b) { bins[clamp(Math.floor(((a[2] + b[2]) / 2 * 0.5 + 0.5) * MESH_N), 0, MESH_N - 1)].push(a, b); };
-  for (j = 0; j <= ny; j++) for (i = 0; i <= nx; i++) { if (i < nx) add(pt[j][i], pt[j][i + 1]); if (j < ny) add(pt[j][i], pt[j + 1][i]); }
+  for (j = 0; j <= ny; j++) for (i = 0; i < nx; i++) add(pt[j][i], pt[j][i + 1]);
+  for (i = 0; i <= nx; i++) for (j = 0; j < ny; j++) add(pt[j][i], pt[j + 1][i]);
   ctx.save(); ctx.lineWidth = o.w || 0.8; ctx.globalAlpha = o.alpha === undefined ? 0.85 : o.alpha;
   bins.forEach(function (b, k) {
     if (!b.length) return;
     var c = waterRGB(((k + 0.5) / MESH_N * 2 - 1) * 0.8 - 0.25, false);
     ctx.strokeStyle = 'rgb(' + c.map(Math.round).join(',') + ')'; ctx.beginPath();
-    for (var m = 0; m < b.length; m += 2) { ctx.moveTo(b[m][0], b[m][1]); ctx.lineTo(b[m + 1][0], b[m + 1][1]); }
+    for (var m = 0; m < b.length; m += 2) { if (!m || b[m] !== b[m - 1]) ctx.moveTo(b[m][0], b[m][1]); ctx.lineTo(b[m + 1][0], b[m + 1][1]); }      /* つながる線は 1 本にまとめる */
     ctx.stroke();
   });
   ctx.restore();

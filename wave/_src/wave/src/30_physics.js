@@ -65,3 +65,5 @@ var WATER = {
     return Math.sin(TAU * (t / T - (x * sr + y * Math.sqrt(1 - sr * sr)) / l2));
   }
 };
+/* 聞こえる音の範囲 20 Hz〜20 kHz（32_audio.js が使う。wave-basics の WAVE.audible と同じ） */
+var WAVE = { audible: function (f) { return f >= 20 && f <= 20000; } };
