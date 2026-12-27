@@ -633,16 +633,16 @@ function simPanelHtml(sid) {
        d.intro は「入り口のシム＝タブの色を変える」ための true/false で、
        1-0 が使っている。同じ名前にしたら 1-0 のタイトルの下に
        「true」という字が出た。 */
-  /* ★左上の説明文（d.desc）★ ふつうは左の列のいちばん上。
-     タイトルの下に横いっぱいの読み物（topCard）があるシムだけ、その上に置く
-     （読み物の下にすると、タイトルから遠くなって「左上」でなくなるため）。 */
-  if (d.topCard) h.push(descHtml(d, s));
+  /* ★説明文（d.desc）は、左右の列の上に置く★（千葉さん・2026-12-27）
+     左の列の中に入れると、右の列（グラフなど）だけが説明文の高さぶん上から始まり、
+     ▶ スタートで再生の帯を上に出したとき、グラフが上に切れて見えなくなる。
+     列の外に出しておけば、再生の帯と右の列の上端がいつもそろう。 */
+  h.push(descHtml(d, s));
   if (d.topCard) h.push('<div class="card topcard">' + mathHtml(d.topCard) + '</div>');
   /* ★d.wide＝図を横いっぱいに使い、右の列（コラム・グラフ）は下に回す★
      4-5 のように「よこ一列に3つ並べて見くらべる」図で使う。
      ふだんは 図（左）／読み物（右）の2列。 */
   h.push('<div class="simgrid' + (d.wide ? ' widecv' : '') + '"><div class="cv">');
-  if (!d.topCard) h.push(descHtml(d, s));
 
   /* ① 再生ボタンと時間バー */
   h.push('<div class="ctrl playctrl">');
