@@ -29,23 +29,31 @@ function secHTML(sid, first){ var d=DEFS[sid]; if(d.html) return d.html(sid);
 /* 動画：まんなかの再生ボタンを押すと、その場で始まる。自動では全画面にしない（千葉さん 2026-12-25）。再生が始まると右上に「全画面」ボタンを出す。全画面の ✕ は、全画面をやめるだけで再生は続ける。終わったら「もう一度再生」「戻る」をまんなかに出す。
    全画面にするのは動画だけでなく、まわりの枠（.vbox）ごと（全画面のままボタンを出すため）。iPhone は動画だけが全画面になるので、戻ったあとの画面にボタンが出る。
    「小球の視点の場合」：小球の後ろから追いかける動画に切りかえる（VIDEO.pov が true のときだけ出す） */
-function H_video(P,src,alt,pov,P2){ return '<div class="vwrap"><div class="vbox" data-povposter="'+P2+'"><video playsinline preload="none" controlslist="nofullscreen" poster="'+P+'" src="'+src+'" data-main="'+src+'" data-pov="'+pov+'" aria-label="'+alt+'"></video><button type="button" class="vplay" aria-label="動画を再生する"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z" fill="currentColor"/></svg></button><div class="vtap" aria-hidden="true"></div><p class="vload" role="status" hidden></p><button type="button" class="vfs">全画面</button><button type="button" class="vx" aria-label="全画面をやめる">✕</button><div class="vend" hidden><button type="button" class="vagain">↺ もう一度再生</button><button type="button" class="vback">戻る</button></div></div>'+(VIDEO.pov&&pov? '<div class="vpov"><button type="button" aria-pressed="false">小球の視点の場合</button></div>' : '')+'</div>'; }
+function H_video(P,src,alt,pov,P2){ return '<div class="vwrap"><div class="vbox" data-povposter="'+P2+'"><video playsinline preload="none" controlslist="nofullscreen" poster="'+P+'" src="'+src+'" data-main="'+src+'" data-pov="'+pov+'" aria-label="'+alt+'"></video><button type="button" class="vplay" aria-label="動画を再生する"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z" fill="currentColor"/></svg></button><div class="vtap" aria-hidden="true"></div><p class="vload" role="status" hidden></p><div class="verr" hidden><p>動画を読みこめませんでした。</p><button type="button" class="vre">↻ もう一度読みこむ</button></div><button type="button" class="vfs">全画面</button><button type="button" class="vx" aria-label="全画面をやめる">✕</button><div class="vend" hidden><button type="button" class="vagain">↺ もう一度再生</button><button type="button" class="vback">戻る</button></div></div>'+(VIDEO.pov&&pov? '<div class="vpov"><button type="button" aria-pressed="false">小球の視点の場合</button></div>' : '')+'</div>'; }
 function wireVideo(box){ var v=box.querySelector("video"), b=box.querySelector(".vplay"), end=box.querySelector(".vend"), pb=box.parentNode.querySelector(".vpov button"), d=document, P0=v.getAttribute("poster");
   var isFull=function(){ return d.fullscreenElement===box || d.webkitFullscreenElement===box; };
   var full=function(){ if(isFull()) return; try{ var r= box.requestFullscreen? box.requestFullscreen() : box.webkitRequestFullscreen? box.webkitRequestFullscreen() : v.webkitEnterFullscreen? v.webkitEnterFullscreen() : null; if(r && r.catch) r.catch(function(){}); }catch(e){} };
-  var play=function(){ end.hidden=true; box.classList.add("on"); v.controls=true; var p=v.play(); if(p && p.catch) p.catch(function(){}); };
-  var home=function(){ v.pause(); v.controls=false; end.hidden=true; box.classList.remove("on"); try{ if(isFull()) (d.exitFullscreen||d.webkitExitFullscreen).call(d); }catch(e){} v.load(); };
+  var er=box.querySelector(".verr"), tp=-1e9, at=0;
+  var play=function(){ tp=performance.now(); end.hidden=true; box.classList.add("on"); v.controls=true; var p=v.play(); if(p && p.catch) p.catch(function(){}); };
+  var home=function(){ at=0; v.pause(); v.controls=false; end.hidden=true; box.classList.remove("on"); try{ if(isFull()) (d.exitFullscreen||d.webkitExitFullscreen).call(d); }catch(e){} v.load(); };
   b.addEventListener("click",play); box.querySelector(".vfs").addEventListener("click",full);
   /* 画面のどこを押しても、再生・一時停止。下の操作の帯だけは、そのまま使えるように空けてある（.vtap） */
-  box.querySelector(".vtap").addEventListener("click",function(){ if(v.paused) play(); else v.pause(); });
+  /* 再生を押した直後と、読みこみを待っている間は、もう一度押しても止めない（二度押しで、始まってすぐ止まっていた。2026-12-27） */
+  box.querySelector(".vtap").addEventListener("click",function(){ if(v.paused) play(); else if(performance.now()-tp>700 && v.readyState>2) v.pause(); });
   box.querySelector(".vagain").addEventListener("click",function(){ v.currentTime=0; play(); });
   box.querySelector(".vback").addEventListener("click",home); box.querySelector(".vx").addEventListener("click",function(){ try{ (d.exitFullscreen||d.webkitExitFullscreen).call(d); }catch(e){} });
   v.addEventListener("ended",function(){ v.controls=false; end.hidden=false; if(v.webkitDisplayingFullscreen && v.webkitExitFullscreen) v.webkitExitFullscreen(); end.querySelector(".vagain").focus({preventScroll:true}); });
-  v.addEventListener("error",function(){ b.hidden=true; });
+  /* 読みこみに失敗したら「もう一度読みこむ」を出す。押すと、止まった所から続ける */
+  v.addEventListener("timeupdate",function(){ if(v.currentTime>0) at=v.currentTime; });
+  var fail=function(){ b.hidden=true; end.hidden=true; v.controls=false; er.hidden=false; };
+  v.addEventListener("error",fail); v.addEventListener("playing",function(){ if(!er.hidden){ er.hidden=true; v.controls=true; } });
+  box.querySelector(".vre").addEventListener("click",function(){ var s=at; er.hidden=true; b.hidden=false; v.load(); if(s>0.5) v.addEventListener("loadedmetadata",function(){ v.currentTime=s; },{once:true}); play(); });
   /* 読みこみを待っている間は、どこまで読めたかを出す（止まったのか、待てばよいのかが分かるように。千葉さん 2026-12-25） */
   var L=box.querySelector(".vload"), tm=0, upd=function(){ var n=v.buffered.length, q=n&&v.duration? Math.round(v.buffered.end(n-1)/v.duration*100) : 0; L.textContent="動画を読みこみ中　"+q+"％"; }, off=function(){ clearInterval(tm); tm=0; L.hidden=true; };
-  v.addEventListener("waiting",function(){ if(tm) return; var k=0; tm=setInterval(function(){ if(++k<3) return; upd(); L.hidden=false; },400); }); ["playing","pause","ended","emptied","error"].forEach(function(e){ v.addEventListener(e,off); });
-  if(pb) pb.addEventListener("click",function(){ var on=pb.getAttribute("aria-pressed")!=="true"; pb.setAttribute("aria-pressed",on); pb.textContent=on? "もとの視点の場合" : "小球の視点の場合"; home(); v.src=on? v.dataset.pov : v.dataset.main; v.poster=on? (box.dataset.povposter||"") : P0; v.load(); }); }
+  v.addEventListener("waiting",function(){ if(tm) return; var k=0, z=-1, still=0; tm=setInterval(function(){ if(++k<2) return; upd(); L.hidden=false;
+    /* 途中で通信が切れると、エラーは出ずに黙って待ち続ける。10 秒間まったく読めなければ、「もう一度読みこむ」を出す */
+    var n=v.buffered.length, q=n? v.buffered.end(n-1) : 0; if(q!==z){ z=q; still=performance.now(); } else if(performance.now()-still>10000){ off(); fail(); } },300); }); ["playing","pause","ended","emptied","error"].forEach(function(e){ v.addEventListener(e,off); });
+  if(pb) pb.addEventListener("click",function(){ var on=pb.getAttribute("aria-pressed")!=="true"; pb.setAttribute("aria-pressed",on); pb.textContent=on? "もとの視点の場合" : "小球の視点の場合"; home(); at=0; er.hidden=true; b.hidden=false; v.src=on? v.dataset.pov : v.dataset.main; v.poster=on? (box.dataset.povposter||"") : P0; v.load(); }); }
 function buildPage(){
   var atom='<svg class="atom" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="16" rx="14" ry="5.6" fill="none" stroke="#3ea0e0" stroke-width="2"/><ellipse cx="16" cy="16" rx="14" ry="5.6" fill="none" stroke="#7b5bd6" stroke-width="2" transform="rotate(60 16 16)"/><ellipse cx="16" cy="16" rx="14" ry="5.6" fill="none" stroke="#e07b18" stroke-width="2" transform="rotate(120 16 16)"/><circle cx="16" cy="16" r="3.6" fill="#5aa7ff"/></svg>';
   document.getElementById("hero").innerHTML =
@@ -75,7 +83,6 @@ function buildPage(){
   document.querySelectorAll("#tabs .tab").forEach(function(b){ b.addEventListener("click", function(){ activateMode(b.dataset.mode); history.replaceState(null,"","#"+b.dataset.mode); window.scrollTo({top:contentTop(), behavior:"auto"}); }); });
   window.addEventListener("hashchange", function(){ gotoHash(); });
   document.querySelectorAll(".vbox").forEach(wireVideo); wireTx();
-  document.querySelectorAll(".mstage video").forEach(function(v){ v.addEventListener("error", function(){ var f=v.closest(".mstage"); if(!f.querySelector("figcaption")) f.insertAdjacentHTML("beforeend",'<figcaption>動画を読みこめませんでした。下の図で、この装置のようすを見られます。</figcaption>'); }); });
 }
 /* 説明を閉じる（2026-12-24）：熱力学のページの「式・考え方エリアを閉じる」と同じ形。右上のスイッチは全部のモード、③-1 の右上のスイッチはモード 3 だけ。
    右上を押すと、モード 3 も同じ向きにそろう。そのあと ③-1 のスイッチで、モード 3 だけを変えられる。はじめは OFF（説明を出す） */

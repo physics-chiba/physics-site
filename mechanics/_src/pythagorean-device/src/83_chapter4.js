@@ -34,7 +34,8 @@ function F3_wireStage(el){ var box=el.querySelector(".f3box"), rg=el.querySelect
   rg.addEventListener("input",function(){ first=false; q.end=false; q.play=false; if(!q.P) FR.draw(q); q.t=q.a+(q.b-q.a)*rg.value/1000; q.lab(); FR.draw(q); });
   el.querySelectorAll(".f3g").forEach(function(g){ g.querySelectorAll("button").forEach(function(b){ b.addEventListener("click",function(){ g.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on",x===b); }); if(g.dataset.g==="rate") q.rate=+b.dataset.v; else { q.view=b.dataset.v; q.az=q.el=0; } FR.draw(q); }); }); });
   if(el.requestFullscreen) fs.addEventListener("click",function(){ if(document.fullscreenElement===el) document.exitFullscreen(); else { var r=el.requestFullscreen(); if(r&&r.catch) r.catch(function(){}); } }); else fs.hidden=true;
-  document.addEventListener("fullscreenchange",function(){ fs.textContent=document.fullscreenElement===el? "全画面をやめる" : "全画面"; setTimeout(function(){ FR.draw(q); },80); });
+  var was=false; document.addEventListener("fullscreenchange",function(){ var now=document.fullscreenElement===el; if(!now && !was) return; was=now;   /* ほかの動画が全画面になったときは、何もしない */
+    fs.textContent=document.fullscreenElement===el? "全画面をやめる" : "全画面"; setTimeout(function(){ FR.draw(q); },80); });
   var d=null; box.addEventListener("pointerdown",function(e){ if(e.target.closest("button")) return; d=[e.clientX,e.clientY]; box.setPointerCapture(e.pointerId); });
   box.addEventListener("pointermove",function(e){ if(!d) return; q.az=Math.max(-170,Math.min(170,(q.az||0)+(d[0]-e.clientX)*.3)); q.el=Math.max(-12,Math.min(70,(q.el||0)+(e.clientY-d[1])*.22)); d=[e.clientX,e.clientY]; if(!q.play) FR.draw(q); });
   ["pointerup","pointercancel"].forEach(function(k){ box.addEventListener(k,function(){ d=null; }); }); q.lab(); el._q=q; }
@@ -67,7 +68,9 @@ function F3_init(root){ root.querySelectorAll(".f3cl").forEach(function(el){ var
   root.querySelectorAll(".f3st").forEach(F3_wireStage);
   if(root.id==="s41"){ FR.start();
     /* 動画を再生している間は、下の図を描かない（動画をなめらかにするため） */
-    var mv=document.querySelector("#f3main video"); if(mv){ mv.addEventListener("play",FR.stop); ["pause","ended","emptied"].forEach(function(e){ mv.addEventListener(e,function(){ if(document.getElementById("mode4").classList.contains("on")) FR.start(); }); }); }
+    var mv=document.querySelector("#f3main video"), vfull=function(){ var f=document.fullscreenElement||document.webkitFullscreenElement; return !!(f && f.classList.contains("vbox")); }; if(mv){ mv.addEventListener("play",FR.stop); ["pause","ended","emptied"].forEach(function(e){ mv.addEventListener(e,function(){ if(document.getElementById("mode4").classList.contains("on") && !vfull()) FR.start(); }); });
+      /* 動画が全画面の間は、裏の図を動かさない。全画面をやめたとき、動画が止まっていれば動かす */
+      ["fullscreenchange","webkitfullscreenchange"].forEach(function(e){ document.addEventListener(e,function(){ if(vfull()) FR.stop(); else if(mv.paused && document.getElementById("mode4").classList.contains("on")) FR.start(); }); }); }
     /* ④ のタブを開いたら（指やマウスをのせたときも）、動画を先に読みこみ始める。通信量を節約する設定のときはしない */
     var pre=function(){ var c=navigator.connection; if(mv && mv.preload==="none" && !(c && (c.saveData || /2g/.test(c.effectiveType||"")))) mv.preload="auto"; }, tb=document.querySelector('.tab[data-mode="mode4"]'); if(tb) ["pointerenter","pointerdown","focus"].forEach(function(e){ tb.addEventListener(e,pre); }); if(document.getElementById("mode4").classList.contains("on")) pre();
     /* ほかの章を見ている間は描かない */
