@@ -1,12 +1,12 @@
 /* ===== 54_m1s4.js ===== */
 /* =========================================================================
-   ①-4 式から波を読む：式の部品 5 つ（振幅の前の符号・t と x の間の符号・T・λ・式の形）を変えられる。
+   ①-5 式からグラフを作ろう 〜クイズ〜（id：m1s4）：式の部品 5 つ（振幅の前の符号・t と x の間の符号・T・λ・式の形）を変えられる。
    向き・周期・波長を予想すると再生でき、再生するまで図と読み取り方を隠す。
    ========================================================================= */
 'use strict';
 var M1S4 = {
   T: [0.50, 1.0, 2.0], lam: [0.40, 0.80, 1.6], v: [0.40, 0.80, 1.6],
-  def: { s: -1, g: -1, T: 1.0, lam: 0.80, form: 'a' },
+  def: { s: 1, g: -1, T: 1.0, lam: 0.80, form: 'a' },
   forms: [['a', '周期の形 $2\\pi\\left(\\frac{t}{T}-\\frac{x}{\\lambda}\\right)$'], ['v', '速さの形 $\\frac{2\\pi}{T}\\left(t-\\frac{x}{v}\\right)$']]
 };
 function m1s4Ans(q) { return { dir: EQN.dir(q), T: q.T, lam: q.lam }; }
@@ -15,9 +15,9 @@ function m1s4Opts(q) { return { T: [q.T / 2, q.T, q.T * 2], lam: [q.lam / 2, q.l
 function m1s4New(s) { s.pred = { dir: 0, T: 0, lam: 0 }; s.shown = false; if (s.fbox) { s.resetT(); if (s.wg) s.wg.reset(); m1s4Sync(s); } }
 function m1s4Ready(s) { return !!(s.pred.dir && s.pred.T && s.pred.lam); }
 DEFS.m1s4 = {
-  id: 'm1s4', mode: 'mode1', num: 4,
-  title: '式から波を読む', short: '式から波を読む',
-  desc: '<a class="xlink" href="#1-1">①-1</a> の逆に、式から波のようすを読み取る。この式は、どんな波を表しているだろうか。<span class="todo">向き・周期・波長を予想してから、再生して確かめよう。</span>',
+  id: 'm1s4', mode: 'mode1', num: 5,
+  title: '式からグラフを作ろう　〜クイズ〜', short: '式からグラフを作ろう 〜クイズ〜',
+  desc: '<a class="xlink" href="#1-2">①-2</a> の逆に、式から波のようすを読み取る。この式は、どんな波を表しているだろうか。<span class="todo">向き・周期・波長を予想してから、再生して確かめよう。</span>',
   strobe: false, baseRate: 0.5,
   init: function (s) { s.q = Object.assign({}, M1S4.def); s.pred = { dir: 0, T: 0, lam: 0 }; s.shown = false; },
   onDefaults: function (s) { if (s.wg) s.wg.reset(); m1s4Sync(s); },
@@ -74,10 +74,12 @@ function m1s4Sync(s) {
   put('\\Bigr)'); s.fbox.appendChild(el('span', 'eqh', '枠の所を押すと式が変わる<br>（$x$・$y$ は m、$t$ は s）'.replace(/\$([^$]+)\$/g, function (m, a) { return tex(a); })));
   s.formSeg.sync();
   /* 予想 */
-  var o = m1s4Opts(q); s.pbox.innerHTML = ''; s.pbox.appendChild(el('b', 'pt', '予想'));
+  var o = m1s4Opts(q), ans = m1s4Ans(q); s.pbox.innerHTML = ''; s.pbox.appendChild(el('b', 'pt', '予想'));
   var grp = function (name, k, items) {
     var g = el('div', 'pg'); g.appendChild(el('span', 'seglbl', name)); var sg = segBtns(g, name, items, function () { return s.pred[k]; }, function (x) { s.pred[k] = x; m1s4Sync(s); });
-    sg.querySelectorAll('button').forEach(function (b) { b.disabled = s.shown; b.dataset.why = '「もう一度予想する」を押すか、式を変えると選び直せる'; }); s.pbox.appendChild(g);
+    sg.querySelectorAll('button').forEach(function (b) { b.disabled = s.shown; b.dataset.why = '「もう一度予想する」を押すか、式を変えると選び直せる'; });
+    /* 答え合わせ：選んだ選択肢に大きな 〇・× を重ねる（2026-12-27 千葉さん） */
+    if (s.shown) { var ok = s.pred[k] === ans[k], sel = sg.querySelector('button.on'), m = el('span', 'oxbig ' + (ok ? 'ok' : 'ng'), ok ? '〇' : '×'); m.setAttribute('aria-label', ok ? '正解' : '不正解'); sel.appendChild(m); sel.classList.add('hasox'); } s.pbox.appendChild(g);
   };
   grp('進む向き', 'dir', [[1, '$x$ 軸の正の向き'], [-1, '$x$ 軸の負の向き']]);
   grp('周期', 'T', o.T.map(function (x) { return [x, num2(x) + ' s']; }));

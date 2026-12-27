@@ -445,6 +445,7 @@ Sim.prototype.changed = function (k) {
   var was = this.playing, keep = false, res = this.def.onChanged ? this.def.onChanged(this, k) : null;
   if (k === 'phi') res = 'stop';                                /* 初期位相を変えたら、止めて最初から（2026-10-16 千葉さん） */
   if (res === 'stop') { this.resetT(); return; }             /* 'stop'：↺ リセットと同じ（最初にもどして止める） */
+  if (res === 'keepStop') { was = false; res = 'keepT'; }     /* 時刻はそのままで止める（①-2 の step③） */
   keep = res === 'keepT';
   if (!keep) this.t = 0;                                     /* 'keepT' を返したら時刻を保つ（なめらかに変える） */
   this.ended = false;
@@ -529,7 +530,8 @@ Sim.prototype.step = function (dt) {
   var t1 = this.t + dt * this.rate, te = this.tEnd();
   if (this.def.beforeStep) this.def.beforeStep(this, this.t, t1);
   te = this.tEnd();
-  if (this.stopAt != null && t1 >= this.stopAt && this.stopAt < te) {   /* 決めた時刻で止める（「離れる瞬間」のスロー再生など） */
+  var rev = this.rate < 0;                                  /* 巻きもどし（①-2 の step③） */
+  if (this.stopAt != null && (rev ? t1 <= this.stopAt : t1 >= this.stopAt && this.stopAt < te)) {   /* 決めた時刻で止める（「離れる瞬間」のスロー再生など） */
     this.t = this.stopAt; var cb = this.stopCb; this.endWindow(); this.playing = false; this.syncPlayLabel(); this.draw();
     if (cb) cb(this);
     return;

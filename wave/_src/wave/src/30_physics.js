@@ -17,6 +17,10 @@ var WV = {
   y: function (A, T, lam, x, t) { return A * Math.sin(TAU * (t / T - x / lam)); },
   /* t = 0 に波源が動き始めた波：波が届くまで（t < r/v）は 0 */
   yFrom0: function (A, T, v, r, t) { var u = t - r / v; return u <= 0 ? 0 : WV.y0(A, T, u); },
+  /* x 軸の負の向きに進む波（原点は y0）：位置 x の点は、原点より x/v 早く同じ振動をする */
+  yNeg: function (A, T, v, x, t) { return WV.y0(A, T, t + x / v); },
+  /* 正の向きに進む、原点の初期位相が φ の波 */
+  yPhi: function (A, T, v, ph, x, t) { return A * Math.sin(TAU / T * (t - x / v) + ph); },
   /* 2 点の距離 d〔m〕から同位相（1）・逆位相（−1）・どちらでもない（0） */
   phase: function (d, lam) {
     var n = Math.abs(d) / lam * 2, k = Math.round(n);

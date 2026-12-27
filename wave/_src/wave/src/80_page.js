@@ -8,7 +8,7 @@ var MODES = [
   { id: 'mode1', name: '波の式', secs: ['m1s0', 'm1s1', 'm1s2', 'm1s3', 'm1s4'], rotSwitch: false,
     en: 'The Wave Equation',
     lead: '波は、波源の振動が次々とまわりに伝わる現象である。波源が単振動をするとき、離れた点は少し<b>遅れて</b>同じ振動をする。この「遅れ」を式に入れると、位置 $x$ と時刻 $t$ の変位 $y$ を表す<b>波の式</b>ができる。式を組み立て、図と行き来し、最後は式だけから波のようすを読み取ろう。' },
-  { id: 'mode2', name: '波の重なり合い（干渉）', short: '干渉', secs: [], rotSwitch: false,
+  { id: 'mode2', name: '波の重なり合い（干渉）', short: '干渉', secs: ['m2s1', 'm2s2'], rotSwitch: false,
     en: 'Interference',
     lead: '2 つの波源から出た波が水面で重なると、強めあう所と弱めあう所が決まった模様をつくる。' },
   { id: 'mode3', name: '波の進み方（透過・反射・屈折）', short: '反射・屈折', secs: [], rotSwitch: false,
@@ -54,8 +54,8 @@ function buildPage() {
         '<span class="stagectl" role="group" aria-label="アニメの操作"><button type="button" class="slow" aria-pressed="false" title="ゆっくり再生">🐢 スロー</button><button type="button" class="pp" aria-label="一時停止"><i></i></button></span></figcaption>' +
       '</figure>' +
       '<ol class="ideas">' +
-        '<li><a href="#1-1"><span class="in" aria-label="①"><b>1</b></span><span class="ie">$y=A\\sin2\\pi\\left(\\dfrac{t}{T}-\\dfrac{x}{\\lambda}\\right)$</span><span class="ij">波源の振動が $x/v$ 遅れて伝わる</span><span class="ia" aria-hidden="true">→</span></a></li>' +
-        '<li><a href="#2-2"><span class="in" aria-label="②"><b>2</b></span><span class="ie">$|l_1-l_2|=m\\lambda$</span><span class="ij">2 つの波源からの波が強めあう点</span><span class="ia" aria-hidden="true">→</span></a></li>' +
+        '<li><a href="#1-2"><span class="in" aria-label="①"><b>1</b></span><span class="ie">$y=A\\sin2\\pi\\left(\\dfrac{t}{T}-\\dfrac{x}{\\lambda}\\right)$</span><span class="ij">波源の振動が $x/v$ 遅れて伝わる</span><span class="ia" aria-hidden="true">→</span></a></li>' +
+        '<li><a href="#2-2"><span class="in" aria-label="②"><b>2</b></span><span class="ie"><span class="iew">経路差</span> $|l_1-l_2|=m\\lambda$</span><span class="ij">2 つの波源からの波が強めあう点</span><span class="ia" aria-hidden="true">→</span></a></li>' +
         '<li><a href="#3-3"><span class="in" aria-label="③"><b>3</b></span><span class="ie">$\\dfrac{\\sin i}{\\sin r}=\\dfrac{v_1}{v_2}=\\dfrac{\\lambda_1}{\\lambda_2}$</span><span class="ij">波の速さが変わると、折れて進む</span><span class="ia" aria-hidden="true">→</span></a></li>' +
       '</ol>' +
     '</div>';
@@ -96,8 +96,7 @@ function buildPage() {
   h += '<div class="card purpose"><p class="lead">【目的】</p><ol>' +
     '<li>波の式 $y=A\\sin2\\pi\\left(\\dfrac{t}{T}-\\dfrac{x}{\\lambda}\\right)$ は、「波源の単振動が、位置 $x$ まで $\\dfrac{x}{v}$ 遅れて伝わる」ことを表した式だと分かる。式から波の向き・速さ・周期を読み取れる。</li>' +
     '<li>直線上の波（物理基礎）と平面上の波（水面波）が同じしくみで動くことを、1 次元・2 次元・3 次元の切りかえで確かめる。</li>' +
-    '<li>干渉・反射・屈折・回折を、波面と射線、ホイヘンスの原理で、ひとつながりに説明できる。</li>' +
-    '<li>ドップラー効果は音だけでなく、すべての波で起こることを、水面波で見て確かめる。</li></ol></div>';
+    '<li>干渉・反射・屈折・回折・ドップラー効果を、波面と射線、ホイヘンスの原理で、ひとつながりに説明できる。</li></ol></div>';
   h += '<footer></footer>';
   wrap.innerHTML = h;
   document.title = '波動の基本性質';
