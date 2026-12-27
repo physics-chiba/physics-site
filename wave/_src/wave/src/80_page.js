@@ -44,7 +44,7 @@ function buildPage() {
       '</div>' +
       '<h1 class="hero-title"><span class="t1"><span class="nb" data-sh="波動の基本性質">波動の基本性質</span></span><span class="t2">〜一直線の波から、平面に広がる波へ〜</span></h1>' +
       '<div class="introrow">' +
-        '<p class="lead2">波源の振動は、少しずつ遅れてまわりに伝わる。この「遅れ」から波の式をつくり、水面に広がる波の干渉・反射・屈折・回折までを、自分で動かして理解しよう。</p>' +
+        '<p class="lead2">波源の振動は、少しずつ遅れてまわりに伝わる。この「遅れ」から波の式をつくり、水面に広がる波の干渉・反射・屈折・回折までを、自分で動かして理解しよう。このページで学ぶことは、音や光でももちろんすべて成り立つ。</p>' +
         '<button id="bToc" class="tocbtn" type="button" aria-haspopup="true" aria-expanded="false"><span class="ti" aria-hidden="true"></span>コンテンツ一覧</button>' +
       '</div>' +
       '<div id="tocpanel" class="tocpanel" hidden></div>' +

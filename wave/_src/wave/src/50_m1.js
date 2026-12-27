@@ -38,6 +38,10 @@ DEFS.m1s0 = {
     s.flat = false; var b2 = s.pcv[1].parentNode; b2.classList.add('hasflat'); s.nm2 = b2.querySelector('.triname');
     s.bFlat = el('button', 'b flatb'); s.bFlat.type = 'button'; b2.appendChild(s.bFlat);
     s.bFlat.addEventListener('click', function () { s.flat = !s.flat; m1s0Flat(s); s.draw(); }); m1s0Flat(s);
+    /* 3 次元の図の下の余白：真上からの視点に変える（2026-12-27 千葉さん）。もう一度押すと斜め上からにもどる */
+    var b3 = s.pcv[2].parentNode; b3.classList.add('hasflat'); s.nm3 = b3.querySelector('.triname');
+    s.bTop = el('button', 'b flatb'); s.bTop.type = 'button'; b3.appendChild(s.bTop);
+    s.bTop.addEventListener('click', function () { var top = m1s0Top(s); s.cam.az = top ? -35 : 0; s.cam.el = top ? 32 : 90; s.draw(); }); m1s0TopLabel(s);
   },
   onDefaults: function (s) { s.cam.az = -35; s.cam.el = 32; s.flat = false; m1s0Flat(s); },
   draw: function (s) { drawM1S0(s); }
@@ -46,10 +50,18 @@ function m1s0Flat(s) {
   s.bFlat.textContent = s.flat ? '2 次元にする' : '1 次元にもどす'; s.nm2.textContent = s.flat ? M1S0_NAMES[0] : M1S0_NAMES[1];
   s.pcv[1].setAttribute('aria-label', s.nm2.textContent);
 }
+/* 真上から見ているか。ドラッグで少しでも回すと 3 次元の表示にもどる */
+function m1s0Top(s) { return s.cam.el > 89 && s.cam.az === 0; }
+function m1s0TopLabel(s) {
+  var top = m1s0Top(s); if (s.topShown === top) return; s.topShown = top;
+  s.bTop.textContent = top ? '3 次元にする' : '2 次元にもどす'; s.nm3.textContent = top ? '2 次元（真上から見る）' : M1S0_NAMES[2];
+  s.pcv[2].setAttribute('aria-label', s.nm3.textContent);
+}
 function drawM1S0(s) {
   if (!s.pcv) return;
+  if (s.bTop) m1s0TopLabel(s);
   var q = M1.s0, narrow = window.innerWidth <= 760, w = Math.max(200, Math.floor(s.pcv[0].parentNode.clientWidth)), t = s.t;
-  var hd = window.innerHeight < 560 ? 260 : 330, hs = narrow ? [130, 290, 220] : [hd, hd, hd], P = clamp(w / 12, 22, 34);      /* P：1 cm の画面上の長さ（1 次元と 2 次元で同じ） */
+  var hd = window.innerHeight < 560 ? 260 : 330, hs = narrow ? [130, 290, 290] : [hd, hd, hd], P = clamp(w / 12, 22, 34);      /* P：1 cm の画面上の長さ（1 次元と 2 次元で同じ） */
   var y = function (r) { return WATER.one(q.T, q.v, r, t); };
   /* 1 次元：ひも（2 次元の図も「1 次元にもどす」で同じ絵になる） */
   var cx = w / 2, cy, a = narrow ? 34 : 44, ctx, rope = function (cv, H) {
@@ -74,12 +86,12 @@ function drawM1S0(s) {
   /* 3 次元：立体 */
   ctx = prep(s.pcv[2], w, hs[2]);
   ctx.fillStyle = '#fbfaf7'; ctx.fillRect(0, 0, w, hs[2]);
-  var R = 5, Lz = 0.42, pj0 = mkProj(s.cam.az, s.cam.el, 1, 0, 0), S = fitScale(pj0, R, R, Lz, w, hs[2], 12), pj = mkProj(s.cam.az, s.cam.el, S.S, S.cx, S.cy);
+  var R = 5, Lz = 0.42, pj0 = mkProj(s.cam.az, s.cam.el, 1, 0, 0), S = fitScale(pj0, R, R, Lz, w, hs[2] - 42, 12), pj = mkProj(s.cam.az, s.cam.el, S.S, S.cx, S.cy);
   var Pj = function (x, yy, z) { return pj.p([x, yy, z * Lz]); }, mob = window.innerWidth <= 760;
   meshSurf(ctx, { x0: -R, x1: R, y0: -R, y1: R, nx: mob ? 46 : 70, ny: mob ? 36 : 56, f: function (x, yy) { return y(Math.hypot(x, yy)); }, P: Pj, alpha: meshAlpha(s.cam.el), w: 0.8 });
   var cut = []; for (var i = 0; i <= 200; i++) { var x = -R + 2 * R * i / 200; cut.push(Pj(x, 0, y(Math.abs(x)))); }
   polyLine(ctx, cut, WCOL.cut, 3);
-  var o = Pj(0, 0, y(0)); srcDot(ctx, o.x, o.y);
+  var o = Pj(0, 0, y(0)); if (m1s0Top(s)) srcTop(ctx, o.x, o.y, y(0), 1); else srcDot(ctx, o.x, o.y);
 }
 /* 真横に近づくほど、網の目をうすくする（断面の線だけが残る） */
 function meshAlpha(elv) { return 0.10 + 0.75 * clamp(elv / 22, 0, 1); }

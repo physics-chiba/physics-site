@@ -38,6 +38,7 @@ def run_once():
         r['desc0'] = J("document.querySelector('#m1s0 .secdesc').textContent") == '物理本編の波動分野は、物理基礎の波動を特に 2 次元に拡張していきます。その結果、波同士の重なり合いは平面的な模様を描き、私たちがよく目にする干渉や屈折、反射現象が起こります。'
         # ①-0：「1 次元にもどす」で左の図とまったく同じ絵になり、もう一度で 2 次元にもどる。波源は大きさと明るさが変わる
         r['flat'] = J("""()=>{const s=TEST.sims().m1s0,u=k=>s.pcv[k].toDataURL();s.setT(.36);const w=u(1);s.bFlat.click();const same=innerWidth>760&&u(1)===u(0),lb=[s.bFlat.textContent,s.nm2.textContent];s.bFlat.click();const back=u(1)===w;s.resetT();return [same,lb,back,s.bFlat.textContent];}""")
+        r['top'] = J("""()=>{const s=TEST.sims().m1s0,u=()=>s.pcv[2].toDataURL();s.setT(.36);const w=u(),l0=s.bTop.textContent;s.bTop.click();const a=[l0==='2 次元にもどす',s.cam.az===0&&s.cam.el===90,s.bTop.textContent==='3 次元にする',u()!==w];s.bTop.click();a.push(u()===w,s.bTop.textContent===l0);s.bTop.click();s.bDef.click();a.push(s.cam.el===32&&s.bTop.textContent===l0);s.resetT();return a;}""")
         # スタートの光
         g.reload(); g.wait_for_timeout(900); r['glow'] = [J("document.getElementById('bPlay').classList.contains('sg-glow')")]
         g.click('#bPlay'); g.wait_for_timeout(500); r['glow'] += [J("document.getElementById('bPlay').classList.contains('sg-glow')"), J("document.getElementById('bPlay').textContent"), J('__hero.running()')]
@@ -113,5 +114,5 @@ if __name__ == '__main__':
     with ProcessPoolExecutor(2) as ex: fa, fc = ex.submit(run_once), ex.submit(run_once); a, c = fa.result(), fc.result()   # 2 回を同時に
     print(json.dumps(a, ensure_ascii=False, indent=1))
     same = json.dumps(a, sort_keys=True) == json.dumps(c, sort_keys=True)
-    ok = same and a['check']['all_ok'] and not a['errors'] and not a['external'] and all(a['footer']) and not a['cam_all'] and a['flat'][0] and a['flat'][2] and a['steps']['h'] == 1 and all(a['steps']['bub']) and a['ratio'] == 0.4 and a['one_row'] == 1 and all(x[0] and not x[1] and all(x[2:6:2]) and not any(x[3:6:2]) and x[6] and x[7] for x in a['widths'].values())
+    ok = same and a['check']['all_ok'] and not a['errors'] and not a['external'] and all(a['footer']) and not a['cam_all'] and a['flat'][0] and a['flat'][2] and all(a['top']) and a['steps']['h'] == 1 and all(a['steps']['bub']) and a['ratio'] == 0.4 and a['one_row'] == 1 and all(x[0] and not x[1] and all(x[2:6:2]) and not any(x[3:6:2]) and x[6] and x[7] for x in a['widths'].values())
     print('2 回一致:', same, ' 判定:', 'OK' if ok else 'NG'); sys.exit(0 if ok else 1)
