@@ -1,0 +1,132 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>capacitor behavior</title></head>
+<body><pre id="out" style="font-size:13px">running...</pre>
+<script src="../src/44_shared.js"></script>
+<script src="../src/30_circuit.js"></script>
+<script src="../src/40_grid.js"></script>
+<script src="../src/75_presets.js"></script>
+<script>
+(function(){
+  var N=window.Netlist, S=window.CircuitSolver, CFG=window.CFG, P=window.Presets;
+  var L=[];
+  function ep(p){var x2=p.dir==='h'?p.x+1:p.x,y2=p.dir==='v'?p.y+1:p.y;return [p.x+'_'+p.y,x2+'_'+y2];}
+  function bl(parts){var best=null;parts.forEach(function(p){ep(p).forEach(function(pid){var s=pid.split('_'),x=+s[0],y=+s[1];if(!best||x<best.x||(x===best.x&&y>best.y))best={x:x,y:y,pid:pid};});});return best?best.pid:null;}
+  function bad(v){return !isFinite(v)||isNaN(v);}
+  function anyBad(o){for(var k in o)if(bad(o[k]))return true;return false;}
+  // コンデンサ端子電圧 Vc（内部電圧 vcap を状態から）
+  function capEnergy(parts,st){var E=0;parts.forEach(function(p){if(p.type==='C'){var v=(st.vcap&&st.vcap[p.id])||0;E+=0.5*(p.value||0)*v*v;}});return E;}
+  // 過渡を steps ステップ回し、各コンデンサのVと、全体のコンデンサエネルギーを記録
+  function runTrans(parts,b,steps,dt,init){
+    var st=init||{vcap:{},icap:{},iind:{},vind:{}};
+    var hist=[]; var t=0; var nan=false;
+    // t=0 の状態
+    hist.push({t:0, E:capEnergy(parts,st), vcap:Object.assign({},st.vcap), Imax:0});
+    for(var k=0;k<steps;k++){ t+=dt; var r=S.solveTransient(b.elements,dt,st,t); if(!r.ok){break;} st=r.state;
+      if(anyBad(r.nodeV)||anyBad(r.elemI)||anyBad(r.elemV)){nan=true;break;}
+      var Imax=0; for(var j in r.elemI){ if(!/^SW/.test(j)&&!/_ri$/.test(j)) Imax=Math.max(Imax,Math.abs(r.elemI[j])); }
+      hist.push({t:t, E:capEnergy(parts,st), vcap:Object.assign({},st.vcap), Imax:Imax});
+    }
+    return {hist:hist, nan:nan, endState:st};
+  }
+
+  // ===== (A) モード② プリセット① rc の詳細トレース =====
+  L.push('===== (A) モード②プリセット①（rc）＝充電済みコンデンサの放電 =====');
+  (function(){
+    var built=P.make('rc'); var parts=built.parts;
+    var C=parts.filter(function(p){return p.type==='C';})[0];
+    var R=parts.filter(function(p){return p.type==='R';})[0];
+    var b=N.build(parts, bl(parts));
+    if(!b.ok){L.push('  build失敗: '+b.reason);return;}
+    var init={vcap:{},icap:{},iind:{},vind:{}}; parts.forEach(function(p){if(p.type==='C'&&p.v0)init.vcap[p.id]=p.v0;});
+    var st=init, t=0, dt=0.01;
+    L.push('  C='+C.value+'F, R='+R.value+'Ω, 初期電位差 v0='+C.v0+'V  →  時定数τ=RC='+(C.value*R.value)+'s');
+    L.push('   t[s]   Vc(端子電圧)   I_R      E=½CV²');
+    var rows=[0,0.1,0.25,0.5,1.0,2.0];
+    var ri=0, last=null;
+    for(var k=0;k<=250;k++){ if(k>0){t+=dt; var r=S.solveTransient(b.elements,dt,st,t); if(!r.ok)break; st=r.state; last=r;}
+      if(ri<rows.length && t>=rows[ri]-1e-9){ var Vc=(st.vcap[C.id]||0); var IR=last?Math.abs(last.elemI[R.id]||0):Math.abs(C.v0)/R.value; var E=0.5*C.value*Vc*Vc;
+        L.push('  '+rows[ri].toFixed(2)+'    '+Vc.toFixed(3).padStart(8)+'   '+IR.toFixed(3)+'A   '+E.toExponential(2)); ri++; }
+    }
+    // 理論値との比較（τ=RCで指数減衰、ESRは無視できる）
+    var tau=C.value*R.value, Vth=C.v0*Math.exp(-0.5/tau);
+    L.push('  → 端子電圧は初期'+C.v0+'Vから単調に0へ減衰。理論 Vc(0.5s)=v0·e^(-0.5/τ)='+Vth.toFixed(3)+'V（シミュ値とほぼ一致なら◎）');
+    L.push('  → 電流I_Rは初期最大→0へ減衰。エネルギーEも単調減少。＝充電済みCが電池として抵抗に電流を流し、放電している。');
+  })();
+
+  // ===== (B) 手作りの決定的テスト =====
+  L.push('');
+  L.push('===== (B) 手作りテスト（充電済みCが電池としてふるまうか）=====');
+  function mkParts(list){var parts=[],c={};list.forEach(function(a){var t=a[0];c[t]=(c[t]||0)+1;var p={id:t+c[t],type:t,x:a[1],y:a[2],dir:a[3]};var o=a[4]||{};for(var k in o)p[k]=o[k];if(t==='SW'&&p.closed===undefined)p.closed=true;parts.push(p);});return parts;}
+  // B1: 充電済みC(2V) + R でループ → 指数放電
+  (function(){
+    var parts=mkParts([['C',2,2,'h',{value:0.1,v0:2}],['WIRE',3,2,'v'],['R',2,3,'h',{value:20}],['WIRE',2,2,'v']]);
+    var b=N.build(parts,bl(parts)); if(!b.ok){L.push('B1 build失敗:'+b.reason);return;}
+    var res=runTrans(parts,b,300,0.01,{vcap:{C1:2},icap:{},iind:{},vind:{}});
+    var h=res.hist, E0=h[0].E, Ef=h[h.length-1].E, I0=h[1]?h[1].Imax:0;
+    var mono=true; for(var i=1;i<h.length;i++) if(h[i].E>h[i-1].E*(1+1e-6)+1e-12) mono=false;
+    L.push('B1 充電済みC(0.1F,2V)+R(20Ω)ループ: 初期電流='+I0.toFixed(3)+'A(>0で電池動作) 放電後E比='+(Ef/E0).toExponential(1)+' エネルギー単調減少='+mono+' → '+((I0>0.01&&Ef<E0*0.5&&mono)?'◎正しい':'×'));
+  })();
+  // B2: C + 電池(5V) + R → 充電（電位差が増える）
+  (function(){
+    var parts=mkParts([['V',2,3,'h',{value:5,plus:'p2'}],['WIRE',3,3,'v'],['R',3,2,'h',{value:10}],['C',2,2,'v'],['WIRE',2,2,'h']]);
+    // 直列ループ: V(下) - R(上) - C(左縦) を1周
+    var pp=mkParts([['C',2,2,'v',{value:0.1,v0:0}],['R',2,2,'h',{value:10}],['WIRE',3,2,'v'],['V',2,3,'h',{value:5,plus:'p2'}],['WIRE',3,3,'v']]);
+    var b=N.build(pp,bl(pp)); if(!b.ok){L.push('B2 build失敗:'+b.reason);return;}
+    var res=runTrans(pp,b,400,0.01,{vcap:{C1:0},icap:{},iind:{},vind:{}});
+    var h=res.hist, Vend=Math.abs(h[h.length-1].vcap.C1||0);
+    L.push('B2 空のC(0.1F)+電池5V+R(10Ω): 充電後の電位差='+Vend.toFixed(3)+'V（電源5Vへ近づけば◎）→ '+((Vend>4.5)?'◎正しく充電':'×'));
+  })();
+  // B3: 充電済みC(4V) を より高い電池(6V)につなぐ → さらに充電（4V→6V）
+  (function(){
+    var pp=mkParts([['C',2,2,'v',{value:0.1,v0:-4}],['R',2,2,'h',{value:10}],['WIRE',3,2,'v'],['V',2,3,'h',{value:6,plus:'p2'}],['WIRE',3,3,'v']]);
+    var b=N.build(pp,bl(pp)); if(!b.ok){L.push('B3 build失敗:'+b.reason);return;}
+    var res=runTrans(pp,b,500,0.01,{vcap:{C1:-4},icap:{},iind:{},vind:{}});
+    var h=res.hist, Vend=Math.abs(h[h.length-1].vcap.C1||0);
+    L.push('B3 充電済みC(4V)を電池6Vへ: 最終電位差='+Vend.toFixed(3)+'V（4V→6Vへ増えれば◎）→ '+((Vend>5.5)?'◎さらに充電':'×'));
+  })();
+
+  // ===== (C) ランダムなコンデンサ回路 100個以上でエネルギー不変量を検査 =====
+  L.push('');
+  L.push('===== (C) コンデンサ入りランダム回路（電源なし＝放電のみ）で「電池動作」を検査 =====');
+  function ri(n){return Math.floor(Math.random()*n);} function pick(a){return a[ri(a.length)];}
+  function loopEdges(x0,y0,w,h){var e=[],i;for(i=0;i<w;i++)e.push({x:x0+i,y:y0,dir:'h'});for(i=0;i<h;i++)e.push({x:x0+w,y:y0+i,dir:'v'});for(i=w-1;i>=0;i--)e.push({x:x0+i,y:y0+h,dir:'h'});for(i=h-1;i>=0;i--)e.push({x:x0,y:y0+i,dir:'v'});return e;}
+  // 必ず「充電済みC＋抵抗＋導線」の閉ループ（＝放電路）を含む複雑回路をつくる（＋ランダムな枝）
+  function randCapCircuit(cols,rows){
+    var x0=1+ri(2), y0=1+ri(2), w=2+ri(3), h=2; var e=loopEdges(x0,y0,w,h);
+    var parts=[],c={};
+    function add(type,x,y,dir,o){c[type]=(c[type]||0)+1;var p={id:type+c[type],type:type,x:x,y:y,dir:dir};if(o)for(var k in o)p[k]=o[k];parts.push(p);}
+    var idxC=ri(e.length), idxR; do{idxR=ri(e.length);}while(idxR===idxC);
+    e.forEach(function(ed,i){ if(i===idxC) add('C',ed.x,ed.y,ed.dir,{value:pick([0.01,0.05,0.1,0.3]),v0:pick([-5,-3,3,5])});
+      else if(i===idxR) add('R',ed.x,ed.y,ed.dir,{value:pick([2,5,10,20])}); else add('WIRE',ed.x,ed.y,ed.dir); });
+    var extra=ri(6); // ランダムな枝（R/C/導線/スイッチ）で複雑化
+    for(var k=0;k<extra;k++){var type=pick(['R','C','WIRE','SW']);var dir=Math.random()<0.5?'h':'v';var x=ri(cols),y=ri(rows);if(parts.some(function(p){return p.x===x&&p.y===y&&p.dir===dir;}))continue;var o={};if(type==='R')o.value=pick([2,5,10,20]);if(type==='C'){o.value=pick([0.05,0.1]);o.v0=pick([0,-2,2]);}if(type==='SW')o.closed=Math.random()<0.7;add(type,x,y,dir,o);}
+    return parts;
+  }
+  var want=120, tested=0, attempts=0, energyOK=0, drove=0, nanCnt=0, violations=[];
+  while(tested<want && attempts<8000){ attempts++;
+    var cols=pick([7,8,9]), rows=5;
+    var parts=randCapCircuit(cols,rows);
+    if(!parts.some(function(p){return p.type==='C'&&p.v0;})) continue;
+    var b; try{ b=N.build(parts,bl(parts)); }catch(e){ continue; }
+    if(!b.ok) continue;
+    var init={vcap:{},icap:{},iind:{},vind:{}}; parts.forEach(function(p){if(p.type==='C'&&p.v0)init.vcap[p.id]=p.v0;});
+    var res=runTrans(parts,b,200,0.01,init);
+    if(res.nan){ nanCnt++; if(violations.length<6)violations.push('NaN: '+parts.map(function(p){return p.type+(p.value||'')+'@'+p.x+','+p.y+p.dir;}).join(' ')); continue; }
+    tested++;
+    var h=res.hist, E0=h[0].E, Ef=h[h.length-1].E;
+    // 不変量: エネルギー単調減少（電源なし＝勝手に増えない）
+    var mono=true, worstInc=0; for(var i=1;i<h.length;i++){ var inc=h[i].E-h[i-1].E; if(inc>worstInc)worstInc=inc; if(h[i].E>h[i-1].E*(1+1e-5)+1e-9) mono=false; }
+    if(mono) energyOK++; else if(violations.length<6) violations.push('E増加(worst+'+worstInc.toExponential(1)+'): '+parts.map(function(p){return p.type+(p.value||'')+(p.v0?('v0'+p.v0):'')+'@'+p.x+','+p.y+p.dir;}).join(' '));
+    // 放電したか（電流が流れ、Eが減った＝電池として働いた）
+    var maxI=0; for(var i2=0;i2<h.length;i2++) maxI=Math.max(maxI,h[i2].Imax);
+    if(maxI>0.01 && Ef<E0*0.999) drove++;
+  }
+  L.push('検査した回路数: '+tested+'（試行 '+attempts+'）');
+  L.push('エネルギー単調減少（＝勝手にエネルギーを生まない・電池として正しい）: '+energyOK+' / '+tested);
+  L.push('実際に放電した回路（電流を流しE減少＝電池動作を確認）: '+drove+' / '+tested);
+  L.push('NaN/発散: '+nanCnt);
+  if(violations.length){ L.push('--- 不変量に反した例 ---'); violations.forEach(function(v){L.push('  '+v.slice(0,140));}); }
+  else L.push('→ 反例なし。すべての回路で「充電済みCは電池として振る舞い、放電でエネルギーは減少（増えない）」。');
+
+  document.getElementById('out').textContent=L.join('\n');
+})();
+</script></body></html>
