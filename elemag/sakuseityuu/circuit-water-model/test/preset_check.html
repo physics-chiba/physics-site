@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>preset check</title></head>
+<body><pre id="out">running</pre>
+<script src="../src/44_shared.js"></script>
+<script src="../src/30_circuit.js"></script>
+<script src="../src/40_grid.js"></script>
+<script src="../src/75_presets.js"></script>
+<script>
+(function(){
+  var P=window.Presets, N=window.Netlist, S=window.CircuitSolver;
+  var dc=['basic','series2','parallel2','combo','res3_1','res3_2','wheatstone','internal_r','bulb_series','bulb_parallel','diode','idealdiode','rc','cap_series','cap_parallel','cap_combo','rc_series','cap_reconnect1','res_cap','cap_dc','cap_switch','rl'];
+  var ac=['ac_r','ac_c','ac_l','rlc_osc','rlc_series','rlc_parallel','ac_diode'];
+  var lines=[], pass=0, fail=0;
+  function run(name){
+    var built=P.make(name);
+    if(!built){ lines.push('FAIL '+name+' : make() returned null'); fail++; return; }
+    var parts=built.parts;
+    var hasSW=parts.some(function(p){return p.type==='SW';});
+    // 重複辺チェック
+    var seen={}, dup=false;
+    parts.forEach(function(p){var k=p.x+','+p.y+','+p.dir; if(seen[k])dup=true; seen[k]=1;});
+    var b=N.build(parts);
+    var ok=b.ok;
+    var info='';
+    if(ok){
+      var r=S.solveDC(b.elements);
+      ok=ok&&r.ok;
+      // 検流計チェック（wheatstone）
+      if(name==='wheatstone'){ var g=Math.abs(r.elemI['R5']||9); info='Rg='+g.toExponential(1); ok=ok&&g<1e-4; }
+    } else { info='reason='+b.reason; }
+    var good = ok && !dup; // スイッチ有無は問わない（対称プリセットはスイッチなし）
+    lines.push((good?'PASS':'FAIL')+' '+name+' : ok='+ok+' sw='+hasSW+' dupEdge='+dup+' '+info);
+    good?pass++:fail++;
+  }
+  dc.forEach(run); ac.forEach(run);
+  document.getElementById('out').textContent='PASS '+pass+' / FAIL '+fail+'\n'+lines.join('\n');
+})();
+</script></body></html>

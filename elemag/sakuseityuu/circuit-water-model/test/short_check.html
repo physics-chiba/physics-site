@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>short check</title></head>
+<body><pre id="out">running</pre>
+<script src="../src/44_shared.js"></script>
+<script src="../src/30_circuit.js"></script>
+<script src="../src/40_grid.js"></script>
+<script src="../src/75_presets.js"></script>
+<script>
+(function(){
+  var P=window.Presets, N=window.Netlist, S=window.CircuitSolver, L=[];
+  var built=P.make('rc'); var parts=built.parts;
+  // 両方のスイッチを閉じる（ユーザーの添付図の状態）
+  parts.forEach(function(p){ if(p.type==='SW') p.closed=true; });
+  var b=N.build(parts);
+  L.push('rc 両スイッチ閉: build.ok='+b.ok+(b.ok?'':' reason='+b.reason));
+  if(b.ok){
+    var r=S.solveDC(b.elements);
+    var v=parts.filter(function(p){return p.type==='V';})[0];
+    var iv=r.ok? r.elemI[v.id] : null;
+    L.push('  solveDC.ok='+r.ok+'  電池電流='+(iv==null?'-':(Math.abs(iv)>1e4?'短絡(大電流) '+iv.toExponential(1)+'A':iv.toFixed(2)+'A')));
+  }
+  // 参考: 片方だけ閉（放電の既定配置）も確認
+  var b2built=P.make('rc'); var p2=b2built.parts; var b2=N.build(p2);
+  L.push('rc 既定(上閉/下開): build.ok='+b2.ok);
+  var pass = b.ok && b2.ok;
+  document.getElementById('out').textContent=(pass?'PASS':'FAIL')+'\n'+L.join('\n');
+})();
+</script></body></html>
