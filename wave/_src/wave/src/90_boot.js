@@ -70,9 +70,8 @@ function check() {
   /* 着く時刻 τ の傾き × v ＝ 進む向きの単位ベクトル（波面と射線は垂直） */
   var gt = function (f, x, y) { var h = 1e-4, a = f(x, y)[1]; return [(f(x + h, y)[1] - a) / h, (f(x, y + h)[1] - a) / h]; }, G0 = { W: 1300, h: 740, S: 100, cx: 650, cy: 651 };
   /* ③-3：反射波の進む向きは入射波を y だけ逆にした向き（i = j）、壁の上では 2 つの波が同じ時刻に同じ振幅で着く（腹）。点の波源の反射波は、壁に映った波源からの道のりで決まる */
-  var r2 = 0; [0, 20, 45, 75].forEach(function (d) { var a = d * RAD, b = m3Beam(G0, a), w = m32W({ pt: false }, b), p = gt(w[0], 0.7, 1.1), q = gt(w[1], 0.7, 1.1);
+  var r2 = 0; [0, 20, 45, 75].forEach(function (d) { var a = d * RAD, b = m3Beam(G0, a), w = m32W({}, b), p = gt(w[0], 0.7, 1.1), q = gt(w[1], 0.7, 1.1);
     r2 = Math.max(r2, Math.abs(p[0] * M3.v - Math.sin(a)), Math.abs(p[1] * M3.v + Math.cos(a)), Math.abs(q[0] - p[0]), Math.abs(q[1] + p[1])); for (x = -3; x < 3; x += 0.4) { var u = w[0](x, 0), v = w[1](x, 0); r2 = Math.max(r2, Math.abs(u[0] - v[0]), Math.abs(u[1] - v[1])); } });
-  var wp = m32W({ pt: true }); for (x = -3; x < 3; x += 0.4) r2 = Math.max(r2, Math.abs(wp[0](x, 0)[1] - wp[1](x, 0)[1]));
   out.m3s2 = +r2.toExponential(1); out.m3s2_ok = r2 < 1e-6;
   /* ③-4：境界で着く時刻と振幅がつながる・屈折の法則・速さ v₂ で進む・臨界角 45°・全反射の振幅 */
   var r3 = 0, r4 = 0; [false, true].forEach(function (rev) { [0, 15, 30, 45, 60, 75].forEach(function (d) { var q = m33q({ rev: rev, v: { i: d } }), b = m3Beam(G0, q.i), w = m33W(q, b, false), up = function (x) { var a = w[0](x, 0), c = w[1] ? w[1](x, 0) : [0, a[1]]; return [a[0] + c[0], a[1]]; }; for (x = -4; x < 4; x += 0.37) { var A = up(x), B = w[0](x, -1e-12); r3 = Math.max(r3, Math.abs(A[0] - B[0]), Math.abs(A[1] - B[1])); }

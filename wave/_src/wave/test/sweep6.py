@@ -23,7 +23,7 @@ for(const look of [0,1])for(const pt of [0,1]){if(!seg(s.lSeg,look)){continue;}s
       /* 図の道のり：波面 H と P は同時刻。QP+HQ */
       if(!s.pt){const Pm=[s.P[0],-s.P[1]],H=[Pm[0]-D*Math.sin(q.i),Pm[1]+D*Math.cos(q.i)],Q=[qx,0];const th=(H[0]*Math.sin(q.i)-H[1]*Math.cos(q.i)),tp=(s.P[0]*Math.sin(q.i)-s.P[1]*Math.cos(q.i));const hq=(Q[0]-H[0])*Math.sin(q.i)+(Q[1]-H[1])*(-Math.cos(q.i));out.maxD=Math.max(out.maxD,Math.abs(th-tp),Math.abs(hq+Math.hypot(Q[0]-s.P[0],s.P[1])-D));}
       let A=0;for(let j=0;j<200;j++){const t=3+j/200*M3.T;A=Math.max(A,Math.abs(a[0]*Math.sin(TAU*M3.f*(t-a[1]))+b[0]*Math.sin(TAU*M3.f*(t-b[1]))));}const th=Math.sqrt(1+q.R*q.R+2*q.R*Math.cos(TAU*D/q.l1));out.maxA=Math.max(out.maxA,Math.abs(A-th));
-      const jg=document.querySelector('#m6s2 .jg').textContent;const ex=A>1+q.R-.01?'強めあう':A<Math.abs(1-q.R)+.01?'弱めあう':'その間';if(jg!==ex)B('jg',id+jg+ex);
+      const jg=document.querySelector('#m6s2 .jg').textContent;const aR=Math.abs(q.R),ex=A>1+aR-.01?'強めあう':A<1-aR+.01?'弱めあう':'その間';if(jg!==ex)B('jg',id+jg+ex);
     }
     if(look===0&&m<2){const dv=vary(px(20,g.cy+14,g.W-40,g.h-g.cy-20>60?60:30));if(f.vi&&dv<12)B('viNone',id+':'+dv);}
    }}}}

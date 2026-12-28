@@ -192,7 +192,7 @@ function activateMode(id) {
       if (d.custom) { d.build(document.getElementById(sid)); return; }
       if (d.own) { SIM_BY_ID[sid] = d.own(document.getElementById('simL_' + sid), document.getElementById('simR_' + sid)); return; }   /* ②-8：表のように並べたアニメ（Sim を使わない） */
       SIM_BY_ID[sid] = new Sim(d, document.getElementById('simL_' + sid), document.getElementById('simR_' + sid));
-      if (sid === 'm3s2') SIM_BY_ID.m3sP = m3PMount(document.getElementById(sid));      /* ③-3 の下の「反射のときの位相変化」 */
+      if (sid === 'm3s2') { SIM_BY_ID.m3sP = m3PMount(document.getElementById(sid)); var cr = document.querySelector('#simR_m3s2 .m4hcredit'); cr.classList.add('credlast'); document.getElementById(sid).appendChild(cr); }      /* ③-3 の下の「反射のときの位相変化」 */
       if (d.exam && !d.wideHead) { var R = document.getElementById('simR_' + sid), w = document.createElement('div'); w.innerHTML = examBtns(sid); R.insertBefore(w.firstChild, R.firstChild); }   /* モード④：右上に問題・解答（PDF） */
     });
   } else SIMS.forEach(function (s) { if (s.mode === id) { s.resize(); s.draw(); } });

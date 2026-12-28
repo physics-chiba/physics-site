@@ -2843,10 +2843,6 @@ html.hasfull .secpin{display:none}
 
 /* ===== 2026-12-28 9 回目のコメント ===== */
 .kw3{font-size:1.18em;font-weight:900;color:#c0392b;background:linear-gradient(transparent 62%,#fde3c4 62%);padding:0 .12em}
-/* ③-1：球面波のエリア（左）と平面波のエリア（右）を、たての線で区切る */
-.tri3.two.m31{position:relative;column-gap:36px}
-.tri3.two.m31::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#9aa1ab;border-radius:2px}
-@media(max-width:760px){.tri3.two.m31::before{display:none}}
 .sL>.ppbox{margin:.9em 0 .2em}
 /* ③-2：境界で起こる 3 つの現象 */
 .kw3list{list-style:none;margin:.5em 0;padding:0;display:grid;gap:.45em}
@@ -2982,6 +2978,30 @@ body.exopen{overflow:hidden}
 .m6row.two{grid-template-columns:5.6em auto auto minmax(0,1fr)}.m6row.two .seglbl+.seg+.seglbl{margin-left:.9em}
 @media(max-width:560px){.m6row.two{grid-template-columns:minmax(0,1fr)}.m6row.two .seglbl+.seg+.seglbl{margin-left:0;margin-top:.25em}}
 .kindrow.lab .fullb{margin-right:4px}
+
+/* ===== 2026-12-28 15 回目 ===== */
+/* ③-1：3 × 3 の表（横＝波の種類、縦＝次元）。せまい画面では、表の見出しを消して 1 列に並べ、図ごとに名前を出す */
+.m31h,.m31r{display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--ink);background:var(--paper);text-align:center}
+.tribox button.farb{position:absolute;right:8px;font-size:.78rem;line-height:1.3;font-weight:700;padding:.32em 1em;border-radius:14px;border:1px solid rgba(224,123,24,.5);background:#fff;color:var(--brand-700);white-space:nowrap}
+@media(min-width:761px){
+.tri3.two.m31{grid-template-columns:4.6em minmax(0,1fr) minmax(0,1fr);gap:0;border:1px solid var(--rule);border-radius:14px;overflow:hidden;background:#fff}
+.m31 .m31h{min-height:56px;font-size:1.02rem;border-left:1px solid var(--rule)}.m31 .m31h.cor{border-left:0}
+.m31 .m31h:nth-child(2){justify-content:flex-start;padding:0 140px 0 14px}
+.m31 .m31r{font-size:1rem;border-top:1px solid var(--rule)}
+.m31 .tribox{border:0;border-radius:0;box-shadow:none;border-left:1px solid var(--rule);border-top:1px solid var(--rule);margin:0;overflow:visible}
+.m31 .triname{display:none}
+.m31 .farb{bottom:calc(100% + 7px)}.m31 .dragnote{max-width:calc(50% - 76px)}
+}
+@media(max-width:760px){.m31 .m31h,.m31 .m31r{display:none}.m31 .farb{top:4px}.m31 .tribox:has(.farb) .triname{text-align:left;padding:.55em 132px .55em 4px;min-height:44px;box-sizing:border-box}}
+/* ③-3：クレジットは節全体の右下、「発展：仮想波源」はたたむ */
+.credlast{grid-column:1/-1;justify-self:end;margin:0 16px 14px auto;width:fit-content;max-width:calc(100% - 32px)}
+.vifold summary small{font-weight:700;font-size:.8em;color:var(--ink-3)}.vifold[open] summary::before{transform:rotate(90deg)}.vifold>p{margin-top:.6em}
+.m31 .tribox canvas{box-shadow:none;border-radius:0}
+/* 境界面での位相変化（自動で決まるスイッチ） */
+button.b.chkb.autoc:disabled{opacity:1;cursor:help;border-style:dashed;border-color:#9aa1ab;background:#fff}button.b.chkb.autoc.on:disabled{border-color:#e07b18}.autoc i{font-family:KaTeX_Math,"Times New Roman",serif;font-size:1.15em;margin-right:.15em}
+/* 定在波の視点 */
+.stcard{border:2px solid #d2261f}.stk{background:#d2261f;color:#fff;border-radius:6px;padding:.1em .5em;margin-right:.5em;font-size:.9em}.stcv{display:block;width:100%;border-radius:10px;margin:.5em 0}
+.exalt{border-left:4px solid #2f7fd6;background:#f1f6fc;border-radius:0 8px 8px 0;padding:.5em .8em}
 
 </style>
 </head>
@@ -6217,7 +6237,7 @@ var M3C = { ray: '#14171c', sel: '#ff7a00', front: '#ffffff', front2: '#ffe36b',
 var RAD = Math.PI / 180;
 /* ---------- 共通の部品（④-3 でも使う） ---------- */
 function m3Geo(W, s) {
-  var lo = window.innerHeight < 560, h = lo ? clamp(window.innerHeight - 90, 200, 300) : Math.round(clamp(W * 0.6, 264, 430)), S = Math.min(W / 13, h / 7.4) * (s.v && s.v.Z || 1);      /* Z：図の拡大（③-1） */
+  var lo = window.innerHeight < 560, h = lo ? clamp(window.innerHeight - 90, 200, 300) : Math.round(clamp(W * 0.6, 264, 430)), S = Math.min(W / 13, h / 7.4) ;
   return { W: W, h: h, S: S, cx: W / 2, cy: h * s.def.cyf(s) };
 }
 function m3X(g) { return function (x) { return g.cx + x * g.S; }; }
@@ -6249,12 +6269,6 @@ function m3Planes(ctx, g, t, T, lam, ux, uy, col, y0, y1) {
   var X = m3X(g), Y = m3Y(g), ph = t / T - 0.25; ctx.save(); ctx.beginPath(); ctx.rect(0, Y(y1), g.W, Y(y0) - Y(y1)); ctx.clip(); ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.beginPath();
   for (var n = -24; n <= 24; n++) { var d = lam * (ph - Math.floor(ph) + n), px = ux * d, py = uy * d; ctx.moveTo(X(px - uy * 40), Y(py + ux * 40)); ctx.lineTo(X(px + uy * 40), Y(py - ux * 40)); }
   ctx.stroke(); ctx.restore();
-}
-/* 円い波面（山）。中心 (x0, y0) */
-function m3Circles(ctx, g, t, T, lam, x0, y0, col, ya, yb, rf) {      /* rf：波が届いている半径 */
-  var X = m3X(g), Y = m3Y(g), ph = t / T - 0.25, r0 = lam * (ph - Math.floor(ph)), rm = Math.min(Math.hypot(x0, y0) + 14, rf); ctx.save(); ctx.beginPath(); ctx.rect(0, Y(yb), g.W, Y(ya) - Y(yb)); ctx.clip(); ctx.strokeStyle = col; ctx.lineWidth = 2.2;
-  for (var r = r0 + lam * Math.max(0, Math.floor((Math.hypot(x0, y0) - 9) / lam)); r < rm; r += lam) if (r > 0.05) { ctx.beginPath(); ctx.arc(X(x0), Y(y0), Math.max(0, r * g.S), 0, TAU); ctx.stroke(); }
-  ctx.restore();
 }
 /* 線分を長方形で切る（Liang–Barsky）。[a, b] または null */
 function m3Clip(a, b, x0, y0, x1, y1) {
@@ -6434,32 +6448,35 @@ function seaCut(ctx, g, P, col) { var c = [], R = Math.hypot(g.W, g.h * 2.3) / g
    ・平面波は、まっすぐな波源から左右の両方へ進む（千葉さんの図）。道のりは |x|
    ===================================================================== */
 var M31 = { cam: [[0, 38], [-9, 46]], mx: 12, mt: 12, mb: 50 };      /* cam：最初の向き [az, el]。球面波は正面、平面波は少し回す（2026-12-27 千葉さんの画像から読み取った角度） */
-var M31N = ['2 次元：球面波（点の波源）', '2 次元：平面波（まっすぐな波源）', '3 次元：球面波', '3 次元：平面波'];
+var M31N = ['2 次元：球面波（点の波源）', '2 次元：平面波（棒状の波源）', '3 次元：球面波（点の波源）', '3 次元：平面波（棒状の波源）'];
+var M31F = { z: 0.12, t: 4.0 };      /* 「十分遠くで平面波になる様子」：2 次元・球面波の図を z 倍に縮小する。t：波が図のはしまで広がるのを待つ時間〔s〕（周期の 40 倍なので、位相は変わらない） */
+function m31Z(s, k) { return k === 0 && s.fz || 1; }
 function m31R(pl, x, y) { return pl ? Math.abs(x) : Math.hypot(x, y); }                          /* 波源からの道のり */
 function m31RS(x, y) { return Math.hypot(x, y); }
 function m31RP(x) { return Math.abs(x); }
 function m31U(r, t) { return t * M3.v < r ? 0 : Math.sin(TAU * (t / M3.T - r / M3.lam)); }
 function m31Geo(s, k) {
   var w = Math.max(200, Math.floor(s.pcv[k].parentNode.clientWidth)), W = w - 2 * M31.mx, h = Math.round(clamp(W * 0.58, 200, window.innerHeight < 560 ? 220 : 330));
-  return { w: w, H: h + M31.mt + M31.mb, W: W, h: h, S: Math.min(W / 13, h / 7.4) * s.v.Z, cx: W / 2, cy: h / 2 };
+  return { w: w, H: h + M31.mt + M31.mb, W: W, h: h, S: Math.min(W / 13, h / 7.4) * m31Z(s, k), cx: W / 2, cy: h / 2 };
 }
 /* 射線の右はし・左はし。v：球面波は角、平面波は [向き ±1, 高さ] */
-function m31Ray(s, pl, v) { var L = 9 / s.v.Z + 1; return pl ? [[0, v[1]], [v[0] * L * 1.2, v[1]]] : [[0, 0], [L * Math.cos(v), L * Math.sin(v)]]; }
-function m31Rays(s, pl) {
-  var o = [], k, Z = s.v.Z; if (s.show === 'f') return o;
-  if (pl) for (k = -2; k <= 2; k++) o.push(m31Ray(s, 1, [1, k * 1.3 / Z]), m31Ray(s, 1, [-1, k * 1.3 / Z])); else for (k = 0; k < 12; k++) o.push(m31Ray(s, 0, k / 12 * TAU - Math.PI + Math.PI / 12)); return o;
+function m31Ray(s, pl, v, Z) { var L = 9 / (Z || 1) + 1; return pl ? [[0, v[1]], [v[0] * L * 1.2, v[1]]] : [[0, 0], [L * Math.cos(v), L * Math.sin(v)]]; }
+function m31Rays(s, pl, Z) {
+  var o = [], k; if (s.show === 'f') return o;
+  if (pl) for (k = -2; k <= 2; k++) o.push(m31Ray(s, 1, [1, k * 1.3]), m31Ray(s, 1, [-1, k * 1.3])); else for (k = 0; k < 12; k++) o.push(m31Ray(s, 0, k / 12 * TAU - Math.PI + Math.PI / 12, Z)); return o;
 }
 DEFS.m3s1 = m3Def({
   id: 'm3s1', num: 1,
   title: '波の進み方　〜波面と射線〜', short: '波の進み方 〜波面と射線〜',
   desc: '同じ位相の点をつらねた面を<b>波面</b>、波の進む向きを示す線を<b>射線</b>という。<span class="todo">スタートを押して、球面波と平面波の波面を比べよう。次に「射線」を出し、波面との関係を見よう。</span>',
-  vars: [{ k: 'Z', label: '図の拡大・縮小', aria: '図の拡大・縮小', stops: [0.4, 0.5, 0.7, 1, 1.4, 2], def: 1, fmt: function (x) { return fmt(x, 1) + ' 倍'; } }],
+  vars: [],
   seg: [['f', '波面'], ['r', '射線'], ['b', '両方']],
-  init: function (s) { s.show = 'f'; s.fl = [false, false]; if (s.pn) m31Cam0(s); },
+  init: function (s) { s.show = 'f'; s.fl = [false, false]; s.far = false; s.fz = 1; if (s.pn) m31Cam0(s); },
   height: function () { return 8; },
   sync: function (s) {
     if (!s.pcv) return;
     s.bFl.forEach(function (b, i) { b.textContent = s.fl[i] ? '1 次元を消す' : '1 次元を表示'; b.setAttribute('aria-pressed', s.fl[i] ? 'true' : 'false'); });
+    s.bFl[0].style.visibility = s.far ? 'hidden' : ''; s.bFar.innerHTML = s.far ? 'もとの大きさに<br>もどす' : '十分遠くで<br>平面波になる様子'; s.bFar.setAttribute('aria-pressed', s.far ? 'true' : 'false');
     s.bTp.forEach(function (b, i) { var top = m31Top(s.pn[i + 2]); b.textContent = top ? '3 次元にする' : '2 次元にもどす'; });
   },
   bind: m31Bind,
@@ -6476,11 +6493,15 @@ function m31Cam0(s) { [0, 1].forEach(function (i) { s.pn[i + 2].cam.az = M31.cam
 /* 図の部品を作る。操作の下に 4 つの図、いちばん下に説明のカード */
 function m31Bind(s) {
   s.L.closest('.sec').classList.add('flat31'); 
-  s.cv.style.display = 'none'; s.cw.classList.add('bare'); s.tri = el('div', 'tri3 two m31'); s.cw.appendChild(s.tri); s.bFl = []; s.bTp = []; s.skip = [];
+  s.cv.style.display = 'none'; s.cw.classList.add('bare'); s.tri = el('div', 'tri3 two m31'); s.cw.appendChild(s.tri);
+  var pb = s.L.querySelector('.playbar'); pb.classList.add('oneline'); pb.appendChild(s.L.querySelector('.vpanel')); pb.appendChild(s.bDef);      /* 「表示」と「すべて最初」を、時間バーの右に（2026-12-28 千葉さん） */
+  ['', '球面波（点の波源）', '平面波（棒状の波源）'].forEach(function (n, i) { s.tri.appendChild(el('div', 'm31h' + (i ? '' : ' cor'), n)); });      /* 3 × 3 の表：横 1 列目は波の種類、縦 1 列目は次元 */
+  s.bFl = []; s.bTp = []; s.skip = [];
   window.addEventListener('scroll', function () { s.pcv.forEach(function (c, k) { if (s.skip[k] && c.parentNode.clientWidth && m31Seen(c)) { s.skip[k] = false; m31Draw(s, k); } }); }, { passive: true });      /* 止めたあとに見えてきた図 */
   s.pn = [0, 1, 2, 3].map(function (k) { return { cam: k > 1 ? { az: 0, el: 38 } : null, t: 0 }; }); m31Cam0(s);
   s.pcv = M31N.map(function (n, k) {
-    var b = el('div', 'tribox hasflat'); b.appendChild(el('p', 'triname', n)); var c = el('canvas'); c.id = 'cv_m3s1_' + (k + 1); c.setAttribute('aria-label', n); b.appendChild(c); s.tri.appendChild(b);
+    if (k % 2 === 0) s.tri.appendChild(el('div', 'm31r', k ? '3 次元' : '2 次元'));
+    var b = el('div', 'tribox hasflat'); b.appendChild(el('p', 'triname', n)); if (!k) { s.bFar = el('button', 'b farb'); s.bFar.type = 'button'; s.bFar.addEventListener('click', function () { m31Far(s, !s.far); }); b.appendChild(s.bFar); } var c = el('canvas'); c.id = 'cv_m3s1_' + (k + 1); c.setAttribute('aria-label', n); b.appendChild(c); s.tri.appendChild(b);
     var e = el('button', 'b flatb'); e.type = 'button'; b.appendChild(e);
     if (k < 2) { s.bFl.push(e); e.addEventListener('click', function () { s.fl[k] = !s.fl[k]; m3Sync(s); s.draw(); }); }
     else { s.bTp.push(e); e.addEventListener('click', function () { var p = s.pn[k], top = m31Top(p); p.cam.az = top ? M31.cam[k - 2][0] : 0; p.cam.el = top ? M31.cam[k - 2][1] : 90; m3Sync(s); s.draw(); }); attachCam(c, s.pn[k].cam, function () { m3Sync(s); s.draw(); }, M2EL); dragNote(b); }
@@ -6488,10 +6509,15 @@ function m31Bind(s) {
   });
   m3Sync(s);
 }
+/* 「十分遠くで平面波になる様子」：図 1 を、なめらかに縮小する・もどす */
+function m31Far(s, on) {
+  var a = s.fz, b = on ? M31F.z : 1, t0 = null, D = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650, id = s._fa = (s._fa || 0) + 1; s.far = on; if (on) s.fl[0] = false; m3Sync(s);
+  var f = function (now) { if (s._fa !== id || s.far !== on) return; if (t0 === null) t0 = now; var u = D ? clamp((now - t0) / D, 0, 1) : 1, e = u * u * (3 - 2 * u); s.fz = u >= 1 ? b : Math.exp(Math.log(a) + (Math.log(b) - Math.log(a)) * e); m31Draw(s, 0); if (u < 1) requestAnimationFrame(f); }; requestAnimationFrame(f);
+}
 function m31Draw(s, k) {
-  var G = m31Geo(s, k), pl = k % 2, d3 = k > 1, p = s.pn[k], ctx = prep(s.pcv[k], G.w, G.H), g = G, X = m3X(g), Y = m3Y(g), rf = s.t * M3.v, u = Math.sin(TAU * s.t / M3.T), far = Math.min(rf, 14 / s.v.Z + 4), rs = m31Rays(s, pl), i, thin = []; p.t = s.t; p.play = s.playing;      /* 再生中は、立体の水面を少しあらく計算する（軽くする） */
+  var G = m31Geo(s, k), pl = k % 2, d3 = k > 1, p = s.pn[k], ctx = prep(s.pcv[k], G.w, G.H), g = G, X = m3X(g), Y = m3Y(g), rf = s.t * M3.v, u = Math.sin(TAU * s.t / M3.T), far = Math.min(rf, 18), rs = m31Rays(s, pl, m31Z(s, k)), i, thin = [], wide = k === 0 && s.far; p.t = s.t; p.play = s.playing;      /* 再生中は、立体の水面を少しあらく計算する（軽くする） */
   ctx.fillStyle = '#fbfaf7'; ctx.fillRect(0, 0, G.w, G.H); ctx.save(); ctx.translate(M31.mx, M31.mt); ctx.beginPath(); ctx.roundRect(0, 0, g.W, g.h, 10); ctx.clip();
-  var bar = function (a, b) { polyLine(ctx, [a, b], '#fff', 11 + 4 * u); polyLine(ctx, [a, b], '#14171c', 7.5 + 4 * u); }, half = g.h / 2 / g.S - 12 / g.S;
+  var bar = function (a, b) { polyLine(ctx, [a, b], '#fff', 11 + 4 * u); polyLine(ctx, [a, b], '#14171c', 7.5 + 4 * u); }, one = s.fl[k % 2];
   if (d3) {
     var P = seaSolid(p, ctx, g, { key: pl, lam: M3.lam, T: M3.T, v: M3.v, r: pl ? m31RP : m31RS });
     if (s.show !== 'r') m3Crests(s.t, M3.T, M3.lam, 0.05, far).forEach(function (d) {
@@ -6503,21 +6529,29 @@ function m31Draw(s, k) {
       thin.push(c);
     });
     if (thin.length) { ctx.save(); ctx.strokeStyle = M3C.ray; ctx.lineWidth = 1.7; ctx.beginPath(); thin.forEach(function (c) { c.forEach(function (v, j) { if (j) ctx.lineTo(v.x, v.y); else ctx.moveTo(v.x, v.y); }); }); ctx.stroke(); ctx.restore(); }
-    seaCut(ctx, g, P, WCOL.cut);
-    if (pl) bar(P(0, -half), P(0, half)); else { var o = P(0, 0); if (m31Top(p)) srcTop(ctx, o.x, o.y, u, 0.9); else srcDot(ctx, o.x, o.y); }
+    if (one) seaCut(ctx, g, P, WCOL.cut);      /* オレンジの線は「1 次元を表示」のときだけ */
+    if (pl) bar(P(0, -40), P(0, 40)); else { var o = P(0, 0); if (m31Top(p)) srcTop(ctx, o.x, o.y, u, 0.9); else srcDot(ctx, o.x, o.y); }
+  } else if (wide) {
+    var R9 = Math.hypot(g.W, g.h) / 2 / g.S; m3Field(p, ctx, g, M3.T, { key: 'far', amp: 1.15, step: g.S < 12 ? 1 : 2, fn: function (x, y) { var a = TAU * Math.hypot(x, y) / M3.lam; _wc = Math.cos(a); _ws = Math.sin(a); } });      /* 波が図のはしまで広がったあと */
+    if (s.show !== 'r') { ctx.save(); ctx.strokeStyle = M3C.front; ctx.lineWidth = clamp(g.S / 20, 0.9, 2.2); m3Crests(s.t + M31F.t, M3.T, M3.lam, 0.05, R9).forEach(function (d) { ctx.beginPath(); ctx.arc(X(0), Y(0), d * g.S, 0, TAU); ctx.stroke(); }); ctx.restore(); }
+    rs.forEach(function (r) { m3Ray(ctx, g, r, false); }); m3Heads(ctx, g, rs.map(function (r) { return { a: r[0], b: r[1] }; }), [0, 0]); srcTop(ctx, X(0), Y(0), u, 0.6); m2Pill(ctx, '波源', X(0), Y(0) + 20, 12, '#14171c');
+    if (s.fz < 0.2) {
+      var bw = clamp(g.W * 0.13, 40, 66), bh = clamp(g.h * 0.26, 54, 84), bx = g.W - bw - 7, by = g.h / 2 - bh / 2; ctx.save(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 6.5; ctx.strokeRect(bx, by, bw, bh); ctx.strokeStyle = '#d2261f'; ctx.lineWidth = 3.2; ctx.strokeRect(bx, by, bw, bh); ctx.restore();
+      m2Pill(ctx, '平面波に近い', g.W - 58, by + bh + 17, 13.5, '#b3271e'); m2Pill(ctx, '約 1/8 に縮小（波が広がったあと）', 112, g.h - 15, 11.5, '#14171c');
+    }
   } else {
-    m3Wave(p, ctx, g, [pl, s.v.Z].join(), [function (x, y) { return [1, m31R(pl, x, y) / M3.v]; }], 1.15);
+    m3Wave(p, ctx, g, [pl, g.S].join(), [function (x, y) { return [1, m31R(pl, x, y) / M3.v]; }], 1.15);
     if (s.show !== 'r') m3Crests(s.t, M3.T, M3.lam, 0.05, Math.min(rf, 24)).forEach(function (d) {
       ctx.save(); ctx.strokeStyle = M3C.front; ctx.lineWidth = 2.2; if (pl) [1, -1].forEach(function (sg) { ctx.beginPath(); ctx.moveTo(X(sg * d), 0); ctx.lineTo(X(sg * d), g.h); ctx.stroke(); }); else ringIn(ctx, X(0), Y(0), d * g.S, g.h / 2 + 4); ctx.restore();
     });
-    ctx.save(); ctx.strokeStyle = WCOL.cut; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(g.W, Y(0)); ctx.stroke(); ctx.restore();
+    if (one) { ctx.save(); ctx.strokeStyle = WCOL.cut; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(g.W, Y(0)); ctx.stroke(); ctx.restore(); }
     rs.forEach(function (r) {
       m3Ray(ctx, g, r, false); if (s.show !== 'b') return;
       var a = r[0], b = r[1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L; m3Crests(s.t, M3.T, M3.lam, 0.8, Math.min(L, rf)).forEach(function (d) { m3Right(ctx, g, a[0] + ux * d, a[1] + uy * d, ux, uy, false); });
     });
     if (pl) [1, -1].forEach(function (sg) { m3Heads(ctx, g, rs.filter(function (r) { return r[1][0] * sg > 0; }).map(function (r) { return { a: r[0], b: r[1] }; })); }); else m3Heads(ctx, g, rs.map(function (r) { return { a: r[0], b: r[1] }; }), [0, 0]);
     var A = 32, F = function (x) { return m31U(Math.abs(x - g.cx) / g.S, s.t); }, fY = function (v) { return Y(0) - v * A; };
-    if (pl) bar({ x: X(0), y: 12 }, { x: X(0), y: g.h - 12 });
+    if (pl) bar({ x: X(0), y: -12 }, { x: X(0), y: g.h + 12 });
     if (s.fl[k]) { plotF(ctx, F, 0, g.W, fY, 'rgba(255,255,255,.9)', 7); plotF(ctx, F, 0, g.W, fY, WCOL.cut, 3.4); m2Pill(ctx, '断面で見ると', 50, Y(0) - A - 14, 12.5, '#a8560a'); srcDot(ctx, X(0), fY(u)); }
     else if (!pl) srcTop(ctx, X(0), Y(0), u, 0.9);
     if (pl) { m2Pill(ctx, '波の進む向き ←', 62, 18, 12, '#0f5aa8'); m2Pill(ctx, '→ 波の進む向き', g.W - 62, 18, 12, '#0f5aa8'); }
@@ -6544,7 +6578,7 @@ function m3Bar(s, ctx, g, b, T) {
   var lx = clamp(mx + (b.si > 0.05 ? -24 * b.si : 34 - mx + 0), 26, g.W - 26), ly = b.si > 0.05 ? clamp(my - 24 * b.ci, 14, g.h) : my + 20; m2Pill(ctx, '波源', lx, ly, 12, '#14171c');
 }
 /* 波の列の前のはしが、壁・境界の右はしに着くころに少し足した時刻で止める。そのとき、左には反射波（屈折波）だけ、右にはまだ入射波が残る */
-function m3TEnd(s) { if (!s.W || s.pt) return M3.tEnd; var b = m3Beam(m3Geo(s.W, s), s.v.i * RAD); return +((b.vx * 0.3 * b.si - b.d0) / M3.v + M3.N * M3.T).toFixed(2); }
+function m3TEnd(s) { if (!s.W) return M3.tEnd; var b = m3Beam(m3Geo(s.W, s), s.v.i * RAD); return +((b.vx * 0.3 * b.si - b.d0) / M3.v + M3.N * M3.T).toFixed(2); }
 /* 反射波の波面は、波が来ている所（もとの入射波が、棒の前で壁に当たった所より先）だけに描く */
 function m3Back(ctx, g, b, fn) { var X = m3X(g), Y = m3Y(g), x0 = b.si > 1e-6 ? b.d0 / b.si : -1e3; ctx.save(); if (x0 > -b.vx - b.yT * b.si / b.ci - 1) { ctx.beginPath(); ctx.moveTo(X(x0), Y(0)); ctx.lineTo(X(x0 + b.yT * b.si / b.ci), Y(b.yT)); ctx.lineTo(X(60), Y(b.yT)); ctx.lineTo(X(60), Y(0)); ctx.closePath(); ctx.clip(); } fn(); ctx.restore(); }
 /* 平面波の仮想波源：棒を、壁について折り返した所（破線の棒） */
@@ -6564,11 +6598,8 @@ function m3BCr(t, lam, t0, a, b) { var v = lam / M3.T; return m3Crests(t, M3.T, 
 var M3SEG4 = [['n', '波だけ'], ['f', '波面'], ['r', '射線'], ['b', '両方']];
 
 /* ---------- ③-3 反射（壁は腹。反射波は、鏡に映った波源から出た波と同じ） ---------- */
-var M32 = { xs: -2.4, ys: 3.0 };
-function m32X(s) { return s.pt ? M32.xs + M32.ys * Math.tan(s.v.i * RAD) : s.x0; }                               /* 選んだ射線が壁に当たる所 */
 /* 入射波・反射波：(x, y) → [振幅, 着く時刻] */
 function m32W(s, b) {
-  if (s.pt) return [function (x, y) { return [y < 0 ? 0 : 1, Math.hypot(x - M32.xs, y - M32.ys) / M3.v]; }, function (x, y) { return [y < 0 && !s.vi ? 0 : 1, Math.hypot(x - M32.xs, y + M32.ys) / M3.v]; }];
   var t = b.si / b.ci;      /* 波は、波源の前だけに進む（入射波は d ≧ d0、反射波は、もとの入射波が壁に当たる所が波源の前） */
   return [function (x, y) { var d = x * b.si - y * b.ci; return [y < 0 || d < b.d0 ? 0 : 1, (d - b.d0) / M3.v]; }, function (x, y) { var d = x * b.si + y * b.ci; return [(y < 0 ? !s.vi || d < b.d0 : (x - y * t) * b.si < b.d0) ? 0 : 1, (d - b.d0) / M3.v]; }];
 }
@@ -6579,47 +6610,39 @@ DEFS.m3s2 = m3Def({
   gTitle: '1 本の射線の上の波<span class="nw">（1 次元）</span>',
   vars: [{ k: 'i', label: '入射角 $\\theta$', aria: '入射角', min: 0, max: 75, step: 5, def: 45, fmt: function (x) { return Math.round(x) + '°'; } }],
   seg: M3SEG4,
-  init: function (s) { s.pt = false; s.one = false; s.show = 'n'; s.w1 = true; s.w2 = true; s.vi = false; s.x0 = 0; },
-  cyf: function (s) { return s.pt ? 0.56 : s.vi ? 0.52 : 0.88; },      /* 仮想波源を出すときは、壁の向こう（下）に場所をあける。図の枠の大きさは変えない */
+  init: function (s) { s.one = false; s.show = 'n'; s.w1 = true; s.w2 = true; s.vi = false; s.x0 = 0; },
+  cyf: function (s) { return s.vi ? 0.52 : 0.98; },      /* 仮想波源を出すときは、壁の向こう（下）に場所をあける。出していないときは、壁の厚みだけ（2026-12-28 千葉さん）。図の枠の大きさは変えない */
   groups: function (s) { return [['1 次元で見る', [s.b1r]], ['描く波', [s.b1, s.b2]], ['発展', [s.bVi]]]; },
-  top: function (s, r) { s.kSeg = segBtns(r, '波源の形', [[false, '平面波'], [true, '点の波源（球面波）']], function () { return s.pt; }, function (x) { s.pt = x; if (x) s.v.i = Math.min(s.v.i, 60); m3Sync(s); s.syncSliders(true); s.draw(); s.renderRight(); }); },
   extra: function (s, r) { s.b1 = m3Chk(r, s, 'w1', '入射波'); s.b2 = m3Chk(r, s, 'w2', '反射波'); s.bVi = m3Chk(r, s, 'vi', '仮想波源', function () { if (s.t > s.tEnd()) s.setT(s.tEnd()); }); },
-  sync: function (s) { if (!s.bVi) return; setChk(s.bVi, s.vi); s.kSeg.sync(); setChk(s.b1, s.w1); setChk(s.b2, s.w2); },
+  sync: function (s) { if (!s.bVi) return; setChk(s.bVi, s.vi); setChk(s.b1, s.w1); setChk(s.b2, s.w2); },
   rays: function (s) {
-    if (s.pt) return m3List([-45, -30, -15, 0, 15, 30, 45, 60], s.v.i, 6, function (d) { var x = M32.xs + M32.ys * Math.tan(d * RAD), a = d * RAD; return [[M32.xs, M32.ys], [x, 0], [x + 12 * Math.sin(a), 12 * Math.cos(a)]]; });
     var b = m3Beam(m3Geo(s.W, s), s.v.i * RAD), o = [-4.4, -2.2, 0, 2.2, 4.4]; return m3List(o, clamp(s.x0, -b.h / b.ci, b.h / b.ci), 0.7, function (x) { var z = Math.min(-0.1, b.d0 - x * b.si); return [[x + z * b.si, -z * b.ci], [x, 0], [x + 16 * b.si, 16 * b.ci]]; });
   },
-  rayAt: function (s, x, y, leg) { if (s.pt) return Math.atan2(x - M32.xs, leg ? y + M32.ys : M32.ys - y) / RAD; var t = Math.tan(s.v.i * RAD); return leg ? x - y * t : x + y * t; },
-  setRay: function (s, v) { if (s.pt) s.v.i = clamp(Math.round(v), 0, 60); else { var b = m3Beam(m3Geo(s.W, s), s.v.i * RAD); s.x0 = clamp(v, -b.h / b.ci, b.h / b.ci); } },
+  rayAt: function (s, x, y, leg) { var t = Math.tan(s.v.i * RAD); return leg ? x - y * t : x + y * t; },
+  setRay: function (s, v) { var b = m3Beam(m3Geo(s.W, s), s.v.i * RAD); s.x0 = clamp(v, -b.h / b.ci, b.h / b.ci); },
   graph: function (s) {
-    var a = s.v.i * RAD, b = m3Beam(m3Geo(s.W, s), a), L0 = s.pt ? M32.ys / Math.cos(a) : s.x0 * b.si - b.d0, h = M3.half, st = Math.max(-h, -L0);      /* L0：波が出た所（図に入る所）から壁までの道のり */
-    return { h: h, wallCol: '#8b6a43', wallName: '壁（腹）', seg: [{ a: st, b: 0, d0: -L0, lam: M3.lam, th: a, name: '入射波 →', off: !s.w1, dim: s.w1 && -st > 2.6 }, { a: 0, b: h, d0: -L0, lam: M3.lam, th: a, up: true, name: '反射波 →', bg: '#e3f1e8', off: !s.w2, dim: s.w2 }], f: function (r) { var p = s.t / M3.T - (r + L0) / M3.lam; return p < 0 || (!s.pt && p > M3.N) ? 0 : Math.sin(TAU * p); } };
+    var a = s.v.i * RAD, b = m3Beam(m3Geo(s.W, s), a), L0 = s.x0 * b.si - b.d0, h = M3.half, st = Math.max(-h, -L0);      /* L0：波が出た所（図に入る所）から壁までの道のり */
+    return { h: h, wallCol: '#8b6a43', wallName: '壁（腹）', seg: [{ a: st, b: 0, d0: -L0, lam: M3.lam, th: a, name: '入射波 →', off: !s.w1, dim: s.w1 && -st > 2.6 }, { a: 0, b: h, d0: -L0, lam: M3.lam, th: a, up: true, name: '反射波 →', bg: '#e3f1e8', off: !s.w2, dim: s.w2 }], f: function (r) { var p = s.t / M3.T - (r + L0) / M3.lam; return p < 0 || p > M3.N ? 0 : Math.sin(TAU * p); } };
   },
   pic: function (s, ctx, g) {
-    var X = m3X(g), Y = m3Y(g), a = s.v.i * RAD, x0 = m32X(s), b = m3Beam(g, a), yT = b.yT, sw = Math.sin(a), cw = Math.cos(a), t0 = -b.d0 / M3.v, rf = s.t * M3.v, W2 = m32W(s, b);
-    var vi = s.vi && s.w2; m3Wave(s, ctx, g, [s.pt, s.v.i, s.w1, s.w2, vi].join(), [s.w1 && W2[0], s.w2 && W2[1]].filter(Boolean), s.w1 && s.w2 ? 1.6 : 1.15, s.pt ? 0 : M3.N * M3.T);
+    var X = m3X(g), Y = m3Y(g), a = s.v.i * RAD, x0 = s.x0, b = m3Beam(g, a), yT = b.yT, sw = Math.sin(a), cw = Math.cos(a), t0 = -b.d0 / M3.v, rf = s.t * M3.v, W2 = m32W(s, b);
+    var vi = s.vi && s.w2; m3Wave(s, ctx, g, [s.v.i, s.w1, s.w2, vi].join(), [s.w1 && W2[0], s.w2 && W2[1]].filter(Boolean), s.w1 && s.w2 ? 1.6 : 1.15, M3.N * M3.T);
     if (s.show === 'f' || s.show === 'b') {
-      if (s.pt) { if (s.w1) m3Circles(ctx, g, s.t, M3.T, M3.lam, M32.xs, M32.ys, M3C.front, 0, yT, rf); if (s.w2) m3Circles(ctx, g, s.t, M3.T, M3.lam, M32.xs, -M32.ys, M3C.front2, 0, yT, rf); }
-      else { var ds = m3BCr(s.t, M3.lam, t0, -20, 20); if (s.w1) m3Band(ctx, g, ds, [sw, -cw], [cw, sw], 0, yT, M3C.front); if (s.w2) m3Back(ctx, g, b, function () { m3Band(ctx, g, ds, [sw, cw], [cw, -sw], 0, yT, M3C.front2); }); }
+      var ds = m3BCr(s.t, M3.lam, t0, -20, 20); if (s.w1) m3Band(ctx, g, ds, [sw, -cw], [cw, sw], 0, yT, M3C.front); if (s.w2) m3Back(ctx, g, b, function () { m3Band(ctx, g, ds, [sw, cw], [cw, -sw], 0, yT, M3C.front2); });
     }
     /* 壁 */
-    ctx.save(); ctx.fillStyle = vi ? 'rgba(239,230,216,.62)' : s.pt ? '#efe6d8' : '#c9ad84'; ctx.fillRect(0, Y(0), g.W, g.h - Y(0)); ctx.fillStyle = '#8b6a43'; ctx.fillRect(0, Y(0), g.W, 5); ctx.restore();
+    ctx.save(); ctx.fillStyle = vi ? 'rgba(239,230,216,.62)' : '#8b6a43'; ctx.fillRect(0, Y(0), g.W, g.h - Y(0)); ctx.fillStyle = '#8b6a43'; ctx.fillRect(0, Y(0), g.W, 5); ctx.restore();
     var ry = s.show === 'r' || s.show === 'b' || s.one;
-    if (vi && !s.pt) m3Band(ctx, g, m3BCr(s.t, M3.lam, t0, -20, 20), [sw, cw], [cw, -sw], (g.cy - g.h) / g.S, -0.1, M3C.virt, [6, 5]);
-    if (s.pt && vi) {                  /* 仮想波源（壁について波源と対称な点）からの波（破線） */
-      ctx.save(); ctx.beginPath(); ctx.rect(0, Y(0) + 5, g.W, g.h); ctx.clip(); ctx.strokeStyle = M3C.virt; ctx.lineWidth = 1.8; ctx.setLineDash([6, 5]); m3Crests(s.t, M3.T, M3.lam, 0.05, Math.min(rf, 12)).forEach(function (r) { ctx.beginPath(); ctx.arc(X(M32.xs), Y(-M32.ys), r * g.S, 0, TAU); ctx.stroke(); }); ctx.restore();
-    }
+    if (vi) m3Band(ctx, g, m3BCr(s.t, M3.lam, t0, -20, 20), [sw, cw], [cw, -sw], (g.cy - g.h) / g.S, -0.1, M3C.virt, [6, 5]);
     if (ry) {
       var rs = m3Show(s);
-      if (!s.pt && vi) rs.forEach(function (r) { var q = r.pts[1], L = q[0] * sw - b.d0; polyLine(ctx, [{ x: X(q[0] - L * sw), y: Y(-L * cw) }, { x: X(q[0]), y: Y(0) }], r.sel ? M3C.sel : 'rgba(20,23,28,.5)', r.sel ? 2.4 : 1.2, [6, 5]); });
-      if (s.pt && vi) rs.forEach(function (r) { polyLine(ctx, [{ x: X(M32.xs), y: Y(-M32.ys) }, { x: X(r.pts[1][0]), y: Y(0) }], r.sel ? M3C.sel : 'rgba(20,23,28,.5)', r.sel ? 2.4 : 1.2, [6, 5]); });
+      if (vi) rs.forEach(function (r) { var q = r.pts[1], L = q[0] * sw - b.d0; polyLine(ctx, [{ x: X(q[0] - L * sw), y: Y(-L * cw) }, { x: X(q[0]), y: Y(0) }], r.sel ? M3C.sel : 'rgba(20,23,28,.5)', r.sel ? 2.4 : 1.2, [6, 5]); });
       rs.forEach(function (r) { m3Ray(ctx, g, s.w1 && s.w2 ? r.pts : s.w1 ? r.pts.slice(0, 2) : s.w2 ? r.pts.slice(1) : [], r.sel); });
-      if (s.w1) m3Heads(ctx, g, m3Legs(rs, 0), s.pt ? [M32.xs, M32.ys] : null); if (s.w2) m3Heads(ctx, g, m3Legs(rs, 1), s.pt ? [M32.xs, -M32.ys] : null);
-      if (s.show === 'b') { var q = rs[rs.length - 1].pts, L0 = s.pt ? M32.ys / cw : q[1][0] * sw - b.d0; m3Crests(s.t, M3.T, M3.lam, Math.max(0.6, s.pt ? 0 : rf - M3.N * M3.lam), rf).forEach(function (d) { var z = d - L0; if (s.w1 && z < -0.5) m3Right(ctx, g, q[1][0] + z * sw, -z * cw, sw, -cw, s.one); if (s.w2 && z > 0.5) m3Right(ctx, g, q[1][0] + z * sw, z * cw, sw, cw, s.one); }); }
+      if (s.w1) m3Heads(ctx, g, m3Legs(rs, 0)); if (s.w2) m3Heads(ctx, g, m3Legs(rs, 1));
+      if (s.show === 'b') { var q = rs[rs.length - 1].pts, L0 = q[1][0] * sw - b.d0; m3Crests(s.t, M3.T, M3.lam, Math.max(0.6, rf - M3.N * M3.lam), rf).forEach(function (d) { var z = d - L0; if (s.w1 && z < -0.5) m3Right(ctx, g, q[1][0] + z * sw, -z * cw, sw, -cw, s.one); if (s.w2 && z > 0.5) m3Right(ctx, g, q[1][0] + z * sw, z * cw, sw, cw, s.one); }); }
       x0 = rs[rs.length - 1].pts[1][0]; m3Normal(ctx, g, x0, -0.35, Math.min(3.6, yT - 0.5)); if (s.w1) m3Ang(ctx, g, x0, 0, true, -1, a, 'θ', M3C.i, 46); if (s.w2) m3Ang(ctx, g, x0, 0, true, 1, a, 'θ′', M3C.j, 46);
     }
-    if (s.pt) { srcTop(ctx, X(M32.xs), Y(M32.ys), Math.sin(TAU * s.t / M3.T), 0.9); m2Pill(ctx, '波源', X(M32.xs) - 34, Y(M32.ys), 12, '#14171c'); if (vi) { srcTop(ctx, X(M32.xs), Y(-M32.ys), Math.sin(TAU * s.t / M3.T), 0.7); m2Pill(ctx, '仮想波源', X(M32.xs) + 46, Y(-M32.ys) + (g.W < 480 ? 16 : 0), 12, '#6b5a12'); } }
-    m2Pill(ctx, '壁', g.W - 22, Y(0) + (s.pt || vi ? 18 : Math.max(14, (g.h - Y(0)) / 2 + 3)), 12, '#5d4425'); if (!s.pt) { m3Bar(s, ctx, g, b); if (vi) m3VBar(ctx, g, b, '仮想波源'); m3Hint(s, ctx, g, b); }
+    m2Pill(ctx, '壁', g.W - 22, Y(0) + (vi ? 18 : -14), 12, '#5d4425'); m3Bar(s, ctx, g, b); if (vi) m3VBar(ctx, g, b, '仮想波源'); m3Hint(s, ctx, g, b);
   },
   credit: '本教材の画面構成・機能は、数研出版様の映像「波の反射」を参考に作成しました。',
   note: '※ 実際の約 1/10 の速さで描いている。白い線は入射波の山、黄色い線は反射波の山の波面。',
@@ -6627,8 +6650,8 @@ DEFS.m3s2 = m3Def({
     var i = Math.round(s.v.i);
     R.innerHTML = mathify('<div class="qcard"><p class="qt">反射の法則</p>' + m32Fig() + '<div class="qeq key">$$\\theta=\\theta\'$$</div><p><b>入射角 $\\theta$</b>・<b>反射角 $\\theta\'$</b> は、壁に垂直な線（法線）と射線の間の角。</p>' + m3Now('<span class="nw">$\\theta=' + i + '\\degree$</span>、<span class="nw">$\\theta\'=' + i + '\\degree$</span>') +
       '<p>反射しても、波の速さ・振動数・波長は変わらない。</p>' + 
-      '<p>この図では、水面の波が壁で最も大きくゆれる（壁の所が<b>腹</b>）。1 次元の波の<b>自由端反射</b>にあたる（下の「反射のときの位相変化」）。</p>' + '</div>' +
-      '<div class="qcard"><p class="qt">発展：仮想波源</p><p>反射波は、<b>壁について波源と対称な位置にある「仮想波源」</b>から出て、そのまままっすぐ進んできた波と同じ形になる。「仮想波源」のボタンで、壁の向こう側に出してみよう。</p><p>入試では、これを使って、反射波と直接の波の干渉を考える問題が多い。くわしくは <a class="xlink" href="#6-2">⑥-2</a>。</p></div>');
+      '</div>' +
+      '<details class="qcard m2card vifold"' + (s.vio ? ' open' : '') + '><summary class="qt">発展：仮想波源<small>（クリックで開く）</small></summary><p>反射波は、<b>壁について波源と対称な位置にある「仮想波源」</b>から出て、そのまままっすぐ進んできた波と同じ形になる。「仮想波源」のボタンで、壁の向こう側に出してみよう。</p><p>入試では、これを使って、反射波と直接の波の干渉を考える問題が多い。くわしくは <a class="xlink" href="#6-2">⑥-2</a>。</p></details>'); R.querySelector('.vifold').addEventListener('toggle', function (e) { s.vio = e.target.open; });
   }
 });
 /* スタートの前：波が出る向きを示す。文字は図の上の端（2026-12-28 千葉さん） */
@@ -6643,8 +6666,8 @@ function m3Hint(s, ctx, g, b) {
    ・全反射：反射波の振幅 1。媒質 2 には進む波がなく、境界のすぐ下だけがゆれる（深さとともに小さくなる）。反射のときの位相のずれは考えない
    ===================================================================== */
 function m33q(s) {
-  var a = s.v.i * RAD, l1 = s.rev ? M3.lam2 : M3.lam, l2 = s.rev ? M3.lam : M3.lam2, v1 = s.rev ? M3.v2 : M3.v, v2 = s.rev ? M3.v : M3.v2, sr = Math.sin(a) * l2 / l1, tot = sr > 1 + 1e-9; sr = Math.min(1, sr); var cr = Math.sqrt(1 - sr * sr), ci = Math.cos(a);
-  return { i: a, l1: l1, l2: l2, v1: v1, v2: v2, sr: sr, cr: cr, r: Math.asin(sr), tot: tot, R: tot ? 1 : s.ref || 0, kap: tot ? TAU / l2 * Math.sqrt(Math.pow(Math.sin(a) * l2 / l1, 2) - 1) : 0 };
+  var a = s.v.i * RAD, l1 = s.rev ? M3.lam2 : M3.lam, l2 = s.rev ? M3.lam : M3.lam2, v1 = s.rev ? M3.v2 : M3.v, v2 = s.rev ? M3.v : M3.v2, sr = Math.sin(a) * l2 / l1, tot = sr > 1 + 1e-9; sr = Math.min(1, sr); var cr = Math.sqrt(1 - sr * sr), ci = Math.cos(a), flip = !!s.ref && !s.rev && !s.wall;      /* flip：速い → 遅い の境界で、反射波の位相が π ずれる（モード⑥だけ。2026-12-28 千葉さん） */
+  return { i: a, l1: l1, l2: l2, v1: v1, v2: v2, sr: sr, cr: cr, r: Math.asin(sr), tot: tot, flip: flip, R: tot ? 1 : (s.ref || 0) * (flip ? -1 : 1), kap: tot ? TAU / l2 * Math.sqrt(Math.pow(Math.sin(a) * l2 / l1, 2) - 1) : 0 };
 }
 /* 入射波、屈折波（全反射のときは境界のすぐ下のゆれ）、反射波：(x, y) → [振幅, 着く時刻] */
 function m33W(q, b, ref) {
@@ -6686,7 +6709,7 @@ DEFS.m3s3 = m3Def({
     m3Wave(s, ctx, g, [s.v.i, s.rev, s.ref, w1, rf, w3].join(), W2, q.tot ? 1.6 : s.ref ? (w1 || w3 ? 1.3 : 0.6) : 1.15, M3.N * M3.T);
     ctx.save(); ctx.fillStyle = 'rgba(20,23,28,.16)'; if (s.rev) ctx.fillRect(0, 0, g.W, g.cy); else ctx.fillRect(0, g.cy, g.W, g.h - g.cy); ctx.restore();      /* 遅い所（浅い所）を少し暗く */
     if (s.show === 'f' || s.show === 'b') {
-      var ds = m3BCr(s.t, q.l1, t0, -20, 20); if (w1) m3Band(ctx, g, ds, [si, -ci], [ci, si], 0, yT, M3C.front); if (w3 && !q.tot && q.cr > 0.02) m3Band(ctx, g, m3BCr(s.t, q.l2, t0, -20, 20), [q.sr, -q.cr], [q.cr, q.sr], yB, 0, M3C.front); if (rf) m3Back(ctx, g, b, function () { m3Band(ctx, g, ds, [si, ci], [ci, -si], 0, yT, M3C.front2); });
+      var ds = m3BCr(s.t, q.l1, t0, -20, 20); if (w1) m3Band(ctx, g, ds, [si, -ci], [ci, si], 0, yT, M3C.front); if (w3 && !q.tot && q.cr > 0.02) m3Band(ctx, g, m3BCr(s.t, q.l2, t0, -20, 20), [q.sr, -q.cr], [q.cr, q.sr], yB, 0, M3C.front); if (rf) m3Back(ctx, g, b, function () { m3Band(ctx, g, q.flip ? m3BCr(s.t - M3.T / 2, q.l1, t0, -20, 20) : ds, [si, ci], [ci, -si], 0, yT, M3C.front2); });
     }
     polyLine(ctx, [{ x: 0, y: g.cy }, { x: g.W, y: g.cy }], '#fff', 5); polyLine(ctx, [{ x: 0, y: g.cy }, { x: g.W, y: g.cy }], '#14171c', 2.6);
     if (s.show === 'r' || s.show === 'b' || s.one) {
@@ -7498,13 +7521,14 @@ function m6Fig(rev) {
     init: function (s) { s.rev = false; s.one = false; s.show = 'n'; s.dots = false; s.ref = M6.R; s.n3 = 'θ3'; s.w1 = s.w2 = s.w3 = true; s.gk = 't'; s.x0 = 0; },
     extra: function (s, r) {
       s.b1 = m3Chk(r, s, 'w1', '入射波'); s.b2 = m3Chk(r, s, 'w2', '反射波'); s.b3 = m3Chk(r, s, 'w3', '屈折波');
+      s.bPh = m6Ph();
       s.gSeg = segBtns(el('div'), '1 本の射線のつづき', [['t', '入射波 → 屈折波'], ['r', '入射波 → 反射波']], function () { return s.gk; }, function (x) { s.gk = x; m3Sync(s); s.draw(); });
     },
-    groups: function (s) { return [['1 次元で見る', [s.b1r]], ['描く波', [s.b1, s.b2, s.b3]]]; },
-    sync: function (s) { if (!s.b3) return; s.kSeg.sync(); setChk(s.b1, s.w1); setChk(s.b2, s.w2); setChk(s.b3, s.w3); if (s.gbox && !s.gSeg.parentNode.parentNode) { s.gSeg.parentNode.className = 'gkrow'; s.gbox.insertBefore(s.gSeg.parentNode, s.gcv); } s.gSeg.sync(); },
+    groups: function (s) { return [['1 次元で見る', [s.b1r]], ['描く波', [s.b1, s.b2, s.b3]], ['境界面での位相変化（反射波）', [s.bPh]]]; },
+    sync: function (s) { if (!s.b3) return; s.kSeg.sync(); setChk(s.b1, s.w1); setChk(s.b2, s.w2); setChk(s.b3, s.w3); var q = m33q(s); m6PhSet(s.bPh, q.flip, q.tot ? '全反射では、位相のずれは角度によって変わる。この図では、ずれは考えていない。' : m6PhWhy(q)); if (s.gbox && !s.gSeg.parentNode.parentNode) { s.gSeg.parentNode.className = 'gkrow'; s.gbox.insertBefore(s.gSeg.parentNode, s.gcv); } s.gSeg.sync(); },
     graph: function (s) {
       var q = m33q(s), G = B.graph(s), A = q.tot ? 1 : M6.T; G.two = true; if (q.tot) { G.two = false; return G; } var f0 = G.f; G.f = function (r) { return f0(r) * (r < 0 ? 1 : A); };
-      if (s.gk === 'r') { var a = G.seg[0]; G.two = false; G.seg[1] = { a: 0, b: G.h, d0: a.d0, lam: q.l1, th: q.i, up: true, sub: '1', name: '反射波（媒質 1）', bg: '#ebe4f5', dim: true }; G.f = function (r) { var p = s.t / M3.T - (r - a.d0) / q.l1; return p < 0 || p > M3.N ? 0 : (r < 0 ? 1 : q.R) * Math.sin(TAU * p); }; G.memo = q.tot ? '波長は変わらない' : '波長は変わらない（振幅は減る）'; }
+      if (s.gk === 'r') { var a = G.seg[0]; G.two = false; G.seg[1] = { a: 0, b: G.h, d0: a.d0, lam: q.l1, th: q.i, up: true, sub: '1', name: '反射波（媒質 1）', bg: '#ebe4f5', dim: true }; G.f = function (r) { var p = s.t / M3.T - (r - a.d0) / q.l1; return p < 0 || p > M3.N ? 0 : (r < 0 ? 1 : q.R) * Math.sin(TAU * p); }; G.memo = q.tot ? '波長は変わらない' : q.flip ? '波長は変わらない（振幅は減り、位相は π ずれる）' : '波長は変わらない（振幅は減る）'; }
       return G;
     },
     note: '※ 実際の約 1/10 の速さで描いている。白い線は入射波・屈折波の山、黄色い線は反射波の山の波面。反射波と屈折波の強さは、見やすい値にしている。',
@@ -7513,7 +7537,7 @@ function m6Fig(rev) {
       var q = m33q(s), i = Math.round(s.v.i), n = s.rev ? '\\dfrac{1}{\\sqrt2}' : '\\sqrt2', r = q.r / RAD, rt = Math.abs(r - Math.round(r)) < 1e-6 ? Math.round(r) : fmt(r, 1);
       R.innerHTML = mathify('<div class="qcard"><p class="qt">反射の法則と屈折の法則</p>' + m6Fig(s.rev) + '<div class="eq2"><div class="qeq key"><span class="eqn">反射の法則</span>$$\\theta_1=\\theta_3$$</div><div class="qeq key"><span class="eqn">屈折の法則</span>$$\\frac{\\sin\\theta_1}{\\sin\\theta_2}=\\frac{v_1}{v_2}=\\frac{\\lambda_1}{\\lambda_2}=n_{12}$$</div></div>' +
         '<p>入射角 $\\theta_1$、屈折角 $\\theta_2$、反射角 $\\theta_3$ は、どれも<b>法線</b>と射線の間の角。</p>' + m3Now('<span class="nw">$n_{12}=' + n + '$</span>、<span class="nw">$\\theta_1=' + i + '\\degree$</span> → <span class="nw">$\\theta_3=' + i + '\\degree$</span>、' + (q.tot ? '<b class="jg2">屈折波は出ない（全反射）</b>' : '<span class="nw">$\\theta_2=' + rt + '\\degree$</span>' + (i === 0 ? '　（まっすぐ透過する）' : ''))) + '</div>');
-      if (s.Rlow) s.Rlow.innerHTML = mathify('<div class="qcard"><p class="qt">何が変わり、何が変わらないか</p><table class="reltab m3t"><thead><tr><th></th><th>反射波</th><th>屈折波</th></tr></thead><tbody><tr><th>速さ</th><td>変わらない</td><td><b>変わる</b></td></tr><tr><th>波長</th><td>変わらない</td><td><b>変わる</b></td></tr><tr><th>振動数</th><td>変わらない</td><td>変わらない</td></tr><tr><th>位相</th><td>変わらない<br>または $\\pi$ 変化</td><td>変わらない</td></tr></tbody></table><p class="keybox">振動数 $f$ は、どちらも変わらない</p></div>');
+      if (s.Rlow) s.Rlow.innerHTML = mathify('<div class="qcard"><p class="qt">何が変わり、何が変わらないか</p><table class="reltab m3t"><thead><tr><th></th><th>反射波</th><th>屈折波</th></tr></thead><tbody><tr><th>速さ</th><td>変わらない</td><td><b>変わる</b></td></tr><tr><th>波長</th><td>変わらない</td><td><b>変わる</b></td></tr><tr><th>振動数</th><td>変わらない</td><td>変わらない</td></tr><tr><th>位相</th><td' + (m33q(s).tot ? '' : ' class="onc"') + '>' + (m33q(s).tot ? '（考えない）' : m33q(s).flip ? '<b>$\\pi$ ずれる</b>' : '変わらない') + '</td><td>変わらない</td></tr></tbody></table><p class="keybox">振動数 $f$ は、どちらも変わらない</p><p>反射波の位相は、「速い → 遅い」の境界で $\\pi$ ずれ、「遅い → 速い」の境界では変わらない（ひもの波や光）。水面波では逆になることもあるので、<b>入試では問題文の指示に従う</b>（<a class="xlink" href="#6-4">⑥-4</a> は「変わらない」）。</p></div>');
     }
   }));
 })();
@@ -7525,13 +7549,17 @@ function m6Fig(rev) {
    ・仮想波源 S′ ＝ 境界について波源 S と対称な点。S → 境界 → P の道のり ＝ S′P。反射波は S′ から出た波と同じ
    ・球面波の屈折波が着く時刻は、いちばん早く着く道のり（屈折の法則を満たす道のり）の時間
    ===================================================================== */
+/* 「境界面での位相変化」のスイッチ（2026-12-28 千葉さん）：生徒は押さない。境界の選び方で、自動的に ON・OFF が決まる。押すと、理由を短く出す */
+function m6Ph() { var b = el('button', 'b chkb ovb autoc', ''); b.type = 'button'; b.disabled = true; return b; }
+function m6PhSet(b, on, why) { b.innerHTML = on ? '<i>π</i> ずれる' : '変わらない'; b.dataset.why = '自動で決まるスイッチ。' + why; setChk(b, on); }
+function m6PhWhy(q) { return q.wall ? 'この図の壁では、反射波の位相は変わらない（自由端反射）。' : q.flip ? '「速い → 遅い」の境界なので、反射波の位相は π ずれる（固定端反射）。' : '「遅い → 速い」の境界なので、反射波の位相は変わらない（自由端反射）。'; }
 /* ⑥-1：「1 本の射線の上の波」のカードは、広い画面では右の列に置き、左の図と並べる（2026-12-28 千葉さん）。せまい画面では図のすぐ下 */
 function m61Place(s) {
   if (!s.gbox || !s.Rlow) return; var side = s.R.getBoundingClientRect().left > s.L.getBoundingClientRect().right - 4, want = side ? s.R : s.L; if (s.gbox.parentNode === want) return;
   if (side) s.R.insertBefore(s.gbox, s.Rlow); else s.L.querySelector('.slownote').insertAdjacentElement('afterend', s.gbox);
 }
 function m6Geo(W) { var lo = window.innerHeight < 560, h = lo ? clamp(window.innerHeight - 90, 200, 320) : Math.round(clamp(W * 0.64, 250, 480)); return { W: W, h: h, S: Math.min(W / 16, h / 10.4), cx: W / 2, cy: h / 2 }; }
-function m6q(s) { var w = s.bd === 'w', q = m33q({ v: { i: s.v.i }, rev: s.bd === 'b', ref: w ? 1 : M6.R }); q.wall = w; q.y0 = M6.ys; q.look = w ? 'r' : s.look; q.vi = s.vi && q.look === 'r'; if (s.pt) { q.tot = false; q.R = w ? 1 : M6.R; } return q; }
+function m6q(s) { var w = s.bd === 'w', q = m33q({ v: { i: s.v.i }, rev: s.bd === 'b', wall: w, ref: w ? 1 : M6.R }); q.wall = w; q.y0 = M6.ys; q.look = w ? 'r' : s.look; q.vi = s.vi && q.look === 'r'; if (s.pt) { q.tot = false; q.R = w ? 1 : M6.R * (q.flip ? -1 : 1); } q.ph = q.flip ? 0.5 : 0; return q; }      /* ph：反射波の位相のずれ（周期の何倍か） */
 /* 高さ h の点の波源から、媒質 2 の点（横 x ≧ 0、深さ d）への、屈折の法則を満たす道：境界を横切る所 u */
 function m6Foot(q, h, x, d, u) { var a = 0, b = x, n; if (x < 1e-9) return 0; if (u === undefined) u = x * h / (h + d + 1e-9); for (n = 0; n < 24; n++) { var p = Math.hypot(u, h), r = Math.hypot(x - u, d), f = u / p / q.v1 - (x - u) / (r + 1e-12) / q.v2; if (Math.abs(f) < 1e-10) break; if (f > 0) b = u; else a = u; var g = h * h / (p * p * p) / q.v1 + d * d / (r * r * r + 1e-12) / q.v2, w = u - f / g; u = w > a && w < b ? w : (a + b) / 2; } return u; }
 function m6Tau(q, h, x, d) { x = Math.abs(x); var u = m6Foot(q, h, x, d); return Math.hypot(u, h) / q.v1 + Math.hypot(x - u, d) / q.v2; }
@@ -7587,7 +7615,7 @@ DEFS.m6s2 = {
     rb.appendChild(el('span', 'seglbl', '境界')); s.bSeg = segBtns(rb, '境界の種類', m6Bd(), function () { return s.bd; }, go(function (x) { s.bd = x; }));
     var d = el('div'); s.wSeg = segBtns(d, '波面・射線の表示', M3SEG4, function () { return s.show; }, function (x) { s.show = x; m6Sync(s); s.draw(); });
     var ch = function (k, n) { var b = m3Chk(d, s, k, n, function () { m6Sync(s); }); return b; };
-    s.bVi = ch('vi', '仮想波源 S′'); s.bLs = ch('ls', '強めあう線'); s.bLw = ch('lw', '弱めあう線'); s.bPp = ch('pp', '経路差'); s.bOv = ch('ov', '波の重なり方'); viewPanel(s, [['波面と射線', [s.wSeg]], ['反射波を出す所', [s.bVi]], ['点 P', [s.bPp, s.bOv]], ['強めあう所・弱めあう所', [s.bLs, s.bLw]]]);
+    s.bPh = m6Ph(); s.bVi = ch('vi', '仮想波源 S′'); s.bLs = ch('ls', '強めあう線'); s.bLw = ch('lw', '弱めあう線'); s.bPp = ch('pp', '経路差'); s.bOv = ch('ov', '波の重なり方'); viewPanel(s, [['波面と射線', [s.wSeg]], ['反射波を出す所', [s.bVi]], ['境界面での位相変化', [s.bPh]], ['点 P', [s.bPp, s.bOv]], ['強めあう所・弱めあう所', [s.bLs, s.bLw]]]);
     slowNote(s, '※ 実際の約 1/10 の速さで描いている。白い線は入射波・屈折波の山、黄色い線は反射波の山の波面。破線は、仮想波源から出たと考えた波の山。');
     m6Bind(s); m6Sync(s);
   },
@@ -7596,6 +7624,7 @@ DEFS.m6s2 = {
 };
 function m6Sync(s) {
   if (!s.bPp) return; var q = m6q(s), r = q.look === 'r'; s.exB.forEach(function (b, k) { var on = k === m6ExOn(s); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); s.lSeg.sync(); s.pSeg.sync(); s.bSeg.sync(); s.wSeg.sync(); setChk(s.bVi, s.vi); setChk(s.bLs, s.ls); setChk(s.bLw, s.lw); setChk(s.bPp, s.pp); setChk(s.bOv, s.ov);
+  m6PhSet(s.bPh, r && q.flip, !r ? '屈折波の位相は、いつも変わらない。' : q.tot ? '全反射では、位相のずれは角度によって変わる。この図では、ずれは考えていない。' : m6PhWhy(q));
   s.sl.i.row.closest('.varbox').style.display = s.pt ? 'none' : '';      /* 球面波では、入射角のスライダーは使わない */
   var dis = function (b, on, why) { b.disabled = !on; if (on) delete b.dataset.why; else b.dataset.why = why; }, bs = s.lSeg.querySelectorAll('button');
   dis(bs[1], !q.wall, '壁では、波は全部反射する。屈折波はない。'); s.bVi.style.display = r ? '' : 'none'; [s.bLs, s.bLw, s.bPp, s.bOv].forEach(function (b) { b.style.display = r ? '' : 'none'; }); vpSync(s);
@@ -7623,22 +7652,22 @@ function m6Over(s, ctx, g, q, d, r) {
 }
 function drawM6(s, ctx, g, q) {
   var X = m3X(g), Y = m3Y(g), P = function (p) { return { x: X(p[0]), y: Y(p[1]) }; }, t = s.t, r = q.look === 'r', b = m3Beam(g, q.i), sm = g.W < 480, vx = b.vx, yT = b.yT, ys = M6.ys, w = TAU * M3.f, u = Math.sin(w * t), ry = s.show === 'r' || s.show === 'b', fr = s.show === 'f' || s.show === 'b', ln = function (a, c, col, wd, dash) { polyLine(ctx, [P(a), P(c)], 'rgba(255,255,255,.85)', wd + 2.6); polyLine(ctx, [P(a), P(c)], col, wd, dash); }, fz = sm ? 10.5 : 12.5;
-  m3Wave(s, ctx, g, ['m6', s.bd, s.pt, q.look, s.pt ? 0 : s.v.i, q.vi].join(), m6W(q, s, b), r ? 1 + q.R * 0.7 : q.tot ? 1.6 : 1.15, 0);
+  m3Wave(s, ctx, g, ['m6', s.bd, s.pt, q.look, s.pt ? 0 : s.v.i, q.vi].join(), m6W(q, s, b), r ? 1 + Math.abs(q.R) * 0.7 : q.tot ? 1.6 : 1.15, 0);
   /* 境界の下：壁、または見ない媒質 */
   ctx.save(); if (q.wall) { ctx.fillStyle = q.vi ? 'rgba(239,230,216,.6)' : '#efe6d8'; ctx.fillRect(0, g.cy, g.W, g.h - g.cy); ctx.fillStyle = '#8b6a43'; ctx.fillRect(0, g.cy, g.W, 6); } else if (r) { ctx.fillStyle = q.vi ? 'rgba(228,233,242,.6)' : q.v2 < q.v1 ? '#dfe4ee' : '#eef2f7'; ctx.fillRect(0, g.cy, g.W, g.h - g.cy); } else { ctx.fillStyle = 'rgba(20,23,28,.16)'; if (q.v2 < q.v1) ctx.fillRect(0, g.cy, g.W, g.h - g.cy); else ctx.fillRect(0, 0, g.W, g.cy); } ctx.restore();
   /* 波面 */
   if (fr) {
     var clip = function (up, f) { ctx.save(); ctx.beginPath(); ctx.rect(0, up ? 0 : g.cy, g.W, up ? g.cy : g.h - g.cy); ctx.clip(); f(); ctx.restore(); }, ring = function (y, rad, col, dash) { if (rad < 0.03 || rad > 30) return; ctx.strokeStyle = col; ctx.lineWidth = dash ? 1.8 : 2.2; ctx.setLineDash(dash || []); ctx.beginPath(); ctx.arc(X(0), Y(y), rad * g.S, 0, TAU); ctx.stroke(); };
-    if (s.pt) { var te, L = []; for (te = 0.25 / M3.f; te <= t + 1e-9; te += 1 / M3.f) L.push([ys, t - te]);
-      clip(true, function () { L.forEach(function (c) { ring(c[0], c[1] * q.v1, M3C.front); if (r) ring(-c[0], c[1] * q.v1, M3C.front2); }); });
-      if (r && s.vi) clip(false, function () { L.forEach(function (c) { ring(-c[0], c[1] * q.v1, M3C.virt, [6, 5]); }); });
+    if (s.pt) { var te, L = []; for (te = 0.25 / M3.f; te <= t + 1e-9; te += 1 / M3.f) L.push([ys, t - te]); var hf = q.ph / M3.f;      /* hf：反射波の山は、位相が π ずれるときは半周期おくれる */
+      clip(true, function () { L.forEach(function (c) { ring(c[0], c[1] * q.v1, M3C.front); if (r) ring(-c[0], (c[1] - hf) * q.v1, M3C.front2); }); });
+      if (r && s.vi) clip(false, function () { L.forEach(function (c) { ring(-c[0], (c[1] - hf) * q.v1, M3C.virt, [6, 5]); }); });
       if (!r) clip(false, function () { L.forEach(function (c) { polyLine(ctx, m6Front(q, c[0], c[1]).map(P), M3C.front, 2.2); }); });
-    } else { var t0 = -b.d0 / q.v1, cr = function (l) { return m3Crests(t, M3.T, l, 0, t * l / M3.T).map(function (d) { return d - t0 * l / M3.T; }).filter(function (d) { return Math.abs(d) < 24; }); }; m3Band(ctx, g, cr(q.l1), [b.si, -b.ci], [b.ci, b.si], 0, yT, M3C.front); if (r || q.tot) m3Back(ctx, g, b, function () { m3Band(ctx, g, cr(q.l1), [b.si, b.ci], [b.ci, -b.si], 0, yT, M3C.front2); }); if (q.vi) m3Band(ctx, g, cr(q.l1), [b.si, b.ci], [b.ci, -b.si], (g.cy - g.h) / g.S, -0.1, M3C.virt, [6, 5]); if (!r && !q.tot && q.cr > 0.02) m3Band(ctx, g, cr(q.l2), [q.sr, -q.cr], [q.cr, q.sr], -yT, 0, M3C.front); }
+    } else { var t0 = -b.d0 / q.v1, cr = function (l, p) { var tt = t - (p || 0) * M3.T; return m3Crests(tt, M3.T, l, 0, tt * l / M3.T).map(function (d) { return d - t0 * l / M3.T; }).filter(function (d) { return Math.abs(d) < 24; }); }; m3Band(ctx, g, cr(q.l1), [b.si, -b.ci], [b.ci, b.si], 0, yT, M3C.front); if (r || q.tot) m3Back(ctx, g, b, function () { m3Band(ctx, g, cr(q.l1, q.ph), [b.si, b.ci], [b.ci, -b.si], 0, yT, M3C.front2); }); if (q.vi) m3Band(ctx, g, cr(q.l1, q.ph), [b.si, b.ci], [b.ci, -b.si], (g.cy - g.h) / g.S, -0.1, M3C.virt, [6, 5]); if (!r && !q.tot && q.cr > 0.02) m3Band(ctx, g, cr(q.l2), [q.sr, -q.cr], [q.cr, q.sr], -yT, 0, M3C.front); }
   }
   polyLine(ctx, [{ x: 0, y: g.cy }, { x: g.W, y: g.cy }], '#fff', q.wall ? 0.01 : 5); if (!q.wall) polyLine(ctx, [{ x: 0, y: g.cy }, { x: g.W, y: g.cy }], '#14171c', 2.6);
   /* 強めあう線・弱めあう線 */
   if (r) [['ls', 0, '#0a8f45', null, 3], ['lw', 0.5, '#d2261f', [8, 6], 2.6]].forEach(function (k) {
-    if (!s[k[0]]) return; for (var m = 0; m < 14; m++) { var D = (m + k[1]) * q.l1, c = [], n; if (s.pt) { var a = D / 2, b2 = M6.ys * M6.ys - a * a; if (b2 < -1e-6) break; if (b2 < 1e-6) c = [[0, M6.ys], [0, yT]]; else for (n = 0; n <= 80; n++) { var x = -vx + 2 * vx * n / 80; c.push([x, a * Math.sqrt(1 + x * x / b2)]); } } else { var y = D / 2 / b.ci; if (y > yT) break; c = [[-vx, y], [vx, y]]; } polyLine(ctx, c.map(P), 'rgba(255,255,255,.75)', k[4] + 2.4); polyLine(ctx, c.map(P), k[2], k[4], k[3]); }
+    if (!s[k[0]]) return; for (var m = 0; m < 14; m++) { var D = (m + (k[1] + q.ph) % 1) * q.l1, c = [], n; if (s.pt) { var a = D / 2, b2 = M6.ys * M6.ys - a * a; if (b2 < -1e-6) break; if (b2 < 1e-6) c = [[0, M6.ys], [0, yT]]; else for (n = 0; n <= 80; n++) { var x = -vx + 2 * vx * n / 80; c.push([x, a * Math.sqrt(1 + x * x / b2)]); } } else { var y = D / 2 / b.ci; if (y > yT) break; c = [[-vx, y], [vx, y]]; } polyLine(ctx, c.map(P), 'rgba(255,255,255,.75)', k[4] + 2.4); polyLine(ctx, c.map(P), k[2], k[4], k[3]); }
   });
   /* 射線 */
   if (ry) {
@@ -7665,8 +7694,8 @@ function drawM6(s, ctx, g, q) {
   /* 波源と仮想波源 */
   if (s.pt) {
     srcTop(ctx, X(0), Y(ys), u, 0.9); m2Pill(ctx, '波源 S', X(0) - (sm ? 34 : 42), Y(ys), fz, '#14171c');
-    if (r && s.vi) { srcTop(ctx, X(0), Y(-ys), u, 0.7); m2Pill(ctx, '仮想波源 S′', X(0) - (sm ? 48 : 60), Y(-ys), fz, '#6b5a12'); dotted(ctx, X(0), Y(ys) + 12, X(0), Y(-ys) - 12, 'rgba(20,23,28,.7)', [4, 4]); }
-  } else { m3Bar(s, ctx, g, b); if (q.vi) m3VBar(ctx, g, b, '仮想波源 S′'); if (q.tot) bubble(ctx, '全反射！', X(0) + 10, Y(-0.25), { size: 15, side: 'up', bg: '#fde2dc', border: '#d1352b', color: '#9b2418' }); }
+    if (r && s.vi) { srcTop(ctx, X(0), Y(-ys), q.flip ? -u : u, 0.7); m2Pill(ctx, q.flip ? '仮想波源 S′（逆位相）' : '仮想波源 S′', X(0) - (q.flip ? (sm ? 74 : 94) : sm ? 48 : 60), Y(-ys), fz, '#6b5a12'); dotted(ctx, X(0), Y(ys) + 12, X(0), Y(-ys) - 12, 'rgba(20,23,28,.7)', [4, 4]); }
+  } else { m3Bar(s, ctx, g, b); if (q.vi) m3VBar(ctx, g, b, q.flip ? (sm ? 'S′（逆位相）' : '仮想波源 S′（逆位相）') : '仮想波源 S′'); if (q.tot) bubble(ctx, '全反射！', X(0) + 10, Y(-0.25), { size: 15, side: 'up', bg: '#fde2dc', border: '#d1352b', color: '#9b2418' }); }
   /* 名前 */
   var nm = function (tx, y, col, right) { ctx.save(); ctx.font = '700 ' + fz + 'px ' + FONT; var W2 = ctx.measureText(tx).width + 10; ctx.restore(); m2Pill(ctx, tx, right ? g.W - W2 / 2 - 8 : W2 / 2 + 8, y, fz, col || '#14171c'); };
   if (q.wall) nm('壁', g.cy + 20, '#5d4425'); else { nm('媒質 1（' + (q.v1 > q.v2 ? '速い' : '遅い') + '）', g.cy - 16); nm('媒質 2（' + (q.v1 > q.v2 ? '遅い' : '速い') + '）', g.cy + 18); if (r) nm('屈折波は考えない', g.h - 16, '#69717d', true); }
@@ -7676,16 +7705,54 @@ function m6Num(x) { return fmt(x, 2); }
 function rightM6(s, R) {
   var q = m6q(s), r = q.look === 'r', h = '', bn = q.wall ? '壁' : '境界';
   if (r) {
-    var D = m6D(q, s, s.P) / q.l1, k = Math.round(D * 2) / 2, on = Math.abs(D - k) < 0.02, S = on && k === Math.round(k), jg = '<b class="jg ' + (on ? (S ? 'S' : 'W') : 'N') + '">' + (on ? (S ? '強めあう' : '弱めあう') : 'その間') + '</b>', dn = (on ? (k === 0 ? '0' : k === Math.round(k) ? (k === 1 ? '' : k) + '\\lambda_1' : '\\dfrac{' + Math.round(k * 2) + '}{2}\\lambda_1') : m6Num(D) + '\\lambda_1');
-    h = '<div class="qcard"><p class="qt">反射波と仮想波源</p><p>反射の法則から、反射波は、' + bn + 'について波源 S と対称な点 <b>S′（仮想波源）</b>から出た波と同じになる。</p>' + (s.pt ? '<p class="keybox">S → Q → P の道のり ＝ S′P</p>' : '<p class="keybox">平面波でも、' + bn + 'の向こうの仮想波源から、反射波がまっすぐ進んでくると考える</p>') + '<p>つまり、反射波と直接の波の干渉は、<b>2 つの波源 S と S′ の干渉</b>と同じである（<a class="xlink" href="#2-2">②-2</a>）。</p></div>' +
+    var D = m6D(q, s, s.P) / q.l1, k = Math.round(D * 2) / 2, on = Math.abs(D - k) < 0.02, S = on && (k === Math.round(k)) !== q.flip, eI = '$=m\\lambda_1$', eH = '$=\\left(m+\\dfrac12\\right)\\lambda_1$', jg = '<b class="jg ' + (on ? (S ? 'S' : 'W') : 'N') + '">' + (on ? (S ? '強めあう' : '弱めあう') : 'その間') + '</b>', dn = (on ? (k === 0 ? '0' : k === Math.round(k) ? (k === 1 ? '' : k) + '\\lambda_1' : '\\dfrac{' + Math.round(k * 2) + '}{2}\\lambda_1') : m6Num(D) + '\\lambda_1');
+    h = '<div class="qcard"><p class="qt">反射波と仮想波源</p><p>反射の法則から、反射波は、' + bn + 'について波源 S と対称な点 <b>S′（仮想波源）</b>から' + (q.flip ? '<b>逆位相で</b>' : '') + '出た波と同じになる。</p>' + (s.pt ? '<p class="keybox">S → Q → P の道のり ＝ S′P</p>' : '<p class="keybox">平面波でも、' + bn + 'の向こうの仮想波源から、反射波がまっすぐ進んでくると考える</p>') + '<p>つまり、反射波と直接の波の干渉は、<b>' + (q.flip ? '逆位相の' : '') + ' 2 つの波源 S と S′ の干渉</b>と同じである（<a class="xlink" href="#2-2">②-2</a>）。</p></div>' +
       '<div class="qcard"><p class="qt">点 P での干渉</p>' + (s.pt ? '<div class="qeq">$$\\text{経路差}=\\mathrm{S\'P}-\\mathrm{SP}$$</div>' : '<p>P と H は、入射波の<b>同じ波面</b>の上にある。' + (s.v.i > 45 ? '' : '反射波は、H のあと Q ではね返って P に着くので、そのぶんだけ長い道のりを進む。') + '</p>' + (s.v.i > 45 ? '<p>$\\theta_1$ が $45\\degree$ をこえると、H は、Q を通る入射波の射線を' + bn + 'の向こうに延ばした線の上にくる。経路差の式は同じ。</p>' : '') + '<p>' + bn + 'について P と対称な点を P′ とすると、QP ＝ QP′ なので</p><div class="qeq">$$\\text{経路差}=\\mathrm{HP\'}=2y\\cos\\theta_1$$</div><p>$y$ は、' + bn + 'から P までの距離（PP′ ＝ $2y$）。図の<b class="ordk">太いオレンジ</b>が経路差。</p>') +
-      '<table class="reltab grid1 m2tab"><tbody><tr><th>強めあう</th><td class="l">経路差 $=m\\lambda_1$</td></tr><tr><th>弱めあう</th><td class="l">経路差 $=\\left(m+\\dfrac12\\right)\\lambda_1$</td></tr></tbody></table><p class="qnow m2now"><span class="qtag now">点 P</span><span class="nw">経路差 $=' + dn + '$</span> → ' + jg + '</p>' +
-      '<p>ここでは、反射で位相が変わらない（自由端反射）とした。反射で位相が $\\pi$ ずれる（固定端反射）ときは、<b>条件が逆</b>になる。</p></div>';
+      '<table class="reltab grid1 m2tab"><tbody><tr><th>強めあう</th><td class="l">経路差 ' + (q.flip ? eH : eI) + '</td></tr><tr><th>弱めあう</th><td class="l">経路差 ' + (q.flip ? eI : eH) + '</td></tr></tbody></table><p class="qnow m2now"><span class="qtag now">点 P</span><span class="nw">経路差 $=' + dn + '$</span> → ' + jg + '</p>' +
+      (q.flip ? '<p>「速い → 遅い」の境界では、反射で位相が <b>$\\pi$ ずれる</b>（固定端反射）ので、強めあう条件と弱めあう条件が、<b>ふつうと逆</b>になる。</p></div>' : '<p>' + (q.wall ? 'この図の壁' : '「遅い → 速い」の境界') + 'では、反射で位相は変わらない（自由端反射）。位相が $\\pi$ ずれる（固定端反射）ときは、<b>条件が逆</b>になる。</p></div>');
+    if (q.wall && s.pt) h = m6StCard({ k: 'm62', src: 'S', im: 'S′', wall: '壁', note: '<p>この図では、S から壁まで 3.0 cm、$\\lambda=2.0$ cm。S と壁の間の節は、壁から 0.5、1.5、2.5 cm の <b>3 つ</b>。だから、弱めあう線は 3 本出る。</p>' }) + h;
   } else {
     h = '<div class="qcard"><p class="qt">屈折波だけを考える</p><div class="qeq key">$$\\frac{\\sin\\theta_1}{\\sin\\theta_2}=\\frac{v_1}{v_2}=\\frac{\\lambda_1}{\\lambda_2}$$</div>' + (s.pt ? '<p>球面波では、射線ごとに入射角 $\\theta_1$ が違う。1 本ずつに屈折の法則を使うと、屈折波の進む向きが決まる。</p><p class="keybox">屈折波の波面は、円ではなくなる</p><p>' + (q.v2 > q.v1 ? '入射角が $45\\degree$ をこえる射線は、媒質 2 に入れない（全反射）。' : '遅い媒質に入ると、射線は法線に近づく。') + '</p>' : m3Now('<span class="nw">$\\theta_1=' + Math.round(s.v.i) + '\\degree$</span> → ' + (q.tot ? '<b class="jg2">屈折波は出ない（全反射）</b>' : '<span class="nw">$\\theta_2=' + (Math.abs(q.r / RAD - Math.round(q.r / RAD)) < 1e-6 ? Math.round(q.r / RAD) : fmt(q.r / RAD, 1)) + '\\degree$</span>')) + '<p>平面波は、屈折しても平面波のまま進む。</p>') + '<p class="keybox">振動数 $f$ は変わらない</p></div>';
   }
-  R.innerHTML = mathify(h);
+  R.innerHTML = mathify(h); m6StDraw(R);
 }
+/* =====================================================================
+   「超重要　物理基礎の定在波の視点」（2026-12-28 千葉さん）　⑥-2（反射波・球面波・壁）・⑥-3・⑥-4 の干渉で使う
+   波源と仮想波源を結ぶ線の上には定在波ができる。節 × から弱めあう線（節線）が出る。図は、壁・境界を y = 0、波源を y = a とする
+   ===================================================================== */
+var M6ST = {
+  m62: { a: 3, lam: 2, x: [-4.6, 4.6], y: [-3.7, 4.3], src: 'S', im: 'S′', wall: '壁', r: 0.87 },
+  x3: { a: 3, lam: 0.8, x: [-2.5, 9.2], y: [-3.7, 4.0], src: 'O', im: 'O′', wall: '器壁', r: 0.66, line: 'L', pt: [8, 'P'], n: true },
+  x4: { a: 1, lam: 0.5, x: [-2.15, 2.15], y: [-1.22, 1.5], src: 'P (0, d)', im: 'P′', wall: '境界（x 軸）', bd: true, r: 0.63, line: 'y = d', cross: true } };
+function m6St(ctx, W, H, k) {
+  var o = M6ST[k], S = Math.min(W / (o.x[1] - o.x[0]), H / (o.y[1] - o.y[0])), g = { W: W, h: H, S: S, ox: W / 2 - (o.x[0] + o.x[1]) / 2 * S, oy: H / 2 + (o.y[0] + o.y[1]) / 2 * S }, P = m6xXY(g), yW = g.oy, sm = W < 430, fz = sm ? 11 : 12.5, x0 = -g.ox / S, x1 = (W - g.ox) / S, n, D, y, h2 = o.lam / 2, A = Math.min(13, h2 * S * 0.62), c, top = Math.min(o.a, g.oy / S);
+  ctx.fillStyle = '#e9f2fa'; ctx.fillRect(0, 0, W, yW); ctx.fillStyle = o.bd ? '#dfe4ee' : '#efe6d8'; ctx.fillRect(0, yW, W, H - yW);
+  if (o.line) { polyLine(ctx, [P([x0, o.a]), P([x1, o.a])], '#14171c', 1.4, [7, 5]); }
+  /* 弱めあう線（節線） */
+  m6xClip(ctx, 0, 0, W, yW, function () { for (n = 0; (D = (n + 0.5) * o.lam) <= 2 * o.a + 1e-9; n++) { c = m6xHyp(g, 0, o.a, D, x0, x1).map(P); polyLine(ctx, c, 'rgba(255,255,255,.8)', 4.6); polyLine(ctx, c, '#d2261f', 2.2, [8, 5]); } });
+  polyLine(ctx, [{ x: 0, y: yW }, { x: W, y: yW }], o.bd ? '#14171c' : '#8b6a43', o.bd ? 2.4 : 5);
+  /* 波源と仮想波源を結ぶ線と、その上の定在波（腹の所でふくらむ） */
+  [[0, o.a, 1], [-o.a, 0, 0.35]].forEach(function (q) { ctx.save(); ctx.globalAlpha = q[2]; [1, -1].forEach(function (sg) { c = []; for (n = 0; n <= 160; n++) { y = q[0] + (q[1] - q[0]) * n / 160; c.push({ x: g.ox + sg * A * Math.cos(TAU * y / o.lam), y: g.oy - y * S }); } polyLine(ctx, c, '#e07b18', 2.2); }); ctx.restore(); });
+  polyLine(ctx, [P([0, o.a]), P([0, 0])], '#14171c', 1.6); polyLine(ctx, [P([0, 0]), P([0, -o.a])], '#14171c', 1.3, [5, 4]);
+  var mk = function (y, nd, al) { var p = P([0, y]), r = Math.min(sm ? 4 : 5, h2 * S * 0.2); ctx.save(); ctx.globalAlpha = al; if (nd) { [['#fff', 5], ['#d2261f', 2.6]].forEach(function (w) { ctx.strokeStyle = w[0]; ctx.lineWidth = w[1]; ctx.beginPath(); ctx.moveTo(p.x - r, p.y - r); ctx.lineTo(p.x + r, p.y + r); ctx.moveTo(p.x + r, p.y - r); ctx.lineTo(p.x - r, p.y + r); ctx.stroke(); }); } else { ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#0a8f45'; ctx.lineWidth = 2.2; ctx.stroke(); } ctx.restore(); };
+  [m6xDot].forEach(function (f) { f(ctx, P([0, o.a]), sm ? 6.5 : 7.5, '#14171c'); f(ctx, P([0, -o.a]), sm ? 5.5 : 6.5, '#8a5a00'); });
+  for (n = 0; n * h2 <= o.a + 1e-9; n++) { mk(n * h2, false, 1); if (n) mk(-n * h2, false, 0.45); } for (n = 0; (n + 0.5) * h2 <= o.a + 1e-9; n++) { mk((n + 0.5) * h2, true, 1); mk(-(n + 0.5) * h2, true, 0.45); }
+  /* 寸法：節と節 λ/2、壁と節 λ/4 */
+  var dx = g.ox - A - (sm ? 9 : 14), dv = function (a, b, tx) { polyLine(ctx, [{ x: dx, y: g.oy - a * S }, { x: dx, y: g.oy - b * S }], '#14171c', 1.4); [a, b].forEach(function (v) { polyLine(ctx, [{ x: dx - 4, y: g.oy - v * S }, { x: dx + 4, y: g.oy - v * S }], '#14171c', 1.4); }); m2Pill(ctx, tx, dx - (sm ? 17 : 21), g.oy - (a + b) / 2 * S, fz, '#14171c'); };
+  dv(0.5 * h2, 1.5 * h2, 'λ/2');
+  /* 名前 */
+  var l = -(A + (sm ? 26 : 32)); m6xPill(ctx, g, '波源 ' + o.src, g.ox + l - (o.src.length > 3 ? 26 : 4), P([0, o.a]).y - (o.line ? 13 : 0), fz); m6xPill(ctx, g, '仮想波源 ' + o.im, g.ox + l - 20, P([0, -o.a]).y, fz, '#6b5a12'); m6xPill(ctx, g, o.wall, W, yW + 16, fz, o.bd ? '#14171c' : '#5d4425');
+  if (o.pt) { m6xDot(ctx, P([o.pt[0], o.a]), 5, '#d1352b'); m6xPill(ctx, g, o.pt[1], P([o.pt[0], 0]).x + 3, P([0, o.a]).y - 16, fz + 1); }
+  if (o.n) for (n = 3; n < 8; n++) { D = (n - 0.5) * o.lam; var xx = (4 * o.a * o.a - D * D) / (2 * D); if (n > 3) m6xDot(ctx, P([xx, o.a]), sm ? 3 : 4, '#d2261f'); m2Pill(ctx, sm ? '' + n : 'n=' + n, P([xx, 0]).x + (n > 6 ? 5 : 0), P([0, o.a]).y + 15, sm ? 10 : 11, '#a01a14'); }
+  if (o.n) [1, 2].forEach(function (n) { D = (n - 0.5) * o.lam; m6xPill(ctx, g, sm ? '' + n : 'n=' + n, W, g.oy - m6xHyp(g, 0, o.a, D, x0, x1 - 0.5)[90][1] * S, sm ? 10 : 11, '#a01a14'); });
+  if (o.cross) { [-1, 1].forEach(function (q) { for (n = 1; n < 4; n++) m6xDot(ctx, P([q * x4X(n), o.a]), 4, '#d2261f'); }); }
+  if (o.line) m6xPill(ctx, g, o.line, W, P([0, o.a]).y - 14, fz);
+  m6xPill(ctx, g, '○ 腹　× 節', W, H - 38, fz, '#14171c'); m6xPill(ctx, g, sm ? '赤い破線：節線' : '赤い破線：弱めあう線（節線）', W, H - 15, fz, '#a01a14');
+}
+function m6StCard(o) {
+  return '<div class="qcard stcard"><p class="qt"><span class="stk">超重要</span>物理基礎の定在波の視点</p><p>波源 ' + o.src + ' と仮想波源 ' + o.im + ' を結ぶ線の上では、<b>逆向きに進む 2 つの波</b>が重なる。だから、この線の上には<b>定在波</b>ができる。</p><canvas class="stcv" data-st="' + o.k + '" role="img" aria-label="' + o.src + ' と ' + o.im + ' を結ぶ線の上の定在波と、節から出る弱めあう線"></canvas><ul class="refl"><li>' + o.wall + 'では位相が変わらないので、' + o.wall + 'は<b>腹</b>（自由端）</li><li>腹と腹、節と節の間隔は <b>$\\dfrac{\\lambda}{2}$</b>。となりあう腹と節の間隔は <b>$\\dfrac{\\lambda}{4}$</b></li><li><b>節を通って、弱めあう線（節線）</b>が 1 本ずつ出る。腹を通る線は、強めあう線</li></ul><p class="keybox">弱めあう線の本数は、' + o.src + ' と' + o.wall + 'の間の節の数</p>' + o.note + basicLink('2-1', '②-1') + '</div>';
+}
+function m6StDraw(R) { R.querySelectorAll('canvas[data-st]').forEach(function (cv) { var W = Math.max(200, Math.floor(cv.clientWidth || cv.parentNode.clientWidth - 32)), H = Math.round(W * M6ST[cv.dataset.st].r); cv.style.height = H + 'px'; m6St(prep(cv, W, H), W, H, cv.dataset.st); }); }
 
 /* ===== 79_m6x.js ===== */
 /* =========================================================================
@@ -7773,7 +7840,7 @@ function m6xSet(s, x) { s.sc = x; s.show = s.items.filter(function (i) { return 
 function m6xPanel(s, pt, vi, more, dyn) {
   var d = el('div'), ch = function (k, n) { return m3Chk(d, s, k, n); }; s.wSeg = segBtns(d, '波面・射線の表示', M3SEG4, function () { return s.show; }, function (x) { s.show = x; s.def.sync(s); s.draw(); });
   s.bVi = ch('vi', vi); s.bPp = ch('pp', '経路差'); s.bOv = ch('ov', '波の重なり方'); s.bLs = ch('ls', '強めあう線'); s.bLw = ch('lw', '弱めあう線');
-  viewPanel(s, more.concat([['波面と射線', [s.wSeg]], ['反射波を出す所', [s.bVi]], [pt, [s.bPp, s.bOv]], ['強めあう所・弱めあう所', [s.bLs, s.bLw]]])); s.dyn = dyn;
+  s.bPh = m6Ph(); m6PhSet(s.bPh, false, 'この問題では、反射で位相は変わらないと決められている。'); viewPanel(s, more.concat([['波面と射線', [s.wSeg]], ['反射波を出す所', [s.bVi]], [pt, [s.bPp, s.bOv]], ['強めあう所・弱めあう所', [s.bLs, s.bLw]], ['境界面での位相変化', [s.bPh]]])); s.dyn = dyn;
 }
 function m6xSync(s, o) {      /* o：この場面で出すもの */
   var sh = function (b, on) { b.style.display = on ? '' : 'none'; }; s.cB.forEach(function (b, k) { var on = s.items[k][0] === s.sc; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
@@ -7854,7 +7921,7 @@ DEFS.m6s3 = {
   },
   draw: function (s, ctx, W) { var g = this.geo(s, W); ctx.clearRect(0, 0, W, g.h); ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, W, g.h, 12); ctx.clip(); x3Draw(s, ctx, g); ctx.restore(); if (s.sc === 'b') x3GraphD(s); else if (s.sc === 'c') x3GraphF(s); },
   right: function (s, R) { x3Right(s, R); },
-  exam: { src: '千葉工大（文章を書き直し、図は作り直しています）', prob: function () { return x3Prob(); }, ans: function () { return x3Ans(); }, fig: function (k, ctx, W, H) { if (k === 'set') x3Setup(ctx, W, H); else if (k === 'img') x3Setup(ctx, W, H, true); else if (k === 'dop') x3Dop(ctx, W, H); else x3Choice(ctx, W, H, +k); } }
+  exam: { src: '千葉工大（文章を書き直し、図は作り直しています）', prob: function () { return x3Prob(); }, ans: function () { return x3Ans(); }, fig: function (k, ctx, W, H) { if (k === 'set') x3Setup(ctx, W, H); else if (k === 'img') x3Setup(ctx, W, H, true); else if (k === 'dop') x3Dop(ctx, W, H); else if (k === 'st') m6St(ctx, W, H, 'x3'); else if (k === 'ref') x3Ref(ctx, W, H); else x3Choice(ctx, W, H, +k); } }
 };
 function x3Draw(s, ctx, g) {
   var c = s.sc, t = s.t, P = m6xXY(g), yW = P([0, -X3.a]).y, sm = g.W < 480, fz = sm ? 10.5 : 12.5, x0 = -g.ox / g.S, x1 = (g.W - g.ox) / g.S, k = TAU * X3.f, xs = c === 'c' ? X3.vs * t : 0, ln = function (a, b, col, w, d) { m6xLn(ctx, g, a, b, col, w, d); }, up = function (f) { m6xClip(ctx, 0, 0, g.W, yW, f); }, dn = function (f) { m6xClip(ctx, 0, yW + 6, g.W, g.h, f); }, fr = s.show === 'f' || s.show === 'b', ry = c === 'b' && (s.show === 'r' || s.show === 'b');
@@ -7875,7 +7942,7 @@ function x3Draw(s, ctx, g) {
     if (t > 2.499) { bubble(ctx, '反射波の山が P に着いた！', P([8, 0]).x, P([8, 0]).y - 8, { size: sm ? 12 : 15, bg: '#fff5d6' }); m6xPill(ctx, g, 'O 中心の円', P([0, 10]).x, P([0, 10]).y + 18, fz, '#1663b5'); m6xPill(ctx, g, sm ? 'O′ 中心の円' : 'O′ 中心の円（反射波）', P([sm ? -4.6 : 0, 4]).x, P([0, sm ? 1.3 : 4]).y + (sm ? 0 : 18), fz, '#8a5a00'); }
   }
   if (c === 'b') {
-    var n, Q = s.Q; if (s.on === 'L') for (n = 2; n < 8; n++) m6xDot(ctx, P([x3L(n), 0]), sm ? 4 : 5, '#d2261f'); else for (n = 0; n < 8; n++) m6xDot(ctx, P([0, (n * X3.lam - 6) / 2]), sm ? 3.2 : 4.6, '#0a8f45');
+    var n, Q = s.Q; if (s.on === 'L') for (n = 2; n < 8; n++) m6xDot(ctx, P([x3L(n), 0]), sm ? 4 : 5, '#d2261f'); else for (n = 0; n < 8; n++) { m6xDot(ctx, P([0, (n * X3.lam - 6) / 2]), sm ? 3.2 : 4.6, '#0a8f45'); if (n < 7) m6xDot(ctx, P([0, ((n + 0.5) * X3.lam - 6) / 2]), sm ? 2.6 : 3.8, '#d2261f'); }
     if (s.pp) {
       if (s.on === 'L') { var h = [Q[0] / 2, -3]; ln([0, 0], Q, M6C.l1, 3); ln([0, 0], h, M6C.l2, 3); ln(h, Q, M6C.l2, 3); if (s.vi) ln([0, -6], h, M6C.l2, 2.6, [8, 5]); }
       else { var o = 5 / g.S; ln([-o, 0], [-o, Q[1]], M6C.l1, 3); ln([o, 0], [o, -3], M6C.l2, 3); ln([o * 2.6, -3], [o * 2.6, Q[1]], M6C.l2, 3); if (s.vi) ln([o * 2.6, -6], [o * 2.6, -3], M6C.l2, 2.6, [8, 5]); }
@@ -7917,27 +7984,32 @@ function x3GraphF(s) {
 function x3Right(s, R) {
   var c = s.sc, h;
   if (c === 'a') {
-    h = '<div class="qcard"><p class="qt">(1) 反射波は、O′ を中心とする円</p><p>壁について O と対称な点を O′ とする。反射の法則から、O → 壁 → P の道のりは O′P に等しい。</p><p class="keybox">反射波の山は、O′ を中心とする円になる</p><p>直接の波と反射波は、同じ時間だけ、同じ速さで進む。だから、<b>O 中心の円と O′ 中心の円の半径は等しい</b>。2 つの円は、壁の上で交わる。</p><div class="qeq">$$\\mathrm{O\'P}=\\sqrt{8.0^2+6.0^2}=10\\ \\mathrm{m}$$</div></div>' +
+    h = '<div class="qcard"><p class="qt">(1) 反射波は、O′ を中心とする球面波</p><p>反射で位相は変わらず、入射角と反射角は等しい。だから反射波は、<b>壁について O と対称な点 O′（仮想波源）から出たように進む</b>。</p><p class="keybox">反射波の波面は、O′ を中心とし、入射波と同じ半径の円</p></div>' +
       '<div class="qcard"><p class="qt">正しい図はどれ？</p><div class="m6xch" role="group" aria-label="(1) の 4 つの図">' + X3Q.map(function (n, k) { return '<button type="button" data-k="' + k + '" class="' + (s.ch === k ? (k === 3 ? 'ok' : 'ng') : '') + '"><canvas></canvas><span>（' + n + '）</span></button>'; }).join('') + '</div><p class="m6xcm">' + (s.ch < 0 ? '図を押して答えよう。' : s.ch === 3 ? '<b class="jg S">正解</b> 左の図の、t = 2.5 s の形と同じ。' : '<b class="jg W">ちがう</b> ' + ['反射波の中心は、O ではなく O′。', '反射波の中心は、壁の上にはない。', '反射波の中心は、壁の上にはない。'][s.ch]) + '</p></div>';
   } else if (c === 'b') {
     var Q = s.Q, L = s.on === 'L', D = x3D(Q[0], Q[1]), k = Math.round(D / X3.lam * 2) / 2, on = Math.abs(D / X3.lam - k) < 0.02, S = on && k === Math.round(k), jg = '<b class="jg ' + (on ? (S ? 'S' : 'W') : 'N') + '">' + (on ? (S ? '強めあう' : '弱めあう') : 'その間') + '</b>';
-    h = '<div class="qcard"><p class="qt">点 Q での干渉</p>' + (L ? '<div class="qeq key">$$\\mathrm{O\'Q}-\\mathrm{OQ}=\\sqrt{x^2+36}-x$$</div>' : '<p>O から壁へ向かって距離 $z$ の点では、反射波の道のりは $6.0-z$、直接の波の道のりは $z$。</p><div class="qeq key">$$(6.0-z)-z=6.0-2z$$</div>') + '<table class="reltab grid1 m2tab"><tbody><tr><th>弱めあう</th><td class="l">経路差 $=(2n-1)\\dfrac{\\lambda}{2}$</td></tr><tr><th>強めあう</th><td class="l">経路差 $=m\\lambda$</td></tr></tbody></table>' +
-      '<p class="qnow m2now"><span class="qtag now">点 Q</span><span class="nw">' + (L ? '$x=' + fmt(Q[0], 1) + '$ m' : Q[1] < 0 ? '$z=' + fmt(-Q[1], 2) + '$ m' : '壁と反対側') + '</span>、<span class="nw">経路差 $=' + fmt(D, 2) + '$ m $=' + fmt(D / X3.lam, 2) + '\\lambda$</span> → ' + jg + '</p></div>' +
-      (L ? '<div class="qcard"><p class="qt">(3)〜(5) P は何番目の点か</p><p>L の上では、O から遠いほど<b>経路差は小さくなる</b>。$n$ の番号は、いちばん遠い点が 1 番。</p><p>P より遠くに 2 個だけある（$n=1,\\,2$）ので、<b>P は $n=3$</b>。</p><div class="qeq">$$10-8.0=(2\\times3-1)\\frac{\\lambda}{2}\\ \\ \\text{より}\\ \\ \\lambda=0.80\\ \\mathrm{m}$$</div><p>O での経路差は 6.0 m（$n=8$ と同じ値）なので、OP 間には $n=4,5,6,7$ の <b>4 個</b>。</p></div>' :
-        '<div class="qcard"><p class="qt">(6) O に最も近い強めあう点</p><p>壁に近づくほど、経路差は 6.0 m（$7.5\\lambda$）から 0 へ小さくなる。O に最も近いのは $m=7$ の点。</p><div class="qeq">$$6.0-2z=7\\times0.80\\ \\ \\text{より}\\ \\ z=0.20\\ \\mathrm{m}$$</div><p>壁と反対側では、経路差はいつも 6.0 m（$7.5\\lambda$）で、ずっと弱めあう。だから、強めあう点は壁の側だけにある。</p></div>');
+    h = '<div class="qcard"><p class="qt">(2) 弱めあう条件</p><p>O から直接届く波と反射波の干渉は、<b>O と O′ から同じ位相で出た 2 つの波の干渉</b>と同じ。$\\mathrm{OQ}=x$、$\\mathrm{O\'Q}=\\sqrt{x^2+6.0^2}$ なので</p><div class="qeq key">$$\\sqrt{x^2+36}-x=(2n-1)\\frac{\\lambda}{2}$$</div><p>$n=1$ から始めるので、$(2n+1)$ でなく $(2n-1)$ になる。</p>' +
+      '<p class="qnow m2now"><span class="qtag now">点 Q</span><span class="nw">' + (L ? '$x=' + fmt(Q[0], 1) + '$ m' : Q[1] < 0 ? '器壁から $' + fmt(3 + Q[1], 2) + '$ m' : '壁と反対側') + '</span>、<span class="nw">経路差 $=' + fmt(D, 2) + '$ m $=' + fmt(D / X3.lam, 2) + '\\lambda$</span> → ' + jg + '</p></div>' +
+      '<div class="qcard"><p class="qt">(3)(4) P を通る節線の番号と波長</p><p>弱めあう点をつらねた線が<b>節線</b>。器壁に近いほうから $n=1,2,3,\\cdots$ で、どの節線も L と 1 点で交わる。L の上では、<b>O から遠い順に $n=1,2,3,\\cdots$</b>。</p><p>P より遠くに 2 か所あるので、<b>P は $n=3$</b>。(2) の式に $x=8.0$、$n=3$ を入れると</p><div class="qeq">$$\\sqrt{8.0^2+36}-8.0=\\frac{5}{2}\\lambda\\ \\ \\text{より}\\ \\ \\lambda=0.80\\ \\mathrm{m}$$</div></div>' +
+      m6StCard({ k: 'x3', src: 'O', im: 'O′', wall: '器壁', note: '<p><b>(5)</b> 腹と腹の間隔は $\\dfrac{\\lambda}{2}=0.40$ m。器壁から数えて 3 つ目の節から出る節線が P を通る。O と P の間を通るのは、4〜7 つ目の節から出る <b>4 本</b>。</p><p><b>(6)</b> 図から、<b>O は節</b>にあたる。いちばん近い腹は $\\dfrac{\\lambda}{4}=0.20$ m のところ。</p>' });
   } else {
-    h = '<div class="qcard"><p class="qt">(7)〜(9) 直接の波</p><p>波の速さは $v=f\\lambda=5.0\\times0.80=4.0$ m/s。波源は、P へまっすぐ近づく。</p><div class="qeq key">$$f\'=\\frac{v}{v-v_\\mathrm{S}}f=\\frac{4.0}{4.0-1.0}\\times5.0=6.7\\ \\mathrm{Hz}$$</div><p>波長は $\\dfrac{v-v_\\mathrm{S}}{f}=0.60$ m に縮む。</p></div>' +
-      '<div class="qcard"><p class="qt">(10) 反射波：仮想波源も動く</p><p>O′ も同じ速さ 1.0 m/s で動く。ただし、<b>P の方向へまっすぐではない</b>。O′ から P を見る向きの速さの成分は $v_\\mathrm{S}\\cos\\phi$ なので</p><div class="qeq key">$$f\'=\\frac{v}{v-v_\\mathrm{S}\\cos\\phi}f$$</div><table class="reltab m3t"><thead><tr><th>波源の位置</th><th>$\\cos\\phi$</th><th>反射波の振動数</th></tr></thead><tbody><tr><th>O（動き始め）</th><td>0.80</td><td>6.25 Hz</td></tr><tr><th>P の近く</th><td>0 に近い</td><td>5.0 Hz に近い</td></tr></tbody></table><p class="keybox">反射波の振動数は、小さくなる</p></div>';
+    h = '<div class="qcard"><p class="qt">(7)〜(9) 直接届く波</p><p>波の速さは $V=f\\lambda=5.0\\times0.80=4.0$ m/s。<b>O → P の向きを正</b>とすると</p><div class="qeq key">$$f\'=\\frac{V-v_\\mathrm{O}}{V-v_\\mathrm{S}}f=\\frac{4.0-0}{4.0-1.0}\\times5.0\\fallingdotseq6.7\\ \\mathrm{Hz}$$</div><p>波の速さは変わらないので、$V=f\'\\lambda\'$ より</p><div class="qeq">$$\\lambda\'=4.0\\div\\frac{20}{3.0}=0.60\\ \\mathrm{m}$$</div></div>' +
+      '<div class="qcard"><p class="qt">(10) 反射波：仮想波源も動く</p><p>反射波は O′ から出た波と考える。波源が P に近づくと、仮想波源も同じ速度で O′ から O″ へ動く。</p><p>ドップラー効果を起こすのは、<b>仮想波源の速度の、P へ向かう方向の成分</b>だけ。O″ では、この成分が O′ のときより小さい。</p><p>これは、(8) の式の $v_\\mathrm{S}$ が小さくなることにあたる。</p><p class="keybox">反射波の振動数は、小さくなる</p></div>';
   }
-  h += m6xPoints(['<b>反射波は、仮想波源 O′ から出た波</b>と考える。道のりの計算は O′ からの 1 本の線ですむ。', '<b>経路差が、場所によってどう変わるか</b>を先につかむ。L の上では、遠いほど小さい。', '波源が斜めの方向へ動くときは、<b>観測者へ向かう速さの成分</b>だけがドップラー効果を起こす。']);
-  R.innerHTML = mathify(h);
+  h += m6xPoints(['<b>反射波は、仮想波源 O′ から出た波</b>と考える。', '<b>節線が何本、どこを通るか</b>は、波源と壁の間の定在波の節で数える。', '波源が斜めの方向へ動くときは、<b>観測者へ向かう速度の成分</b>だけがドップラー効果を起こす。']);
+  R.innerHTML = mathify(h); m6StDraw(R);
   R.querySelectorAll('.m6xch button').forEach(function (b, k) { var cv = b.querySelector('canvas'), W = Math.max(90, Math.floor(b.clientWidth - 12)), H = Math.round(W * 0.94); cv.style.width = W + 'px'; cv.style.height = H + 'px'; x3Choice(prep(cv, W, H), W, H, k); b.addEventListener('click', function () { s.ch = k; s.renderRight(); }); });
 }
 /* (10) の図：O′ から P へ向かう速さの成分 */
 function x3Dop(ctx, W, H) {
   var g = { W: W, h: H, S: W / 14.5, ox: 2.4 * W / 14.5, oy: 1.6 * W / 14.5 }, P = m6xXY(g), ln = function (a, b, c, w, d) { m6xLn(ctx, g, a, b, c, w, d); }, sm = W < 420; ctx.fillStyle = '#e9f2fa'; ctx.fillRect(0, 0, W, P([0, -3]).y); ctx.fillStyle = '#efe6d8'; ctx.fillRect(0, P([0, -3]).y, W, H); ctx.fillStyle = '#8b6a43'; ctx.fillRect(0, P([0, -3]).y, W, 5);
-  ln([0, 0], [8, 0], '#14171c', 1.4, [7, 5]); [0, 7].forEach(function (x, i) { ln([x, -6], [8, 0], M6C.l2, 2, [7, 5]); var a = P([x, -6]), l = 2.3 * g.S, co = (8 - x) / Math.hypot(8 - x, 6), si = 6 / Math.hypot(8 - x, 6); m2Go4(ctx, a.x, a.y, a.x + l, a.y, '#1663b5', 3.4); if (co * l > 6) m2Go4(ctx, a.x, a.y, a.x + l * co * co, a.y - l * co * si, '#e07b18', 4); m6xDot(ctx, a, 5, '#8a5a00'); label(ctx, i ? 'P の近く' : '動き始め', a.x, a.y + 16, { size: sm ? 10 : 12, bold: true }); });
-  m6xDot(ctx, P([0, 0]), 4.6, '#14171c'); label(ctx, 'O', P([0, 0]).x - 12, P([0, 0]).y, { size: 13, bold: true }); m6xDot(ctx, P([8, 0]), 4.6, '#d1352b'); label(ctx, 'P', P([8, 0]).x + 12, P([8, 0]).y - 8, { size: 13, bold: true }); legendR(ctx, [['#1663b5', 0, 3, 'O′ の速度'], ['#e07b18', 0, 4, 'P へ向かう成分']], W - 6, 11);
+  ln([0, 0], [8, 0], '#14171c', 1.4, [7, 5]); [0, 7].forEach(function (x, i) { ln([x, -6], [8, 0], M6C.l2, 2, [7, 5]); var a = P([x, -6]), l = 2.3 * g.S, co = (8 - x) / Math.hypot(8 - x, 6), si = 6 / Math.hypot(8 - x, 6); m2Go4(ctx, a.x, a.y, a.x + l, a.y, '#1663b5', 3.4); if (co * l > 6) m2Go4(ctx, a.x, a.y, a.x + l * co * co, a.y - l * co * si, '#e07b18', 4); m6xDot(ctx, a, 5, '#8a5a00'); label(ctx, i ? 'O″（P の近く）' : 'O′（動き始め）', a.x + (i ? 0 : 12), a.y + 16, { size: sm ? 10 : 12, bold: true }); });
+  m6xDot(ctx, P([0, 0]), 4.6, '#14171c'); label(ctx, 'O', P([0, 0]).x - 12, P([0, 0]).y, { size: 13, bold: true }); m6xDot(ctx, P([8, 0]), 4.6, '#d1352b'); label(ctx, 'P', P([8, 0]).x + 12, P([8, 0]).y - 8, { size: 13, bold: true }); legendR(ctx, [['#1663b5', 0, 3, '仮想波源の速度'], ['#e07b18', 0, 4, 'P へ向かう成分']], W - 6, 11);
+}
+/* (1) の図：O 中心と O′ 中心の、同じ半径の円と、反射の道 */
+function x3Ref(ctx, W, H) {
+  x3Choice(ctx, W, H, 3); var S = Math.min(W / 24, H / 31), g = { W: W, h: H, S: S, ox: W / 2, oy: 11 * S + 6 }, P = m6xXY(g), q = P([4, -3]), ln = function (a, b, d) { m6xLn(ctx, g, a, b, M6C.l2, 2, d); };
+  ln([0, -6], [4, -3], [6, 4]); ln([0, 0], [4, -3]); ln([4, -3], [8, 0]); dotted(ctx, P([0, -3]).x, P([0, 0]).y + 6, P([0, 0]).x, P([0, -6]).y - 6, '#5d6875', [3, 3]); m6xDot(ctx, P([0, 0]), 3.6, '#14171c'); m6xDot(ctx, P([0, -6]), 3.8, '#8a5a00'); label(ctx, 'O′', P([0, -6]).x - 13, P([0, -6]).y + 3, { size: 12, bold: true }); m6xDot(ctx, q, 2.6, '#14171c'); m6xDot(ctx, P([8, 0]), 3.4, '#d1352b');
 }
 function x3Prob() {
   return '<h4 class="exh">問題の設定</h4><div class="exbox"><p>水槽の平らな器壁から 3.0 m 離れた水面上の点 O に、振動数 5.0 Hz の波源がある。波源からは円形波が次々に出て、水面を広がっていく。点 P は、O を通り器壁に平行な直線の上にあり、O から 8.0 m 離れている。O から P の向きにのびる半直線を L とよぶ。</p><p>波は器壁で反射するが、このとき振幅も位相も変わらない。水面は十分に広く、深さはどこも同じで、波の速さは一定とする。波が進む間の減衰は考えない。</p></div>' + exFig('set', 0.42, '図　真上から見た水槽。円は、波の山の位置', 560) +
@@ -7947,15 +8019,17 @@ function x3Prob() {
     '<ol class="exol" start="8"><li>波源から P に直接届く波の振動数は何 Hz か。</li><li>(8) の波の波長は何 m か。</li><li>器壁で反射して P に届く波の振動数は、波源が P の近くまで来たときには、O から動き始めた直後と比べてどうなるか。</li></ol>';
 }
 function x3Ans() {
-  return '<h4 class="exh">考え方：仮想波源を使う</h4>' + exFig('img', 0.68, '図　器壁について O と対称な点 O′。O → 器壁 → Q の道のりは、O′Q に等しい', 560) + '<h4 class="exh">解答と解き方</h4>' +
-    exQA('(1) 反射した山の形', '（エ）', '<p>反射波は、器壁について O と対称な点 O′ から出た波と同じ。O から出た山と、O′ から出た山は、同じ時間に同じ距離だけ進む。だから、<b>O 中心の円と O′ 中心の円の半径は等しく</b>、2 つの円は器壁の上で交わる。</p>') +
-    exQA('(2) 弱めあう条件', '$\\sqrt{x^2+36}-x$', '<p>O′ は O から $3.0\\times2=6.0$ m のところにあるので、反射波の道のりは $\\mathrm{O\'Q}=\\sqrt{x^2+6.0^2}$。直接の波の道のりは $x$。反射で位相は変わらないので、経路差が半波長の奇数倍のときに弱めあう。</p>') +
-    exQA('(3) P の番号', '$n=3$', '<p>$\\sqrt{x^2+36}-x=\\dfrac{36}{\\sqrt{x^2+36}+x}$ と書けるので、$x$ が大きいほど経路差は小さい。いちばん遠い点が $n=1$、次が $n=2$。P より遠くに 2 個だけあるので、P は 3 番目。</p>') +
-    exQA('(4) 波長 $\\lambda$', '$0.80$ m', '<p>$\\sqrt{8.0^2+36}-8.0=2.0$ m。これが $(2\\times3-1)\\dfrac{\\lambda}{2}=\\dfrac52\\lambda$ に等しい。</p>') +
-    exQA('(5) O と P の間の個数', '4 個', '<p>O（$x=0$）での経路差は 6.0 m、P では 2.0 m。その間の値になるのは $2.0\\lt(2n-1)\\times0.40\\lt6.0$ より $3\\lt n\\lt8$。$n=4,5,6,7$ の 4 個。</p>') +
-    exQA('(6) 強めあう点', '$0.20$ m', '<p>器壁の側に距離 $z$ の点では、経路差は $(6.0-z)-z=6.0-2z$。強めあう条件 $6.0-2z=m\\times0.80$ を満たす最小の $z\\,(\\gt0)$ は、$m=7$ のとき $z=0.20$ m。器壁と反対側では、経路差がいつも 6.0 m（$7.5\\lambda$）なので、強めあう点はない。</p>') +
-    exQA('(7) 波の速さ', '$4.0$ m/s', '<p>$v=f\\lambda=5.0\\times0.80=4.0$ m/s。</p>') + exQA('(8) 直接届く波の振動数', '$6.7$ Hz', '<p>波源が観測者に近づく。$f\'=\\dfrac{4.0}{4.0-1.0}\\times5.0=6.66\\cdots$ Hz。</p>') + exQA('(9) その波長', '$0.60$ m', '<p>$\\lambda\'=\\dfrac{v-v_\\mathrm{S}}{f}=\\dfrac{4.0-1.0}{5.0}=0.60$ m。</p>') +
-    exQA('(10) 反射波の振動数', '小さくなる', '<p>反射波は、O′ が速さ 1.0 m/s で動きながら出す波と同じ。O′ から P へ向かう向きの速さの成分は、動き始めは大きく、P に近づくと 0 に近づく。</p>' + exFig('dop', 0.58, '図　O′ の速度（青）と、P へ向かう成分（オレンジ）', 480) + '<p>振動数は、動き始めの $\\dfrac{4.0}{4.0-0.80}\\times5.0=6.25$ Hz から、5.0 Hz に近づいていく。</p>');
+  return '<h4 class="exh">解答と解き方</h4>' +
+    exQA('(1) 反射した山の形', '（エ）', '<p>器壁で反射しても波の位相は変わらず、入射角と反射角は等しい。だから反射波は、<b>器壁について O と対称な点 O′（仮想波源）から出た波</b>のように広がる。</p>' + exFig('ref', 1.05, '図 a　O から出た波面と、O′ から出たように見える反射波の波面', 300) + '<p>O から出た波と、O′ から出たと考えた波は、同じ時間に同じ距離だけ進む。よって反射波の波面は、O′ を中心とし、入射波と同じ半径の円になる。</p>') +
+    exQA('(2) 弱めあう条件', '$\\sqrt{x^2+36}-x$', '<p>Q での干渉は、O と O′ から同じ位相で出た 2 つの波の干渉と同じである。</p>' + exFig('img', 0.68, '図 b　O → 器壁 → Q の道のりは、O′Q に等しい', 480) + '<p>$\\mathrm{OQ}=x$。O′ は O から $3.0\\times2=6.0$ m 離れているので、$\\mathrm{O\'Q}=\\sqrt{x^2+6.0^2}$。</p><p>同じ位相の 2 つの波は、経路差が半波長の<b>偶数倍</b>のとき強めあい、<b>奇数倍</b>のとき弱めあう。よって $\\sqrt{x^2+36}-x=(2n-1)\\dfrac{\\lambda}{2}$。</p><p class="qnote">$n$ が 1 から始まるので、いちばん小さい奇数の 1 は $2n-1$ で表す（$2n+1$ ではない）。</p>') +
+    exQA('(3) P の番号', '$n=3$', '<p>弱めあう点をつらねた線（節線）は、器壁に近いほうから順に、経路差が $\\dfrac{\\lambda}{2}$、$\\dfrac{3\\lambda}{2}$、$\\dfrac{5\\lambda}{2}$、…、つまり $n=1,2,3,\\cdots$ である。</p>' + exFig('st', 0.62, '図 c　節線（赤い破線）と、O と O′ を結ぶ線の上の定在波。○ は腹、× は節', 560) + '<p>どの節線も L と 1 点で交わり、交点は O から遠い順に $n=1,2,3,\\cdots$ となる。P より遠くに 2 か所あるので、P を通る節線は $n=3$。</p>') +
+    exQA('(4) 波長 $\\lambda$', '$0.80$ m', '<p>(2) の式に $x=8.0$ と $n=3$ を入れる。</p><p style="text-align:center">$\\sqrt{8.0^2+36}-8.0=(2\\times3-1)\\dfrac{\\lambda}{2}$　より　$2.0=\\dfrac52\\lambda$、$\\lambda=0.80$ m</p>') +
+    exQA('(5) O と P の間の個数', '4 個', '<p>節線はどれも、L と交わり、<b>O と器壁の間も通る</b>。そこで、O と器壁の間にある節の数を調べる（図 c）。</p><p>O と器壁の間では、器壁へ向かう波と反射波が重なって定在波ができる。器壁では位相が変わらないので、器壁は腹。腹と隣の腹の間隔は $\\dfrac{\\lambda}{2}=0.40$ m で、節はそのまん中にある。</p><p>(3) から、器壁から 3 つ目の節を通る節線が P を通る。O と P の間を通るのは、4、5、6、7 つ目の節を通る 4 本なので、水面が動かない点は 4 個。</p><p class="exalt"><b>別の解き方</b>　(2) の式は $\\sqrt{x^2+36}-x=(2n-1)\\times0.40$。O では $x=0$ なので $6.0=(2n-1)\\times0.40$ から $n=8$。P では $n=3$。その間は $n=4,5,6,7$ の 4 個。</p>') +
+    exQA('(6) 強めあう点', '$0.20$ m', '<p>図 c から、O は節にあたる。節と、隣の腹（強めあう点）の間隔は $\\dfrac{\\lambda}{4}$ なので、$\\dfrac{0.80}{4}=0.20$ m。</p>') +
+    exQA('(7) 波の速さ', '$4.0$ m/s', '<p>$V=f\\lambda=5.0\\times0.80=4.0$ m/s。</p>') +
+    exQA('(8) 直接届く波の振動数', '$6.7$ Hz', '<p>進む波源の前では、波長は短く、振動数は大きくなる。O から P への向きを正とすると、波源の速度は $v_\\mathrm{S}=1.0$ m/s、P の速度は $v_\\mathrm{O}=0$。</p><p style="text-align:center">$f\'=\\dfrac{V-v_\\mathrm{O}}{V-v_\\mathrm{S}}f=\\dfrac{4.0-0}{4.0-1.0}\\times5.0=\\dfrac{20}{3.0}\\fallingdotseq6.7$ Hz</p>') +
+    exQA('(9) その波長', '$0.60$ m', '<p>波の速さは変わらないので、$V=f\'\\lambda\'$ より $\\lambda\'=4.0\\div\\dfrac{20}{3.0}=0.60$ m。</p>') +
+    exQA('(10) 反射波の振動数', '小さくなる', '<p>反射波は、仮想波源 O′ から出た波と考える。波源が動くと仮想波源も同じ速度で動き、ドップラー効果は、<b>仮想波源の速度の、P へ向かう方向の成分</b>で起こる。</p>' + exFig('dop', 0.58, '図 d　仮想波源の速度（青）と、P へ向かう方向の成分（オレンジ）', 480) + '<p>波源が P に近づくと、仮想波源は O′ から O″ へ移り、P へ向かう方向の成分は小さくなる。これは (8) の式の $v_\\mathrm{S}$ が小さくなることと同じなので、P に届く反射波の振動数は小さくなる。</p>');
 }
 
 /* =====================================================================
@@ -8006,7 +8080,7 @@ function x4Arc(ctx, g, p, r, a0, a1, col) { var q = m6xXY(g)(p); ctx.save(); ctx
 function x4T(ctx, g, sm, angs) {      /* 点 T での屈折 */
   var P = m6xXY(g), T = [Math.sqrt(5) / 2, 0], i = Math.asin(Math.sqrt(5) / 3), th = Math.asin(Math.sqrt(5) / 6), e = [T[0] + 0.62 * Math.sin(th), -0.62 * Math.cos(th)], a = P(T), b = P(e);
   polyLine(ctx, [P([T[0], 0.62]), P([T[0], -0.7])], '#fff', 3.6); polyLine(ctx, [P([T[0], 0.62]), P([T[0], -0.7])], '#14171c', 1.4, [6, 4]); m6xLn(ctx, g, [0, 1], T, '#14171c', 2.6); var m = P([T[0] * 0.55, 0.45]), m0 = P([T[0] * 0.5, 0.5]); m2Go4(ctx, m0.x, m0.y, m.x + (m.x - m0.x) * 0.6, m.y + (m.y - m0.y) * 0.6, '#14171c', 2.6); m2Go4(ctx, a.x, a.y, b.x, b.y, '#fff', 6); m2Go4(ctx, a.x, a.y, b.x, b.y, '#14171c', 2.8);
-  if (angs) { var r = sm ? 24 : 40; x4Arc(ctx, g, T, r, -i, 0, M3C.i); x4Arc(ctx, g, T, r + 4, Math.PI - th, Math.PI, M3C.r); sym(ctx, 'i', a.x - (r + 13) * Math.sin(i / 2), a.y - (r + 13) * Math.cos(i / 2), { size: sm ? 14 : 18, color: M3C.i }); sym(ctx, 'θ', a.x + (r + 19) * Math.sin(th / 2), a.y + (r + 19) * Math.cos(th / 2), { size: sm ? 14 : 18, color: M3C.r }); }
+  if (angs) { var r = sm ? 24 : 40; x4Arc(ctx, g, T, r, -i, 0, M3C.i); x4Arc(ctx, g, T, r + 4, Math.PI - th, Math.PI, M3C.r); sym(ctx, 'φ', a.x - (r + 13) * Math.sin(i / 2), a.y - (r + 13) * Math.cos(i / 2), { size: sm ? 14 : 18, color: M3C.i }); sym(ctx, 'θ', a.x + (r + 19) * Math.sin(th / 2), a.y + (r + 19) * Math.cos(th / 2), { size: sm ? 14 : 18, color: M3C.r }); }
 }
 function x4Draw(s, ctx, g) {
   var c = s.sc, t = s.t, P = m6xXY(g), sm = g.W < 480, fz = sm ? 10.5 : 12.5, x0 = -g.ox / g.S, x1 = (g.W - g.ox) / g.S, yB = g.oy, w = TAU * X4.f, R = X4.R, uu = c === 'c' ? s.v.u : c === 'd' ? s.v.k : 0, ln = function (a, b, col, wd, d) { m6xLn(ctx, g, a, b, col, wd, d); }, up = function (f) { m6xClip(ctx, 0, 0, g.W, yB, f); }, dn = function (f) { m6xClip(ctx, 0, yB, g.W, g.h - yB, f); }, S = c === 'c' ? [0, 1 + uu * t] : c === 'd' ? [uu * t, 1] : [0, 1];
@@ -8052,7 +8126,7 @@ function x4Draw(s, ctx, g) {
     if (s.pp && t > 0.02) { ln([0, 1], l < h ? e1 : M, M6C.l2, 3); if (l >= h) ln(M, e1, M6C.l2, 3); if (s.vi) ln([0, -1], l < h ? [e1[0], -e1[1]] : M, M6C.l2, 2.6, [8, 5]); }
     if (s.vi) { m6xDot(ctx, P([0, -1]), 4.4, '#5d6875'); srcTop(ctx, P([S[0], 0]).x, P([0, -1]).y, Math.cos(w * t), sm ? 0.55 : 0.7); m6xPill(ctx, g, '仮想波源', P([S[0], 0]).x + (sm ? 38 : 46), P([0, -1]).y, fz, '#6b5a12'); }
     var z = P(S); m6xDot(ctx, P([0, 1]), 4.4, '#5d6875'); if (uu && !end) m2Go4(ctx, z.x + 14, z.y - 17, z.x + 38 + 60 * uu, z.y - 17, '#d1352b', 4);
-    if (end) { if (sm) m2Pill(ctx, '反射波が波源にもどった！', g.W / 2 + 40, 14, 11.5, '#8a5000'); else bubble(ctx, '反射波が波源にもどった！', z.x, z.y - 13, { size: 15 }); if (uu > 0.05 && !sm) { m6xPill(ctx, g, 'Vt/2', P([M[0] / 2, 0.5]).x - 34, P([0, 0.42]).y, fz, '#a02b1f'); m6xPill(ctx, g, 'ut', (P([0, 1]).x + z.x) / 2, z.y + 13, fz, '#b3271e'); } }
+    if (end) { if (sm) m2Pill(ctx, '反射波が波源にもどった！', g.W / 2 + 40, 14, 11.5, '#8a5000'); else bubble(ctx, '反射波が波源にもどった！', z.x, z.y - 13, { size: 15 }); if (uu > 0.05 && !sm) { if (s.vi) { m6xPill(ctx, g, 'Vt′', P([M[0], 0]).x + 30, P([0, -0.16]).y, fz, '#a02b1f'); dotted(ctx, P([0, 1]).x, P([0, 1]).y, P([0, -1]).x, P([0, -1]).y, '#5d6875', [4, 4]); m6xPill(ctx, g, '2d', P([0, 0]).x - 20, P([0, 0.4]).y, fz); } m6xPill(ctx, g, 'ut′', (P([0, 1]).x + z.x) / 2, z.y + 13, fz, '#b3271e'); } }
   }
   if (s.vi && c === 'a') { var V = P([0, -1]); srcTop(ctx, V.x, V.y, U(t), sm ? 0.55 : 0.7); m6xPill(ctx, g, g.W < 330 ? 'P′' : '仮想波源 P′', V.x - (g.W < 330 ? 20 : sm ? 48 : 60), V.y, fz, '#6b5a12'); }
   var A = P(S), mv = c === 'c' || c === 'd'; srcTop(ctx, A.x, A.y, mv ? Math.cos(w * t) : U(t), sm ? 0.65 : 0.9); if (!(c === 'd' && t > x4Back(uu) - 1e-4)) m6xPill(ctx, g, mv ? '波源' : sm ? 'P' : '波源 P', A.x - (c === 'd' ? 0 : c === 'c' ? 34 : sm ? 19 : 42), A.y + (c === 'd' ? 22 : c === 'c' ? 0 : sm ? -12 : -14), fz + (sm ? 1 : 0));
@@ -8077,23 +8151,24 @@ function x4Right(s, R) {
   var c = s.sc, h, n2 = function (x) { return fmt(x, 2); };
   if (c === 'a') {
     var p = s.pR, D = x4D(p[0], p[1]), k = Math.round(D / 0.5 * 2) / 2, on = Math.abs(D / 0.5 - k) < 0.02, S = on && k === Math.round(k);
-    h = '<div class="qcard"><p class="qt">(3) 反射波の道のり</p><p>境界について P と対称な点を P′ $(0,\\,-d)$ とすると、PQ ＋ QR ＝ P′R。</p><div class="qeq key">$$\\mathrm{PQ}+\\mathrm{QR}=\\sqrt{x^2+(y+d)^2}$$</div></div><div class="qcard"><p class="qt">(4) 直線 $y=d$ の上で弱めあう点</p><p>領域 A の波長は $\\dfrac d2$。反射で位相は変わらないので</p><div class="qeq key">$$\\sqrt{x^2+4d^2}-|x|=\\left(n+\\frac12\\right)\\frac d2$$</div><p>左辺は、$x=0$ で最大の $2d$、遠くへ行くほど 0 に近づく。だから、入るのは $n=0,1,2,3$ の 4 つ。左右にあるので <b>8 個</b>。</p>' +
-      '<p class="qnow m2now"><span class="qtag now">点 R</span><span class="nw">$x=' + n2(p[0]) + 'd$</span>、<span class="nw">$y=' + n2(p[1]) + 'd$</span>、<span class="nw">経路差 $=' + n2(D) + 'd=' + n2(D * 2) + '\\lambda$</span> → <b class="jg ' + (on ? (S ? 'S' : 'W') : 'N') + '">' + (on ? (S ? '強めあう' : '弱めあう') : 'その間') + '</b></p></div>';
+    h = '<div class="qcard"><p class="qt">(3) 反射波の道のり</p><p>$x$ 軸について P と対称な点を P′ $(0,\\,-d)$ とすると、P′ と R を結ぶ直線と $x$ 軸の交点が Q。PQ ＝ P′Q なので</p><div class="qeq key">$$\\mathrm{PQ}+\\mathrm{QR}=\\mathrm{P\'R}=\\sqrt{x^2+(y+d)^2}$$</div></div><div class="qcard"><p class="qt">(4) 直線 $y=d$ の上で弱めあう条件</p><p>点 $(x,\\,d)$ への反射波の道のりは、(3) で $y=d$ とした $\\sqrt{x^2+(2d)^2}$。直接の波の道のりは $|x|$。領域 A の波長は $\\lambda_\\mathrm{A}=\\dfrac d2$ なので</p><div class="qeq key">$$\\sqrt{x^2+4d^2}-|x|=\\left(n+\\frac12\\right)\\frac d2$$</div>' +
+      '<p class="qnow m2now"><span class="qtag now">点 R</span><span class="nw">$x=' + n2(p[0]) + 'd$</span>、<span class="nw">$y=' + n2(p[1]) + 'd$</span>、<span class="nw">経路差 $=' + n2(D) + 'd=' + n2(D * 2) + '\\lambda_\\mathrm{A}$</span> → <b class="jg ' + (on ? (S ? 'S' : 'W') : 'N') + '">' + (on ? (S ? '強めあう' : '弱めあう') : 'その間') + '</b></p></div>' +
+      m6StCard({ k: 'x4', src: 'P', im: 'P′', wall: '境界', note: '<p><b>(4) の個数</b>　$y$ 軸の上で、O は腹。腹は $\\dfrac{\\lambda_\\mathrm{A}}{2}=\\dfrac d4$ おきに $y=0,\\ \\dfrac d4,\\ \\dfrac d2,\\ \\dfrac{3d}{4},\\ d$。節はそのまん中の $y=\\dfrac d8,\\ \\dfrac{3d}{8},\\ \\dfrac{5d}{8},\\ \\dfrac{7d}{8}$ の 4 つ。</p><p>4 本の節線が、直線 $y=d$ と左右で 1 回ずつ交わるので、<b>8 個</b>。</p>' });
   } else if (c === 'b') {
-    h = '<div class="qcard"><p class="qt">(5) 波源と同じ位相の波面</p><p>PO $=d$ は、領域 A の波長 $\\dfrac d2$ の 2 倍。だから、同じ位相の波面は、ちょうど O を通る。領域 B に入った「いちばん内側」の波面は、<b>その次（波源から 3 波長）</b>の波面。</p><table class="reltab grid1 m2tab"><tbody><tr><th>S</th><td class="l">O から領域 B の 1 波長 $\\dfrac d4$ 下<br>S $\\left(0,\\,-\\dfrac d4\\right)$</td></tr><tr><th>T</th><td class="l">PT ＝ 3 波長 ＝ $\\dfrac32d$<br>T $\\left(\\dfrac{\\sqrt5}{2}d,\\,0\\right)$</td></tr></tbody></table></div>' +
-      '<div class="qcard"><p class="qt">点 T での屈折角</p><p>入射角を $i$ とすると、$\\sin i=\\dfrac{\\mathrm{OT}}{\\mathrm{PT}}=\\dfrac{\\sqrt5}{3}$。速さが半分になるので</p><div class="qeq key">$$\\sin\\theta=\\frac{V/2}{V}\\sin i=\\frac{\\sqrt5}{6}$$</div><p>屈折波の射線は、T で波面に垂直。領域 B の波面は、円ではない（<a class="xlink" href="#6-2">⑥-2</a>）。</p></div>';
+    h = '<div class="qcard"><p class="qt">(5) 波源と同じ位相の波面</p><p>P からの道のりが<b>波長の整数倍</b>だけ違う点は、P と同じ位相。領域 A では、P から $\\lambda_\\mathrm{A}=\\dfrac d2$ おき。</p><p>PO $=d$ は 2 波長分なので、O は P と同じ位相。領域 B でいちばん内側にあるのは、<b>P から 3 波長分</b>の波面。</p><table class="reltab grid1 m2tab"><tbody><tr><th>S</th><td class="l">O から領域 B の 1 波長 $\\lambda_\\mathrm{B}=\\dfrac d4$ 先<br>S $\\left(0,\\,-\\dfrac d4\\right)$</td></tr><tr><th>T</th><td class="l">$\\mathrm{PT}=3\\lambda_\\mathrm{A}$、$\\mathrm{PO}=2\\lambda_\\mathrm{A}$ より<br>$\\mathrm{OT}=\\sqrt5\\,\\lambda_\\mathrm{A}=\\dfrac{\\sqrt5}{2}d$<br>T $\\left(\\dfrac{\\sqrt5}{2}d,\\,0\\right)$</td></tr></tbody></table></div>' +
+      '<div class="qcard"><p class="qt">点 T での屈折角 $\\theta$</p><p>入射角を $\\phi$ とすると、屈折の法則から</p><div class="qeq key">$$\\frac{\\sin\\phi}{\\sin\\theta}=\\frac{V}{V/2}=2$$</div><p>図から $\\sin\\phi=\\dfrac{\\mathrm{OT}}{\\mathrm{PT}}=\\dfrac{\\sqrt5}{3}$ なので</p><div class="qeq key">$$\\sin\\theta=\\frac12\\sin\\phi=\\frac{\\sqrt5}{6}$$</div></div>';
   } else if (c === 'c') {
-    var u = s.v.u, w = s.v.w; h = '<div class="qcard"><p class="qt">(1) 波源で観測される反射波</p><p>境界に届く波は、波源が遠ざかるので振動数が下がる。反射した波を、遠ざかる波源の位置で受け取るので、もう一度下がる。</p><div class="qeq key">$$f_1=\\frac{V-u}{V}\\cdot\\frac{V}{V+u}f=\\frac{V-u}{V+u}\\cdot\\frac{2V}{d}$$</div></div><div class="qcard"><p class="qt">領域 B を動く点</p><p>境界を越えても振動数は変わらない。領域 B の波の速さは $\\dfrac V2$、点はそれから速さ $w$ で逃げる。</p><div class="qeq key">$$f_2=\\frac{\\frac V2-w}{\\frac V2}\\cdot\\frac{V}{V+u}f=\\frac{2V(V-2w)}{(V+u)d}$$</div>' + m3Now('<span class="nw">$u=' + fmt(u, 1) + 'V$</span>、<span class="nw">$w=' + fmt(w, 1) + 'V$</span> → <span class="nw">$f_1=' + n2((1 - u) / (1 + u)) + 'f$、</span><span class="nw">$f_2=' + n2((1 - 2 * w) / (1 + u)) + 'f$</span>') + '</div>';
+    var u = s.v.u, w = s.v.w; h = '<div class="qcard"><p class="qt">(1) まず、O で観測される直接の波</p><p>波源から O への向きを正とすると、波源の速度は $-u$。</p><div class="qeq key">$$f_\\mathrm{O}=\\frac{V-0}{V-(-u)}f=\\frac{V}{V+u}\\cdot\\frac{2V}{d}$$</div></div><div class="qcard"><p class="qt">波源の位置で観測される反射波</p><p>反射波は、<b>O を波源とする振動数 $f_\\mathrm{O}$ の波</b>と考える。観測者（もとの波源）は、速さ $u$ で遠ざかる。</p><div class="qeq key">$$f_\\mathrm{A}=\\frac{V-u}{V-0}f_\\mathrm{O}=\\frac{V-u}{V+u}\\cdot\\frac{2V}{d}$$</div></div><div class="qcard"><p class="qt">領域 B を動く点</p><p>領域 B にも、O から振動数 $f_\\mathrm{O}$ の波が、速さ $\\dfrac V2$ で出ると考える。点は、速さ $w$ で遠ざかる。</p><div class="qeq key">$$f_\\mathrm{B}=\\frac{\\frac V2-w}{\\frac V2-0}f_\\mathrm{O}=\\frac{V-2w}{V+u}\\cdot\\frac{2V}{d}$$</div>' + m3Now('<span class="nw">$u=' + fmt(u, 1) + 'V$</span>、<span class="nw">$w=' + fmt(w, 1) + 'V$</span> → <span class="nw">$f_\\mathrm{A}=' + n2((1 - u) / (1 + u)) + 'f$、</span><span class="nw">$f_\\mathrm{B}=' + n2((1 - 2 * w) / (1 + u)) + 'f$</span>') + '</div>';
   } else {
     var U = s.v.k, N = 4 / Math.sqrt(1 - U * U), ok = Math.abs(N - 4.5) < 1e-6;
-    h = '<div class="qcard"><p class="qt">(2) もどるまでの時間</p><p>波が反射してもどるまでの時間を $t$ とすると、その間に波源は $ut$ 進む。波は、高さ $d$、底辺 $\\dfrac{ut}{2}$ の直角三角形の斜辺を 2 回進む。</p><div class="qeq">$$\\left(\\frac{Vt}{2}\\right)^2=d^2+\\left(\\frac{ut}{2}\\right)^2$$</div><div class="qeq key">$$t=\\frac{2d}{\\sqrt{V^2-u^2}}$$</div></div>' +
-      '<div class="qcard"><p class="qt">(3) 逆位相になる速さ</p><p>もどるまでに波源が振動する回数 $ft$ が「整数 ＋ $\\dfrac12$」なら、逆位相。</p><div class="qeq key">$$\\frac{4V}{\\sqrt{V^2-u^2}}=m+\\frac12$$</div><p class="qnow m2now"><span class="qtag now">この図</span><span class="nw">$u=' + (U === X4.u0 ? '0.458' : fmt(U, U > 0.45 ? 2 : 1)) + 'V$</span>、<span class="nw">$ft=' + n2(N) + '$ 回</span> → ' + (ok ? '<b class="jg W">逆位相</b>' : U === 0 ? '<b class="jg S">同位相</b>' : '<b class="jg N">その間</b>') + '</p><p>$0\\le u\\lt\\dfrac V2$ では、$ft$ は 4 回から約 4.62 回まで。逆位相になるのは $m=4$（4.5 回）だけ。</p><div class="qeq key">$$u=\\frac{\\sqrt{17}}{9}V\\fallingdotseq0.46V$$</div></div>';
+    h = '<div class="qcard"><p class="qt">(2) もどるまでの時間 $t\'$</p><p>波が出てから、反射してもどるまでの間に、波源は右へ $ut\'$ 進む。波の道のりは、〔A〕(3) の式で $x=ut\'$、$y=d$ としたもの。これが $Vt\'$ に等しい。</p><div class="qeq">$$\\sqrt{(ut\')^2+(2d)^2}=Vt\'$$</div><div class="qeq key">$$t\'=\\frac{2d}{\\sqrt{V^2-u^2}}$$</div></div>' +
+      '<div class="qcard"><p class="qt">(3) 逆位相になる条件</p><p>時間のずれが周期 $T$ の整数倍なら同位相。だから、逆位相になるのは $t\'=\\left(m+\\dfrac12\\right)T$ のとき。$T=\\dfrac1f=\\dfrac{d}{2V}$ なので</p><div class="qeq key">$$\\frac{4V}{\\sqrt{V^2-u^2}}=m+\\frac12$$</div><p class="qnow m2now"><span class="qtag now">この図</span><span class="nw">$u=' + (U === X4.u0 ? '0.458' : fmt(U, U > 0.45 ? 2 : 1)) + 'V$</span>、<span class="nw">$\\dfrac{t\'}{T}=' + n2(N) + '$</span> → ' + (ok ? '<b class="jg W">逆位相</b>' : U === 0 ? '<b class="jg S">同位相</b>' : '<b class="jg N">その間</b>') + '</p><p>$0\\lt u\\lt\\dfrac V2$ のとき、左辺は 4 より大きく約 4.6 より小さい。あてはまるのは $m=4$ だけ。</p><div class="qeq key">$$u=\\frac{\\sqrt{17}}{9}V$$</div></div>';
   }
-  h += m6xPoints(['反射波は<b>仮想波源</b>から、屈折波は<b>波長と速さの比</b>から考える。', '波源の位置と波長の関係（PO ＝ 2 波長）を、<b>図にかいて数える</b>。', '動く波源では、<b>波が進む間に波源がどこまで動くか</b>を三角形で考える。']); R.innerHTML = mathify(h);
+  h += m6xPoints(['反射波の道のりは、<b>対称な点 P′ からの直線</b>で考える。', '弱めあう点の数は、<b>$y$ 軸の上の定在波の節</b>の数から求める。', '動く波源の反射波は、<b>境界の点 O を新しい波源</b>と考えて、ドップラー効果を 2 回使う。']); R.innerHTML = mathify(h); m6StDraw(R);
 }
 /* 問題・解答の図 */
 function x4Fig(k, ctx, W, H) {
-  var tri = k === 'tri', v = tri ? [-0.8, 2.2, -0.5, 1.5] : k === 'gr' ? null : [-1.7, 1.9, -1.35, 1.7]; if (!v) { x4FigG(ctx, W, H); return; }
+  var tri = k === 'tri', v = tri ? [-1.1, 2.2, -1.35, 1.45] : [-1.7, 1.9, -1.35, 1.7]; if (k === 'st') { m6St(ctx, W, H, 'x4'); return; } if (k === 'dp') { x4FigD(ctx, W, H); return; }
   var S = Math.min(W / (v[1] - v[0]), H / (v[3] - v[2])), g = { W: W, h: H, S: S, ox: W / 2 - (v[0] + v[1]) / 2 * S, oy: H / 2 + (v[2] + v[3]) / 2 * S }, P = m6xXY(g), sm = true, ln = function (a, b, c, w, d) { m6xLn(ctx, g, a, b, c, w, d); };
   ctx.fillStyle = '#e4eef8'; ctx.fillRect(0, 0, W, g.oy); ctx.fillStyle = '#b9c8dc'; ctx.fillRect(0, g.oy, W, H - g.oy); 
   if (k === 'f1') { m6xClip(ctx, 0, 0, W, g.oy, function () { [0.5, 1].forEach(function (r) { m6xRing(ctx, g, 0, 1, r, '#1663b5', 1.4); }); }); }
@@ -8102,25 +8177,37 @@ function x4Fig(k, ctx, W, H) {
   if (k === 'f2' || k === 'im') { var q = [0.6, 0], r = [1.32, 1.2]; ln([0, 1], q, M6C.l2, 2.2, k === 'f2' ? [6, 4] : null); ln(q, r, M6C.l2, 2.2, k === 'f2' ? [6, 4] : null); m6xDot(ctx, P(q), 3.6, '#14171c'); label(ctx, 'Q', P(q).x + 4, P(q).y + 13, { size: 12, bold: true }); m6xDot(ctx, P(r), 4.4, '#7a4fb8'); label(ctx, 'R (x, y)', P(r).x + 2, P(r).y - 14, { size: 12, bold: true }); if (k === 'im') { ln([0, -1], q, M6C.l2, 1.8, [6, 4]); m6xDot(ctx, P([0, -1]), 4.4, '#8a5a00'); label(ctx, 'P′ (0, −d)', P([0, -1]).x + 9, P([0, -1]).y + 3, { size: 12, bold: true, align: 'left' }); } }
   if (k === 'f3' || k === 'f3a') { if (k === 'f3a') { m6xClip(ctx, 0, 0, W, g.oy, function () { [0.5, 1, 1.5].forEach(function (r) { m6xRing(ctx, g, 0, 1, r, '#c9670c', r > 1.2 ? 2.6 : 1.4); }); }); polyLine(ctx, m6Front(X4.q, 1, 1.5).map(P), '#c9670c', 3); x4T(ctx, g, true, true); } else { var T = [Math.sqrt(5) / 2, 0], th = Math.asin(Math.sqrt(5) / 6), e = P([T[0] + 0.75 * Math.sin(th), -0.75 * Math.cos(th)]), a = P(T); polyLine(ctx, [P([T[0], 0.7]), P([T[0], -0.95])], '#14171c', 1.2, [5, 4]); m2Go4(ctx, a.x, a.y, e.x, e.y, '#14171c', 2.6); x4Arc(ctx, g, T, 34, Math.PI - th, Math.PI, M3C.r); sym(ctx, 'θ', a.x + 47 * Math.sin(th / 2), a.y + 47 * Math.cos(th / 2) + 4, { size: 15, color: M3C.r }); }
     label(ctx, 'T', P([Math.sqrt(5) / 2, 0]).x + 11, g.oy - 11, { size: 13, bold: true }); m6xDot(ctx, P([Math.sqrt(5) / 2, 0]), 4, '#c9670c'); m6xDot(ctx, P([0, -0.25]), 4, '#c9670c'); label(ctx, 'S', P([0, -0.25]).x + 11, P([0, -0.25]).y + 12, { size: 13, bold: true }); }
-  if (tri) { ln([0, 1], [0.7, 0], M6C.l2, 2.4); ln([0.7, 0], [1.4, 1], M6C.l2, 2.4); ln([0, 1], [1.4, 1], '#14171c', 1.4, [6, 4]); ln([0.7, 1], [0.7, 0], '#5d6875', 1.4, [4, 3]); label(ctx, 'ut/2', P([0.35, 1]).x, P([0, 1]).y - 11, { size: 12, bold: true }); label(ctx, 'ut/2', P([1.05, 1]).x, P([0, 1]).y - 11, { size: 12, bold: true }); label(ctx, 'd', P([0.7, 0]).x + 10, P([0, 0.62]).y, { size: 13, bold: true }); label(ctx, 'Vt/2', P([1.05, 0.5]).x + 24, P([0, 0.4]).y, { size: 12, bold: true, color: '#a02b1f' }); m6xDot(ctx, P([1.4, 1]), 5, '#d1352b'); label(ctx, 'もどったときの波源', P([1.5, 1]).x + 4, P([0, 1.28]).y, { size: 11 }); }
-  m6xDot(ctx, P([0, 1]), 4.6, '#14171c'); label(ctx, tri ? '波が出たときの波源' : 'P (0, d)', tri ? P([-0.05, 1]).x : P([0, 1]).x - 9, tri ? P([0, 1.28]).y : P([0, 1]).y + (k === 'f1' || k === 'f3a' ? -12 : 0), { size: tri ? 11 : 12, bold: !tri, align: tri ? 'center' : 'right' });
+  if (tri) {      /* 〔B〕(2)：P₁ を出た波が、境界で反射して P₂ の波源にもどる。道のりは P₁′P₂ */
+    ln([0, 1], [0.7, 0], M6C.l2, 2.4); ln([0.7, 0], [1.4, 1], M6C.l2, 2.4); ln([0, -1], [0.7, 0], M6C.l2, 2, [6, 4]); ln([0, 1], [1.4, 1], '#1663b5', 2, null); m6xDot(ctx, P([0, -1]), 4.4, '#8a5a00'); m6xDot(ctx, P([1.4, 1]), 5, '#d1352b'); dimV(ctx, P([-0.32, 0]).x, P([0, 1]).y, P([0, -1]).y, '#5d6875', '', 1); m2Pill(ctx, '2d', P([-0.32, 0]).x, P([0, 0.3]).y, 12, '#14171c');
+    label(ctx, 'P₁′', P([0, -1]).x + 15, P([0, -1]).y + 6, { size: 12, bold: true }); label(ctx, 'P₂（もどったとき）', P([1.4, 1]).x + 2, P([0, 1]).y - 14, { size: 12, bold: true }); m2Pill(ctx, 'ut′', P([0.7, 1]).x, P([0, 0.88]).y + 4, 12, '#1663b5'); m2Pill(ctx, 'Vt′', P([0.35, 0]).x + 22, P([0, -0.55]).y, 12, '#a02b1f');
+  }
+  m6xDot(ctx, P([0, 1]), 4.6, '#14171c'); label(ctx, tri ? 'P₁（出たとき）' : 'P (0, d)', tri ? P([-0.6, 1]).x : P([0, 1]).x - 9, tri ? P([0, 1]).y - 14 : P([0, 1]).y + (k === 'f1' || k === 'f3a' ? -12 : 0), { size: 12, bold: true, align: tri ? 'center' : 'right' });
   label(ctx, '領域 A', 8, g.oy - 13, { size: 12, align: 'left' }); label(ctx, '領域 B', 8, H - 13, { size: 12, align: 'left' });
 }
-function x4FigG(c, W, H) { var X = function (x) { return W / 2 + x / 8.6 * (W / 2 - 14); }, y0 = H - 24, Y = function (D) { return y0 - D / 2.2 * (y0 - 14); }, n; c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); for (n = 0; n < 4; n++) { polyLine(c, [{ x: 10, y: Y((2 * n + 1) / 4) }, { x: W - 10, y: Y((2 * n + 1) / 4) }], 'rgba(210,38,31,.3)', 1.2, [5, 4]); label(c, 'n = ' + n, 12, Y((2 * n + 1) / 4) - 8, { size: 10, align: 'left', color: '#a01a14' }); } axisArrow(c, 6, y0, W - 4, y0, '#14171c'); axisArrow(c, X(0), y0 + 4, X(0), 8, '#14171c'); sym(c, 'x', W - 10, y0 - 12, { size: 14 }); label(c, '2d', X(0) - 6, Y(2) - 5, { size: 11, align: 'right' }); label(c, '経路差', X(0) + 8, 12, { size: 11, align: 'left' }); [-8, -4, 4, 8].forEach(function (x) { label(c, (x < 0 ? '−' : '') + Math.abs(x) + 'd', X(x), y0 + 13, { size: 10 }); }); plotD(c, function (u) { return Y(x4D((u - W / 2) / (W / 2 - 14) * 8.6, 1)); }, X(-8.6), X(8.6), '#14171c', 2.2); for (n = 0; n < 4; n++) [-1, 1].forEach(function (k) { m6xDot(c, { x: X(k * x4X(n)), y: Y((2 * n + 1) / 4) }, 4.6, '#d2261f'); }); }
+/* 〔B〕(1)：3 つの場面。波源・観測者の動きと、正の向き（波源 → 観測者） */
+function x4FigD(ctx, W, H) {
+  var w = W / 3, sm = W < 420, fz = sm ? 10 : 11.5, yO = H * 0.62; ctx.fillStyle = '#e4eef8'; ctx.fillRect(0, 0, W, yO); ctx.fillStyle = '#b9c8dc'; ctx.fillRect(0, yO, W, H - yO); polyLine(ctx, [{ x: 0, y: yO }, { x: W, y: yO }], '#14171c', 2);
+  [['直接の波（O で観測）', 0.25, 1, 0, '波源', '観測者 O'], ['反射波（波源で観測）', 0.25, 1, 1, '観測者', '波源 O（f_O）'], ['領域 B に入る波', 0.84, 0, 1, '観測者', '波源 O（f_O）']].forEach(function (q, i) {
+    var x = w * (i + 0.42), y = H * q[1], a = q[3] ? yO : y, b = q[3] ? y : yO, dir = b > a ? 1 : -1, xr = x + w * 0.4; if (i) polyLine(ctx, [{ x: w * i, y: 0 }, { x: w * i, y: H }], '#fff', 3); label(ctx, q[0], w * (i + 0.5), 13, { size: fz, bold: true }); polyLine(ctx, [{ x: x, y: y }, { x: x, y: yO }], '#5d6875', 1.4, [4, 3]);
+    m6xDot(ctx, { x: x, y: y }, 5.5, q[4] === '波源' ? '#14171c' : '#0a7d46'); m6xDot(ctx, { x: x, y: yO }, 5.5, q[4] === '波源' ? '#0a7d46' : '#14171c'); label(ctx, q[4], x - 9, y + (q[2] ? 3 : -1), { size: fz, align: 'right', bold: true }); m2Pill(ctx, q[5].replace('（f_O）', ''), x - (sm ? 6 : 26), yO + (q[2] ? 17 : -16), fz, '#14171c');
+    m2Go4(ctx, x + 11, y, x + 11, y + (q[2] ? -26 : 26), q[2] ? '#d1352b' : '#0a7d46', 3.4); sym(ctx, q[2] ? 'u' : 'w', x + 23, y + (q[2] ? -16 : 18), { size: 15, color: q[2] ? '#d1352b' : '#0a7d46' });
+    m2Go4(ctx, xr, a + dir * 14, xr, b - dir * 12, '#1663b5', 2.6); label(ctx, '正の', xr - 4, (a + b) / 2 - 7, { size: fz, align: 'right', color: '#1663b5' }); label(ctx, '向き', xr - 4, (a + b) / 2 + 7, { size: fz, align: 'right', color: '#1663b5' });
+  });
+}
 function x4Prob() {
   return '<h4 class="exh">問題の設定</h4><div class="exbox"><p>水面を $xy$ 平面とする。$x$ 軸を境に水深が変わり、領域 A（$y\\gt0$）では波の速さが $V$、領域 B（$y\\lt0$）では $\\dfrac V2$ である。波の反射と屈折は境界だけで起こり、反射で波の位相は変わらないとする。</p></div><div class="ex3">' + exFig('f1', 0.85, '図 1　領域と波源') + exFig('f2', 0.85, '図 2　反射して R に届く波') + exFig('f3', 0.85, '図 3　領域 B の波面') + '</div>' +
     '<h4 class="exh">〔A〕波源が止まっている場合</h4><p>領域 A の点 P $(0,\\,d)$ に波源を置き、一定の周期で振動させて、円形の波を広げる（図 1）。</p><ol class="exol"><li>領域 A での波長は $\\dfrac d2$ であった。波源の振動数を $V$、$d$ で表せ。また、同じ波源を領域 B に置いたとき、出る波の波長を求めよ。</li><li>波長に比べて水深がとても浅いとき、波の速さ $v$ は、重力加速度の大きさ $g$ と水深 $h$ を使って $v=g^ah^b$ と書ける。両辺の単位を比べて、定数 $a$、$b$ を求めよ。また、領域 A の水深は、領域 B の水深の何倍か。</li><li>P を出た波が、境界の点 Q で反射して、点 R $(x,\\,y)$ に届く（図 2）。Q の位置は反射の法則で決まる。道のり PQ ＋ QR を、$x$、$y$、$d$ で表せ。</li><li>直線 $y=d$ の上の点 $(x,\\,d)$ で、直接届く波と反射波が弱めあう条件を、$x$、$d$ と整数 $n$ で表せ。また、このような点は、直線 $y=d$ の上に何個あるか。</li><li>領域 B の中で、波源と同じ位相になっている波面のうち、O に最も近いものを考える。この波面と $x$ 軸（$x\\gt0$）の交点を T、$y$ 軸との交点を S、T での屈折角を $\\theta$ とする（図 3）。S と T の座標、$\\sin\\theta$ を求めよ。</li></ol>' +
     '<h4 class="exh">〔B〕波源が動いている場合</h4><p>〔A〕と同じ振動数の波源が、一定の速さ $u$ で動いている。ただし $u\\lt\\dfrac V2$ とする。</p><ol class="exol"><li>波源が、領域 A の $y$ 軸の上を、正の向きに動いている。波源の位置で観測される反射波の振動数を、$V$、$u$、$d$ で表せ。また、領域 B の $y$ 軸の上を、負の向きに一定の速さ $w$ で動く点で観測される波の振動数を、$V$、$u$、$w$、$d$ で表せ。</li><li>次に、波源が、領域 A の直線 $y=d$ の上を右向きに動いている。波源を出た波が境界で反射し、波源にもどるまでの時間を、$V$、$u$、$d$ で表せ。</li><li>(2) のとき、波源の振動と、反射して波源にもどった波が逆位相になる条件を、$u$、$V$ と整数 $m$ で表せ。また、この条件を満たす $u$ をすべて求めよ。</li></ol>';
 }
 function x4Ans() {
-  return '<h4 class="exh">〔A〕波源が止まっている場合</h4>' + exQA('(1) 振動数と、領域 B での波長', '振動数 $\\dfrac{2V}{d}$、波長 $\\dfrac d4$', '<p>$f=\\dfrac{V}{\\lambda}=\\dfrac{V}{d/2}=\\dfrac{2V}{d}$。領域 B では、振動数は同じで速さが $\\dfrac V2$ なので、波長は $\\dfrac{V/2}{f}=\\dfrac d4$。</p>') +
-    exQA('(2) $a$、$b$ と水深の比', '$a=\\dfrac12$、$b=\\dfrac12$、4 倍', '<p>単位は、左辺が m/s、右辺が $(\\mathrm{m/s^2})^a\\,\\mathrm{m}^b$。m の指数から $a+b=1$、s の指数から $2a=1$。よって $v=\\sqrt{gh}$。速さが 2 倍なら、水深は $2^2=4$ 倍。</p>') +
-    exQA('(3) 反射波の道のり', '$\\sqrt{x^2+(y+d)^2}$', exFig('im', 0.8, '図　境界について P と対称な点 P′。PQ ＝ P′Q なので、道のりは P′R に等しい', 380) + '<p>P′ $(0,\\,-d)$ と R $(x,\\,y)$ の距離を求める。</p>') +
-    exQA('(4) 弱めあう条件と個数', '$\\sqrt{x^2+4d^2}-|x|=\\left(n+\\dfrac12\\right)\\dfrac d2$（$n=0,1,2,3$）、8 個', '<p>反射で位相は変わらないので、経路差が「半波長の奇数倍」のときに弱めあう。経路差は $x=0$ で最大の $2d$、$|x|$ が大きいほど 0 に近づく。</p>' + exFig('gr', 0.42, '図　直線 $y=d$ の上の経路差。赤い点が、弱めあう点', 480) + '<p>$0\\lt\\left(n+\\dfrac12\\right)\\dfrac d2\\lt2d$ より $n=0,1,2,3$。それぞれ左右に 1 個ずつあるので、$4\\times2=8$ 個。</p>') +
-    exQA('(5) S、T の座標と $\\sin\\theta$', 'S $\\left(0,\\,-\\dfrac d4\\right)$、T $\\left(\\dfrac{\\sqrt5}{2}d,\\,0\\right)$、$\\sin\\theta=\\dfrac{\\sqrt5}{6}$', exFig('f3a', 0.8, '図　波源と同じ位相の波面（1、2、3 波長の所）と、T での入射角 $i$・屈折角 $\\theta$', 380) + '<p>PO $=d$ は 2 波長なので、2 番目の波面はちょうど O を通る。領域 B のいちばん内側の波面は、3 番目の波面。</p><p><b>S</b>：O から領域 B の 1 波長 $\\dfrac d4$ だけ下。<b>T</b>：PT が領域 A の 3 波長 $\\dfrac32d$ なので $\\mathrm{OT}=\\sqrt{\\left(\\dfrac32d\\right)^2-d^2}=\\dfrac{\\sqrt5}{2}d$。</p><p>T での入射角を $i$ とすると $\\sin i=\\dfrac{\\mathrm{OT}}{\\mathrm{PT}}=\\dfrac{\\sqrt5}{3}$。屈折の法則 $\\dfrac{\\sin i}{\\sin\\theta}=\\dfrac{V}{V/2}=2$ より $\\sin\\theta=\\dfrac{\\sqrt5}{6}$。</p>') +
-    '<h4 class="exh">〔B〕波源が動いている場合</h4>' + exQA('(1) 観測される振動数', '反射波 $\\dfrac{2V(V-u)}{(V+u)d}$、領域 B の点 $\\dfrac{2V(V-2w)}{(V+u)d}$', '<p>波源は境界から遠ざかるので、境界に届く波の振動数は $f\'=\\dfrac{V}{V+u}\\cdot\\dfrac{2V}{d}$。</p><p><b>反射波</b>：波源の位置の観測者は、反射波から速さ $u$ で逃げるので $\\dfrac{V-u}{V}f\'$。</p><p><b>領域 B の点</b>：境界を越えても振動数は $f\'$ のまま。波の速さは $\\dfrac V2$ で、点は速さ $w$ で逃げるので $\\dfrac{V/2-w}{V/2}f\'=\\dfrac{V-2w}{V}f\'$。</p>') +
-    exQA('(2) もどるまでの時間', '$\\dfrac{2d}{\\sqrt{V^2-u^2}}$', exFig('tri', 0.6, '図　波が進む道と、波源が進む距離', 420) + '<p>求める時間を $t$ とする。波が進んだ距離は $Vt$、波源が進んだ距離は $ut$。反射の法則から左右対称なので $\\left(\\dfrac{Vt}{2}\\right)^2=d^2+\\left(\\dfrac{ut}{2}\\right)^2$。</p>') +
-    exQA('(3) 逆位相になる条件と $u$', '$\\dfrac{4V}{\\sqrt{V^2-u^2}}=m+\\dfrac12$、$u=\\dfrac{\\sqrt{17}}{9}V$', '<p>もどるまでの間に、波源は $ft=\\dfrac{2V}{d}\\cdot\\dfrac{2d}{\\sqrt{V^2-u^2}}$ 回振動する。これが「整数 ＋ $\\dfrac12$」なら逆位相。</p><p>$0\\lt u\\lt\\dfrac V2$ のとき、左辺は $4$ より大きく $\\dfrac{8}{\\sqrt3}\\fallingdotseq4.62$ より小さい。だから $m=4$ だけ。</p><p style="text-align:center">$\\sqrt{V^2-u^2}=\\dfrac{4V}{4.5}=\\dfrac89V$　より　$u=\\sqrt{1-\\dfrac{64}{81}}\\,V=\\dfrac{\\sqrt{17}}{9}V$（約 $0.46V$）</p>');
+  return '<h4 class="exh">〔A〕波源が止まっている場合</h4>' + exQA('(1) 振動数と、領域 B での波長', '振動数 $\\dfrac{2V}{d}$、波長 $\\dfrac d4$', '<p>波源の振動数を $f$ とすると、領域 A では $V=f\\cdot\\dfrac d2$。よって $f=\\dfrac{2V}{d}$。</p><p>領域 B に置いたときの波長を $\\lambda_\\mathrm{B}$ とすると、波の速さは $\\dfrac V2$ なので $\\dfrac V2=f\\lambda_\\mathrm{B}$。よって $\\lambda_\\mathrm{B}=\\dfrac{V}{2f}=\\dfrac d4$。</p>') +
+    exQA('(2) $a$、$b$ と水深の比', '$a=\\dfrac12$、$b=\\dfrac12$、4 倍', '<p>速さの単位は m·s⁻¹、重力加速度は m·s⁻²、水深は m なので、両辺の単位は $[\\mathrm{m\\cdot s^{-1}}]=[\\mathrm{m\\cdot s^{-2}}]^a\\times[\\mathrm{m}]^b$。</p><p>m について $1=a+b$、s について $-1=-2a$。よって $a=b=\\dfrac12$、つまり $v=\\sqrt{gh}$。</p><p>領域 A と B の速さの比は $\\dfrac{v_\\mathrm{A}}{v_\\mathrm{B}}=\\sqrt{\\dfrac{h_\\mathrm{A}}{h_\\mathrm{B}}}=2$ なので、$\\dfrac{h_\\mathrm{A}}{h_\\mathrm{B}}=4$ 倍。</p>') +
+    exQA('(3) 反射波の道のり', '$\\sqrt{x^2+(y+d)^2}$', exFig('im', 0.8, '図 a　$x$ 軸について P と対称な点 P′', 380) + '<p>入射角と反射角が等しいので、$x$ 軸について P と対称な点を P′ $(0,\\,-d)$ とすると、P′ と R を結ぶ直線が $x$ 軸と交わる点が Q である。</p><p style="text-align:center">PQ ＋ QR ＝ P′Q ＋ QR ＝ P′R $=\\sqrt{x^2+(y+d)^2}$</p>') +
+    exQA('(4) 弱めあう条件と個数', '$\\sqrt{x^2+4d^2}-|x|=\\left(n+\\dfrac12\\right)\\dfrac d2$（$n=0,1,2,3$）、8 個', '<p>点 $(x,\\,d)$ に直接届く波の道のりは $|x|$、反射波の道のりは (3) で $y=d$ とした $\\sqrt{x^2+(2d)^2}$。反射で位相は変わらないので、経路差が半波長の奇数倍のときに弱めあう。領域 A の波長は $\\lambda_\\mathrm{A}=\\dfrac d2$ だから、条件は上の式になる。</p><p><b>個数は、$y$ 軸の上の干渉から考える。</b>P と O の間では、直接の波と反射波が逆向きに進み、定在波ができる。</p>' + exFig('st', 0.63, '図 b　P と O の間の腹（○）と節（×）、節から出る節線（赤い破線）', 480) + '<p>反射で位相が変わらない（自由端）ので、O は腹。そこから $\\dfrac{\\lambda_\\mathrm{A}}{2}=\\dfrac d4$ おきに腹が並び、$y=0,\\ \\dfrac d4,\\ \\dfrac d2,\\ \\dfrac{3d}{4},\\ d$（$y=d$ は波源 P）。節は、隣りあう腹のまん中なので $y=\\dfrac d8,\\ \\dfrac{3d}{8},\\ \\dfrac{5d}{8},\\ \\dfrac{7d}{8}$ の 4 個。</p><p>それぞれの節を節線が 1 本ずつ通り、直線 $y=d$ と左右で 1 回ずつ交わる。よって $4\\times2=8$ 個。</p><p class="exalt"><b>別の解き方</b>　$x\\gt0$ のとき、経路差は $x=0$ で $2d$、$x$ が大きくなると 0 に近づく。$0\\lt\\left(\\dfrac12+n\\right)\\dfrac d2\\lt2d$ より $0\\lt1+2n\\lt8$ なので、$n=0,1,2,3$ の 4 個。$x\\lt0$ でも 4 個あるので、合わせて 8 個。</p>') +
+    exQA('(5) S、T の座標と $\\sin\\theta$', 'S $\\left(0,\\,-\\dfrac d4\\right)$、T $\\left(\\dfrac{\\sqrt5}{2}d,\\,0\\right)$、$\\sin\\theta=\\dfrac{\\sqrt5}{6}$', '<p>P からの道のりが波長の整数倍だけ違う点は、P と同じ位相になる。</p>' + exFig('f3a', 0.8, '図 c　P と同じ位相の波面と、T での入射角 $\\phi$・屈折角 $\\theta$', 380) + '<p><b>S</b>：領域 A では、P から $\\lambda_\\mathrm{A}=\\dfrac d2$ おきに同じ位相の点がある。PO $=d$ は 2 波長分なので、O も同じ位相。S は、O からさらに領域 B の 1 波長 $\\lambda_\\mathrm{B}=\\dfrac d4$ だけ進んだ点で、P から 3 波長分にあたる。</p><p><b>T</b>：S と同じ波面の上にあるので、P から 3 波長分。$\\mathrm{PT}=3\\lambda_\\mathrm{A}$、$\\mathrm{PO}=2\\lambda_\\mathrm{A}$ より $\\mathrm{OT}=\\sqrt{(3\\lambda_\\mathrm{A})^2-(2\\lambda_\\mathrm{A})^2}=\\sqrt5\\,\\lambda_\\mathrm{A}=\\dfrac{\\sqrt5}{2}d$。</p><p><b>屈折角</b>：T での入射角を $\\phi$ とすると、屈折の法則から $\\dfrac{\\sin\\phi}{\\sin\\theta}=\\dfrac{V}{V/2}=2$。図 c から $\\sin\\phi=\\dfrac{\\mathrm{OT}}{\\mathrm{PT}}=\\dfrac{\\sqrt5}{3}$ なので、$\\sin\\theta=\\dfrac12\\sin\\phi=\\dfrac{\\sqrt5}{6}$。</p>') +
+    '<h4 class="exh">〔B〕波源が動いている場合</h4>' + exQA('(1) 観測される振動数', '反射波 $\\dfrac{V-u}{V+u}\\cdot\\dfrac{2V}{d}$、領域 B の点 $\\dfrac{V-2w}{V+u}\\cdot\\dfrac{2V}{d}$', exFig('dp', 0.52, '図 d　3 つの場面での、波源・観測者の動きと正の向き', 520) + '<p><b>O で観測される直接の波</b>：波源から O への向きを正とすると、波源の速度は $-u$。その振動数は $f_\\mathrm{O}=\\dfrac{V-0}{V-(-u)}f=\\dfrac{V}{V+u}\\cdot\\dfrac{2V}{d}$。</p><p><b>反射波</b>：O を波源とする振動数 $f_\\mathrm{O}$ の波を、速さ $u$ で遠ざかる観測者（もとの波源）が観測すると考える。$f_\\mathrm{A}=\\dfrac{V-u}{V-0}f_\\mathrm{O}=\\dfrac{V-u}{V+u}\\cdot\\dfrac{2V}{d}$。</p><p><b>領域 B の点</b>：O から振動数 $f_\\mathrm{O}$ の波が、領域 B を速さ $\\dfrac V2$ で進む。それを、速さ $w$ で遠ざかる観測者が観測するので、$f_\\mathrm{B}=\\dfrac{\\frac V2-w}{\\frac V2-0}f_\\mathrm{O}=\\dfrac{V-2w}{V+u}\\cdot\\dfrac{2V}{d}$。</p>') +
+    exQA('(2) もどるまでの時間', '$\\dfrac{2d}{\\sqrt{V^2-u^2}}$', '<p>求める時間を $t\'$ とする。その間に、波源は右へ $ut\'$ 進む。</p>' + exFig('tri', 0.72, '図 e　P₁ で出た波が、境界で反射して、P₂ まで動いた波源にもどる', 420) + '<p>波の道のりは、〔A〕(3) の式で $x=ut\'$、$y=d$ とした $\\sqrt{(ut\')^2+(2d)^2}$。これが、波の進んだ距離 $Vt\'$ に等しい。</p><p style="text-align:center">$\\sqrt{(ut\')^2+(2d)^2}=Vt\'$　より　$t\'=\\dfrac{2d}{\\sqrt{V^2-u^2}}$</p>') +
+    exQA('(3) 逆位相になる条件と $u$', '$\\dfrac{4V}{\\sqrt{V^2-u^2}}=m+\\dfrac12$（$m=0,1,2,\\cdots$）、$u=\\dfrac{\\sqrt{17}}{9}V$', '<p>波源の振動の周期を $T$ とする。もどった波は $t\'$ だけ前の波源の振動を伝えるので、$t\'$ が $T$ の整数倍なら同位相、<b>$t\'=\\left(m+\\dfrac12\\right)T$ なら逆位相</b>。</p><p>$T=\\dfrac1f=\\dfrac{d}{2V}$ と (2) の $t\'$ を入れると、$\\dfrac{4V}{\\sqrt{V^2-u^2}}=m+\\dfrac12$　…①</p><p>$0\\lt u\\lt\\dfrac V2$ のとき $\\dfrac{\\sqrt3}{2}V\\lt\\sqrt{V^2-u^2}\\lt V$ なので、$4\\lt\\dfrac{4V}{\\sqrt{V^2-u^2}}\\lt\\dfrac{8}{\\sqrt3}\\fallingdotseq4.6$。①の右辺がこの間に入るのは $m=4$ だけ。</p><p style="text-align:center">$\\dfrac{4V}{\\sqrt{V^2-u^2}}=\\dfrac92$　より　$u=\\dfrac{\\sqrt{17}}{9}V$</p>');
 }
 
 /* ===== 80_page.js ===== */
@@ -8317,7 +8404,7 @@ function activateMode(id) {
       if (d.custom) { d.build(document.getElementById(sid)); return; }
       if (d.own) { SIM_BY_ID[sid] = d.own(document.getElementById('simL_' + sid), document.getElementById('simR_' + sid)); return; }   /* ②-8：表のように並べたアニメ（Sim を使わない） */
       SIM_BY_ID[sid] = new Sim(d, document.getElementById('simL_' + sid), document.getElementById('simR_' + sid));
-      if (sid === 'm3s2') SIM_BY_ID.m3sP = m3PMount(document.getElementById(sid));      /* ③-3 の下の「反射のときの位相変化」 */
+      if (sid === 'm3s2') { SIM_BY_ID.m3sP = m3PMount(document.getElementById(sid)); var cr = document.querySelector('#simR_m3s2 .m4hcredit'); cr.classList.add('credlast'); document.getElementById(sid).appendChild(cr); }      /* ③-3 の下の「反射のときの位相変化」 */
       if (d.exam && !d.wideHead) { var R = document.getElementById('simR_' + sid), w = document.createElement('div'); w.innerHTML = examBtns(sid); R.insertBefore(w.firstChild, R.firstChild); }   /* モード④：右上に問題・解答（PDF） */
     });
   } else SIMS.forEach(function (s) { if (s.mode === id) { s.resize(); s.draw(); } });
@@ -8812,9 +8899,8 @@ function check() {
   /* 着く時刻 τ の傾き × v ＝ 進む向きの単位ベクトル（波面と射線は垂直） */
   var gt = function (f, x, y) { var h = 1e-4, a = f(x, y)[1]; return [(f(x + h, y)[1] - a) / h, (f(x, y + h)[1] - a) / h]; }, G0 = { W: 1300, h: 740, S: 100, cx: 650, cy: 651 };
   /* ③-3：反射波の進む向きは入射波を y だけ逆にした向き（i = j）、壁の上では 2 つの波が同じ時刻に同じ振幅で着く（腹）。点の波源の反射波は、壁に映った波源からの道のりで決まる */
-  var r2 = 0; [0, 20, 45, 75].forEach(function (d) { var a = d * RAD, b = m3Beam(G0, a), w = m32W({ pt: false }, b), p = gt(w[0], 0.7, 1.1), q = gt(w[1], 0.7, 1.1);
+  var r2 = 0; [0, 20, 45, 75].forEach(function (d) { var a = d * RAD, b = m3Beam(G0, a), w = m32W({}, b), p = gt(w[0], 0.7, 1.1), q = gt(w[1], 0.7, 1.1);
     r2 = Math.max(r2, Math.abs(p[0] * M3.v - Math.sin(a)), Math.abs(p[1] * M3.v + Math.cos(a)), Math.abs(q[0] - p[0]), Math.abs(q[1] + p[1])); for (x = -3; x < 3; x += 0.4) { var u = w[0](x, 0), v = w[1](x, 0); r2 = Math.max(r2, Math.abs(u[0] - v[0]), Math.abs(u[1] - v[1])); } });
-  var wp = m32W({ pt: true }); for (x = -3; x < 3; x += 0.4) r2 = Math.max(r2, Math.abs(wp[0](x, 0)[1] - wp[1](x, 0)[1]));
   out.m3s2 = +r2.toExponential(1); out.m3s2_ok = r2 < 1e-6;
   /* ③-4：境界で着く時刻と振幅がつながる・屈折の法則・速さ v₂ で進む・臨界角 45°・全反射の振幅 */
   var r3 = 0, r4 = 0; [false, true].forEach(function (rev) { [0, 15, 30, 45, 60, 75].forEach(function (d) { var q = m33q({ rev: rev, v: { i: d } }), b = m3Beam(G0, q.i), w = m33W(q, b, false), up = function (x) { var a = w[0](x, 0), c = w[1] ? w[1](x, 0) : [0, a[1]]; return [a[0] + c[0], a[1]]; }; for (x = -4; x < 4; x += 0.37) { var A = up(x), B = w[0](x, -1e-12); r3 = Math.max(r3, Math.abs(A[0] - B[0]), Math.abs(A[1] - B[1])); }
