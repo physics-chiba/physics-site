@@ -36,10 +36,10 @@ function dimV(ctx, x, y1, y2, col, name, side) {
   return sym(ctx, name, x + (side || 1) * 11, (a + b) / 2, { size: 15, color: col });
 }
 /* 媒質の点（玉） */
-/* 「→ 波の進む向き」：青い矢印と言葉。(x, y) は全体の中央、dir：1 は右向き、−1 は左向き */
+/* 青い矢印と言葉。右向き（dir 1）は「→ 波の進む向き」、左向き（−1）は「波の進む向き ←」の順（2026-12-27 千葉さん）。(x, y) は全体の中央 */
 function goTag(ctx, x, y, dir, sz) {
   sz = sz || 13; ctx.save(); ctx.font = '700 ' + sz + 'px ' + FONT; var w = ctx.measureText('波の進む向き').width, a = sz * 2.6, l = x - (a + 7 + w) / 2; ctx.restore();
-  arrow(ctx, dir > 0 ? l : l + a, y, dir > 0 ? l + a : l, y, 'vel', COL.vel); label(ctx, '波の進む向き', l + a + 7, y, { size: sz, bold: true, color: COL.vel, align: 'left' });
+  if (dir > 0) arrow(ctx, l, y, l + a, y, 'vel', COL.vel); else arrow(ctx, l + w + 7 + a, y, l + w + 7, y, 'vel', COL.vel); label(ctx, '波の進む向き', dir > 0 ? l + a + 7 : l, y, { size: sz, bold: true, color: COL.vel, align: 'left' });
 }
 /* 小さな玉。1 度だけ描いた絵を覚えて、はりつける（毎コマ 100 個ものグラデーションを作ると重い。2026-12-27） */
 var _bead = {};
@@ -81,6 +81,19 @@ function segBtns(host, name, items, get, set) {
   sg.sync = function () { bs.forEach(function (b, i) { var on = get() === items[i][0]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); };
   sg.sync(); return sg;
 }
+/* 立体の図の枠の右下に、小さく（2026-12-27 千葉さん）。せまくて入らない幅のときだけ、枠の下に出す（19_wave2.css） */
+function dragNote(box, blank) { box.classList.add('hasnote'); if (blank) box.classList.add('blank'); box.appendChild(el('p', 'dragnote', blank ? '' : 'ドラッグして<wbr>視点を動かせます')); }      /* blank：となりの図と高さをそろえるための空き */
+/* 「表示」のパネル（2026-12-28 千葉さん）：図に何を描くかを選ぶボタンを、種類ごとの組にまとめ、▶ スタートの行のすぐ上に置く。▶ スタートの行は、いつも図のすぐ上。
+   groups：[[組の名前, [ボタン…]], …]。「すべて最初の設定に戻す」はパネルの右下 */
+function viewPanel(s, groups) {
+  var p = el('div', 'vpanel'), b = el('div', 'vpb'); p.setAttribute('role', 'group'); p.setAttribute('aria-label', '図に表示するもの'); p.appendChild(el('span', 'vph', '<i>表</i><i>示</i>')); p.appendChild(b);
+  s.vpg = groups.map(function (g) { var d = el('div', 'vpg'), r = el('span', 'vpr'); if (g[0]) d.appendChild(el('span', 'vpl', g[0])); g[1].forEach(function (x) { r.appendChild(x); }); d.appendChild(r); b.appendChild(d); return d; });
+  b.appendChild(s.bDef); s.row1b.hidden = true; s.L.querySelector('.playbar').insertAdjacentElement('beforebegin', p); return p;
+}
+/* 中のボタンが全部かくれている組は、名前もかくす */
+function vpSync(s) { (s.vpg || []).forEach(function (d) { d.hidden = ![].some.call(d.querySelector('.vpr').children, function (c) { return c.style.display !== 'none' && !c.hidden; }); }); }
+/* 「すべて最初の設定に戻す」を、▶ スタートの行の右端に（「表示」のない節） */
+function defAtEnd(s) { s.L.querySelector('.playbar').appendChild(s.bDef); s.row1b.hidden = true; }
 function setChk(b, on) { b.classList.toggle('on', !!on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
 /* 図の下（欄外）：ゆっくり描く倍率 */
 function slowNote(s, text) { var p = el('p', 'slownote', text); s.cw.insertAdjacentElement('afterend', p); return p; }

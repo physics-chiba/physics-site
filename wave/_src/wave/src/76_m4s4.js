@@ -25,34 +25,37 @@ DEFS.m4s4 = {
     document.getElementById('m4s4').classList.add('wide1'); s.cv.style.display = 'none'; s.cw.classList.add('bare');
     s.tri = el('div', 'tri4'); s.cw.appendChild(s.tri);
     s.pcv = M44K.map(function (q) { var b = el('div', 'tribox'); b.appendChild(el('p', 'triname', q.name)); var c = el('canvas'); c.setAttribute('aria-label', q.name + '：小学生の隊列が進む様子'); b.appendChild(c); b.appendChild(el('p', 'tricap', mathify(q.cap))); s.tri.appendChild(b); return c; });
-    s.L.querySelector('.playbar').appendChild(s.bDef); s.row1b.hidden = true;
+    defAtEnd(s);
   },
   draw: function (s) { if (s.pcv) M44K.forEach(function (q, n) { drawM44(s, n, q.k); }); }
 };
-/* 隊列の中の 1 人の位置。kind、横の番号 j、歩き始めてからの時間 τ → { x, y, sea, back（うしろ向き）, a（うすさ）, th } */
+/* 隊列の中の 1 人の位置。kind、横の番号 j、歩き始めてからの時間 τ → { x, y, sea, psi（進む向き。0 ＝ 手前、正 ＝ 右、π ＝ 奥。体と顔はこの向きに向ける）, a（うすさ）, th } */
 var M44J = { t: [-54, -18, 18, 54], r: [-45, -15, 15, 45], f: [-68, -34, 0, 34, 68], d: [-120, -96, -72, -48, -24, 0, 24, 48, 72, 96, 120] };
 function m44Pos(kind, j, tau) {
   var q = M44, D = q.v1 * tau, B = q.bd[kind], p = M44J[kind][j], cx = q.W / 2, z, i, x;
   if (kind === 't') { z = D - B; return { x: cx - 22 + p, y: z < 0 ? D : B + z / q.n, sea: z > 0 }; }
-  if (kind === 'd') { z = D - B; if (z < 0) return { x: cx + p, y: D }; if (Math.abs(p) > 50) return { x: cx + p, y: B - 9, a: Math.max(0, 1 - z / 14) }; var th = p / 48 * 72 * RAD; return { x: cx + p + z * Math.sin(th), y: B + z * Math.cos(th), th: th }; }
+  if (kind === 'd') { z = D - B; if (z < 0) return { x: cx + p, y: D }; if (Math.abs(p) > 50) return { x: cx + p, y: B - 9, a: Math.max(0, 1 - z / 14) }; var th = p / 48 * 72 * RAD; return { x: cx + p + z * Math.sin(th), y: B + z * Math.cos(th), th: th, psi: th }; }
   i = kind === 'r' ? q.i2 : q.i; x = p / Math.cos(i); var c0 = cx + (kind === 'r' ? 0 : -8), s0 = B / Math.cos(i) - (kind === 'r' ? 165 : 10); z = D - s0 - x * Math.sin(i);      /* z：壁・境界に着いてからの道のり */
-  if (z < 0) return { x: c0 + x + z * Math.sin(i), y: B + z * Math.cos(i) };
-  if (kind === 'r') return { x: c0 + x + z * Math.sin(i), y: B - z * Math.cos(i), back: true };
-  var r = Math.asin(Math.sin(i) / q.n); return { x: c0 + x + z / q.n * Math.sin(r), y: B + z / q.n * Math.cos(r), sea: true };
+  if (z < 0) return { x: c0 + x + z * Math.sin(i), y: B + z * Math.cos(i), psi: i };
+  if (kind === 'r') return { x: c0 + x + z * Math.sin(i), y: B - z * Math.cos(i), psi: Math.PI - i };
+  var r = Math.asin(Math.sin(i) / q.n); return { x: c0 + x + z / q.n * Math.sin(r), y: B + z / q.n * Math.cos(r), sea: true, psi: r };
 }
-/* 小学生 1 人（紅白帽・体操服）。覚えておいた絵をはる。(x, y)：足もと */
+/* 小学生 1 人（紅白帽・体操服）。覚えておいた絵をはる。(x, y)：足もと。o.psi：進む向き。体と顔を、進む向きに回して描く（10° ごと。2026-12-28 千葉さん）
+   頭は球と考え、目・ほお・口・髪の境目を、向きの分だけ回した所に置く */
 var _kid = {};
 function m44Kid(ctx, x, y, cap, o, step, k) {
-  var key = [cap, !!o.sea, !!o.back, step].join(), c = _kid[key], Q = 4, w = 26, h = 40;
+  var d10 = Math.round((o.psi || 0) / RAD / 10), key = [cap, !!o.sea, d10, step].join(), c = _kid[key], Q = 4, w = 28, h = 40;
   if (!c) {
-    c = _kid[key] = document.createElement('canvas'); c.width = w * Q; c.height = h * Q; var g = c.getContext('2d'); g.scale(Q, Q); g.translate(w / 2, h - 5); g.lineJoin = g.lineCap = 'round'; g.strokeStyle = '#3b2a1c'; g.lineWidth = 0.9;
-    var sk = '#f7cfa6', box = function (col, x, y, w, h, r) { g.fillStyle = col; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); g.stroke(); }, st = step ? 1 : -1;
-    if (!o.sea) { [[-2.7, st], [2.7, -st]].forEach(function (l) { box(sk, l[0] - 1.6, -7, 3.2, 6 + l[1] * 1.3, 1.2); box('#fff', l[0] - 2.2, -2.2 + l[1] * 1.3, 4.4, 2.8, 1.2); }); }
-    box('#24427a', -5.2, -11, 10.4, 5.2, 1.6); box('#fff', -5.4, -18.5, 10.8, 8.6, 2.6);
+    c = _kid[key] = document.createElement('canvas'); c.width = w * Q; c.height = h * Q; var g = c.getContext('2d'); g.scale(Q, Q); g.translate(w / 2, h - 5); if (d10 < 0) g.scale(-1, 1); g.lineJoin = g.lineCap = 'round'; g.strokeStyle = '#3b2a1c'; g.lineWidth = 0.9;
+    var a = Math.abs(d10) * 10 * RAD, sn = Math.sin(a), cs = Math.cos(a), sk = '#f7cfa6', box = function (col, x, y, w, h, r) { g.fillStyle = col; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); g.stroke(); }, st = step ? 1 : -1, wd = function (W, D) { return Math.hypot(W * cs, D * sn); }, on = function (off, R) { var t = a + off * RAD; return Math.cos(t) > 0.12 ? R * Math.sin(t) : null; };
+    if (!o.sea) [[-1, st], [1, -st]].forEach(function (l) { var lx = l[0] * 2.7 * cs - l[0] * 0.5 * sn + l[1] * 2.1 * sn, up = l[1] * 1.3 * Math.max(0.35, Math.abs(cs)); box(sk, lx - 1.6, -7, 3.2, 6 + up, 1.2); box('#fff', lx - 2.2 - 0.3 * sn, -2.2 + up, 4.4 + 1.6 * sn, 2.8, 1.2); });
+    var b1 = wd(10.4, 7.4), b2 = wd(10.8, 7.8); box('#24427a', -b1 / 2, -11, b1, 5.2, 1.6); box('#fff', -b2 / 2, -18.5, b2, 8.6, 2.6);
+    var tx = on(-24, 4.6); if (tx !== null) { g.fillStyle = '#9fc3e6'; g.fillRect(tx - 1.3 * Math.max(0.4, cs), -16.4, 2.6 * Math.max(0.4, cs), 2.2); }      /* 胸の名ふだ */
     g.fillStyle = sk; g.beginPath(); g.arc(0, -24, 6.6, 0, TAU); g.fill(); g.stroke();
-    if (o.back) { g.fillStyle = '#4a3020'; g.beginPath(); g.arc(0, -24, 6.4, -0.1, Math.PI + 0.1); g.fill(); }
-    else { g.fillStyle = '#2b1d14'; [-2.4, 2.4].forEach(function (e) { g.beginPath(); g.arc(e, -23.2, 0.95, 0, TAU); g.fill(); }); g.fillStyle = 'rgba(240,120,110,.55)'; [-4.2, 4.2].forEach(function (e) { g.beginPath(); g.arc(e, -21.3, 1.3, 0, TAU); g.fill(); }); g.beginPath(); g.arc(0, -21.6, 1.5, 0.2, Math.PI - 0.2); g.stroke(); }
-    g.fillStyle = cap; g.beginPath(); g.arc(0, -25.2, 7, Math.PI, TAU); g.closePath(); g.fill(); g.stroke(); if (!o.back) { g.beginPath(); g.ellipse(0, -25.2, 7.6, 1.7, 0, 0, TAU); g.fill(); g.stroke(); }
+    if (a > 0.1) { g.save(); g.beginPath(); g.arc(0, -24, 6.2, 0, TAU); g.clip(); var xb = 6.6 * Math.sin(a - 100 * RAD); g.fillStyle = '#4a3020'; g.beginPath(); g.moveTo(-8, -32); g.lineTo(xb, -32); g.lineTo(xb, -22.4); g.quadraticCurveTo(xb - 0.6, -19.4, xb - 2.4, -18.2); g.lineTo(-8, -16); g.closePath(); if (a > 2.9) g.rect(-8, -32, 16, 13.4); g.fill(); g.restore(); if (a > 0.35 && a < 2.6) { g.fillStyle = sk; g.beginPath(); g.ellipse(6.4 * Math.sin(a - 88 * RAD), -23, 1.2, 1.7, 0, 0, TAU); g.fill(); g.stroke(); } }
+    [-22, 22].forEach(function (f) { var e = on(f, 6.3); if (e !== null) { g.fillStyle = '#2b1d14'; g.beginPath(); g.ellipse(e, -23.2, 0.95 * Math.max(0.55, Math.cos(a + f * RAD)), 1, 0, 0, TAU); g.fill(); } }); [-42, 42].forEach(function (f) { var e = on(f, 6.1); if (e !== null) { g.fillStyle = 'rgba(240,120,110,.55)'; g.beginPath(); g.ellipse(e, -21.3, 1.3 * Math.max(0.5, Math.cos(a + f * RAD)), 1.2, 0, 0, TAU); g.fill(); } });
+    var mo = on(0, 6.2); if (mo !== null) { g.beginPath(); g.ellipse(mo, -21.4, 1.5 * Math.max(0.5, cs), 1.4, 0, 0.2, Math.PI - 0.2); g.stroke(); }
+    g.fillStyle = cap; g.beginPath(); g.arc(0, -25.2, 7, Math.PI, TAU); g.closePath(); g.fill(); g.stroke(); if (cs > -0.35) { g.beginPath(); g.ellipse(4.6 * sn, -25.2 + 0.5 * cs, 7.6 - 2.6 * sn, 1.7, 0, 0, TAU); g.fill(); g.stroke(); }
     if (o.sea) { g.strokeStyle = 'rgba(255,255,255,.95)'; g.fillStyle = 'rgba(120,190,232,.75)'; g.lineWidth = 1.3; g.beginPath(); g.ellipse(0, -5.6, 8.6, 3, 0, 0, TAU); g.fill(); g.stroke(); }
   }
   ctx.drawImage(c, x - w / 2 * k, y - (h - 5) * k, w * k, h * k);

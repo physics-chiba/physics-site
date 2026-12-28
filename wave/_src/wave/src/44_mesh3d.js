@@ -30,7 +30,7 @@ function polyLine(ctx, pts, col, w, dash) {
   ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = 'round'; if (dash) ctx.setLineDash(dash);
   ctx.beginPath(); pts.forEach(function (p, i) { if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }); ctx.stroke(); ctx.restore();
 }
-function attachCam(cv, cam, redraw) {
+function attachCam(cv, cam, redraw, lo) {      /* lo：見下ろす角の下限（省けば 0） */
   var last = null;
   cv.classList.add('cam3d'); cv.style.cursor = 'grab';
   cv.addEventListener('pointerdown', function (ev) { last = { x: ev.clientX, y: ev.clientY }; cv.setPointerCapture(ev.pointerId); cv.style.cursor = 'grabbing'; ev.preventDefault(); });
@@ -38,7 +38,7 @@ function attachCam(cv, cam, redraw) {
     if (!last) return;
     var dx = ev.clientX - last.x, dy = ev.clientY - last.y; last = { x: ev.clientX, y: ev.clientY };
     cam.az = (cam.az - dx * 0.32 + 540) % 360 - 180;
-    cam.el = clamp(cam.el - dy * 0.26, 0, 88);
+    cam.el = clamp(cam.el - dy * 0.26, lo || 0, 88);
     redraw(); ev.preventDefault();
   });
   var end = function () { last = null; cv.style.cursor = 'grab'; };

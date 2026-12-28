@@ -25,9 +25,9 @@ def one(dn):
         J("activateMode('mode2')"); g.wait_for_timeout(300); q = mid('TEST.sims().m2s2.cv'); d = J('(()=>{const s=TEST.sims().m2s2,G=m2Geo(s.W,s);return {x:G.cx+s.P[0]*G.S,y:G.cy-s.P[1]*G.S,s:G.S};})()'); y0 = J('scrollY'); drag(q['l'] + d['x'], q['t'] + d['y'], -d['s'], d['s']); r['P2'] = J('TEST.sims().m2s2.P.map(v=>+v.toFixed(1))'); r['P2s'] = J('scrollY') == y0
         g.tap('#m2s2 .seg.dim button:nth-child(2)'); q = mid('TEST.sims().m2s2.cv'); drag(q['x'], q['y'] - 60, 50, 20); r['cam2'] = J('+TEST.sims().m2s2.cam.az.toFixed(1)'); J("activateMode('mode1')")
         # ③〜⑤：点 P・射線・観測者は指で動かせる。どの節もスタートを指で押すと動く
-        J("activateMode('mode3')"); g.wait_for_timeout(300); g.tap('#m3s3 .seg.dim button:nth-child(3)'); q = mid('TEST.sims().m3s3.cv'); d = J('(()=>{const s=TEST.sims().m3s3,G=m3Geo(s.W,s);return {x:m3X(G)(s.x0||0),y:m3Y(G)(0),s:G.S,x0:s.x0};})()'); drag(q['l'] + d['x'], q['t'] + d['y'] - 4, d['s'], 0); r['ray'] = J('TEST.sims().m3s3.x0') != d['x0']
+        J("activateMode('mode3')"); g.wait_for_timeout(300); J("TEST.sims().m3s3.b1r.id='ray1'"); g.tap('#ray1'); q = mid('TEST.sims().m3s3.cv'); d = J('(()=>{const s=TEST.sims().m3s3,G=m3Geo(s.W,s);return {x:m3X(G)(s.x0||0),y:m3Y(G)(0),s:G.S,x0:s.x0};})()'); drag(q['l'] + d['x'], q['t'] + d['y'] - 4, d['s'], 0); r['ray'] = J('TEST.sims().m3s3.x0') != d['x0']
         st = []
-        for k in ('m3s1', 'm3s2', 'm3s3', 'm4s1', 'm4s2', 'm4s3', 'm4s4', 'm5s1', 'm5s2'):
+        for k in ('m3s1', 'm3sB', 'm3s2', 'm3sP', 'm3s3', 'm4s1', 'm4s2', 'm4s3', 'm4s4', 'm5s1', 'm5s2', 'm6s1', 'm6s2', 'm6s3', 'm6s4'):
             J(f"activateMode('mode{k[1]}')"); mid(f'TEST.sims().{k}.bPlay'); g.tap(f'#{k} button.play'); g.wait_for_timeout(250); st.append(J(f'TEST.sims().{k}.playing&&TEST.sims().{k}.t>0')); J(f'TEST.sims().{k}.resetT()')
         r['taps'] = st; J("activateMode('mode1')")
         J("scrollToSec('m1s4')"); g.wait_for_timeout(300)

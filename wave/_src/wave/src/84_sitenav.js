@@ -34,6 +34,7 @@ const SITE_SNAPSHOT = [
     { t:"熱力学　～気体分子運動論と熱機関～", u:"thermo/thermo-dynamics.html" } ]},
   { g:"シミュレーション", id:"wave", name:"波動", color:"#0d9488", items:[
     { t:"波の基礎　～重ね合わせ・定在波・音波～", u:"wave/wave-basics.html" },
+    { t:"波動の基本性質　～一直線の波から、平面に広がる波へ～", u:"wave/wave.html" },
     { t:"光の干渉①　ヤングの実験", u:"wave/youngs-experiment.html" },
     { t:"光の干渉②　回折格子", u:"wave/diffraction_grating.html" },
     { t:"光の干渉③　薄膜の干渉", u:"wave/Light-interference-thin-film.html" } ]},

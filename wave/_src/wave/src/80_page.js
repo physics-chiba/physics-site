@@ -11,15 +11,18 @@ var MODES = [
   { id: 'mode2', name: '波の重なり合い（干渉）', short: '干渉', secs: ['m2s1', 'm2s2'], rotSwitch: false,
     en: 'Interference',
     lead: '2 つの波源から出た波が水面で重なると、強めあう所と弱めあう所が決まった模様をつくる。' },
-  { id: 'mode3', name: '波の進み方（透過・反射・屈折）', short: '反射・屈折', secs: ['m3s1', 'm3s2', 'm3s3'], rotSwitch: false,
+  { id: 'mode3', name: '波の進み方（反射・透過・屈折）', short: '反射・屈折', secs: ['m3s1', 'm3sB', 'm3s2', 'm3s3'], rotSwitch: false,
     en: 'Reflection and Refraction',
-    lead: '平面に広がる波が、壁や、波の速さが変わる境界に当たったときの進み方を調べる。' },
+    lead: '平面に広がる波が、波の速さが変わる境界（壁や深さが違う場所など）に当たったときの進み方を学ぼう。<strong class="kw3">反射・透過・屈折</strong>の 3 つの現象が起こる。' },
   { id: 'mode4', name: 'ホイヘンスの原理と回折', short: 'ホイヘンス・回折', secs: ['m4s1', 'm4s2', 'm4s3', 'm4s4'], rotSwitch: false,
     en: 'Huygens’ Principle',
     lead: '波面の各点から出る素元波を使って、波の進み方・反射・屈折・回折をひとつながりに説明する。' },
   { id: 'mode5', name: 'ドップラー効果', short: 'ドップラー効果', secs: ['m5s1', 'm5s2'], rotSwitch: false,
     en: 'The Doppler Effect',
-    lead: '波源や観測者が動くと、観測される振動数が変わる。音だけでなく、すべての波で起こることを水面波で見る。' }
+    lead: '波源や観測者が動くと、観測される振動数が変わる。ドップラー効果は音の単元に書いてあるが、どんな波でも起こる現象なので、このページに含めて解説する。詳しくは音のシミュレーションで。' },      /* 音のページができたら、「音のシミュレーション」にリンクを付ける（2026-12-28 千葉さん） */
+  { id: 'mode6', name: '入試物理', short: '入試物理', secs: ['m6s1', 'm6s2', 'm6s3', 'm6s4'], rotSwitch: false,
+    en: 'Waves in Entrance Exams',
+    lead: '反射・屈折・干渉・ドップラー効果は、入試では組み合わせて問われる。これまでの章で学んだことを、1 つの図の中でつなげよう。' }
 ];
 var CIRC = '①②③④⑤⑥⑦⑧⑨';
 /* ヒーローの 5 枚の絵（描くのは 85_design.js の initStage）。to：押したときに開く章 */
@@ -56,7 +59,7 @@ function buildPage() {
       '<ol class="ideas">' +
         '<li><a href="#1-2"><span class="in" aria-label="①"><b>1</b></span><span class="ie">$y=A\\sin\\left\\{2\\pi\\left(\\dfrac{t}{T}-\\dfrac{x}{\\lambda}\\right)+\\phi\\right\\}$</span><span class="ij">波源の振動が $x/v$ 遅れて伝わる</span><span class="ia" aria-hidden="true">→</span></a></li>' +
         '<li><a href="#2-2"><span class="in" aria-label="②"><b>2</b></span><span class="ie"><span class="iew">経路差</span> $|l_1-l_2|=m\\lambda$</span><span class="ij">2 つの波源からの波が強めあう点</span><span class="ia" aria-hidden="true">→</span></a></li>' +
-        '<li><a href="#3-3"><span class="in" aria-label="③"><b>3</b></span><span class="ie">$\\dfrac{\\sin i}{\\sin r}=\\dfrac{v_1}{v_2}=\\dfrac{\\lambda_1}{\\lambda_2}=n_{12}$</span><span class="ij">波の速さが変わると、折れて進む</span><span class="ia" aria-hidden="true">→</span></a></li>' +
+        '<li><a href="#3-4"><span class="in" aria-label="③"><b>3</b></span><span class="ie">$\\dfrac{\\sin\\theta_1}{\\sin\\theta_2}=\\dfrac{v_1}{v_2}=\\dfrac{\\lambda_1}{\\lambda_2}=n_{12}$</span><span class="ij">波の速さが変わると、折れて進む</span><span class="ia" aria-hidden="true">→</span></a></li>' +
       '</ol>' +
     '</div>';
   document.getElementById('tabs').innerHTML = '<div class="tabs-in"><div class="navsite"><a class="navhome" href="' + SITE_HOME + '" aria-label="ホーム（楽楽高校物理のトップページ）" title="ホーム（楽楽高校物理のトップページ）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.8 12 4l8.5 6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></a><button class="navpages" id="bPages" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="siteDrawer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor" opacity=".55"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor" opacity=".55"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor"/></svg><span>ページ一覧</span></button></div>' +
@@ -96,7 +99,8 @@ function buildPage() {
   h += '<div class="card purpose"><p class="lead">【目的】</p><ol>' +
     '<li>波の式 $y=A\\sin2\\pi\\left(\\dfrac{t}{T}-\\dfrac{x}{\\lambda}\\right)$ は、「波源の単振動が、位置 $x$ まで $\\dfrac{x}{v}$ 遅れて伝わる」ことを表した式だと分かる。式から波の向き・速さ・周期を読み取れる。</li>' +
     '<li>直線上の波（物理基礎）と平面上の波（水面波）が同じしくみで動くことを、1 次元・2 次元・3 次元の切りかえで確かめる。</li>' +
-    '<li>干渉・反射・屈折・回折・ドップラー効果を、波面と射線、ホイヘンスの原理で、ひとつながりに説明できる。</li></ol></div>';
+    '<li>干渉・反射・屈折・回折・ドップラー効果を、波面と射線、ホイヘンスの原理で、ひとつながりに説明できる。</li>' +
+    '<li>反射・屈折・干渉・ドップラー効果を組み合わせた入試の題材を、仮想波源と波面の図を使って考えられる。</li></ol></div>';
   h += '<footer></footer>';
   wrap.innerHTML = h;
   document.title = '波動の基本性質';
@@ -188,6 +192,7 @@ function activateMode(id) {
       if (d.custom) { d.build(document.getElementById(sid)); return; }
       if (d.own) { SIM_BY_ID[sid] = d.own(document.getElementById('simL_' + sid), document.getElementById('simR_' + sid)); return; }   /* ②-8：表のように並べたアニメ（Sim を使わない） */
       SIM_BY_ID[sid] = new Sim(d, document.getElementById('simL_' + sid), document.getElementById('simR_' + sid));
+      if (sid === 'm3s2') SIM_BY_ID.m3sP = m3PMount(document.getElementById(sid));      /* ③-3 の下の「反射のときの位相変化」 */
       if (d.exam && !d.wideHead) { var R = document.getElementById('simR_' + sid), w = document.createElement('div'); w.innerHTML = examBtns(sid); R.insertBefore(w.firstChild, R.firstChild); }   /* モード④：右上に問題・解答（PDF） */
     });
   } else SIMS.forEach(function (s) { if (s.mode === id) { s.resize(); s.draw(); } });

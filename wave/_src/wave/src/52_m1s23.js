@@ -46,7 +46,7 @@ DEFS.m1s3 = {
   height: function (s, w) { var h = Math.round(clamp(w * 0.62, 300, 430)); return window.innerHeight < 560 ? Math.max(230, Math.min(h, window.innerHeight - 110)) : h; },
   afterBuild: function (s) {
     s.vbtns.forEach(function (b) { b.innerHTML = mathify(b.innerHTML); });
-    var vb = s.cw.querySelector('.viewbtns'); vb.classList.add('under'); var ps = el('span', 'phsw3'); vb.appendChild(ps); phaseSw(s, ps, '同位相の<br>点を表示', '逆位相の<br>点を表示'); s.phBtns.forEach(function (b) { b.classList.add('two'); }); vb.appendChild(s.bDef); s.row1b.hidden = true; s.cw.insertAdjacentElement('beforebegin', vb);   /* 視点のボタンは図のすぐ上（図の文字と重ねない） */
+    var vb = s.cw.querySelector('.viewbtns'); var ps = el('span'); phaseSw(s, ps, '同位相の<br>点を表示', '逆位相の<br>点を表示'); s.phBtns.forEach(function (b) { b.innerHTML = b.innerHTML.replace('<br>', ''); }); viewPanel(s, [['見る向き', s.vbtns], ['振動のタイミングが同じ点・逆の点', s.phBtns]]); vb.remove();
     slowNote(s, '※ 実際の約 1/7 の速さで描いている。');
     s.R.innerHTML = ''; var gh = el('div', 'ghost'); s.R.appendChild(gh);
     s.wg = new WGraph({
@@ -139,13 +139,13 @@ function drawM1S3(s, ctx, W, H) {
   }
   var dk = P(s.dk, s.t, m1s3Y(s.dk, s.t)), a0 = P(0, s.t, 0), a1 = P(M1S3.X, s.t, 0); duck(ctx, dk.x, dk.y, mob ? 0.8 : 1); s._dk = { x: dk.x, y: dk.y - 7, a: a0, b: a1 };      /* 水面に浮かぶカモ。x 軸の向きにドラッグできる（2026-12-27 千葉さん） */
   var d = P(s.v.xc, s.t, m1s3Y(s.v.xc, s.t)); srcDot(ctx, d.x, d.y);
+  names.forEach(function (f) { f(); });                    /* 軸の名前は波の線の上に */
   if (!s.playing) bubble(ctx, '注目する点', d.x, d.y + (mob ? 8 : -8), mob ? { size: 11, dx: -30, side: 'up' } : { size: 13, dx: -46 });      /* 止まっている間だけ */
   if (!s.playing) bubble(ctx, 'カモはドラッグして動かせる', dk.x, dk.y - (mob ? 26 : 34), { size: mob ? 10.5 : 12.5, dx: mob ? -20 : 30 });
-  names.forEach(function (f) { f(); });                    /* 軸の名前は波の線の上に */
   /* 名前は、それぞれの長方形のすぐ近く（茶：上の辺の右はしの上、緑：下の辺の手前の角の下） */
   var hi = function (a, b) { return a.x >= b.x ? a : b; }, lo = function (a, b) { return a.y >= b.y ? a : b; }, sz = mob ? 11 : 12.5;
   var p1 = hi(P(0, s.t, A), P(M1S3.X, s.t, A)), p2 = lo(P(s.v.xc, 0, -A), P(s.v.xc, M1S3.TT, -A));
-  tagAt(ctx, 't = ' + fmt(s.t, 2) + ' s の y-x 図（波形）', p1.x, p1.y - 40, sz, WCOL.wave, W, H, 0);
+  tagAt(ctx, 't = ' + fmt(s.t, 2) + ' s の y-x 図（波形）', p1.x, !s.playing && Math.abs(p1.x - dk.x) < 170 ? Math.min(p1.y - 40, dk.y - (mob ? 72 : 84)) : p1.y - 40, sz, WCOL.wave, W, H, 0);
   tagAt(ctx, 'x = ' + fmt(s.v.xc, 1) + ' m の y-t 図（振動の様子）', p2.x, p2.y + 32, sz, '#1c8f4a', W, H, 18);
 }
 /* 水面に浮かぶカモ。(x, y)：水面の点（体の下の方がここに来る）、k：大きさ（1 で幅 44 px）。波の変位で上下するだけで、横には動かない */

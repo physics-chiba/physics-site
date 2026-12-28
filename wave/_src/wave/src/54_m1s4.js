@@ -10,7 +10,11 @@ var M1S4 = {
   forms: [['a', '周期の形 $2\\pi\\left(\\frac{t}{T}-\\frac{x}{\\lambda}\\right)$'], ['v', '速さの形 $\\frac{2\\pi}{T}\\left(t-\\frac{x}{v}\\right)$']]
 };
 function m1s4Ans(q) { return { dir: EQN.dir(q), T: q.T, lam: q.lam }; }
-function m1s4Opts(q) { return { T: [q.T / 2, q.T, q.T * 2], lam: [q.lam / 2, q.lam, q.lam * 2] }; }
+/* 選択肢は、正解と、その 2 倍・半分など。正解の場所は、式ごとに変える（いつも真ん中だと、式を読まなくても当たる） */
+function m1s4Opts(q) {
+  var a = Math.round(Math.log(q.T / 0.5) / Math.LN2), b = Math.round(Math.log(q.lam / 0.1) / Math.LN2), c = (q.s > 0 ? 0 : 1) + (q.g > 0 ? 1 : 0), m = function (n) { return ((n % 3) + 3) % 3; }, o = function (v, p) { return [0, 1, 2].map(function (i) { return v * Math.pow(2, i - p); }); };
+  return { T: o(q.T, m(a + 2 * b + c + 1)), lam: o(q.lam, m(2 * a + b + 2 * c + (q.form === 'v' ? 1 : 0))) };
+}
 /* 式が変わった：予想を消して、図をまた隠す */
 function m1s4New(s) { s.pred = { dir: 0, T: 0, lam: 0 }; s.shown = false; if (s.fbox) { s.resetT(); if (s.wg) s.wg.reset(); m1s4Sync(s); } }
 function m1s4Ready(s) { return !!(s.pred.dir && s.pred.T && s.pred.lam); }
@@ -110,5 +114,5 @@ function rightM1S4(s, R) {
       : '<p><b>周期・波長</b>：$t$ の分母が $T=' + T + '$ s、$x$ の分母が $\\lambda=' + L + '$ m。</p>' +
       '<p><b>速さ</b>：$v=\\dfrac{\\lambda}{T}=\\dfrac{' + L + '}{' + T + '}=' + sig(EQN.v(q), 2) + '$ m/s</p>') +
     '<p><b>向き</b>：$t$ と $x$ の間が $' + (q.g < 0 ? '-' : '+') + '$ なので、$x$ 軸の' + dn(a.dir) + '。' + (q.g < 0 ? '波源より $x/v$ 遅れて振動する。' : '$x$ が大きい所ほど先に振動する。') + '</p>' +
-    '<p><b>振幅</b>：$0.30$ m。前の符号が $' + (q.s > 0 ? '+' : '-') + '$ なので、原点の点は $t=0$ のあと ' + (q.s > 0 ? '$y$ 軸の正の向き' : '$y$ 軸の負の向き') + 'に動き始める。</p></div>');
+    '<p><b>振幅</b>：$0.30$ m。前の符号が $' + (q.s > 0 ? '+' : '-') + '$ なので、原点の媒質は $t=0$ のあと ' + (q.s > 0 ? '$y$ 軸の正の向き' : '$y$ 軸の負の向き') + 'に動き始める。</p></div>');
 }

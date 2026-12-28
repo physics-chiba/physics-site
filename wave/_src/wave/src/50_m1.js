@@ -21,7 +21,8 @@ DEFS.m1s0 = {
   /* 文は千葉さんの指定（2026-12-27）。右（せまい画面では下）に同位相・逆位相のスイッチを置く */
   desc: '<span class="dtx">物理本編の波動分野は、物理基礎の波動を特に 2 次元に拡張していきます。その結果、波同士の重なり合いは平面的な模様を描き、私たちがよく目にする干渉や屈折、反射現象が起こることが、全て説明できます。<br>最重要なのが「<b>位相（タイミング）</b>」の考え方です。<span class="todo"><span class="onw">右</span><span class="onn">下</span>のスイッチをクリックして。</span></span>',
   strobe: false, baseRate: 0.1,
-  init: function (s) { s.cam = { az: 0, el: M1EL }; s.phS = false; s.phO = false; },
+  init: function (s) { s.cam = Object.assign(s.cam || {}, { az: 0, el: M1EL });      /* 同じ入れ物のまま値だけもどす（ドラッグの係が覚えているため） */
+    s.phS = false; s.phO = false; s.crest = false; },
   tEnd: function () { return M1.s0.tEnd; },
   tFmt: function (t) { return fmt(t, 2) + ' s'; },
   height: function () { return 8; },
@@ -33,7 +34,7 @@ DEFS.m1s0 = {
       var b = el('div', 'tribox'); b.appendChild(el('p', 'triname', n));
       var c = el('canvas'); c.id = 'cv_m1s0_' + (k + 1); c.setAttribute('aria-label', n); b.appendChild(c); s.tri.appendChild(b); return c;
     });
-    attachCam(s.pcv[2], s.cam, function () { s.draw(); });
+    attachCam(s.pcv[2], s.cam, function () { s.draw(); }, M2EL);
     s.L.querySelector('.playbar').appendChild(s.bDef); s.row1b.hidden = true;                      /* 「すべて最初の設定に戻す」は行の右端 */
     /* 2 次元の図の下の余白：オレンジの線の上に、1 次元の波を重ねて描く（2 次元の波は消さない。2026-12-27 千葉さん） */
     s.flat = false; var b2 = s.pcv[1].parentNode; b2.classList.add('hasflat'); s.nm2 = b2.querySelector('.triname');
@@ -42,13 +43,16 @@ DEFS.m1s0 = {
     /* 3 次元の図の下の余白：真上からの視点に変える（2026-12-27 千葉さん）。もう一度押すと斜め上からにもどる */
     var b3 = s.pcv[2].parentNode; b3.classList.add('hasflat'); s.nm3 = b3.querySelector('.triname');
     s.bTop = el('button', 'b flatb'); s.bTop.type = 'button'; b3.appendChild(s.bTop);
-    s.bTop.addEventListener('click', function () { var top = m1s0Top(s); s.cam.az = 0; s.cam.el = top ? M1EL : 90; s.draw(); }); m1s0TopLabel(s);
+    s.bTop.addEventListener('click', function () { var top = m1s0Top(s); s.cam.az = 0; s.cam.el = top ? M1EL : 90; s.draw(); }); m1s0TopLabel(s); dragNote(b3); dragNote(s.pcv[0].parentNode, 1); dragNote(s.pcv[1].parentNode, 1);
     /* 説明の文の右：同位相・逆位相の点のスイッチ */
     var ds = s.L.closest('.sec').querySelector('.secdesc'); ds.classList.add('withsw'); s.phBox = el('div', 'phsw'); ds.appendChild(s.phBox);
     phaseSw(s, s.phBox, '波源と同位相の点', '波源と逆位相の点');
-    s.phBox.appendChild(el('p', 'phnote', '同位相：● と実線　逆位相：○ と破線<br>うすい印：まだ波が届いていない所'));
+    s.phBox.appendChild(el('p', 'phnote', '同位相：● と実線　逆位相：○ と破線'));
+    /* 1 つの山に色をつけて、3 つの図で同時に追う（2026-12-28 千葉さん） */
+    s.bCr = el('button', 'b chkb phb crb pushme', '一つの波面に注目'); s.bCr.type = 'button'; s.phBox.insertBefore(s.bCr, s.phBox.firstChild);
+    s.bCr.addEventListener('click', function () { s.crest = !s.crest; s.bCr.classList.remove('pushme'); setChk(s.bCr, s.crest); s.draw(); }); setChk(s.bCr, false);
   },
-  onDefaults: function (s) { s.cam.az = 0; s.cam.el = M1EL; s.flat = false; m1s0Flat(s); s.swSync(); },
+  onDefaults: function (s) { s.cam.az = 0; s.cam.el = M1EL; s.flat = false; m1s0Flat(s); s.swSync(); setChk(s.bCr, false); s.bCr.classList.add('pushme'); },
   draw: function (s) { drawM1S0(s); }
 };
 function m1s0Flat(s) {
@@ -86,12 +90,20 @@ function glowLine(ctx, pts, opp, on) {
   if (on !== false) polyLine(ctx, pts, 'rgba(255,255,255,.75)', 6);
   ctx.globalAlpha = on === false ? 0.35 : 1; polyLine(ctx, pts, '#ff7a00', on === false ? 1.6 : 3.4, opp ? [8, 5] : null); ctx.restore();
 }
+/* 「一つの波面に注目」：いま追っている山の、波源からの距離。端（rmax）まで行ったら、次に波源から出る山に移る。まだ山が出ていないときは null */
+var M1CR = '#d6186f';
+function m1Crest(t, rmax) {
+  var q = M1.s0, d = t - q.T / 4, n = Math.ceil(rmax / q.v / q.T - 1e-9); if (d < -1e-9) return null;
+  var r = q.v * (d - Math.floor(d / (n * q.T) + 1e-9) * n * q.T); return r <= rmax ? Math.max(0, r) : null;
+}
+function crestLine(ctx, pts) { polyLine(ctx, pts, 'rgba(255,255,255,.9)', 8); polyLine(ctx, pts, M1CR, 4.6); }
 function drawM1S0(s) {
   if (!s.pcv) return;
   if (s.bTop) m1s0TopLabel(s);
   var q = M1.s0, narrow = window.innerWidth <= 760, w = Math.max(200, Math.floor(s.pcv[0].parentNode.clientWidth)), t = s.t;
   var hd = window.innerHeight < 560 ? 260 : 330, hs = narrow ? [130, 290, 290] : [hd, hd, hd], P = clamp(w / 12, 22, 34);      /* P：1 cm の画面上の長さ（1 次元と 2 次元で同じ） */
   var y = function (r) { return WATER.one(q.T, q.v, r, t); }, lam = q.lam;
+  var cr = s.crest ? m1Crest(t, w / 2 / P) : null;
   /* 1 次元：ひも */
   var cx = w / 2, cy, a = narrow ? 34 : 44, ctx, rope = function (cv, H) {
   ctx = prep(cv, w, H); cy = H / 2;
@@ -101,6 +113,8 @@ function drawM1S0(s) {
   for (var n = -Math.floor(cx / P * 4); n <= cx / P * 4; n++) { var bx = cx + n * P / 4; bead(ctx, bx, cy - y(Math.abs(n) / 4) * a, 2.6, '#8a5a2a'); }
   phaseR(s, lam, cx / P).forEach(function (p) { [-1, 1].forEach(function (g) { glowDot(ctx, cx + g * p.r * P, cy - y(p.r) * a, p.opp, p.r <= q.v * t); }); });
   srcDot(ctx, cx, cy - y(0) * a);
+  if (cr !== null) [-1, 1].forEach(function (g) { var px = cx + g * cr * P, py = cy - y(cr) * a; ctx.save(); ctx.beginPath(); ctx.arc(px, py, 8, 0, TAU); ctx.fillStyle = M1CR; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); });
+  if (s.crest && !t && !s.playing) m2Pill(ctx, '▶ スタートで、一つの山を追いかける', w / 2, cy + 24, w < 300 ? 11 : 13, M1CR);
   label(ctx, '波源', cx, cy + a + 16, { size: 12, bold: true });
   [-1, 1].forEach(function (d) { goTag(ctx, cx + d * w / 4, cy - a - 22, d, w < 300 ? 11 : 13); });
   };
@@ -113,6 +127,7 @@ function drawM1S0(s) {
     ctx.save(); ctx.strokeStyle = WCOL.cut; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(mx, cy); ctx.lineTo(w - mx, cy); ctx.stroke(); ctx.restore();
     ctx.save(); ctx.beginPath(); ctx.rect(mx, mt, w - 2 * mx, wh); ctx.clip();
     phaseR(s, lam, Math.hypot(cx, wh) / P).forEach(function (p) { var c = []; for (var k = 0; k <= 120; k++) c.push({ x: cx + p.r * P * Math.cos(k / 120 * TAU), y: cy + p.r * P * Math.sin(k / 120 * TAU) }); glowLine(ctx, c, p.opp, p.r <= q.v * t); });
+    if (cr !== null) { var cc = []; for (var j = 0; j <= 120; j++) cc.push({ x: cx + cr * P * Math.cos(j / 120 * TAU), y: cy + cr * P * Math.sin(j / 120 * TAU) }); crestLine(ctx, cc); }
     ctx.restore();
     if (s.flat) {                                          /* 「1 次元を表示」：オレンジの線の上に、断面の波を重ねる（左の図と同じ高さ） */
       var fy = function (u) { return y(Math.abs(u - cx) / P); }, fY = function (v) { return cy - v * a; };
@@ -124,16 +139,14 @@ function drawM1S0(s) {
   /* 3 次元：立体 */
   ctx = prep(s.pcv[2], w, hs[2]);
   ctx.fillStyle = '#fbfaf7'; ctx.fillRect(0, 0, w, hs[2]);
-  var R = 5, Lz = 0.42, pj0 = mkProj(s.cam.az, s.cam.el, 1, 0, 0), S = fitScale(pj0, R, R, Lz, w, hs[2] - 42, 12), pj = mkProj(s.cam.az, s.cam.el, S.S, S.cx, S.cy);
-  var Pj = function (x, yy, z) { return pj.p([x, yy, z * Lz]); }, mob = window.innerWidth <= 760;
-  meshSurf(ctx, { x0: -R, x1: R, y0: -R, y1: R, nx: mob ? 40 : 54, ny: mob ? 32 : 44, f: function (x, yy) { return y(Math.hypot(x, yy)); }, P: Pj, alpha: meshAlpha(s.cam.el), w: 0.8 });
-  var cut = []; for (var i = 0; i <= 200; i++) { var x = -R + 2 * R * i / 200; cut.push(Pj(x, 0, y(Math.abs(x)))); }
-  polyLine(ctx, cut, WCOL.cut, 3);
-  phaseR(s, lam, R * Math.SQRT2 - 0.01).forEach(function (p) {
-    var c = [], z = y(p.r), on = p.r <= q.v * t, fl = function () { glowLine(ctx, c, p.opp, on); c = []; };
-    for (var k = 0; k <= 160; k++) { var a = k / 160 * TAU + 0.785, X = p.r * Math.cos(a), Y = p.r * Math.sin(a); if (Math.abs(X) <= R && Math.abs(Y) <= R) c.push(Pj(X, Y, z)); else fl(); } fl();
-  });
-  var o = Pj(0, 0, y(0)); if (m1s0Top(s)) srcTop(ctx, o.x, o.y, y(0), 1); else srcDot(ctx, o.x, o.y);
+  /* 塗った水面（③-1 の 3 次元と同じ。2026-12-27 千葉さん）。大きさと 1 cm の長さは、左の 2 次元の図と同じ */
+  var sx = narrow ? 22 : 30, sg = { W: w - 2 * sx, h: hs[2] - 78, S: P, cx: w / 2 - sx, cy: (hs[2] - 78) / 2 }; s.p3 = s.p3 || {}; s.p3.cam = s.cam; s.p3.t = t; s.p3.play = s.playing;
+  ctx.save(); ctx.translate(sx, 24); ctx.beginPath(); ctx.rect(0, 0, sg.W, sg.h); ctx.clip();
+  var Pj = seaSolid(s.p3, ctx, sg, { key: 'c', lam: lam, T: q.T, v: q.v, r: Math.hypot });
+  seaCut(ctx, sg, Pj, WCOL.cut);
+  phaseR(s, lam, (Math.hypot(sg.W, sg.h / Math.sin(s.cam.el * Math.PI / 180)) / 2) / P).forEach(function (p) { var c = []; for (var k = 0; k <= 160; k++) c.push(Pj(p.r * Math.cos(k / 160 * TAU), p.r * Math.sin(k / 160 * TAU))); glowLine(ctx, c, p.opp, p.r <= q.v * t); });
+  if (cr !== null) { var c3 = []; for (var i3 = 0; i3 <= 160; i3++) c3.push(Pj(cr * Math.cos(i3 / 160 * TAU), cr * Math.sin(i3 / 160 * TAU))); crestLine(ctx, c3); }
+  var o = Pj(0, 0); if (m1s0Top(s)) srcTop(ctx, o.x, o.y, y(0), 1); else srcDot(ctx, o.x, o.y); ctx.restore();
 }
 /* 真横に近づくほど、網の目をうすくする（断面の線だけが残る） */
 function meshAlpha(elv) { return 0.10 + 0.75 * clamp(elv / 22, 0, 1); }
@@ -151,9 +164,9 @@ function fitScale(pj0, X, Y, Z, w, h, mg) {
   var S = Math.min((w - 2 * mg) / (b - a), (h - 2 * mg) / (d - c));
   return { S: S, cx: w / 2 - S * (a + b) / 2, cy: h / 2 - S * (c + d) / 2 };
 }
-function plotF(ctx, f, x0, x1, Y, col, w) {
+function plotF(ctx, f, x0, x1, Y, col, w, st) {      /* st：横の刻み〔px〕 */
   ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.beginPath();
-  for (var x = x0; x < x1; x += 2.5) { if (x === x0) ctx.moveTo(x, Y(f(x))); else ctx.lineTo(x, Y(f(x))); } ctx.lineTo(x1, Y(f(x1)));
+  for (var x = x0; x < x1; x += st || 2.5) { if (x === x0) ctx.moveTo(x, Y(f(x))); else ctx.lineTo(x, Y(f(x))); } ctx.lineTo(x1, Y(f(x1)));
   ctx.stroke(); ctx.restore();
 }
 
@@ -326,10 +339,10 @@ DEFS.m1s1 = m1DeriveDef({
   after: function (s) {
     /* 左右の列の下（横いっぱい）：単位の話（2026-12-27 千葉さん）。φ は次の ①-3 の内容なので、吹き出しで知らせる */
     var u = function (e, n, c) { return '\\underset{\\textcolor{' + c + '}{\\text{' + n + '}}}{\\underline{' + e + '}}'; }, B = '#1663b5', O = '#c9670c';
-    s.L.closest('.sec').appendChild(el('div', 'secfoot', mathify('<div class="uf"><div class="uft"><p class="qt">正弦波の式の覚え方　～$\\sin$ の中身は無単位～</p>' +
-      '<p>$y=A\\sin\\left\\{2\\pi\\left(\\dfrac{t}{T}-\\dfrac{x}{\\lambda}\\right)\\right\\}$ は、「<b>$\\sin$ の中身（位相）を必ず無単位（rad）にして、外側の振幅 $A$ で変位 $y$ の単位を決める</b>」と考えると、一気にスッキリ理解できる。</p>' +
+    s.L.closest('.sec').appendChild(el('div', 'secfoot', mathify('<div class="uf"><div class="uft"><p class="qt">正弦波の式の覚え方　～$\\sin$ の中身は無次元～</p>' +
+      '<p>$y=A\\sin\\left\\{2\\pi\\left(\\dfrac{t}{T}-\\dfrac{x}{\\lambda}\\right)\\right\\}$ は、「<b>$\\sin$ の中身（位相）を必ず無次元（rad）にして、外側の振幅 $A$ で変位 $y$ の単位を決める</b>」と考えると、一気にスッキリ理解できる。</p>' +
       '<ul><li>$\\dfrac{t}{T}$ は時間 ÷ 時間（s/s）、$\\dfrac{x}{\\lambda}$ は長さ ÷ 長さ（m/m）なので、どちらも単位が消える。</li><li>$2\\pi$ をかけると、角度（rad）になる。</li><li>$\\sin$ の値は $-1$ から $1$ までの、単位のない数。だから $y$ の単位は、$A$ の単位 m と同じになる。</li></ul></div>' +
-      '<div class="ufe">' + katex.renderToString(u('y', 'm', O) + '=' + u('A', 'm', O) + '\\,\\sin\\Bigl\\{\\,' + u('2\\pi\\Bigl(' + u('\\dfrac{t}{T}', 's/s', B) + '-' + u('\\dfrac{x}{\\lambda}', 'm/m', B) + '\\Bigr)', 'rad（無単位）', B) + '+' + u('\\htmlClass{phb}{\\phi}', 'rad', B) + '\\,\\Bigr\\}', { displayMode: true, throwOnError: false, strict: false, macros: KTX_MAC, trust: function (c) { return c.command === '\\htmlClass'; } }) + '</div></div>')));
+      '<div class="ufe">' + katex.renderToString(u('y', 'm', O) + '=' + u('A', 'm', O) + '\\,\\sin\\Bigl\\{\\,' + u('2\\pi\\Bigl(' + u('\\dfrac{t}{T}', 's/s', B) + '-' + u('\\dfrac{x}{\\lambda}', 'm/m', B) + '\\Bigr)', 'rad（無次元）', B) + '+' + u('\\htmlClass{phb}{\\phi}', 'rad', B) + '\\,\\Bigr\\}', { displayMode: true, throwOnError: false, strict: false, macros: KTX_MAC, trust: function (c) { return c.command === '\\htmlClass'; } }) + '</div></div>')));
   }
 });
 function drawM1S1(s, ctx, W, H) {
@@ -350,7 +363,7 @@ function drawM1S1(s, ctx, W, H) {
     ctx.save(); ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(g.cx, g.cy, g.amp * 0.36, 0, -q.ph, true); ctx.stroke(); ctx.restore();
     sym(ctx, 'ϕ', g.cx + g.amp * 0.6 * Math.cos(q.ph / 2), g.cy - g.amp * 0.6 * Math.sin(q.ph / 2), { size: 15, color: '#c0392b' });
   }
-  label(ctx, '等速円運動', g.cx, g.cy + g.amp + 14, { size: g.small ? 9.5 : 11, color: COL.ink2 });
+  ['原点の振動に', '対応する', '等速円運動'].forEach(function (n, i) { label(ctx, n, g.cx, g.cy + g.amp + 14 + i * (g.small ? 12 : 14), { size: g.small ? 9.5 : 11, color: COL.ink2 }); });
   /* ひも。step① の間は止まったまま（原点だけが動く） */
   var only = m1Only(s), yy = function (x) { return only ? 0 : m1s1Y(s, x, t); };
   plotF(ctx, function (u) { return yy((u - g.x0) / g.SX); }, g.x0, X(M1.s1.L), Y, WCOL.wave, 2.6);

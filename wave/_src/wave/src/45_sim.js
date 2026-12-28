@@ -41,7 +41,8 @@ function Sim(def, hostL, hostR) {
   var self0 = this; requestAnimationFrame(function () { self0.align(); });
   /* 画面から消えたら、動いているアニメは止める（いくつも動くと重くなる。2026-10-16 千葉さん） */
   if (window.IntersectionObserver) {
-    new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting && self0.playing) { self0.playing = false; self0.syncPlayLabel(); } }); }).observe(this.cw);
+    /* 知らせは少しおくれて届くので、いまの位置を測り直し、本当に画面の外のときだけ止める（スタートで画面が動いた直後に、古い知らせで止まるのを防ぐ） */
+    new IntersectionObserver(function (es) { es.forEach(function (e) { var c = self0.cw.getBoundingClientRect(); if (!e.isIntersecting && self0.playing && !(c.height && c.bottom > 0 && c.top < window.innerHeight)) { self0.playing = false; self0.syncPlayLabel(); } }); }).observe(this.cw);
   }
 }
 /* アニメの上のはしと、x–t グラフの上のはしを同じ高さに（2026-10-16 千葉さん。モード② 以降も全部）。
@@ -471,7 +472,14 @@ Sim.prototype.togglePlay = function () {
   if (this.playing) { this.playing = false; this.syncPlayLabel(); return; }
   if (this.ended || this.t >= this.tEnd() - 1e-9) { this.t = 0; this.ended = false; if (this.def.onRestart) this.def.onRestart(this); }
   SIMS.forEach(function (s) { if (s.playing) { s.playing = false; s.syncPlayLabel(); } });
-  this.playing = true; this.syncPlayLabel(); startLoop();
+  this.playing = true; this.syncPlayLabel(); this.showFig(); startLoop();
+};
+/* 図がまったく見えていないとき（24 px 未満）だけ、スタートの行がタブの帯のすぐ下に来るように、一気にスクロールする（図が画面の外のままだと、すぐ止まってしまう。2026-12-28 千葉さん「弱めて」）。
+   def.topRow（②-2）：図の一部でも画面の外にあれば、この行（「2 つの波源の振動の仕方」）がいちばん上に来るようにする */
+Sim.prototype.showFig = function () {
+  var tr = this.def.topRow, bar = this.L.querySelector(tr || '.playbar'), c = this.cw && this.cw.getBoundingClientRect(); if (this.fs || !bar || !c || !c.height) return;
+  var th = tabbarH(), top = th + 8, b = bar.getBoundingClientRect(), vis = Math.min(c.bottom, window.innerHeight) - Math.max(c.top, th); if (tr ? vis >= c.height - 1 : vis >= 24) return;
+  if (Math.abs(b.top - top) > 2) window.scrollTo({ top: Math.max(0, window.pageYOffset + b.top - top), behavior: 'auto' });
 };
 /* t0 から t1 までを、速さ rate で再生して止める（終わったら cb）。ふつうの再生・リセットで解除 */
 Sim.prototype.playWindow = function (t0, t1, rate, cb, keepTrail) {

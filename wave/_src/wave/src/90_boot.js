@@ -69,19 +69,19 @@ function check() {
   out.m2pt = [+bc.toExponential(1), m2Cross(q4, 0.01, 6, true, false).length, m2Cross(q4, 0.01, 6, false, true).length]; out.m2pt_ok = bc < 1e-6 && out.m2pt[1] > 20 && out.m2pt[2] > 20;
   /* 着く時刻 τ の傾き × v ＝ 進む向きの単位ベクトル（波面と射線は垂直） */
   var gt = function (f, x, y) { var h = 1e-4, a = f(x, y)[1]; return [(f(x + h, y)[1] - a) / h, (f(x, y + h)[1] - a) / h]; }, G0 = { W: 1300, h: 740, S: 100, cx: 650, cy: 651 };
-  /* ③-2：反射波の進む向きは入射波を y だけ逆にした向き（i = j）、壁の上では 2 つの波が同じ時刻に同じ振幅で着く（腹）。点の波源の反射波は、壁に映った波源からの道のりで決まる */
+  /* ③-3：反射波の進む向きは入射波を y だけ逆にした向き（i = j）、壁の上では 2 つの波が同じ時刻に同じ振幅で着く（腹）。点の波源の反射波は、壁に映った波源からの道のりで決まる */
   var r2 = 0; [0, 20, 45, 75].forEach(function (d) { var a = d * RAD, b = m3Beam(G0, a), w = m32W({ pt: false }, b), p = gt(w[0], 0.7, 1.1), q = gt(w[1], 0.7, 1.1);
     r2 = Math.max(r2, Math.abs(p[0] * M3.v - Math.sin(a)), Math.abs(p[1] * M3.v + Math.cos(a)), Math.abs(q[0] - p[0]), Math.abs(q[1] + p[1])); for (x = -3; x < 3; x += 0.4) { var u = w[0](x, 0), v = w[1](x, 0); r2 = Math.max(r2, Math.abs(u[0] - v[0]), Math.abs(u[1] - v[1])); } });
   var wp = m32W({ pt: true }); for (x = -3; x < 3; x += 0.4) r2 = Math.max(r2, Math.abs(wp[0](x, 0)[1] - wp[1](x, 0)[1]));
   out.m3s2 = +r2.toExponential(1); out.m3s2_ok = r2 < 1e-6;
-  /* ③-3：境界で着く時刻と振幅がつながる・屈折の法則・速さ v₂ で進む・臨界角 45°・全反射の振幅 */
+  /* ③-4：境界で着く時刻と振幅がつながる・屈折の法則・速さ v₂ で進む・臨界角 45°・全反射の振幅 */
   var r3 = 0, r4 = 0; [false, true].forEach(function (rev) { [0, 15, 30, 45, 60, 75].forEach(function (d) { var q = m33q({ rev: rev, v: { i: d } }), b = m3Beam(G0, q.i), w = m33W(q, b, false), up = function (x) { var a = w[0](x, 0), c = w[1] ? w[1](x, 0) : [0, a[1]]; return [a[0] + c[0], a[1]]; }; for (x = -4; x < 4; x += 0.37) { var A = up(x), B = w[0](x, -1e-12); r3 = Math.max(r3, Math.abs(A[0] - B[0]), Math.abs(A[1] - B[1])); }
     if (!q.tot) { var g = gt(w[0], 0.4, -1.3); r4 = Math.max(r4, Math.abs(Math.hypot(g[0], g[1]) * q.v2 - 1), Math.abs(g[0] * q.v2 - q.sr), Math.abs(Math.sin(q.i) / Math.max(q.sr, 1e-12) - (d ? q.v1 / q.v2 : 0))); } }); });
   var tot = function (d) { return m33q({ rev: true, v: { i: d } }).tot; };
   out.m3s3 = [+r3.toExponential(1), +r4.toExponential(1), +(m33q({ rev: false, v: { i: 45 } }).r / RAD).toFixed(6), +(m33q({ rev: true, v: { i: 45 } }).r / RAD).toFixed(3), tot(45), tot(50)];
   out.m3s3_ok = r3 < 1e-7 && r4 < 2e-3 && out.m3s3[2] === 30 && Math.abs(out.m3s3[3] - 90) < 0.01 && !tot(45) && tot(50);
   /* ④-1：どの素元波も、次の波面にちょうど接する（中心から次の波面までの距離 = vt）。4 回で 4.0 cm 進む */
-  var h1 = 0; [0, 1].forEach(function (kd) { for (t = 0.001; t < 0.2; t += 0.0077) { var a = m41St(t), R0 = (kd ? M4.s1.x0 : M4.s1.r0) + a.k * M4.s1.d; m41Pts(kd, R0, true).forEach(function (p) { h1 = Math.max(h1, Math.abs((kd ? R0 + a.u - p[0] : R0 + a.u - Math.hypot(p[0], p[1])) - a.u)); }); h1 = Math.max(h1, Math.abs(a.k * M4.s1.d + a.u - M3.v * t)); } });
+  var h1 = 0; [0, 1].forEach(function (kd) { for (t = 0.001; t < 0.2; t += 0.0077) { var a = m41St(t), R0 = (kd ? M4.s1.x0 : M4.s1.r0) + a.k * M4.s1.d; m41Pts(kd, R0, true).forEach(function (p) { h1 = Math.max(h1, Math.abs((kd ? R0 + a.u - Math.abs(p[0]) : R0 + a.u - Math.hypot(p[0], p[1])) - a.u)); }); h1 = Math.max(h1, Math.abs(a.k * M4.s1.d + a.u - M3.v * t)); } });
   out.m4s1 = +h1.toExponential(1); out.m4s1_ok = h1 < 1e-9;
   /* ④-2：AC ⊥ DC、AB ⊥ BD、途中の点の素元波も直線 DC に接する、反射は i = j、屈折は sin i/sin r = √2 */
   var h2 = 0; ['re', 'rf'].forEach(function (kd) { for (var d = 25; d <= 60; d += 5) { var q = m42q({ kind: kd, v: { i: d } }), L = q.L, dc = [q.C[0] - L, q.C[1]], n = Math.hypot(dc[0], dc[1]); h2 = Math.max(h2, Math.abs(q.C[0] * dc[0] + q.C[1] * dc[1]), Math.abs(q.B[0] * (q.B[0] - L) + q.B[1] * q.B[1]), Math.abs(Math.hypot(q.B[0] - L, q.B[1]) - q.BD), Math.abs(kd === 're' ? q.r - q.i : Math.sin(q.i) / Math.sin(q.r) - Math.SQRT2));
@@ -101,7 +101,15 @@ function check() {
   [24, 30].forEach(function (v) { var th = Math.asin(M5.V / v); m5Crests(0.5, -6.5, v, 99).forEach(function (c) { e5 = Math.max(e5, Math.abs((-6.5 + v * 0.5 - c.x) * Math.sin(th) - c.r)); }); });
   var n5 = [[0, 0], [-4, 0], [4, 0], [-8, 0], [0, 4], [-4, 4]].map(function (p) { var q = m52q({ v: { vO: p[0], vS: p[1] } }); return [m52N(q, 1), +q.f.toFixed(3)]; }); n5.forEach(function (p) { if (Math.abs(p[0] - p[1]) > 1) e5 = 9; });
   out.m5 = [+e5.toExponential(1), n5]; out.m5_ok = e5 < 1e-6 && n5[0][0] === 10 && n5[1][0] === 12;
-  out.all_ok = out.m4s4_ok && out.m5_ok && out.m2pt_ok && out.m3s2_ok && out.m3s3_ok && out.m4s1_ok && out.m4s2_ok && out.m4s3_ok && out.step3_ok && out.negphi_ok && out.m2s1_ok && out.m2s2_ok && out.delay_ok && out.m1s1_ok && out.m1s1_front && out.phase_ok && out.m1s4_ok && out.m1s4_all_ok && out.water_ok && out.refr_deg === 30;
+  /* ③-2：境界の前後で、山と山の間が v/f */
+  var qb = m3bQ({ v: { h: 1 } }), cb = m3bCrests(qb, 6.4), h3 = 0; cb.forEach(function (x, i) { if (Math.abs(m3bU(qb, x, 6.4) - 1) > 1e-6) h3 = 1; if (i && cb[i - 1] > M3B.xb) h3 = Math.max(h3, Math.abs(x - cb[i - 1] - qb.l2)); if (i && x < M3B.xb) h3 = Math.max(h3, Math.abs(x - cb[i - 1] - qb.l1)); });
+  out.m3sB = +h3.toExponential(1); out.m3sB_ok = h3 < 1e-6 && Math.abs(qb.v1 / qb.v2 - 2) < 1e-9;
+  /* ⑥：屈折の道のりは屈折の法則を満たす・S→Q→P ＝ S′P・平面波の経路差 ＝ 時刻の差・波面の点には本当にその時刻に着く */
+  var h6 = [0, 0, 0]; ['a', 'b'].forEach(function (bd) { var s6 = { bd: bd, pt: true, look: 't', v: { i: 30 } }, q = m6q(s6); [[1, 1], [4, 2], [7, 0.4], [3, 5]].forEach(function (p) { var u = m6Foot(q, 3, p[0], p[1]); h6[0] = Math.max(h6[0], Math.abs(u / Math.hypot(u, 3) / q.v1 - (p[0] - u) / Math.hypot(p[0] - u, p[1]) / q.v2)); });
+    m6Front(q, 3, 0.4).forEach(function (p) { if (p[1] < -0.02) h6[1] = Math.max(h6[1], Math.abs(m6Tau(q, 3, p[0], -p[1]) - 0.4)); });
+    s6.look = 'r'; s6.pt = false; q = m6q(s6); var w6 = m33W(q, m3Beam(G0, q.i), q.R); h6[2] = Math.max(h6[2], Math.abs((w6[1](1, 1.5)[1] - w6[0](1, 1.5)[1]) * q.v1 - m6D(q, s6, [1, 1.5]))); });
+  out.m6 = h6.map(function (x) { return +x.toExponential(1); }); out.m6_ok = h6[0] < 1e-9 && h6[1] < 1e-6 && h6[2] < 1e-9;
+  out.all_ok = out.m3sB_ok && out.m6_ok && out.m4s4_ok && out.m5_ok && out.m2pt_ok && out.m3s2_ok && out.m3s3_ok && out.m4s1_ok && out.m4s2_ok && out.m4s3_ok && out.step3_ok && out.negphi_ok && out.m2s1_ok && out.m2s2_ok && out.delay_ok && out.m1s1_ok && out.m1s1_front && out.phase_ok && out.m1s4_ok && out.m1s4_all_ok && out.water_ok && out.refr_deg === 30;
   return out;
 }
 window.TEST = {
