@@ -1,8 +1,8 @@
 """wave.html の自動テスト。 python3 test/run_test.py （2 回走らせて、結果が完全に一致することを確かめる）
 ・物理の検算（TEST.check）／ページエラー 0／外部への通信 0／共通フッター
 ・320〜1440 px で横スクロールなし、式やカードの中のはみ出しなし
-・▶ スタートの光・再生・図が上下しない・ドラッグ・①-5 の予想のしくみ・②-2 の線と点 P・ヒーロー
-（節の id は番号とちがう：m1s0＝①-1、m1s1＝①-2、m1s2＝①-3、m1s3＝①-4、m1s4＝①-5、m2s1＝②-1、m2s2＝②-2、③・④ は番号のとおり）
+・▶ スタートの光・再生・図が上下しない・ドラッグ・①-6 の予想のしくみ・②-2 の線と点 P・ヒーロー
+（節の id は番号とちがう：m1s0＝①-1、m1s1＝①-2、m1s2＝①-3、m1s2p＝①-4、m1s3＝①-5、m1s4＝①-6、m2s1＝②-1、m2s2＝②-2、③・④ は番号のとおり）
 """
 import json, sys, os, glob
 from playwright.sync_api import sync_playwright
@@ -55,7 +55,7 @@ def main(r, page):
         g.click('#bPlay'); g.wait_for_timeout(500); r['glow'] += [J("document.getElementById('bPlay').classList.contains('sg-glow')"), J("document.getElementById('bPlay').textContent"), J('__hero.running()')]
         # 各節：最後まで再生 → 「▶ 最初から」、図の上はしが動かない、同時に動くのは 1 つ
         pl = {}
-        for k in ['m1s0', 'm1s1', 'm1s2', 'm1s3', 'm2s1', 'm2s2', 'm3s1', 'm3sB', 'm3s2', 'm3sP', 'm3s3', 'm4s1', 'm4s2', 'm4s3', 'm4s4', 'm5s1', 'm5s2', 'm6s1', 'm6s2', 'm6s3', 'm6s4']:
+        for k in ['m1s0', 'm1s1', 'm1s2', 'm1s2p', 'm1s3', 'm2s1', 'm2s2', 'm3s1', 'm3sB', 'm3s2', 'm3sP', 'm3s3', 'm4s1', 'm4s2', 'm4s3', 'm4s4', 'm5s1', 'm5s2', 'm6s1', 'm6s2', 'm6s3', 'm6s4']:
             pl[k] = J("""k=>{activateMode('mode'+k[1]);const s=TEST.sims()[k],top=()=>s.cw.getBoundingClientRect().top+scrollY,h=()=>document.getElementById(k).offsetHeight;s.resetT();const a=top(),ha=h();s.togglePlay();
               const n=Object.values(TEST.sims()).filter(q=>q.playing).length;let mv=0,mh=0;for(let i=0;i<4000&&s.playing;i++){s.step(.05);mv=Math.max(mv,Math.abs(top()-a));mh=Math.max(mh,Math.abs(h()-ha));}
               const o=[n,s.bPlay.textContent,+(s.t-s.tEnd()).toFixed(9),mv<.5,mh<.5];s.resetT();return o;}""", k)
@@ -69,30 +69,30 @@ def main(r, page):
         # ①-2・①-3：step① から順に 1 段ずつ出て、吹き出しも同じ所まで出る。高さは変わらない。左右 1：1
         r['steps'] = J("""()=>{const S=TEST.sims(),run=s=>{const o=[],h=[],p=[],E=s.Rdyn.closest('article');s.stp=0;s.renderRight();for(let i=0;i<6;i++){if(s.playing)s.togglePlay();s.setT(1.3);o.push([s.stp,E.querySelectorAll('.stpx.on').length,E.querySelectorAll('.stpb.big').length,E.querySelectorAll('.stpgo .on').length]);h.push(E.offsetHeight);p.push(s.cv.toDataURL());(s.Rdyn.querySelector('.stpb.big')||s.Rdyn.querySelector('.stpgo .stpb')).click();}
           s.toDefaults();return {o,h:new Set(h).size,bub:[p[0]!==p[1],p[1]!==p[2],p[2]!==p[3],p[3]===p[4],p[5]===p[1]],stp:s.stp};};
-          const a=run(S.m1s1),b=run(S.m1s2);S.m1s2.kSeg.children[1].click();const c=run(S.m1s2);S.m1s2.toDefaults();return [a,b,c];}""")
+          const a=run(S.m1s1),b=run(S.m1s2),c=run(S.m1s2p);return [a,b,c];}""")
         # step①：最初にもどり、原点だけが動く（ひもは平らなまま・点 P は 0）。step②：最初にもどり、波が始まる
         r['step12'] = J("""()=>{const s=TEST.sims().m1s1;s.toDefaults();s.setT(1.3);s.Rdyn.querySelector('.stpb.big').click();const a=[s.stp,s.playing,s.t<.05,m1Only(s)];s.step(1);const m=s.t>.2;s.Rdyn.querySelector('.stpb.big').click();const b=[s.stp,s.playing,s.t<.05,m1Only(s)];s.toDefaults();return [a,m,b,s.stp,s.tEnd()];}""")
         # step②：P の変位が最大値の 7 割で止まる。step③（右上のボタンで直接）：少し見せてから x/v 巻きもどし、原点の変位が同じ 7 割。P を動かしても、再生しても、こわれない
         J("(()=>{const s=TEST.sims().m1s1;s.toDefaults();s.Rdyn.querySelectorAll('.stpgo .stpb')[1].click();for(let i=0;i<900&&s.playing;i++)s.step(.02);})()"); r['s2'] = J("(()=>{const s=TEST.sims().m1s1;return [s.playing,+(m1s1Y(s,3,s.t)/.2).toFixed(6),s.Rdyn.querySelectorAll('.stpx.on').length];})()")
         st3 = []
-        for k in ('m1s1', 'm1s2'):
+        for k in ('m1s1', 'm1s2', 'm1s2p'):
             J("k=>{const s=TEST.sims()[k];s.toDefaults();s.Rdyn.querySelectorAll('.stpgo .stpb')[2].click();}", k); a3 = J("k=>{const s=TEST.sims()[k];return [s.playing,s.ref.hold,s.Rdyn.querySelectorAll('.stpx.on').length];}", k); g.wait_for_timeout(1400)
             st3.append(a3 + J("k=>{const s=TEST.sims()[k],o=[s.playing,s.inWindow];for(let i=0;i<900&&s.playing;i++)s.step(.02);o.push(+(m1s1Y(s,0,s.t)/.2).toFixed(6),+Math.abs(s.t-s.ref.ts).toFixed(6),m1Ref(s).done);s.v.x=2;s.changed('x');o.push(m1Ref(s).done,+(m1s1Y(s,0,s.t)/.2).toFixed(6),+Math.abs(s.t-s.ref.ts).toFixed(6));s.togglePlay();const t=s.t;s.step(.1);o.push(s.t>t,m1Ref(s)===null);s.toDefaults();return o;}", k))
         r['s3'] = st3
-        r['phi_eq'] = J("(()=>{const s=TEST.sims().m1s2;s.kSeg.children[1].click();const o=M1PH.map(p=>{s.v.ph=p[0]*Math.PI;s.changed('ph');return s.Rdyn.querySelectorAll('.stpc .katex-display annotation')[1].textContent;});s.toDefaults();return o;})()")
-        r['kind'] = J("(()=>{const s=TEST.sims().m1s2,o=[];[0,1].forEach(i=>{s.kSeg.children[i].click();o.push(s.kind,s.sl.ph.row.style.display);});s.toDefaults();return o.concat(s.kind);})()")
+        r['phi_eq'] = J("(()=>{const s=TEST.sims().m1s2p;const o=M1PH.map(p=>{s.v.ph=p[0]*Math.PI;s.changed('ph');const a=s.Rdyn.querySelectorAll('.stpc .katex-display annotation');return [1,3,5].map(i=>a[i].textContent);});s.toDefaults();return o;})()")
+        r['kind'] = J("(()=>{const S=TEST.sims();return [S.m1s2.kind,!!S.m1s2.sl.ph,S.m1s2p.kind,!!S.m1s2p.sl.ph,S.m1s2.wg0!==undefined,S.m1s2p.wgO!==undefined,document.querySelectorAll('.ufe .phtip a').length];})()")
         r['ratio'] = J("(()=>{const e=document.getElementById('m1s1'),a=e.querySelector('.sL').offsetWidth,b=e.querySelector('.sR').offsetWidth;return +(a/(a+b)).toFixed(3);})()")
         r['one_row'] = J("new Set([...document.querySelectorAll('#m1s1 .varbox .vrow')].map(e=>Math.round(e.getBoundingClientRect().top))).size")
         r['m1s3_def'] = J("[TEST.sims().m1s3.v.xc,TEST.sims().m1s3.tEnd()]")
         J("TEST.sims().m1s2.toDefaults(); location.hash='#1-3'"); g.wait_for_timeout(400); r['hash3'] = J("Math.abs(document.getElementById('m1s2').getBoundingClientRect().top-document.getElementById('tabs').getBoundingClientRect().bottom)<14")
-        # ①-4：同位相・逆位相の点のスイッチ、視点。どの向きでも図が枠の中で、消えない
-        J("location.hash='#1-4'"); g.wait_for_timeout(400); q = J("(()=>{const c=TEST.sims().m1s3.cv.getBoundingClientRect();return {x:c.left+c.width/2,y:c.top+c.height/2};})()")
+        # ①-5：同位相・逆位相の点のスイッチ、視点。どの向きでも図が枠の中で、消えない
+        J("location.hash='#1-5'"); g.wait_for_timeout(400); q = J("(()=>{const c=TEST.sims().m1s3.cv.getBoundingClientRect();return {x:c.left+c.width/2,y:c.top+c.height/2};})()")
         g.mouse.move(q['x'], q['y']); g.mouse.down(); g.mouse.move(q['x'] + 100, q['y'] - 60, steps=10); g.mouse.up(); r['cam'] = J("[+TEST.sims().m1s3.cam.az.toFixed(2), +TEST.sims().m1s3.cam.el.toFixed(2)]")
         r['ph3'] = J("""()=>{const s=TEST.sims().m1s3,u=()=>s.cv.toDataURL(),a=u(),o=[];s.phBtns.forEach(b=>{b.click();o.push(u()!==a,m1s3Pts(s).x.length>0);b.click();o.push(u()===a);});return o;}""")
         r['cam_all'] = J("""()=>{const bad=[];const ks=[['m1s0',s=>s.pcv[2]],['m1s3',s=>s.cv]];ks.forEach(([k,f])=>{const s=TEST.sims()[k];s.setT(.4);for(let az=-180;az<180;az+=15)for(let el=k==='m1s0'?M2EL:0;el<=88;el+=11){s.cam.az=az;s.cam.el=el;s.draw();
           const c=f(s),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,W=c.width,H=c.height;let ink=0,edge=0;for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2){const i=(y*W+x)*4;if(d[i]<150||d[i+2]<150){ink++;if(x<2||y<2||x>W-4||y>H-4)edge++;}}if(ink<(el===0?40:100)||edge>0)bad.push([k,az,el,ink,edge]);}s.toDefaults();});return bad;}""")
-        # ①-5：予想する前は再生できない・図が見えない・理由が出る。3 つ選ぶと再生でき、答えが出る。式を変えるとまた隠す
-        J("location.hash='#1-5'"); g.wait_for_timeout(400); S = 'TEST.sims().m1s4'
+        # ①-6：予想する前は再生できない・図が見えない・理由が出る。3 つ選ぶと再生でき、答えが出る。式を変えるとまた隠す
+        J("location.hash='#1-6'"); g.wait_for_timeout(400); S = 'TEST.sims().m1s4'
         e4 = {'before': J(f"[{S}.bPlay.disabled,{S}.g2.classList.contains('hid'),getComputedStyle({S}.wg.cv).visibility,document.querySelector('#m1s4 .hidnote')!==null]")}
         J(f"{S}.bPlay.dispatchEvent(new PointerEvent('pointerdown',{{bubbles:true}}))"); e4['why'] = J("document.querySelector('#m1s4 .toast')?.textContent")
         J("document.querySelectorAll('#m1s4 .predbox .seg').forEach((s,i)=>document.querySelectorAll('#m1s4 .predbox .seg')[i].children[i===0?0:(k=>m1s4Opts(TEST.sims().m1s4.q)[k].indexOf(TEST.sims().m1s4.q[k]))(i===1?'T':'lam')].click())")
@@ -128,11 +128,11 @@ def main(r, page):
         # ④-2：step が 1 段ずつ進む・step② は最後まで動いて止まる・高さは同じ。④-1：1 コマ進める
         e['step4'] = J("""()=>{activateMode('mode4');const s=TEST.sims().m4s2,E=s.L.closest('article'),o=[];s.toDefaults();[0,1].forEach(k=>{s.kSeg.children[k].click();const h=new Set(),p=new Set();for(let i=1;i<=4;i++){s.Rdyn.querySelector('.stpb.big').click();const w=s.playing;for(let j=0;j<900&&s.playing;j++)s.step(.02);h.add(E.offsetHeight);p.add(s.cv.toDataURL());o.push([s.stp,w,s.Rdyn.querySelectorAll('.stpx.on').length,s.bPlay.textContent]);}o.push(h.size,p.size);});s.toDefaults();return o.concat(s.kind,s.v.i,s.stp);}""")
         e['koma'] = J("(()=>{const s=TEST.sims().m4s1,o=[];s.toDefaults();for(let i=0;i<9;i++){s.bKoma.click();o.push(+s.t.toFixed(3));}s.toDefaults();return o;})()"); r['m34'] = e
-        # ②-2 の全画面、①-4 のカモのドラッグ、③ はスタート前は静かな水面、⑤ の音
+        # ②-2 の全画面、①-5 のカモのドラッグ、③ はスタート前は静かな水面、⑤ の音
         J("(()=>{activateMode('mode2');const s=TEST.sims().m2s2;s.bFull.scrollIntoView({block:'center'});s.bFull.id='fullTest';})()"); g.wait_for_timeout(200); g.click('#fullTest'); g.wait_for_timeout(500)
         e = {'full': J("(()=>{const s=TEST.sims().m2s2,r=s.L.getBoundingClientRect();return [!!document.querySelector('.fullon'),(()=>{const R=s.R.closest('.sR').getBoundingClientRect(),h=s.L.closest('.sec');return Math.abs(r.width+R.width-innerWidth)<20&&R.left>=r.right-1&&R.height>=innerHeight-2&&h.scrollHeight<=innerHeight+4;})(),s.L.parentElement.scrollHeight<=innerHeight+4,s.W>700&&s.Rdyn.offsetHeight>100&&s.pcv.offsetHeight>50,getComputedStyle(s.bFull).color!==getComputedStyle(s.bFull).backgroundColor];})()")}
         g.keyboard.press('Escape'); J("document.fullscreenElement&&document.exitFullscreen()"); g.wait_for_timeout(400); e['full'].append(J("!document.querySelector('.fullon')"))
-        J("location.hash='#1-4'"); g.wait_for_timeout(400); q = J("(()=>{const s=TEST.sims().m1s3,c=s.cv.getBoundingClientRect();return [c.left+s._dk.x,c.top+s._dk.y,s.cam.az,s.dk];})()"); g.mouse.move(q[0], q[1]); g.mouse.down(); g.mouse.move(q[0] - 80, q[1] + 10, steps=6); g.mouse.up()
+        J("location.hash='#1-5'"); g.wait_for_timeout(400); q = J("(()=>{const s=TEST.sims().m1s3,c=s.cv.getBoundingClientRect();return [c.left+s._dk.x,c.top+s._dk.y,s.cam.az,s.dk];})()"); g.mouse.move(q[0], q[1]); g.mouse.down(); g.mouse.move(q[0] - 80, q[1] + 10, steps=6); g.mouse.up()
         e['duck'] = J("a=>{const s=TEST.sims().m1s3,o=[s.dk!==a[3],s.cam.az===a[2]];s.toDefaults();return o.concat(s.dk===a[3]);}", q)
         e['run'] = J("()=>{activateMode('mode3');const o=[];['m3s1','m3s2','m3s3'].forEach(k=>{const s=TEST.sims()[k],cv=Array.isArray(s.pcv)?s.pcv[3]:s.cv;s.toDefaults();const n=()=>{const d=cv.getContext('2d').getImageData(0,Math.round(cv.height*.4),cv.width,1).data,h=new Set();for(let i=0;i<d.length;i+=4)h.add(d[i]+','+d[i+1]);return h.size;},a=n();s.setT(1.2);o.push([a,n()]);s.toDefaults();});return o;}")
         # ③-1：4 つの図。点 P は 2 次元の図でつかんで動かし、グラフはその図のほうに切りかわる。1 次元を表示・2 次元にもどす・3 次元のドラッグ
@@ -232,7 +232,7 @@ def width(page, w):
         if True:
             g = page(w); g.goto(PAGE); g.wait_for_timeout(700)
             o = [g.evaluate('document.documentElement.scrollWidth<=innerWidth'), g.evaluate(OVER)]
-            for f in range(2):      # ①-5：式の 2 つの形・いちばん長い数で、はみ出しなし。答えを出した状態でも
+            for f in range(2):      # ①-6：式の 2 つの形・いちばん長い数で、はみ出しなし。答えを出した状態でも
                 g.evaluate("f=>{const s=TEST.sims().m1s4;activateMode('mode1');document.querySelectorAll('#m1s4 .eqform .seg button')[f].click();s.q.T=2;s.q.lam=f?3.2:1.6;m1s4New(s);s.pred={dir:1,T:2,lam:1.6};s.togglePlay();s.togglePlay();}", f)
                 o += [g.evaluate('document.documentElement.scrollWidth<=innerWidth'), g.evaluate(OVER)]
             o.append(g.evaluate("(()=>{const t=[...document.querySelectorAll('#tabs .tab')];return t.every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1;})})()"))
@@ -256,6 +256,6 @@ if __name__ == '__main__':
     print(json.dumps(a, ensure_ascii=False, indent=1))
     same = json.dumps(a, sort_keys=True) == json.dumps(c, sort_keys=True)
     V = a['v15']; ok15 = all(V['t31'][2:]) and V['far'][1] and V['far'][3] and V['r33'] == [True, False, True, True, True, True] and V['ph'][:5] == ['trueπ ずれる', 'false変わらない', 'trueπ ずれる弱めあうfalse', 'false変わらないその間false', 'false変わらない強めあうtrue'] and V['ph'][8] and V['crest'] == [1, 1, 1] and V['st'] == [3, True, 8, True, 4, True, True, True]
-    ok = same and ok15 and a['check']['all_ok'] and not a['errors'] and not a['external'] and all(a['footer']) and not a['cam_all'] and a['flat'][0] and a['flat'][2] and all(a['top']) and all(x['h'] == 1 and all(x['bub']) and x['stp'] == 0 for x in a['steps']) and a['desc0'] and all(a['ph0']) and all(a['ph3']) and not a['m2']['cam'] and a['m2']['P0'][0] and abs(a['ratio'] - 0.5) < 0.002 and a['m2']['solid'] and a['s2'][:2] == [False, 0.7] and all(x[5] == 0.7 and x[9] == 0.7 and x[7] and x[8] and x[11] and x[12] for x in a['s3']) and a['one_row'] == 1 and a['m34']['ray'] == 2 and all(x[1] == 0 for x in a['m34']['sw'].values()) and all(a['m34']['law']) and all(a['v5']['full']) and all(a['v5']['duck']) and all(a['v5']['m31']) and all(a['v5']['tr']) and all(y > x for x, y in a['v5']['run']) and all(a['v9']['one']) and a['v9']['T10'] == [4, 4] and a['v9']['two'][:3] == [[12, 10], [10, 10], [8, 10]] and a['v9']['P6'][2] == '強めあう' and all(a['v9']['m6'][:5]) and not a['v10']['order'] and [x[0].index(True) for x in a['v10']['ex6']] == [0, 1, 2] and all(sum(x[0]) == 1 and x[6] == 0 for x in a['v10']['ex6']) and a['v10']['ex6'][1][7] == 1 and a['v10']['ex6'][2][7] == 2 and all(a['v10']['vi6']) and a['v10']['ph33'] == [2, 0, True, True] and all(a['v10']['vi33']) and a['v10']['say'] == ['14 Hz だな', '7.7 Hz だな', 'まだ来ない', 'まだ来ない', '10 Hz だな', '10 Hz だな', 'まだ来ない', '4.0 Hz だな'] and all(a['v10']['d3']) and a['v10']['side'] == [True, True, 1, 0.8, 1, 0.4] and all(a['v10']['ov']) and all(a['glow1']) and all(all(x) for k, x in a['v11'].items() if k != 'cards') and a['v11']['cards'] == [] and a['v5']['snd'] == [571.4, True, True, 400, True, True, 307.7, True, True] and all(x[0] == 1 and x[1] == '▶ 最初から' and x[2] == 0 and x[3] and x[4] for x in a['play'].values()) and all(x[0] and not x[1] and all(x[2:6:2]) and not any(x[3:6:2]) and all(v is True for v in x[6:]) for x in a['widths'].values())
+    ok = same and ok15 and a['kind'] == ['neg', False, 'phi', True, True, True, 2] and a['check']['all_ok'] and not a['errors'] and not a['external'] and all(a['footer']) and not a['cam_all'] and a['flat'][0] and a['flat'][2] and all(a['top']) and all(x['h'] == 1 and all(x['bub']) and x['stp'] == 0 for x in a['steps']) and a['desc0'] and all(a['ph0']) and all(a['ph3']) and not a['m2']['cam'] and a['m2']['P0'][0] and abs(a['ratio'] - 0.5) < 0.002 and a['m2']['solid'] and a['s2'][:2] == [False, 0.7] and all(x[5] == 0.7 and x[9] == 0.7 and x[7] and x[8] and x[11] and x[12] for x in a['s3']) and a['one_row'] == 1 and a['m34']['ray'] == 2 and all(x[1] == 0 for x in a['m34']['sw'].values()) and all(a['m34']['law']) and all(a['v5']['full']) and all(a['v5']['duck']) and all(a['v5']['m31']) and all(a['v5']['tr']) and all(y > x for x, y in a['v5']['run']) and all(a['v9']['one']) and a['v9']['T10'] == [4, 4] and a['v9']['two'][:3] == [[12, 10], [10, 10], [8, 10]] and a['v9']['P6'][2] == '強めあう' and all(a['v9']['m6'][:5]) and not a['v10']['order'] and [x[0].index(True) for x in a['v10']['ex6']] == [0, 1, 2] and all(sum(x[0]) == 1 and x[6] == 0 for x in a['v10']['ex6']) and a['v10']['ex6'][1][7] == 1 and a['v10']['ex6'][2][7] == 2 and all(a['v10']['vi6']) and a['v10']['ph33'] == [2, 0, True, True] and all(a['v10']['vi33']) and a['v10']['say'] == ['14 Hz だな', '7.7 Hz だな', 'まだ来ない', 'まだ来ない', '10 Hz だな', '10 Hz だな', 'まだ来ない', '4.0 Hz だな'] and all(a['v10']['d3']) and a['v10']['side'] == [True, True, 1, 0.8, 1, 0.4] and all(a['v10']['ov']) and all(a['glow1']) and all(all(x) for k, x in a['v11'].items() if k != 'cards') and a['v11']['cards'] == [] and a['v5']['snd'] == [571.4, True, True, 400, True, True, 307.7, True, True] and all(x[0] == 1 and x[1] == '▶ 最初から' and x[2] == 0 and x[3] and x[4] for x in a['play'].values()) and all(x[0] and not x[1] and all(x[2:6:2]) and not any(x[3:6:2]) and all(v is True for v in x[6:]) for x in a['widths'].values())
     if not same: print('2 回でちがう所:', [(k, a[k], c.get(k)) if k != 'play' else [(n, v, c['play'][n]) for n, v in a['play'].items() if v != c['play'][n]] for k in a if json.dumps(a[k], sort_keys=True) != json.dumps(c.get(k), sort_keys=True)])
     print('2 回一致:', same, ' 判定:', 'OK' if ok else 'NG'); sys.exit(0 if ok else 1)

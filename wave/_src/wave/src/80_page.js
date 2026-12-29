@@ -5,7 +5,7 @@
    ========================================================================= */
 'use strict';
 var MODES = [
-  { id: 'mode1', name: '正弦波の式', eq: '$y=A\\sin\\left\\{2\\pi\\left(\\dfrac{t}{T}-\\dfrac{x}{\\lambda}\\right)+\\phi\\right\\}$', secs: ['m1s0', 'm1s1', 'm1s2', 'm1s3', 'm1s4'], rotSwitch: false,
+  { id: 'mode1', name: '正弦波の式', eq: '$y=A\\sin\\left\\{2\\pi\\left(\\dfrac{t}{T}-\\dfrac{x}{\\lambda}\\right)+\\phi\\right\\}$', secs: ['m1s0', 'm1s1', 'm1s2', 'm1s2p', 'm1s3', 'm1s4'], rotSwitch: false,
     en: 'The Wave Equation',
     lead: '波は、波源の振動が次々とまわりに伝わる現象である。波源が単振動をするとき、離れた点は少し<b>遅れて</b>同じ振動をする。この「遅れ」を式に入れると、位置 $x$ と時刻 $t$ の変位 $y$ を表す<b>波の式</b>ができる。式を組み立て、図と行き来し、最後は式だけから波のようすを読み取ろう。' },
   { id: 'mode2', name: '波の重なり合い（干渉）', short: '干渉', secs: ['m2s1', 'm2s2'], rotSwitch: false,
