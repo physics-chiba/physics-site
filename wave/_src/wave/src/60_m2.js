@@ -48,11 +48,14 @@ DEFS.m2s1 = {
   init: function (s) { s.sum = false; s.comp = true; s.node = false; s.beads = true; },
   onDefaults: function (s) { s.touched2 = {}; s.sync2(); },
   buttons: [m2chk('sum', 'sum', '合成波を表示', '', function (s) { if (s.sum && !s.touched2.sum) s.node = true; }), m2chk('comp', 'comp', '元の 2 つの波を表示'), m2chk('node', 'node', '腹・節を表示'), m2chk('beads', 'beads', '媒質の点を表示')],
-  tEnd: function () { return 10; },
-  tFmt: function (t) { return fmt(t, 1) + ' s'; },
+  tEnd: function () { return 9.5; },      /* 定在波がいちばん大きくゆれた所で止まる（2026-12-29 千葉さん） */
+  tFmt: function (t) { return fmt(t, 2) + ' s'; },
   height: function (s, w) { return Math.min(Math.round(4.6 * m2s1Geo(w, 300).SY + (w < 560 ? 104 : 88)), Math.max(260, window.innerHeight - 90)); },
   afterBuild: function (s) {
     viewPanel(s, [['波', [s.extra.sum, s.extra.comp]], ['目印', [s.extra.node, s.extra.beads]]]);
+    /* コマ送り：1/8 周期ずつ進める（2026-12-29 千葉さん）。最後まで行ったら、次は 0 s から */
+    s.bKoma = el('button', 'b act', 'コマ送り'); s.bKoma.type = 'button'; s.bKoma.title = '1/8 周期ずつ進める'; s.bReset.insertAdjacentElement('beforebegin', s.bKoma);
+    s.bKoma.addEventListener('click', function () { var h = 1 / M2.s1.f / 8, n = Math.floor(s.t / h + 1e-6) + 1; s.playing = false; s.setT(s.t >= s.tEnd() - 1e-9 ? 0 : Math.min(s.tEnd(), n * h)); s.syncPlayLabel(); });
     m2syncer(s, [['sum', 'sum', 1], ['comp', 'comp'], ['node', 'node'], ['beads', 'beads']]);
   },
   draw: function (s, ctx, W, H) { drawM2S1(s, ctx, W, H); },
@@ -66,7 +69,7 @@ DEFS.m2s1 = {
   }
 };
 function drawM2S1(s, ctx, W, H) {
-  var g = m2s1Geo(W, H), q = M2.s1, t = s.t, lam = q.v / q.f, nar = W < 560, top = nar ? 58 : 38, end = t >= s.tEnd() - 1e-9;      /* end：最後（10 s）で止まった所。腹・節の間隔を書く */
+  var g = m2s1Geo(W, H), q = M2.s1, t = s.t, lam = q.v / q.f, nar = W < 560, top = nar ? 58 : 38, end = t >= s.tEnd() - 1e-9;      /* end：最後（9.5 s）で止まった所。腹・節の間隔を書く */
   var SY = Math.min(g.SY, (H - top - 70) / 4), X = function (x) { return g.xs + x * g.S; }, Y = function (y) { return g.cy - y * SY; }, inv = function (u) { return (u - g.xs) / g.S; };
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
   ctx.save(); ctx.strokeStyle = '#eef0f2'; ctx.lineWidth = 1; ctx.beginPath(); var i, u;
@@ -80,10 +83,10 @@ function drawM2S1(s, ctx, W, H) {
     ctx.save(); ctx.fillStyle = 'rgba(28,143,74,.13)'; ctx.beginPath(); for (u = X(0); u <= X(q.L); u += 1.5) ctx.lineTo(u, e1(u)); for (u = X(q.L); u >= X(0); u -= 1.5) ctx.lineTo(u, e2(u)); ctx.closePath(); ctx.fill(); ctx.restore();
     plotD(ctx, e1, X(0), X(q.L), M2C.sum, 2); plotD(ctx, e2, X(0), X(q.L), M2C.sum, 2, [6, 4]);
   }
-  if (s.comp) {
+  if (s.comp) {                                            /* S₁＝太いオレンジの実線の上に、S₂＝細い青の破線。ぴったり重なっても両方の色が見える（2026-12-29 千葉さん） */
     ctx.save(); if (end) ctx.globalAlpha = 0.28;
-    plotD(ctx, function (u) { return Y(m2s1R(inv(u), t)); }, Math.max(g.x0, X(-fr)), Math.min(g.x1, X(fr)), M2C.a, 2, [7, 4]);
-    plotD(ctx, function (u) { return Y(m2s1L(inv(u), t)); }, Math.max(g.x0, X(q.L - fr)), Math.min(g.x1, X(q.L + fr)), M2C.b, 2, [7, 4]); ctx.restore();
+    plotD(ctx, function (u) { return Y(m2s1R(inv(u), t)); }, Math.max(g.x0, X(-fr)), Math.min(g.x1, X(fr)), M2C.a, 5.5);
+    plotD(ctx, function (u) { return Y(m2s1L(inv(u), t)); }, Math.max(g.x0, X(q.L - fr)), Math.min(g.x1, X(q.L + fr)), M2C.b, 2.4, [8, 6]); ctx.restore();
   }
   if (s.sum) plotD(ctx, function (u) { return Y(sum(inv(u))); }, g.x0, g.x1, M2C.sum, 3.2);
   if (s.beads) { var st = nar ? 0.5 : 0.25; for (var x = -q.ex; x <= q.L + q.ex + 1e-9; x += st) bead(ctx, X(x), Y(sum(x)), nar ? 2.6 : 3.2, '#a5764a'); }
@@ -101,7 +104,7 @@ function drawM2S1(s, ctx, W, H) {
     [[a, 1], [b, -1]].forEach(function (v) { ctx.beginPath(); ctx.moveTo(v[0], y); ctx.lineTo(v[0] + 8 * v[1], y - 4.6); ctx.lineTo(v[0] + 8 * v[1], y + 4.6); ctx.closePath(); ctx.fill(); }); ctx.restore();
     m2Pill(ctx, d[3] + '：' + d[4], (a + b) / 2, y + d[6] * 19, nar ? 11 : 13, d[5]);
   });
-  legendR(ctx, [[M2C.a, 1, 2, nar ? 'S₁ の波' : 'S₁ から出た波'], [M2C.b, 1, 2, nar ? 'S₂ の波' : 'S₂ から出た波'], [M2C.sum, 0, 3, '合成波']], g.x1 + 4, nar ? 46 : 16);
+  legendR(ctx, [[M2C.a, 0, 5.5, nar ? 'S₁ の波' : 'S₁ から出た波'], [M2C.b, 1, 2.4, nar ? 'S₂ の波' : 'S₂ から出た波'], [M2C.sum, 0, 3, '合成波']], g.x1 + 4, nar ? 46 : 16);
   label(ctx, '1 目盛り 1 m', W / 2, H - 12, { size: 10.5, color: COL.sub });
 }
 
@@ -140,12 +143,12 @@ DEFS.m2s2 = {
     { k: 'd', label: '波源の間隔', aria: '波源の間隔', min: 1, max: 6, step: 0.5, def: M2.s2.d, fmt: function (x) { return fmt(x, 1) + ' cm'; } },
     { k: 'T', label: '周期 $T$', aria: '周期', stops: [0.030, 0.040, 0.050, 0.060, 0.080], def: M2.s2.T, fmt: function (x) { return fmt(x, 3) + ' s'; } }
   ],
-  init: function (s) { s.opp = false; s.w1 = true; s.w2 = true; s.ls = false; s.lw = false; s.ps = false; s.pw = false; s.half = true; s.ov = false; s.sum = false; s.dim = 2; s.P = M2.s2.P.slice(); s.cam = { az: M2VIEW[0][1], el: M2VIEW[0][2] }; },
+  init: function (s) { s.opp = false; s.w1 = true; s.w2 = true; s.ls = false; s.lw = false; s.ps = false; s.pw = false; s.half = true; s.ov = false; s.ax = false; s.sum = false; s.dim = 2; s.P = M2.s2.P.slice(); s.cam = { az: M2VIEW[0][1], el: M2VIEW[0][2] }; },
   onDefaults: function (s) { s.touched2 = {}; s.sync2(); s.bOv.classList.add('pushme'); s.bSum.classList.add('pushme'); s.bFull.classList.add('pushme'); m2s2Sync(s); s.resize(); },
   onChanged: function () { return 'keepT'; },
   buttons: [m2chk('w1', 'w1', 'S₁ の波', 'sw1', m2s2Sync), m2chk('w2', 'w2', 'S₂ の波', 'sw2', m2s2Sync), m2chk('ls', 'ls', '強めあう線'), m2chk('lw', 'lw', '弱めあう線'), m2chk('ps', 'ps', '強めあう点 <i class="pk">●</i>'), m2chk('pw', 'pw', '弱めあう点 <i class="pk w">○</i>')],
   tEnd: function () { return M2.s2.tEnd; },      /* 4 s まで（2026-12-28 千葉さん） */
-  tFmt: function (t) { return fmt(t, 3) + ' s'; },
+  tFmt: function (t) { return fmt(t, 2) + ' s'; },
   height: function (s, w) { return m2Geo(w, s).H; },
   afterBuild: function (s) {
     var kr = el('div', 'kindrow lab'); kr.appendChild(el('span', 'seglbl', '2 つの波源の振動の仕方')); s.L.insertBefore(kr, s.L.querySelector('.ctrls')); s.oSeg = segBtns(kr, '2 つの波源の振動', [[false, '同位相'], [true, '逆位相']], function () { return s.opp; }, function (o) { s.opp = o; m2s2Sync(s); s.draw(); s.renderRight(); });
@@ -162,6 +165,8 @@ DEFS.m2s2 = {
     /* 水面の下半分（S₁S₂ より手前）は、最初は出さない。上半分と対称なので、ボタンで出す（2026-12-27 千葉さん） */
     var hb = el('div', 'halfrow'); s.bHalf = el('button', 'b halfb'); s.bHalf.type = 'button'; hb.appendChild(s.bHalf); s.cw.insertAdjacentElement('afterend', hb);
     s.bHalf.addEventListener('click', function () { s.half = !s.half; if (s.half) s.P[1] = Math.abs(s.P[1]); m2s2Sync(s); s.resize(); s.draw(); s.renderRight(); });
+    /* 直線 S₁S₂ の上の波形（下の y-x 図）と、上の図の黒い横軸も、最初はたたんでおく（2026-12-29 千葉さん） */
+    s.bAx = el('button', 'b halfb'); s.bAx.type = 'button'; hb.appendChild(s.bAx); s.bAx.addEventListener('click', function () { s.ax = !s.ax; m2s2Sync(s); s.resize(); s.draw(); });
     s.R.innerHTML = ''; s.Rdyn = el('div', 'rdyn'); s.R.appendChild(s.Rdyn); s.pbox = el('div', 'qcard ppbox', mathify('<p class="qt">点 P での波の重なり方（1 次元）</p>')); s.pcv = el('canvas', 'ppcv'); s.pcv.setAttribute('aria-label', '2 つの波源から点 P までの波と、点 P の振動'); s.pbox.appendChild(s.pcv); s.R.appendChild(s.pbox); s.Rlow = el('div', 'rdyn'); s.R.appendChild(s.Rlow);
     s.R.appendChild(el('div', 'm4hcredit', '本教材の画面構成・機能は、PHYSICS STUDIO（物理工房）の「水面波の干渉」を参考に作成しました。'));
     m2syncer(s, [['w1', 'w1'], ['w2', 'w2'], ['ls', 'ls', 1], ['lw', 'lw', 1], ['ps', 'ps'], ['pw', 'pw']]);
@@ -186,7 +191,7 @@ function fullBtn(s, row) {
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && s.fs) s.setFull(false); }); window.addEventListener('resize', function () { setTimeout(fit, 30); });
 }
 function m2s2Sync(s) {
-  s.oSeg.sync(); s.dSeg.sync(); s.vBox.style.display = s.dim === 3 ? '' : 'none'; if (s.bHalf) { s.bHalf.textContent = s.half ? 'S₁ S₂ が図の下部に作る波も表示する' : 'S₁ S₂ が図の下部に作る波を隠す'; } setChk(s.bOv, s.ov); setChk(s.bSum, s.sum && s.w1 && s.w2); s.bSum.disabled = !(s.w1 && s.w2); if (s.bSum.disabled) s.bSum.dataset.why = '「S₁ の波」と「S₂ の波」を両方 ON にすると、合成波を表示できる。'; else delete s.bSum.dataset.why; s.cv.style.touchAction = s.dim === 3 ? 'none' : 'pan-y';
+  s.oSeg.sync(); s.dSeg.sync(); s.vBox.style.display = s.dim === 3 ? '' : 'none'; if (s.bHalf) { s.bHalf.textContent = s.half ? 'S₁ S₂ が図の下部に作る波も表示する' : 'S₁ S₂ が図の下部に作る波を隠す'; } if (s.bAx) s.bAx.textContent = s.ax ? '直線S₁S₂上の波形を隠す' : '直線S₁S₂上の波形を表示する'; s.bSum.style.display = s.ax ? '' : 'none'; setChk(s.bOv, s.ov); setChk(s.bSum, s.sum && s.w1 && s.w2); s.bSum.disabled = !(s.w1 && s.w2); if (s.bSum.disabled) s.bSum.dataset.why = '「S₁ の波」と「S₂ の波」を両方 ON にすると、合成波を表示できる。'; else delete s.bSum.dataset.why; s.cv.style.touchAction = s.dim === 3 ? 'none' : 'pan-y';
   s.vB.forEach(function (b, i) { b.classList.toggle('on', Math.abs(s.cam.az - M2VIEW[i][1]) < 0.5 && Math.abs(s.cam.el - M2VIEW[i][2]) < 0.5); });
   s.cv.setAttribute('aria-label', s.dim === 3 ? '水面を立体で見た図' : '水面を上から見た図');
 }
@@ -195,10 +200,10 @@ function m2Has(s, k) { return k < 0 ? s.w1 || !s.w2 : s.w2 || !s.w1; }
 var M2CR = 28;                                             /* 断面図の中の、凡例と「合成波を表示」の行の高さ */
 /* 図の割りつけ：上に水面（h）、下に断面図（c）。S：1 cm の画素。2 次元と 3 次元で同じ */
 function m2Geo(W, s) {
-  var lo = window.innerHeight < 560, h = lo ? clamp(window.innerHeight - 190, 170, 260) : Math.round(clamp(W * 0.6, 264, 420)), c = (lo ? 104 : 150) + M2CR;
-  if (s.fs) { var av = Math.max(160, s.fsH - 10 - c); h = s.half ? Math.min(W * 0.62, 2 * (av - 42)) : av; }      /* 全画面：残りの高さいっぱい */
+  var lo = window.innerHeight < 560, h = lo ? clamp(window.innerHeight - 190, 170, 260) : Math.round(clamp(W * 0.6, 264, 420)), c = s.ax ? (lo ? 104 : 150) + M2CR : 0, gp = s.ax ? 10 : 0;
+  if (s.fs) { var av = Math.max(160, s.fsH - gp - c); h = s.half ? Math.min(W * 0.62, 2 * (av - 42)) : av; }      /* 全画面：残りの高さいっぱい */
   var S = Math.min(W / 13, h / 6.9), cy = h / 2, h2 = s.half ? Math.round(cy + 42) : h;      /* 下半分を出さないときも、上半分の大きさと位置は同じ */
-  return { h: h2, c: c, gap: 10, H: h2 + 10 + c, S: S, cx: W / 2, cy: cy };
+  return { h: h2, c: c, gap: gp, H: h2 + gp + c, S: S, cx: W / 2, cy: cy };
 }
 /* 水面の濃淡。距離は 1 度だけ計算して覚え、毎コマは sin・cos の重ね合わせだけにする（値は m2Y と同じ） */
 function m2Field(s, ctx, W, g, q) {
@@ -220,11 +225,11 @@ function ringIn(ctx, x, y, R, hh) {
 function m2Curve(q, D, sg, yy) { var a = D / 2, b2 = q.d * q.d / 4 - a * a; return sg * a * Math.sqrt(1 + yy * yy / b2); }
 function drawM2S2(s, ctx, W, H) {
   var g = m2Geo(W, s), q = m2q(s), t = s.t; ctx.clearRect(0, 0, W, H);
-  if (s._sy !== g.h) { s._sy = g.h; s.bSum.style.top = (g.h + g.gap + 24) + 'px'; }
+  if (s._sy !== g.h + g.gap) { s._sy = g.h + g.gap; s.bSum.style.top = (g.h + g.gap + 24) + 'px'; }
   ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, W, g.h, 12); ctx.clip();
   if (s.dim === 2) m2Top(s, ctx, W, g, q, t); else m2Solid(s, ctx, W, g, q, t);
   ctx.restore();
-  m2Cut(s, ctx, 0, g.h + g.gap, W, g.c, q);
+  if (s.ax) m2Cut(s, ctx, 0, g.h + g.gap, W, g.c, q);
 }
 /* 強めあう線（実線）・弱めあう線（破線）。put(点の並び, strong)。双曲線と、差がちょうど d のときの半直線（波源の外側） */
 function m2Lines(s, q, X, Yy, put, N) {
@@ -269,7 +274,7 @@ function m2Top(s, ctx, W, g, q, t) {
     ctx.restore();
   });
   var pj = function (p) { return { x: X(p[0]), y: Y(p[1]) }; }, tags = [];
-  m2Axis(ctx, W, g.cy, true);                               /* 下の断面図の線。下の図の横軸と同じ黒い矢印 */
+  if (s.ax) m2Axis(ctx, W, g.cy, true);                               /* 下の断面図の線。下の図の横軸と同じ黒い矢印 */
   m2Lines(s, q, W / 2 / g.S + 0.2, g.cy / g.S + 0.2, function (pts, st, D) {
     var a = pts.map(pj); polyLine(ctx, a, 'rgba(255,255,255,.8)', st ? 5 : 4, st ? null : [8, 6]); polyLine(ctx, a, st ? '#0a8f45' : '#12b76a', st ? 3 : 2.2, st ? null : [8, 6]);
     if (st && q.d - D > 1e-6) { var e = m2Curve(q, D, pts[60][0] < 0 ? -1 : 1, (g.cy - 13) / g.S); tags.push([X(e), Math.floor(D / q.lam + 1e-6)]); }
@@ -361,8 +366,8 @@ function m2Solid(s, ctx, W, g, q, t) {
     var a = (s.half ? pts.filter(function (p) { return p[1] >= 0; }) : pts).map(function (p) { return P(p[0], p[1]); }); if (a.length < 2) return; polyLine(ctx, a, 'rgba(255,255,255,.8)', 4.5); polyLine(ctx, a, st ? '#0a8f45' : '#12b76a', st ? 2.6 : 2.6, st ? null : [8, 6]);
   }, 200);
   m2Dots(s, ctx, q, t, R * 1.5, P, W, g.h);
-  var cut = []; for (var i = 0; i <= 500; i++) cut.push(P(-R + 2 * R * i / 500, 0)); polyLine(ctx, cut, 'rgba(255,255,255,.7)', 5); polyLine(ctx, cut, '#14171c', 2.6);
-  for (i = 500; i > 1 && !(cut[i].x < W - 6 && cut[i].x > 6 && cut[i].y > 6 && cut[i].y < g.h - 6); i--); ctx.fillStyle = '#14171c'; m2Head(ctx, cut[i].x, cut[i].y, Math.atan2(cut[i].y - cut[Math.max(0, i - 6)].y, cut[i].x - cut[Math.max(0, i - 6)].x));
+  if (s.ax) { var cut = []; for (var i = 0; i <= 500; i++) cut.push(P(-R + 2 * R * i / 500, 0)); polyLine(ctx, cut, 'rgba(255,255,255,.7)', 5); polyLine(ctx, cut, '#14171c', 2.6);
+  for (i = 500; i > 1 && !(cut[i].x < W - 6 && cut[i].x > 6 && cut[i].y > 6 && cut[i].y < g.h - 6); i--); ctx.fillStyle = '#14171c'; m2Head(ctx, cut[i].x, cut[i].y, Math.atan2(cut[i].y - cut[Math.max(0, i - 6)].y, cut[i].x - cut[Math.max(0, i - 6)].x)); }
   [-1, 1].forEach(function (k) { if (!m2Has(s, k)) return; var o = P(k * q.d / 2, 0); srcDot(ctx, o.x, o.y); m2Tag(ctx, 'S', k < 0 ? '1' : '2', o.x, o.y + 22, W, g.h); }); m2DragTag(ctx, W, g.h - 56);
   if (s.ov) m2Over(s, ctx, q, t, function (x, y) { return m2SolidPt(e, x, y, 0); });
   var o = P(s.P[0], s.P[1]), oo = m2SolidPt(e, s.P[0], s.P[1], 0); if (o.x > 0 && o.x < W && o.y > 0 && o.y < g.h) { if (s.ov) m2Tag(ctx, 'P', '', oo.x + (oo.x > W - 48 ? -32 : 32), oo.y, W, g.h, 1); else m2P(ctx, o.x, o.y, W, g.h); }
@@ -417,11 +422,11 @@ function m2Cut(s, ctx, X0, Y0, W, h, q) {
   var g = m2Geo(W, s), t = s.t, X = function (x) { return g.cx + x * g.S; }, inv = function (u) { return (u - g.cx) / g.S; }, my = Y0 + h / 2 + 19, A = (h / 2 - 41) / 2 + 2, w1 = s.w1 ? 1 : 0, w2 = s.w2 ? 1 : 0, sm = W < 480;
   ctx.save(); ctx.beginPath(); ctx.roundRect(X0, Y0, W, h, 12); ctx.clip(); ctx.fillStyle = '#fbfaf7'; ctx.fillRect(X0, Y0, W, h); var Yt = Y0; Y0 += M2CR; h -= M2CR; my = Y0 + h / 2 + 19; A = (h / 2 - 41) / 2 + 2;
   var both = w1 && w2, sum = both && s.sum, a = X(-q.d / 2), b = X(q.d / 2); ctx.fillStyle = 'rgba(28,143,74,.09)'; ctx.fillRect(a, Y0 + 24, b - a, h - 24);
-  m2Axis(ctx, W, my, false, '#a3abb5');                      /* 軸は灰色：黒い S₂ の波と見分けるため */
-  /* S₁ の波＝太いオレンジ、S₂ の波＝細い黒。外側で 2 つがぴったり重なっても、両方の色が見える（2026-12-28 千葉さん） */
+  m2Axis(ctx, W, my, false);                                 /* 上の図の黒い線と同じ軸（2026-12-29 千葉さん） */
+  /* S₁ の波＝太いオレンジ、S₂ の波＝細い青（黒い軸と見分ける）。外側で 2 つがぴったり重なっても、両方の色が見える（2026-12-28 千葉さん） */
   ctx.save(); if (sum) ctx.globalAlpha = 0.6;
   if (w1) plotD(ctx, function (u) { return my - A * m2Y(q, 1, 0, inv(u), 0, t); }, 4, W - 18, M2C.a, both ? 5 : 3);
-  if (w2) plotD(ctx, function (u) { return my - A * m2Y(q, 0, 1, inv(u), 0, t); }, 4, W - 18, '#14171c', both ? 1.9 : 2.6);
+  if (w2) plotD(ctx, function (u) { return my - A * m2Y(q, 0, 1, inv(u), 0, t); }, 4, W - 18, M2C.b, both ? 2.2 : 2.8);
   ctx.restore(); if (sum) plotD(ctx, function (u) { return my - A * m2Y(q, 1, 1, inv(u), 0, t); }, 4, W - 18, M2C.sum, 3.2);
   /* 上の図の「強めあう線・弱めあう線」が、この断面を横切る所（2026-12-27 千葉さん）：同じ色・同じ線で上からつなぐ。外側が全部強めあう（弱めあう）ときは、軸に太い線 */
   if (w1 && w2) [['ls', true, '#0a8f45', null], ['lw', false, '#12b76a', [8, 6]]].forEach(function (p) {
@@ -436,7 +441,7 @@ function m2Cut(s, ctx, X0, Y0, W, h, q) {
   if (sum) m2Nodes(q).forEach(function (x) { nodeDot(ctx, X(x), my); });
   if ((s.ps || s.pw) && both) { var cs = m2Cross(q, t, W / g.S, s.ps, s.pw).filter(function (p) { return Math.abs(p[1]) < 1e-4; }).map(function (p) { return { x: X(p[0]), y: my - A * m2Y(q, 1, sum ? 1 : 0, p[0], 0, t) * (sum || p[2] ? 1 : 0), s: p[2] }; }); cs.forEach(function (p) { ctx.save(); ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, TAU); ctx.fillStyle = p.s ? '#ff7a00' : '#fff'; ctx.strokeStyle = p.s ? '#fff' : '#d2261f'; ctx.lineWidth = p.s ? 1.4 : 2.4; ctx.fill(); ctx.stroke(); ctx.restore(); }); }
   [-1, 1].forEach(function (k) { if (m2Has(s, k)) srcDot(ctx, X(k * q.d / 2), my - A * m2Y(q, sum || k < 0 ? w1 : 0, sum || k > 0 ? w2 : 0, k * q.d / 2, 0, t)); });
-  var lx = sm ? 8 : 14, lg = function (n, col, w) { polyLine(ctx, [{ x: lx, y: Yt + 38 }, { x: lx + 16, y: Yt + 38 }], col, w); label(ctx, n, lx + 20, Yt + 38, { size: sm ? 10.5 : 12, bold: true, align: 'left' }); lx += sm ? 42 : 84; }; if (w1) lg(sm ? 'S₁' : 'S₁ の波', M2C.a, both ? 5 : 3); if (w2) lg(sm ? 'S₂' : 'S₂ の波', '#14171c', 2.2); if (sum && W >= 300) lg('合成波', M2C.sum, 3.2);
+  var lx = sm ? 8 : 14, lg = function (n, col, w) { polyLine(ctx, [{ x: lx, y: Yt + 38 }, { x: lx + 16, y: Yt + 38 }], col, w); label(ctx, n, lx + 20, Yt + 38, { size: sm ? 10.5 : 12, bold: true, align: 'left' }); lx += sm ? 42 : 84; }; if (w1) lg(sm ? 'S₁' : 'S₁ の波', M2C.a, both ? 5 : 3); if (w2) lg(sm ? 'S₂' : 'S₂ の波', M2C.b, 2.4); if (sum && W >= 300) lg('合成波', M2C.sum, 3.2);
   label(ctx, '図の中の線上の断面での、1 次元の波', W / 2, Yt + 14, { size: sm ? 12 : 14, bold: true });
   if (sum) {
     var o = m2Outside(q) < 1e-6; if (b - a > 100) label(ctx, sm && b - a < 120 ? '定在波' : '波源の間：定在波', (a + b) / 2, ty, { size: sz, bold: true, color: '#14653a' });

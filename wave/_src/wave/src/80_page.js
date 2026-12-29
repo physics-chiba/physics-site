@@ -13,7 +13,7 @@ var MODES = [
     lead: '2 つの波源から出た波が水面で重なると、強めあう所と弱めあう所が決まった模様をつくる。' },
   { id: 'mode3', name: '波の進み方（反射・透過・屈折）', short: '反射・屈折', secs: ['m3s1', 'm3sB', 'm3s2', 'm3s3'], rotSwitch: false,
     en: 'Reflection and Refraction',
-    lead: '平面に広がる波が、波の速さが変わる境界（壁や深さが違う場所など）に当たったときの進み方を学ぼう。<strong class="kw3">反射・透過・屈折</strong>の 3 つの現象が起こる。' },
+    lead: '平面に広がる波が、波の速さが変わる境界（壁や深さが違う場所など）に当たったときの進み方を学ぼう。<strong class="kw3">3 つの現象（反射・透過or屈折）</strong>が起こる。' },
   { id: 'mode4', name: 'ホイヘンスの原理と回折', short: 'ホイヘンス・回折', secs: ['m4s1', 'm4s2', 'm4s3', 'm4s4'], rotSwitch: false,
     en: 'Huygens’ Principle',
     lead: '波面の各点から出る素元波を使って、波の進み方・反射・屈折・回折をひとつながりに説明する。' },

@@ -1,7 +1,7 @@
 /* ===== 52_m1s23.js ===== */
 /* =========================================================================
    ①-3 正弦波の式 ※負の向きに進む波（id：m1s2）／①-4 正弦波の式 ※原点が初期位相のある振動の場合（id：m1s2p）。図・段は 50_m1.js の m1DeriveDef と共通
-   ①-5 y-xグラフとy-tグラフをまとめて表示 〜カモの運動〜（id：m1s3）
+   ①-5 y-xグラフとy-tグラフをまとめて表示 〜カモの振動〜（id：m1s3）
    ========================================================================= */
 'use strict';
 /* ---------- ①-3・①-4 ---------- */
@@ -12,17 +12,17 @@ DEFS.m1s2 = m1DeriveDef({
   desc: '<a class="xlink" href="#1-2">①-2</a> とは逆に、波が点 P から原点に向かって進む。$t=0$ に、波が初めて点 P に届く。<span class="todo">スタートを押して、原点が点 P よりどれだけ遅れて動き始めるか見よう。点 P はドラッグで動かせる。</span>',
   gTitle: '原点と点 P の $y$-$t$ 図',
   vars: M1NEGV,
-  init: function (s) { s.kind = 'neg'; s.stp = 0; s.ref = null; },
-  after: function (s) { m1Pair(s, 'm1s2'); }
+  init: function (s) { s.kind = 'neg'; s.stp = 0; s.ref = null; }
 });
 DEFS.m1s2p = m1DeriveDef({
   id: 'm1s2p', num: 4,
   title: '正弦波の式　※原点が初期位相のある振動の場合', short: '正弦波の式 ※原点が初期位相のある振動の場合',
-  desc: '原点が、$t=0$ のときに位相 $\\phi$ から振動しているときの波の式も、<a class="xlink" href="#1-2">①-2</a> と同じ考え方で組み立てられる。<span class="todo">初期位相 $\\phi$ を変えて、波形と式がどう変わるか見よう。</span>',
+  desc: '原点が、$t=0$ のときに位相 $\\phi$ から振動を始めるときの波の式も、<a class="xlink" href="#1-2">①-2</a> と同じ考え方で組み立てられる。<span class="todo">初期位相 $\\phi$ を変えて、波形と式がどう変わるか見よう。</span>',
   gTitle: '原点と点 P の $y$-$t$ 図',
   vars: M1VARS.concat([{ k: 'ph', label: '初期位相 $\\phi$', aria: '初期位相', stops: M1PH.map(function (p) { return p[0] * Math.PI; }), def: Math.PI / 2, fmt: function (x) { return '$' + M1PH.filter(function (p) { return Math.abs(p[0] * Math.PI - x) < 1e-9; })[0][1] + '$'; } }]),
   init: function (s) { s.kind = 'phi'; s.stp = 0; s.ref = null; },
-  after: function (s) { m1Pair(s, 'm1s2p'); }
+  onDefaults: function (s) { s.sl.ph.row.classList.add('pushrow'); },
+  after: function (s) { s.sl.ph.row.classList.add('pushrow'); }      /* 大事なスライダーなので、触るまで光らせる（2026-12-29 千葉さん） */
 });
 
 /* ---------- ①-5 ---------- */
@@ -30,7 +30,7 @@ var M1S3 = { X: 4.0, TT: 1.5, duck: 3.0 };                       /* x：0〜4.0 
 function m1s3Y(x, t) { var q = M1.s3; return WV.y(q.A, q.T, q.lam, x, t); }
 DEFS.m1s3 = {
   id: 'm1s3', mode: 'mode1', num: 5,
-  title: 'y-xグラフとy-tグラフをまとめて表示　〜カモの運動〜', short: 'y-xグラフとy-tグラフをまとめて表示 〜カモの運動〜',
+  title: 'y-xグラフとy-tグラフをまとめて表示　〜カモの振動〜', short: 'y-xグラフとy-tグラフをまとめて表示 〜カモの振動〜',
   desc: '変位 $y$ は、位置 $x$ と時刻 $t$ の両方で決まる。全部まとめて描くと、波打つ 1 枚の曲面になる。<span class="todo">曲面をドラッグで回し、茶色の線が $y$-$x$ 図、緑の線が $y$-$t$ 図と同じ形か見よう。</span>',
   strobe: false, baseRate: 0.15,
   vars: [{ k: 'xc', label: '注目する点の $x$ 座標', aria: '注目する点の x 座標', min: 0, max: M1S3.X, step: 0.1, def: M1.s3.xc, fmt: function (x) { return fmt(x, 1) + ' m'; } }],
@@ -55,26 +55,18 @@ DEFS.m1s3 = {
       host: gh, key: 'yx3', title: '時刻 $t$ の $y$-$x$ 図（波形）', xKey: 'm1s3-x', xsym: 'x', xunit: 'm', ysym: 'y', yunit: 'm', noReset: true, lockY: true,
       xDef: function () { return { lo: 0, hi: M1S3.X }; }, yDef: function () { return { lo: -0.2, hi: 0.2 }; }, H: function () { return 160; },
       series: function () { return [{ color: WCOL.wave, width: 2.8, f: function (x) { return m1s3Y(x, s.t); } }]; },
-      now: function () { return s.v.xc; }, front: function (ctx, g) { m1s3Pts(s).x.forEach(function (p) { glowDot(ctx, g.X(p.x), g.Y(m1s3Y(p.x, s.t)), p.opp); }); duck(ctx, g.X(s.dk), g.Y(m1s3Y(s.dk, s.t)), 0.62); srcDot(ctx, g.X(s.v.xc), g.Y(m1s3Y(s.v.xc, s.t))); }
+      now: function () { return s.v.xc; }, front: function (ctx, g) { m1s3Pts(s).x.forEach(function (p) { glowDot(ctx, g.X(p.x), g.Y(m1s3Y(p.x, s.t)), p.opp); }); m1s3Hit(s, ctx, g.X(s.dk), g.Y(m1s3Y(s.dk, s.t)), 0.62); duck(ctx, g.X(s.dk), g.Y(m1s3Y(s.dk, s.t)), 0.62); srcDot(ctx, g.X(s.v.xc), g.Y(m1s3Y(s.v.xc, s.t))); }
     });
     s.wgt = new WGraph({
       host: gh, key: 'yt3', title: '注目する点の位置 $x$ の $y$-$t$ 図（振動の様子）', xKey: 'm1s3-t', xsym: 't', xunit: 's', ysym: 'y', yunit: 'm', noReset: true, lockY: true,
       xDef: function () { return { lo: 0, hi: M1S3.TT }; }, yDef: function () { return { lo: -0.2, hi: 0.2 }; }, H: function () { return 160; },
       series: function () { return [{ color: '#1c8f4a', width: 2.8, f: function (t) { return m1s3Y(s.v.xc, t); } }]; },
-      now: function () { return s.t; }, front: function (ctx, g) { m1s3Pts(s).t.forEach(function (p) { glowDot(ctx, g.X(p.t), g.Y(m1s3Y(s.v.xc, p.t)), p.opp); }); srcDot(ctx, g.X(s.t), g.Y(m1s3Y(s.v.xc, s.t))); }
+      now: function () { return s.t; }, front: function (ctx, g) { m1s3Pts(s).t.forEach(function (p) { glowDot(ctx, g.X(p.t), g.Y(m1s3Y(s.v.xc, p.t)), p.opp); }); if (m1s3Same(s)) { m1s3Hit(s, ctx, g.X(s.t), g.Y(m1s3Y(s.v.xc, s.t)), 0.62); duck(ctx, g.X(s.t), g.Y(m1s3Y(s.v.xc, s.t)), 0.62); } srcDot(ctx, g.X(s.t), g.Y(m1s3Y(s.v.xc, s.t))); }
     });
     s.Rdyn = el('div', 'rdyn'); s.R.appendChild(s.Rdyn);
-    /* 図の下：原点の y-t 図（2026-12-27 千葉さん） */
-    var go = el('div', 'ghost m1org'); s.cw.insertAdjacentElement('afterend', go);
-    s.wgo = new WGraph({
-      host: go, key: 'yt3o', title: '原点（$x=0$）の $y$-$t$ 図（振動の様子）', xKey: 'm1s3-t', xsym: 't', xunit: 's', ysym: 'y', yunit: 'm', noReset: true, lockY: true,
-      xDef: function () { return { lo: 0, hi: M1S3.TT }; }, yDef: function () { return { lo: -0.2, hi: 0.2 }; }, H: function () { return 160; },
-      series: function () { var f = function (t) { return m1s3Y(0, t); }; return [{ color: WCOL.A, width: 2, alpha: 0.25, pick: false, f: f }, { color: WCOL.A, width: 2.8, x0: 0, x1: s.t, f: f }]; },
-      now: function () { return s.t; }, front: function (ctx, g) { srcDot(ctx, g.X(s.t), g.Y(m1s3Y(0, s.t))); }
-    });
     m1s3Duck(s);
   },
-  draw: function (s, ctx, W, H) { drawM1S3(s, ctx, W, H); if (s.wg) { s.wg.draw(); s.wgt.draw(); } if (s.wgo) s.wgo.draw(); },
+  draw: function (s, ctx, W, H) { drawM1S3(s, ctx, W, H); if (s.wg) { s.wg.draw(); s.wgt.draw(); } },
   right: function (s, R) {
     R.innerHTML = mathify('<div class="qcard"><p class="qt">1 つの式、2 つの図</p><div class="qeq">$$y=A\\sin2\\pi\\left(\\frac{t}{T}-\\frac{x}{\\lambda}\\right)$$</div>' +
       '<p><b style="color:#7a3b12">$t$ を決める</b>と、$x$ だけの式になる（$y$-$x$ 図）。山と山の間は波長 $\\lambda$。</p>' +
@@ -90,10 +82,13 @@ function m1s3Duck(s) {
   cv.addEventListener('pointerdown', function (ev) { if (!hit(pos(ev))) return; on = true; cv.setPointerCapture(ev.pointerId); ev.preventDefault(); ev.stopImmediatePropagation(); }, true);
   cv.addEventListener('pointermove', function (ev) {
     var p = pos(ev); if (!on) { if (hit(p)) { cv.style.cursor = 'ew-resize'; ev.stopImmediatePropagation(); } return; }
-    var a = s._dk.a, b = s._dk.b, dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy; if (L > 100) s.dk = clamp(roundTo(((p.x - a.x) * dx + (p.y - a.y) * dy) / L * M1S3.X, 0.05), 0, M1S3.X); s.draw(); ev.stopImmediatePropagation();
+    var a = s._dk.a, b = s._dk.b, dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy; if (L > 100) s.dk = clamp(roundTo(((p.x - a.x) * dx + (p.y - a.y) * dy) / L * M1S3.X, 0.05), 0, M1S3.X); if (L > 100 && Math.abs(s.dk - s.v.xc) < 0.13) s.dk = s.v.xc;      /* 注目する点に吸いつく */ s.draw(); ev.stopImmediatePropagation();
   }, true);
   var end = function (ev) { if (!on) return; on = false; ev.stopImmediatePropagation(); }; cv.addEventListener('pointerup', end, true); cv.addEventListener('pointercancel', end, true);
 }
+/* カモと注目する点が同じ所：光る輪で囲む（2026-12-29 千葉さん） */
+function m1s3Same(s) { return Math.abs(s.dk - s.v.xc) < 0.03; }
+function m1s3Hit(s, ctx, x, y, k) { if (!m1s3Same(s)) return; ctx.save(); ctx.beginPath(); ctx.arc(x, y - 8 * k, 31 * k, 0, TAU); ctx.fillStyle = 'rgba(255,210,63,.35)'; ctx.fill(); ctx.shadowColor = '#ff9a2e'; ctx.shadowBlur = 12; ctx.strokeStyle = '#ff7a00'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore(); }
 /* 黒い点（xc, t）と同位相・逆位相の点：いまの波形の上（x）と、注目する点の振動の上（t） */
 function m1s3Pts(s) {
   var q = M1.s3, o = { x: [], t: [] };
@@ -139,11 +134,12 @@ function drawM1S3(s, ctx, W, H) {
     var pp = m1s3Pts(s);
     pp.x.forEach(function (p) { var c = P(p.x, s.t, m1s3Y(p.x, s.t)); glowDot(ctx, c.x, c.y, p.opp); }); pp.t.forEach(function (p) { var c = P(s.v.xc, p.t, m1s3Y(s.v.xc, p.t)); glowDot(ctx, c.x, c.y, p.opp); });
   }
-  var dk = P(s.dk, s.t, m1s3Y(s.dk, s.t)), a0 = P(0, s.t, 0), a1 = P(M1S3.X, s.t, 0); duck(ctx, dk.x, dk.y, mob ? 0.8 : 1); s._dk = { x: dk.x, y: dk.y - 7, a: a0, b: a1 };      /* 水面に浮かぶカモ。x 軸の向きにドラッグできる（2026-12-27 千葉さん） */
+  var dk = P(s.dk, s.t, m1s3Y(s.dk, s.t)), a0 = P(0, s.t, 0), a1 = P(M1S3.X, s.t, 0); m1s3Hit(s, ctx, dk.x, dk.y, mob ? 0.8 : 1); duck(ctx, dk.x, dk.y, mob ? 0.8 : 1); s._dk = { x: dk.x, y: dk.y - 7, a: a0, b: a1 };      /* 水面に浮かぶカモ。x 軸の向きにドラッグできる（2026-12-27 千葉さん） */
   var d = P(s.v.xc, s.t, m1s3Y(s.v.xc, s.t)); srcDot(ctx, d.x, d.y);
   names.forEach(function (f) { f(); });                    /* 軸の名前は波の線の上に */
-  if (!s.playing) bubble(ctx, '注目する点', d.x, d.y + (mob ? 8 : -8), mob ? { size: 11, dx: -30, side: 'up' } : { size: 13, dx: -46 });      /* 止まっている間だけ */
-  if (!s.playing) bubble(ctx, 'カモはドラッグして動かせる', dk.x, dk.y - (mob ? 26 : 34), { size: mob ? 10.5 : 12.5, dx: mob ? -20 : 30 });
+  if (m1s3Same(s)) bubble(ctx, '注目する点にカモがいる', dk.x, dk.y - (mob ? 34 : 42), { size: mob ? 11 : 13, bg: '#fff3df', border: '#e07b18', color: '#a8560a' });
+  if (!s.playing && !m1s3Same(s)) bubble(ctx, '注目する点', d.x, d.y + (mob ? 8 : -8), mob ? { size: 11, dx: -30, side: 'up' } : { size: 13, dx: -46 });      /* 止まっている間だけ */
+  if (!s.playing && !m1s3Same(s)) bubble(ctx, 'カモはドラッグして動かせる', dk.x, dk.y - (mob ? 26 : 34), { size: mob ? 10.5 : 12.5, dx: mob ? -20 : 30 });
   /* 名前は、それぞれの長方形のすぐ近く（茶：上の辺の右はしの上、緑：下の辺の手前の角の下） */
   var hi = function (a, b) { return a.x >= b.x ? a : b; }, lo = function (a, b) { return a.y >= b.y ? a : b; }, sz = mob ? 11 : 12.5;
   var p1 = hi(P(0, s.t, A), P(M1S3.X, s.t, A)), p2 = lo(P(s.v.xc, 0, -A), P(s.v.xc, M1S3.TT, -A));

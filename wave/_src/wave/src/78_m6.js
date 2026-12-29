@@ -26,8 +26,8 @@ function m6Fig(rev) {
   var B = DEFS.m3s3, o = Object.assign({}, B); delete o.afterBuild; delete o.draw; delete o.onDefaults; delete o.credit;
   DEFS.m6s1 = m3Def(Object.assign(o, {
     id: 'm6s1', mode: 'mode6', num: 1,
-    title: '速さの違う媒質で起こること', short: '速さの違う媒質で起こること',
-    desc: '<a class="xlink" href="#3-2">③-2</a> で示したように、速さが異なる境界では <b>3 つの現象（反射・透過・屈折）</b>が起こる。<span class="todo">スタートを押して、1 つの波が反射波と屈折波に分かれる様子を見よう。「1 本の射線」で 3 つの角を比べよう。</span>',
+    title: '速さの違う媒質で起こること３つは本来「全て」起こる', short: '速さの違う媒質で起こること３つは本来「全て」起こる',
+    desc: '<a class="xlink" href="#3-2">③-2</a> で示したように、速さが異なる境界では <b>3 つの現象（反射・透過or屈折）</b>が起こる。ただし、媒質 1（遅い）→ 媒質 2（速い）の場合に入射角がある値以上だと全反射する。<span class="todo">スタートを押して、1 つの波が反射波と屈折波に分かれる様子を見よう。「1 本の射線」で 3 つの角を比べよう。</span>',
     init: function (s) { s.rev = false; s.one = false; s.show = 'n'; s.dots = false; s.ref = M6.R; s.n3 = 'θ3'; s.w1 = s.w2 = s.w3 = true; s.gk = 't'; s.x0 = 0; },
     extra: function (s, r) {
       s.b1 = m3Chk(r, s, 'w1', '入射波'); s.b2 = m3Chk(r, s, 'w2', '反射波'); s.b3 = m3Chk(r, s, 'w3', '屈折波');
@@ -47,7 +47,7 @@ function m6Fig(rev) {
       var q = m33q(s), i = Math.round(s.v.i), n = s.rev ? '\\dfrac{1}{\\sqrt2}' : '\\sqrt2', r = q.r / RAD, rt = Math.abs(r - Math.round(r)) < 1e-6 ? Math.round(r) : fmt(r, 1);
       R.innerHTML = mathify('<div class="qcard"><p class="qt">反射の法則と屈折の法則</p>' + m6Fig(s.rev) + '<div class="eq2"><div class="qeq key"><span class="eqn">反射の法則</span>$$\\theta_1=\\theta_3$$</div><div class="qeq key"><span class="eqn">屈折の法則</span>$$\\frac{\\sin\\theta_1}{\\sin\\theta_2}=\\frac{v_1}{v_2}=\\frac{\\lambda_1}{\\lambda_2}=n_{12}$$</div></div>' +
         '<p>入射角 $\\theta_1$、屈折角 $\\theta_2$、反射角 $\\theta_3$ は、どれも<b>法線</b>と射線の間の角。</p>' + m3Now('<span class="nw">$n_{12}=' + n + '$</span>、<span class="nw">$\\theta_1=' + i + '\\degree$</span> → <span class="nw">$\\theta_3=' + i + '\\degree$</span>、' + (q.tot ? '<b class="jg2">屈折波は出ない（全反射）</b>' : '<span class="nw">$\\theta_2=' + rt + '\\degree$</span>' + (i === 0 ? '　（まっすぐ透過する）' : ''))) + '</div>');
-      if (s.Rlow) s.Rlow.innerHTML = mathify('<div class="qcard"><p class="qt">何が変わり、何が変わらないか</p><table class="reltab m3t"><thead><tr><th></th><th>反射波</th><th>屈折波</th></tr></thead><tbody><tr><th>速さ</th><td>変わらない</td><td><b>変わる</b></td></tr><tr><th>波長</th><td>変わらない</td><td><b>変わる</b></td></tr><tr><th>振動数</th><td>変わらない</td><td>変わらない</td></tr><tr><th>位相</th><td' + (m33q(s).tot ? '' : ' class="onc"') + '>' + (m33q(s).tot ? '（考えない）' : m33q(s).flip ? '<b>$\\pi$ ずれる</b>' : '変わらない') + '</td><td>変わらない</td></tr></tbody></table><p class="keybox">振動数 $f$ は、どちらも変わらない</p><p>反射波の位相は、「速い → 遅い」の境界で $\\pi$ ずれ、「遅い → 速い」の境界では変わらない（ひもの波や光）。水面波では逆になることもあるので、<b>入試では問題文の指示に従う</b>（<a class="xlink" href="#6-4">⑥-4</a> は「変わらない」）。</p></div>');
+      if (s.Rlow) s.Rlow.innerHTML = mathify('<div class="qcard"><p class="qt">何が変わり、何が変わらないか</p><table class="reltab m3t"><thead><tr><th></th><th>反射波</th><th>屈折波</th></tr></thead><tbody><tr><th>速さ</th><td>変わらない</td><td><b>変わる</b></td></tr><tr><th>波長</th><td>変わらない</td><td><b>変わる</b></td></tr><tr><th>振動数</th><td>変わらない</td><td>変わらない</td></tr><tr><th>位相</th><td' + (m33q(s).tot ? '' : ' class="onc"') + '>' + (m33q(s).tot ? '（考えない）' : m33q(s).flip ? '<b>$\\pi$ ずれる</b>' : '変わらない') + '</td><td>変わらない</td></tr></tbody></table><p class="keybox">振動数 $f$ は、どちらも変わらない</p><p>反射波の位相は、「速い → 遅い」の境界で $\\pi$ ずれ、「遅い → 速い」の境界では変わらない（ひもの波や光）。水面波では逆になることもあるので、<b>入試では問題文の指示に従う</b>（<a class="xlink" href="#6-4">⑥-4</a> は「変わらない」とした。）</p></div>');
     }
   }));
 })();
@@ -227,7 +227,7 @@ function rightM6(s, R) {
   R.innerHTML = mathify(h); m6StDraw(R);
 }
 /* =====================================================================
-   「超重要　物理基礎の定在波の視点」（2026-12-28 千葉さん）　⑥-2（反射波・球面波・壁）・⑥-3・⑥-4 の干渉で使う
+   「超重要　物理基礎の定在波の考えを応用する」（2026-12-28 千葉さん）　⑥-2（反射波・球面波・壁）・⑥-3・⑥-4 の干渉で使う
    波源と仮想波源を結ぶ線の上には定在波ができる。節 × から弱めあう線（節線）が出る。図は、壁・境界を y = 0、波源を y = a とする
    ===================================================================== */
 var M6ST = {
@@ -260,6 +260,6 @@ function m6St(ctx, W, H, k) {
   m6xPill(ctx, g, '○ 腹　× 節', W, H - 38, fz, '#14171c'); m6xPill(ctx, g, sm ? '赤い破線：節線' : '赤い破線：弱めあう線（節線）', W, H - 15, fz, '#a01a14');
 }
 function m6StCard(o) {
-  return '<div class="qcard stcard"><p class="qt"><span class="stk">超重要</span>物理基礎の定在波の視点</p><p>波源 ' + o.src + ' と仮想波源 ' + o.im + ' を結ぶ線の上では、<b>逆向きに進む 2 つの波</b>が重なる。だから、この線の上には<b>定在波</b>ができる。</p><canvas class="stcv" data-st="' + o.k + '" role="img" aria-label="' + o.src + ' と ' + o.im + ' を結ぶ線の上の定在波と、節から出る弱めあう線"></canvas><ul class="refl"><li>' + o.wall + 'では位相が変わらないので、' + o.wall + 'は<b>腹</b>（自由端）</li><li>腹と腹、節と節の間隔は <b>$\\dfrac{\\lambda}{2}$</b>。となりあう腹と節の間隔は <b>$\\dfrac{\\lambda}{4}$</b></li><li><b>節を通って、弱めあう線（節線）</b>が 1 本ずつ出る。腹を通る線は、強めあう線</li></ul><p class="keybox">弱めあう線の本数は、' + o.src + ' と' + o.wall + 'の間の節の数</p>' + o.note + basicLink('2-1', '②-1') + '</div>';
+  return '<div class="qcard stcard"><p class="qt"><span class="stk">超重要</span>物理基礎の定在波の考えを応用する</p><p>波源 ' + o.src + ' と仮想波源 ' + o.im + ' を結ぶ線の上では、<b>逆向きに進む 2 つの波</b>が重なる。だから、この線の上には<b>定在波</b>ができる。</p><canvas class="stcv" data-st="' + o.k + '" role="img" aria-label="' + o.src + ' と ' + o.im + ' を結ぶ線の上の定在波と、節から出る弱めあう線"></canvas><ul class="refl"><li>' + o.wall + 'では位相が変わらないので、' + o.wall + 'は<b>腹</b>（自由端）</li><li>腹と腹、節と節の間隔は <b>$\\dfrac{\\lambda}{2}$</b>。となりあう腹と節の間隔は <b>$\\dfrac{\\lambda}{4}$</b></li><li><b>節を通って、弱めあう線（節線）</b>が 1 本ずつ出る。腹を通る線は、強めあう線</li></ul><p class="keybox">弱めあう線の本数は、' + o.src + ' と' + o.wall + 'の間の節の数</p>' + o.note + basicLink('2-1', '②-1') + '</div>';
 }
 function m6StDraw(R) { R.querySelectorAll('canvas[data-st]').forEach(function (cv) { var W = Math.max(200, Math.floor(cv.clientWidth || cv.parentNode.clientWidth - 32)), H = Math.round(W * M6ST[cv.dataset.st].r); cv.style.height = H + 'px'; m6St(prep(cv, W, H), W, H, cv.dataset.st); }); }

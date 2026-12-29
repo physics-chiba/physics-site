@@ -17,14 +17,16 @@ function check() {
   }
   out.negphi = +en.toExponential(1); out.negphi_ok = en < 1e-12;
   /* step②・step③：止める時刻 ts の点 P の変位と、x/v ちがう時刻 te の原点の変位が、どちらも最大値の 7 割。時刻は 0〜2.0 s の中 */
-  var es = 0, tb = 0; ['pos', 'neg', 'phi'].forEach(function (kd) { M1PH.forEach(function (p) { for (var k = kd === 'neg' ? 10 : 0; k <= 60; k += kd === 'neg' ? 10 : 1) {
+  var es = 0, tb = 0; ['pos', 'neg', 'phi'].forEach(function (kd) { M1PH.forEach(function (p) { for (var k = kd === 'neg' ? 20 : 0; k <= 60; k += kd === 'neg' ? 20 : 1) {
     var s = { kind: kd, v: { x: k / 10, ph: p[0] * Math.PI } }, ts = m1Ts(s), te = m1RefTe(s, ts); es = Math.max(es, Math.abs(m1s1Y(s, k / 10, ts) - 0.14), Math.abs(m1s1Y(s, 0, te) - 0.14)); if (ts < 0 || te < 0 || ts >= 2 || te >= 2) tb++;
   } }); });
   out.step3 = [+es.toExponential(1), tb]; out.step3_ok = es < 1e-9 && !tb;
   /* ①-3：t = 0 に点 P に届き、x/v 後に原点に届く。先頭でとぎれない。点 P の変位は、x/v 後の原点の変位と同じ。届いた後は、画面の式と同じ */
-  var ng = 0, ok3 = true; for (var xp = 1; xp <= 6; xp++) { var sn = { kind: 'neg', v: { x: xp } }, dl = xp / 4;
-    ok3 = ok3 && m1s1Y(sn, xp, 0) === 0 && m1s1Y(sn, 0, dl - 0.001) === 0 && m1s1Y(sn, xp, 0.05) !== 0 && m1s1Y(sn, 0, dl + 0.05) !== 0;
+  var ng = 0, ok3 = true; for (var xp = 2; xp <= 6; xp += 2) { var sn = { kind: 'neg', v: { x: xp } }, dl = xp / 4;
+    ok3 = ok3 && m1s1Y(sn, xp, 0) === 0 && m1s1Y(sn, 0, dl - 0.001) === 0 && m1s1Y(sn, xp, 0.05) > 0 && m1s1Y(sn, 0, dl + 0.05) > 0;
     for (t = 0.003; t < 2; t += 0.0137) { ng = Math.max(ng, Math.abs(m1s1Y(sn, xp, t) - m1s1Y(sn, 0, t + dl)), Math.abs(m1s1Y(sn, xp, t) - 0.2 * Math.sin(2 * Math.PI * (t / 0.5 + xp / 2)))); ok3 = ok3 && Math.abs(m1s1Y(sn, xp - 4 * t + 1e-7, t)) < 1e-5; } }
+  /* ①-4：t = 0 は原点だけが位相 φ の変位で、ほかはまだ 0。点 P は x/v までは 0、そのあと原点より x/v 遅れて同じ振動 */
+  M1PH.forEach(function (p) { var sp = { kind: 'phi', v: { x: 3, ph: p[0] * Math.PI } }; ok3 = ok3 && near(m1s1Y(sp, 0, 0), 0.2 * Math.sin(p[0] * Math.PI)) && m1s1Y(sp, 0.1, 0) === 0 && m1s1Y(sp, 3, 0.749) === 0; for (t = 0.753; t < 2; t += 0.0137) ng = Math.max(ng, Math.abs(m1s1Y(sp, 3, t) - m1s1Y(sp, 0, t - 0.75)), Math.abs(m1s1Y(sp, 3, t) - 0.2 * Math.sin(2 * Math.PI * (t / 0.5 - 1.5) + p[0] * Math.PI))); });
   out.m1s2_front = [+ng.toExponential(1), ok3]; out.negphi_ok = out.negphi_ok && ng < 1e-9 && ok3;
   /* 波が届く前は 0（t < x/v） */
   out.m1s1_front = WV.yFrom0(0.2, 0.5, 4, 3.0, 0.7499) === 0 && WV.yFrom0(0.2, 0.5, 4, 3.0, 0.80) !== 0;
@@ -98,10 +100,12 @@ function check() {
   out.m4s3_ok = out.m4s3[0] < 0.12 && fr < 0.02 && out.m4s3[2] && Math.abs(out.m4s3[3] - Math.SQRT2) < 0.03 && Math.hypot(bb[0] + gg[0] - 1, bb[1] + gg[1]) < 1e-9;
   /* ④-4：屈折した列の角は 30°、間は λ₁/√2。反射した列は来たときと同じ角 */
   var dg = function (k, j0, j1, tau) { var a = m44Pos(k, j0, tau), b = m44Pos(k, j1, tau); return Math.abs(Math.atan2(b.y - a.y, b.x - a.x)) / RAD; }, g1 = m44Pos('f', 2, 9), g2 = m44Pos('f', 2, 9 - M44.T);
-  out.m4s4 = [+dg('f', 0, 4, 1).toFixed(6), +dg('f', 0, 4, 11).toFixed(6), +dg('r', 0, 3, 1).toFixed(6), +dg('r', 0, 3, 11).toFixed(6), +(Math.hypot(g1.x - g2.x, g1.y - g2.y) / M44.v1 / M44.T).toFixed(6)];
+  out.m4s4 = [+dg('f', 0, 6, 1).toFixed(6), +dg('f', 0, 6, 11).toFixed(6), +dg('r', 0, 3, 1).toFixed(6), +dg('r', 0, 3, 11).toFixed(6), +(Math.hypot(g1.x - g2.x, g1.y - g2.y) / M44.v1 / M44.T).toFixed(6)];
   out.m4s4_ok = JSON.stringify(out.m4s4) === JSON.stringify([45, 30, 40, 40, +Math.SQRT1_2.toFixed(6)]);
   /* ⑤：山の間隔は前 (V−vS)/f・後ろ (V+vS)/f、山の円の上は変位 1、衝撃波の線は円の接線で sin θ = V/vS、観測者の数えた山 = f′ */
   var e5 = 0; [0, 2, 6, 12, 18].forEach(function (v) { var c = m5Crests(1, -6.5, v, 99), L = m5Lam(v); e5 = Math.max(e5, Math.abs(c[1].x + c[1].r - c[2].x - c[2].r + 0) - 0 > 0 ? Math.abs(Math.abs(c[1].x + c[1].r - c[2].x - c[2].r) - L.f) : 0, Math.abs(Math.abs(c[1].x - c[1].r - c[2].x + c[2].r) - L.b)); [0.3, 1.2, 2.5].forEach(function (a) { e5 = Math.max(e5, Math.abs(m5U(c[3].x + c[3].r * Math.cos(a), c[3].r * Math.sin(a), 1, -6.5, v, false) - 1)); }); });
+  /* ⑤-1：初めの 0.4 s は止まったまま波を出す。波が出た時刻 t′ を二分法で求めた値と同じ */
+  [2, 6, 12, 18].forEach(function (v) { [0.3, 0.6, 1.1].forEach(function (t) { [[9, 0], [-9, 0], [3, 4], [-5, -3.5]].forEach(function (p) { var f = function (e) { return Math.hypot(p[0] + 6.5 - v * Math.max(0, e - 0.4), p[1]) - M5.V * (t - e); }, a = -5, b = t, m; for (var i = 0; i < 80; i++) { m = (a + b) / 2; if (f(m) > 0) b = m; else a = m; } e5 = Math.max(e5, Math.abs(m5U(p[0], p[1], t, -6.5, v, false, 0.4) - (a < 0 ? 0 : Math.sin(TAU * M5.f * a)))); }); }); });
   [24, 30].forEach(function (v) { var th = Math.asin(M5.V / v); m5Crests(0.5, -6.5, v, 99).forEach(function (c) { e5 = Math.max(e5, Math.abs((-6.5 + v * 0.5 - c.x) * Math.sin(th) - c.r)); }); });
   var n5 = [[0, 0], [-4, 0], [4, 0], [-8, 0], [0, 4], [-4, 4]].map(function (p) { var q = m52q({ v: { vO: p[0], vS: p[1] } }); return [m52N(q, 1), +q.f.toFixed(3)]; }); n5.forEach(function (p) { if (Math.abs(p[0] - p[1]) > 1) e5 = 9; });
   out.m5 = [+e5.toExponential(1), n5]; out.m5_ok = e5 < 1e-6 && n5[0][0] === 10 && n5[1][0] === 12;

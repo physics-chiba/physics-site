@@ -5,7 +5,7 @@
    ========================================================================= */
 'use strict';
 var M4 = {
-  s1: { r0: 1.0, d: 1.0, n: 4, x0: 1.0, R: 5.35 },         /* r0：最初の波面の半径、d：1 回に進む距離（0.050 s ぶん）、n：くり返す回数、x0：最初の直線の波面の、波源からの距離（波源はまん中。波は左右の両方へ進む。2026-12-27 千葉さん） */
+  s1: { r0: 0, d: 1.0, n: 5, x0: 0, R: 5.35 },         /* r0・x0：最初の波面の、波源からの距離（0：t = 0 に、波源そのものから素元波が出る。2026-12-29 千葉さん）、d：1 回に進む距離（0.050 s ぶん）、n：くり返す回数（波源はまん中。波は左右の両方へ進む。2026-12-27 千葉さん） */
   s2: { AD: 6.0, n: Math.SQRT2, tEnd: 0.30 },               /* AD〔cm〕。v₁ = 20、v₂ = 20/√2 cm/s。BD = AD sin i を tEnd の間に描く（時刻は sin i に比例） */
   s3: { gam: 0.75 }                                      /* gam：色の濃さの指数（下の m43Ref と合わせて、色だけに使う） */
 };
@@ -41,24 +41,24 @@ DEFS.m4s1 = {
 };
 function m41Sync(s) { if (s.nSeg) s.nSeg.sync(); setChk(s.extra.env, s.env); }
 /* 素元波の中心（波面の上の点）[x, y, 進む向き]。kind 0：円、1：直線（右と左） */
-function m41Pts(kind, r, many) { var o = [], i, n; if (!kind) { n = many ? 48 : 20; for (i = 0; i < n; i++) o.push([r * Math.cos(i / n * TAU), r * Math.sin(i / n * TAU), i / n * TAU]); } else { n = many ? 25 : 11; for (i = 0; i < n; i++) { var y = (i / (n - 1) * 2 - 1) * M4.s1.R * 0.94; o.push([r, y, 0], [-r, y, Math.PI]); } } return o; }
+function m41Pts(kind, r, many) { var o = [], i, n; if (!kind) { if (r < 1e-9) return [[0, 0, 0]];      /* t = 0：点の波源そのもの */ n = many ? 48 : 20; for (i = 0; i < n; i++) o.push([r * Math.cos(i / n * TAU), r * Math.sin(i / n * TAU), i / n * TAU]); } else { n = many ? 25 : 11; for (i = 0; i < n; i++) { var y = (i / (n - 1) * 2 - 1) * M4.s1.R; o.push([r, y, 0], [-r, y, Math.PI]); } } return o; }
 function drawM41(s, kind) {
   var q = M4.s1, w = Math.max(130, Math.floor(s.pcv[kind].parentNode.clientWidth)), h = Math.min(w, window.innerHeight < 560 ? 280 : 460), ctx = prep(s.pcv[kind], w, h), S = Math.min(w, h) / 2 / q.R, cx = w / 2, cy = h / 2, a = m41St(s.t), sm = w < 240, i;
   ctx.fillStyle = M4C.bg; ctx.fillRect(0, 0, w, h);
-  var front = function (r, col, lw, dash) { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = lw; if (dash) ctx.setLineDash(dash); ctx.beginPath(); if (kind) [1, -1].forEach(function (d) { ctx.moveTo(cx + d * r * S, h * 0.03); ctx.lineTo(cx + d * r * S, h * 0.97); }); else ctx.arc(cx, cy, r * S, 0, TAU); ctx.stroke(); ctx.restore(); }, R0 = kind ? q.x0 : q.r0;
+  var front = function (r, col, lw, dash) { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = lw; if (dash) ctx.setLineDash(dash); ctx.beginPath(); if (kind) [1, -1].forEach(function (d) { ctx.moveTo(cx + d * r * S, 0); ctx.lineTo(cx + d * r * S, h); }); else ctx.arc(cx, cy, r * S, 0, TAU); ctx.stroke(); ctx.restore(); }, R0 = kind ? q.x0 : q.r0;
   for (i = 0; i < a.k; i++) front(R0 + i * q.d, 'rgba(255,255,255,.35)', 1.4);
   if (s.t >= s.tEnd() - 1e-9) { front(R0 + a.k * q.d, 'rgba(255,255,255,.35)', 1.4); } else front(R0 + a.k * q.d, M4C.front, 2);
   var pts = m41Pts(kind, R0 + a.k * q.d, s.many);
   if (a.u > 0.01) pts.forEach(function (p) {               /* 素元波：進む側だけ描く（内側・うしろ向きは描かない。2026-12-27 千葉さん） */
-    var x = cx + p[0] * S, y = cy - p[1] * S; ctx.strokeStyle = M4C.wl; ctx.lineWidth = 1.1; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(x, y, a.u * S, -p[2] - Math.PI / 2, -p[2] + Math.PI / 2); ctx.stroke(); ctx.globalAlpha = 1;
+    var x = cx + p[0] * S, y = cy - p[1] * S; ctx.strokeStyle = M4C.wl; ctx.lineWidth = 1.1; ctx.globalAlpha = 0.9; ctx.beginPath(); if (!kind && !a.k) ctx.arc(x, y, a.u * S, 0, TAU); else ctx.arc(x, y, a.u * S, -p[2] - Math.PI / 2, -p[2] + Math.PI / 2); ctx.stroke(); ctx.globalAlpha = 1;
   });
   if (s.env && a.u > 0.05) front(R0 + a.k * q.d + a.u, M4C.front, a.u > q.d - 1e-6 ? 4 : 2.6);
-  pts.forEach(function (p) { ctx.fillStyle = M4C.pt; ctx.beginPath(); ctx.arc(cx + p[0] * S, cy - p[1] * S, sm ? 2.2 : 3.4, 0, TAU); ctx.fill(); });
-  if (!kind) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 4, 0, TAU); ctx.fill(); m2Pill(ctx, '波源', cx, cy + (sm ? 15 : 18), sm ? 10 : 12.5, '#14171c'); }
-  else { var bt = { x: cx, y: h * 0.09 }, bb = { x: cx, y: h * 0.91 }; polyLine(ctx, [bt, bb], '#fff', sm ? 7 : 10); polyLine(ctx, [bt, bb], '#14171c', sm ? 4 : 6.5); m2Pill(ctx, '波源', cx, h * (sm ? 0.7 : 0.8), sm ? 10 : 12.5, '#14171c'); }
+  var dots = function () { pts.forEach(function (p) { ctx.fillStyle = M4C.pt; ctx.beginPath(); ctx.arc(cx + p[0] * S, cy - p[1] * S, sm ? 2.2 : 3.4, 0, TAU); ctx.fill(); }); }; dots();
+  if (!kind) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 4, 0, TAU); ctx.fill(); if (!a.k) dots(); m2Pill(ctx, '波源', cx - (sm ? 21 : 27), cy + (sm ? 15 : 19), sm ? 10 : 12.5, '#14171c'); }
+  else { var bt = { x: cx, y: 0 }, bb = { x: cx, y: h }; polyLine(ctx, [bt, bb], '#fff', sm ? 7 : 10); polyLine(ctx, [bt, bb], '#14171c', sm ? 4 : 6.5); if (!a.k) dots(); m2Pill(ctx, '波源', cx, h * (sm ? 0.7 : 0.75), sm ? 10 : 12.5, '#14171c'); }
   /* 名前 */
-  var rr = R0 + a.k * q.d, sz = sm ? 10 : 12.5; if (a.u * S > 14) { var ya = kind ? cy : cy, x0 = cx + rr * S, x1 = x0 + a.u * S; ctx.save(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.restore(); m2Go4(ctx, x0, ya, x1, ya, '#ff9a2e'); if (kind) m2Go4(ctx, 2 * cx - x0, ya, 2 * cx - x1, ya, '#ff9a2e'); m2Pill(ctx, 'vt', (x0 + x1) / 2, ya - 14, sz + 1, '#a8560a'); }
-  if (!s.t && !s.playing) m2Pill(ctx, '現在の波面と、その上の波源', w / 2, h - 14, Math.min(sz, (w - 18) / 13.2), '#14171c');      /* スタートを押す前だけ（2026-12-28 千葉さん） */
+  var rr = R0 + a.k * q.d, sz = sm ? 10 : 12.5; if (a.u * S > (sm ? 9 : 14)) { (kind ? [[1, 0], [-1, 0]] : [[1, 0], [-1, 0], [0, 1], [0, -1]]).forEach(function (d) { var r0 = rr * S, r1 = r0 + a.u * S, m = (r0 + r1) / 2; m2Go4(ctx, cx + d[0] * r0, cy + d[1] * r0, cx + d[0] * r1, cy + d[1] * r1, '#ff9a2e'); m2Pill(ctx, 'vt', cx + d[0] * m + (d[1] ? 21 : 0), cy + d[1] * m - (d[1] ? 0 : 16), sz + 1, '#a8560a'); }); }      /* 球面波は、上下左右の 4 か所（2026-12-29 千葉さん） */
+  if (!s.t && !s.playing) m2Pill(ctx, '▶ スタートで、波源から素元波が出る', w / 2, h - 14, Math.min(sz, (w - 18) / 17), '#14171c');      /* スタートを押す前だけ（2026-12-28 千葉さん） */
 }
 /* 細い矢印 */
 function m2Go4(ctx, x0, y0, x1, y1, col, w) { var L = Math.hypot(x1 - x0, y1 - y0); if (L < 4) return; var k = Math.min(11, L * 0.6), u = (x1 - x0) / L, v = (y1 - y0) / L; ctx.save(); ctx.strokeStyle = ctx.fillStyle = col; ctx.lineWidth = w || 2.6; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - u * k * 0.8, y1 - v * k * 0.8); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - u * k - v * k * 0.5, y1 - v * k + u * k * 0.5); ctx.lineTo(x1 - u * k + v * k * 0.5, y1 - v * k - u * k * 0.5); ctx.closePath(); ctx.fill(); ctx.restore(); }
@@ -136,7 +136,8 @@ function drawM42(s, ctx, W, H) {
   /* 入射波の射線（波面の A・B の通ったあと）と、入射波の波面 */
   var a1 = [-dA * si, dA * ci], b1 = [q.B[0] + (u * q.BD - dA) * si, q.B[1] - (u * q.BD - dA) * ci];
   ln(P([-9 * si, 9 * ci]), P(a1), M3C.sel, 2.6); ln(P([q.B[0] - 9 * si, q.B[1] + 9 * ci]), P(b1), M3C.sel, 2.6);
-  [[0, 0, 2.2 + dA], [q.B[0], q.B[1], (q.BD > 3.4 ? 1.1 : 1.6) + dA]].forEach(function (p) { var hx = X(p[0] - p[2] * si), hy = Y(p[1] + p[2] * ci); m2Go4(ctx, hx - 14 * si, hy - 14 * ci, hx, hy, M3C.sel); });
+  /* 2 本の矢印の先は、いつも同じ波面の上（波面 AB から同じ距離だけ手前。2026-12-29 千葉さん） */
+  [[0, 0, (q.rf ? 1.0 : 1.35) + dA], [q.B[0], q.B[1], (q.rf ? 1.0 : 1.35) + dA]].forEach(function (p) { var hx = X(p[0] - p[2] * si), hy = Y(p[1] + p[2] * ci); m2Go4(ctx, hx - 14 * si, hy - 14 * ci, hx, hy, M3C.sel); });
   if (!on) { ln(P(a1), P(b1), GR, 4); if (t > 0) m42Sq(ctx, P(b1).x, P(b1).y, -si, -ci, -ci, si, 10); }
   else { ln(A, B, GR, u > 0 ? 2 : 4, u > 0 && k < 4 ? [7, 5] : null); m42Sq(ctx, B.x, B.y, -si, -ci, -ci, si, 10); }
   if (u > 0) {
@@ -149,7 +150,8 @@ function drawM42(s, ctx, W, H) {
       if (k >= 3) ln(D, C, GR, z > 0 ? 2 : 4, z > 0 ? [7, 5] : null);
       if (z > 0 && k < 4) ln(P([q.L + mv[0], mv[1]]), P([q.C[0] + mv[0], q.C[1] + mv[1]]), GR, 4);                /* 波面 DC が、少し進む */
       if (last && k >= 3) {                                                                                     /* 最後に射線 */
-        var e = Math.max(0.55 * q.AC, zz + 0.7), e2 = Math.max(1.0, zz + 0.7), f1 = P([q.C[0] + e * q.sr, q.C[1] - y0 * e * q.cr]), f2 = P([q.L + e2 * q.sr, -y0 * e2 * q.cr]); ln(A, f1, M3C.sel, 2.6); m2Go4(ctx, A.x, A.y, f1.x, f1.y, M3C.sel); m2Go4(ctx, D.x, D.y, f2.x, f2.y, M3C.sel);
+        var e = Math.max(1.0, zz + 0.7), e2 = e,      /* 反射波・屈折波の 2 本も、先は同じ波面の上 */
+          f1 = P([q.C[0] + e * q.sr, q.C[1] - y0 * e * q.cr]), f2 = P([q.L + e2 * q.sr, -y0 * e2 * q.cr]); ln(A, f1, M3C.sel, 2.6); m2Go4(ctx, A.x, A.y, f1.x, f1.y, M3C.sel); m2Go4(ctx, D.x, D.y, f2.x, f2.y, M3C.sel);
       } else ln(A, C, '#a12828', 1.6, [5, 4]);
       if (k >= 3) { var dc = Math.hypot(D.x - C.x, D.y - C.y), ac = Math.hypot(C.x - A.x, C.y - A.y); m42Sq(ctx, C.x, C.y, (A.x - C.x) / ac, (A.y - C.y) / ac, (D.x - C.x) / dc, (D.y - C.y) / dc, 10); }
       vt(B, D, q.rf ? 'v₁t' : 'vt', sm ? 16 : 22, -8); vt(A, C, q.rf ? 'v₂t' : 'vt', sm ? -15 : -20, q.rf ? 2 : -6);

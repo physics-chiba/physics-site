@@ -20,7 +20,7 @@ def one(dn):
         g.tap('#bPlay'); g.wait_for_timeout(200); r['tap_play'] = J('TEST.sims().m1s0.playing'); J('TEST.sims().m1s0.resetT()')
         q = mid('TEST.sims().m1s0.pcv[2]'); y0 = J('scrollY'); drag(q['x'], q['y'], 60, 30); r['cam0'] = J('TEST.sims().m1s0.cam.az!==0') and J('scrollY') == y0
         q = mid('TEST.sims().m1s1.cv'); d = J('(()=>{const s=TEST.sims().m1s1,G=m1s1Geo(s.W,s.H);return {x:G.x0+3*G.SX,y:G.cy,s:G.SX};})()'); drag(q['l'] + d['x'], q['t'] + d['y'], d['s'], 0); r['dragP'] = J('TEST.sims().m1s1.v.x')
-        q = mid('TEST.sims().m1s2.cv'); d = J('(()=>{const s=TEST.sims().m1s2,G=m1s1Geo(s.W,s.H);return {x:G.x0+3*G.SX,y:G.cy,s:G.SX};})()'); drag(q['l'] + d['x'], q['t'] + d['y'], d['s'], 0); r['dragB'] = J('TEST.sims().m1s2.v.x')
+        q = mid('TEST.sims().m1s2.cv'); d = J('(()=>{const s=TEST.sims().m1s2,G=m1s1Geo(s.W,s.H);return {x:G.x0+4*G.SX,y:G.cy,s:G.SX};})()'); drag(q['l'] + d['x'], q['t'] + d['y'], -2 * d['s'], 0); r['dragB'] = J('TEST.sims().m1s2.v.x')
         q = mid('TEST.sims().m1s3.cv'); drag(q['x'], q['y'], 50, 0); r['cam3'] = J('+TEST.sims().m1s3.cam.az.toFixed(1)')
         J("activateMode('mode2')"); g.wait_for_timeout(300); q = mid('TEST.sims().m2s2.cv'); d = J('(()=>{const s=TEST.sims().m2s2,G=m2Geo(s.W,s);return {x:G.cx+s.P[0]*G.S,y:G.cy-s.P[1]*G.S,s:G.S};})()'); y0 = J('scrollY'); drag(q['l'] + d['x'], q['t'] + d['y'], -d['s'], d['s']); r['P2'] = J('TEST.sims().m2s2.P.map(v=>+v.toFixed(1))'); r['P2s'] = J('scrollY') == y0
         g.tap('#m2s2 .seg.dim button:nth-child(2)'); q = mid('TEST.sims().m2s2.cv'); drag(q['x'], q['y'] - 60, 50, 20); r['cam2'] = J('+TEST.sims().m2s2.cam.az.toFixed(1)'); J("activateMode('mode1')")
@@ -42,5 +42,5 @@ def one(dn):
 if __name__ == '__main__':
     with ProcessPoolExecutor(2) as ex: res = list(ex.map(one, ['iPhone 13', 'Pixel 7']))
     for x in res: print(json.dumps(x, ensure_ascii=False))
-    ok = all(r['tap_play'] and r['cam0'] and r['dragP'] == 4 and r['dragB'] == 4 and r['P2'] != [2, 3] and r['P2s'] and r['cam2'] != 0 and r['ray'] and all(r['taps']) and r['cam3'] != -38 and all(r['m1s4']) and r['pin'] and r['hscroll'] and r['land_scroll'] and not r['errors'] for _, r in res)
+    ok = all(r['tap_play'] and r['cam0'] and r['dragP'] == 4 and r['dragB'] == 2 and r['P2'] != [2, 3] and r['P2s'] and r['cam2'] != 0 and r['ray'] and all(r['taps']) and r['cam3'] != -38 and all(r['m1s4']) and r['pin'] and r['hscroll'] and r['land_scroll'] and not r['errors'] for _, r in res)
     print('判定:', 'OK' if ok else 'NG'); sys.exit(0 if ok else 1)

@@ -173,14 +173,14 @@ function plotF(ctx, f, x0, x1, Y, col, w, st) {      /* st：横の刻み〔px�
 /* =====================================================================
    ①-2 正弦波の式 〜原点の単振動からの導出〜（①-3 も同じ図・グラフ・段を使う）
    s.kind … pos：正の向き（t = 0 に波源が動き始める）／neg：負の向き／phi：正の向きで初期位相 φ。
-   neg・phi は、ずっと前から伝わっている波（t = 0 に、もう波がある）
+   neg：t = 0 に、波の先頭が点 P に届く。phi：t = 0 に、原点が位相 φ から振動を始める（①-2 と同じで、それより前に波はない。2026-12-29 千葉さん）
    ===================================================================== */
 function m1s1Q(s) { return { A: M1.s1.A, T: M1.s1.T, v: M1.s1.v, lam: M1.s1.v * M1.s1.T, x: s.v.x, dly: s.v.x / M1.s1.v, ph: s.kind === 'phi' ? s.v.ph : 0 }; }
 function m1s1Y(s, x, t) {
   var q = m1s1Q(s);
   /* 負の向き：t = 0 に、波の先頭がちょうど点 P に届く。先頭（x = xP − vt）より左は、まだ動いていない（2026-12-29 千葉さん）。
-     xP は λ/2 の倍数だけにしてあるので、先頭の変位は 0（とぎれない）で、届いた後の変位は y = A sin 2π(t/T + x/λ) のまま */
-  return s.kind === 'neg' ? (x <= q.x - q.v * t ? 0 : WV.yNeg(q.A, q.T, q.v, x, t)) : s.kind === 'phi' ? WV.yPhi(q.A, q.T, q.v, q.ph, x, t) : WV.yFrom0(q.A, q.T, q.v, x, t);
+     xP は λ の倍数だけにしてあるので、P も原点も上向き（+sin）に動き始め、届いた後の変位は y = A sin 2π(t/T + x/λ) のまま */
+  return s.kind === 'neg' ? (x <= q.x - q.v * t ? 0 : WV.yNeg(q.A, q.T, q.v, x, t)) : s.kind === 'phi' ? (x > q.v * t + 1e-9 ? 0 : WV.yPhi(q.A, q.T, q.v, q.ph, x, t)) : WV.yFrom0(q.A, q.T, q.v, x, t);
 }
 function m1s1Geo(W, H) {
   var amp = clamp(W * 0.115, 26, 62), cx = 12 + amp, x0 = cx + amp + (W < 520 ? 26 : 46), x1 = W - 26;
@@ -188,7 +188,7 @@ function m1s1Geo(W, H) {
 }
 /* step① の間は、原点だけが単振動する（ひもは止まったまま） */
 function m1Only(s) { return s.stp === 1; }
-var M1NEGV = [{ k: 'x', label: '点 P の位置 $x$', aria: '点 P の位置', min: 1, max: 6, step: 1, def: M1.s1.xp, fmt: function (x) { return fmt(x, 1) + ' m'; } }];      /* ①-3：λ/2 = 1.0 m きざみ */
+var M1NEGV = [{ k: 'x', label: '点 P の位置 $x$', aria: '点 P の位置', min: 2, max: 6, step: 2, def: 4, fmt: function (x) { return fmt(x, 1) + ' m'; } }];      /* ①-3：λ = 2.0 m きざみ（λ/2 きざみだと、−sin 型に始まることがある。2026-12-29 千葉さん） */
 var M1VARS = [
   { k: 'x', label: '点 P の位置 $x$', aria: '点 P の位置', min: 0, max: 6, step: 0.1, def: M1.s1.xp, fmt: function (x) { return fmt(x, 1) + ' m'; } }
 ];                                                         /* T と v は固定（2026-12-27 千葉さん） */
@@ -223,7 +223,7 @@ var M1STEPS = {
 function m1DeriveDef(o) {
   return Object.assign({
     mode: 'mode1', strobe: false, baseRate: 0.25,
-    onChanged: function (s) { return m1RefMove(s) ? 'keepStop' : 'keepT'; },
+    onChanged: function (s, k) { if (k === 'ph') s.sl.ph.row.classList.remove('pushrow'); return m1RefMove(s) ? 'keepStop' : 'keepT'; },
     tEnd: function () { return M1.s1.tEnd; },
     tFmt: function (t) { return fmt(t, 2) + ' s'; },
     height: function (s, w) { return Math.min(Math.round(clamp(w * 0.75, 300, 340)), Math.max(290, window.innerHeight - 100)); },
@@ -237,16 +237,16 @@ function m1DeriveDef(o) {
         xDef: function () { return { lo: 0, hi: M1.s1.tEnd }; }, yDef: function () { return { lo: -0.2, hi: 0.2 }; },
         H: function () { return window.innerWidth > 880 ? 250 : 190; }, N: 480,
         series: function () {
-          var q = m1s1Q(s), fo = function (t) { return m1s1Y(s, 0, t); }, fp = function (t) { return m1s1Y(s, q.x, t); }, only = m1Only(s);
-          return [{ color: WCOL.A, width: 2, alpha: 0.22, pick: false, f: fo }].concat(only ? [] : [{ color: WCOL.B, width: 2, alpha: 0.28, pick: false, f: fp }],
-            [{ color: WCOL.A, width: 2.4, x0: 0, x1: m1Ref(s) ? Math.max(s.t, s.ref.ts) : s.t, f: fo }], only ? [] : [{ color: WCOL.B, width: 2.8, x0: 0, x1: m1Ref(s) ? Math.max(s.t, s.ref.ts) : s.t, f: fp }]);
+          var q = m1s1Q(s), fo = function (t) { return m1s1Y(s, 0, t); }, fp = function (t) { return m1s1Y(s, q.x, t); }, only = m1Only(s), ng = s.kind === 'neg';      /* 負の向き：原点と点 P は同位相で重なるので、原点の線を太く・うすくして下に敷く */
+          return [{ color: WCOL.A, width: ng ? 6 : 2, alpha: ng ? 0.16 : 0.22, pick: false, f: fo }].concat(only ? [] : [{ color: WCOL.B, width: 2, alpha: 0.28, pick: false, f: fp }],
+            [{ color: WCOL.A, width: ng ? 7 : 2.4, alpha: ng ? 0.5 : 1, x0: 0, x1: m1Ref(s) ? Math.max(s.t, s.ref.ts) : s.t, f: fo }], only ? [] : [{ color: WCOL.B, width: 2.8, x0: 0, x1: m1Ref(s) ? Math.max(s.t, s.ref.ts) : s.t, f: fp }]);
         },
         now: function () { return s.t; },
         front: function (ctx, g) {
           var q = m1s1Q(s), only = m1Only(s), y = g.Y(q.A * 1.24), nm = M1STEPS[s.kind].o, rf = m1Ref(s), d = rf ? [Math.min(rf.ts, rf.te), Math.max(rf.ts, rf.te)] : m1Lag(s);
-          if (!only && d) dimH(ctx, g.X(d[0]), g.X(d[1]), y, '#14171c', 'x/v', { y2: g.Y(rf ? M1Y7 * q.A : s.kind === 'phi' ? q.A : 0) });
-          /* 波が届いた瞬間（少しの間だけ）の吹き出し。①-2：点 P、①-3：原点（2026-12-29 千葉さん） */
-          if (!rf && !only && s.kind !== 'phi' && q.x > 0.15 && s.t > q.dly - 1e-6 && s.t < q.dly + 0.3) bubble(ctx, s.kind === 'pos' ? '今、点 P に到達した' : '今、原点に到達した', g.X(q.dly), g.Y(0) + 4, { size: 13, side: 'up', bg: '#fff', border: s.kind === 'pos' ? '#e07b18' : WCOL.A, color: s.kind === 'pos' ? '#a8560a' : WCOL.A });
+          if (!only && d) dimH(ctx, g.X(d[0]), g.X(d[1]), y, '#14171c', 'x/v', { y2: g.Y(rf ? M1Y7 * q.A : 0) });
+          /* 波が届いた瞬間（少しの間だけ）の吹き出し。①-2・①-4：点 P、①-3：原点（2026-12-29 千葉さん） */
+          if (!rf && !only && q.x > 0.15 && s.t > q.dly - 1e-6 && s.t < q.dly + 0.3) bubble(ctx, s.kind !== 'neg' ? '今、点 P に到達した' : '今、原点に到達した', g.X(q.dly), g.Y(0) + 4, { size: 13, side: 'up', bg: '#fff', border: s.kind !== 'neg' ? '#e07b18' : WCOL.A, color: s.kind !== 'neg' ? '#a8560a' : WCOL.A });
           if (rf) {                                        /* step③：P の y と、x/v ちがう時刻の原点の y が同じ */
             var yr = g.Y(M1Y7 * q.A); dotted(ctx, g.X(rf.ts), yr, g.X(rf.te), yr, M2C.sum, [4, 3]);
             m1Up(ctx, g.X(rf.ts), g.Y(0), yr, 1); if (rf.done) m1Up(ctx, g.X(rf.te), g.Y(0), yr, 1);
@@ -260,18 +260,12 @@ function m1DeriveDef(o) {
       m1s1Bind(s);
       if (o.after) o.after(s);
     },
-    draw: function (s, ctx, W, H) { drawM1S1(s, ctx, W, H); if (s.wg) s.wg.draw(); if (s.wg0) { s.wg0.draw(); s.wgO.draw(); } },
+    draw: function (s, ctx, W, H) { drawM1S1(s, ctx, W, H); if (s.wg) s.wg.draw(); },
     right: function (s, R) { rightM1S1(s, R, o); }
   }, o);
 }
-/* グラフにかく x/v の寸法の左右の時刻。pos・neg：0 から波が届くまで、phi：原点の山から P の山まで */
-function m1Lag(s) {
-  var q = m1s1Q(s), T = q.T, te = M1.s1.tEnd, a;
-  if (s.kind !== 'phi') return [0, Math.min(q.dly, te)];
-  var pk = (((Math.PI / 2 - q.ph) / TAU * T) % T + T) % T;                 /* 原点の、最初の山の時刻 */
-  a = pk;
-  return a + q.dly <= te + 1e-9 ? [a, a + q.dly] : null;
-}
+/* グラフにかく x/v の寸法の左右の時刻：0 から波が届くまで */
+function m1Lag(s) { return [0, Math.min(m1s1Q(s).dly, M1.s1.tEnd)]; }
 /* ---- step②・step③ の動き（2026-12-27 千葉さん） ----
    step②：点 P の変位が最大値の 7 割になる時刻 ts で止める。
    step③：その変位 y を x 軸からの矢印で示し、時間を x/v 巻きもどす。同じ変位の所は速さ v で原点まで戻る（負の向きの波は、x/v 進める）
@@ -335,23 +329,6 @@ function rightM1S1(s, R, o) {
     '<p class="qnow"><span class="qtag now">点 P</span><span class="nw">$x=' + fmt(q.x, 1) + '$ m</span>、<span class="nw">$\\dfrac{x}{v}=' + fmt(q.dly, 2) + '$ s</span>、<span class="nw">$\\lambda=vT=' + sig(q.lam, 2) + '$ m</span></p>' +
     (K.note || '') + (o.link ? basicLink(o.link[0], o.link[1]) : '') + '</div>');
 }
-/* 図の下：t = 0 の波形（進む向きつき）と、原点の y-t 図（①-3・①-4。2026-12-29 千葉さん） */
-function m1Pair(s, id) {
-  var h = el('div', 'ghost m1pair'); s.L.appendChild(h); var o = { host: h, ysym: 'y', yunit: 'm', noReset: true, lockY: true, yDef: function () { return { lo: -0.2, hi: 0.2 }; }, H: function () { return 160; }, N: 400 };
-  s.wg0 = new WGraph(Object.assign({}, o, {
-    key: id + 'w0', title: '$t=0$ の $y$-$x$ 図（波形）', xKey: id + '-x', xsym: 'x', xunit: 'm', xDef: function () { return { lo: 0, hi: M1.s1.L }; },
-    series: function () { return [{ color: WCOL.wave, width: 2.6, f: function (x) { return m1s1Y(s, x, 0); } }]; },
-    front: function (ctx, g) {
-      var d = s.kind === 'neg' ? -1 : 1, a = g.R.x1 - 44, y = g.R.y0 - 9; label(ctx, g.R.x1 - g.R.x0 < 170 ? '進む向き' : '波の進む向き', a - 7, y, { size: 11, color: COL.vel, align: 'right' }); arrow(ctx, d > 0 ? a : a + 40, y, d > 0 ? a + 40 : a, y, 'vel', COL.vel);
-      srcDot(ctx, g.X(0), g.Y(m1s1Y(s, 0, 0))); starShape(ctx, g.X(s.v.x), g.Y(m1s1Y(s, s.v.x, 0)), 7, '#e07b18');
-    }
-  }));
-  s.wgO = new WGraph(Object.assign({}, o, {
-    key: id + 'o', title: '原点（$x=0$）の $y$-$t$ 図', xKey: id + '-to', xsym: 't', xunit: 's', xDef: function () { return { lo: 0, hi: M1.s1.tEnd }; },
-    series: function () { var f = function (t) { return m1s1Y(s, 0, t); }; return [{ color: WCOL.A, width: 2.6, f: f }]; },
-    now: function () { return s.t; }, front: function (ctx, g) { srcDot(ctx, g.X(s.t), g.Y(m1s1Y(s, 0, s.t))); }
-  }));
-}
 DEFS.m1s1 = m1DeriveDef({
   id: 'm1s1', num: 2,
   title: '正弦波の式　〜原点の単振動からの導出〜', short: '正弦波の式 〜原点の単振動からの導出〜',
@@ -362,7 +339,7 @@ DEFS.m1s1 = m1DeriveDef({
     /* 左右の列の下（横いっぱい）：単位の話（2026-12-27 千葉さん）。φ は ①-4 の内容なので、吹き出しで知らせる */
     var u = function (e, n, c) { return '\\underset{\\textcolor{' + c + '}{\\text{' + n + '}}}{\\underline{' + e + '}}'; }, B = '#1663b5', O = '#c9670c';
     s.L.closest('.sec').appendChild(el('div', 'secfoot', mathify('<div class="uf"><div class="uft"><p class="qt">正弦波の式の覚え方　～$\\sin$ の中身は無次元～</p>' +
-      '<p>$y=A\\sin\\left\\{2\\pi\\left(\\dfrac{t}{T}-\\dfrac{x}{\\lambda}\\right)\\right\\}$ は、「<b>$\\sin$ の中身（位相）を必ず無次元（rad）にして、外側の振幅 $A$ で変位 $y$ の単位を決める</b>」と考えると、一気にスッキリ理解できる。</p>' +
+      '<p>$y=A\\sin\\left\\{2\\pi\\left(\\dfrac{t}{T}-\\dfrac{x}{\\lambda}\\right)+\\phi\\right\\}$ は、「<b>$\\sin$ の中身（位相）を必ず無次元（rad）にして、外側の振幅 $A$ で変位 $y$ の単位を決める</b>」と考えると、一気にスッキリ理解できる。</p>' +
       '<ul><li>$\\dfrac{t}{T}$ は時間 ÷ 時間（s/s）、$\\dfrac{x}{\\lambda}$ は長さ ÷ 長さ（m/m）なので、どちらも単位が消える。</li><li>$2\\pi$ をかけると、角度（rad）になる。</li><li>$\\sin$ の値は $-1$ から $1$ までの、単位のない数。だから $y$ の単位は、$A$ の単位 m と同じになる。</li></ul></div>' +
       '<div class="ufe">' + katex.renderToString(u('y', 'm', O) + '=' + u('A', 'm', O) + '\\,\\sin\\Bigl\\{\\,' + u('2\\pi\\Bigl(' + u('\\dfrac{t}{T}', 's/s', B) + '-' + u('\\dfrac{x}{\\lambda}', 'm/m', B) + '\\Bigr)', 'rad（無次元）', B) + '+' + u('\\htmlClass{phb}{\\phi}', 'rad', B) + '\\,\\Bigr\\}', { displayMode: true, throwOnError: false, strict: false, macros: KTX_MAC, trust: function (c) { return c.command === '\\htmlClass'; } }) + '</div></div>')));
     var ph = s.L.closest('.sec').querySelector('.ufe .phb'); ph.closest('.katex-html').removeAttribute('aria-hidden');

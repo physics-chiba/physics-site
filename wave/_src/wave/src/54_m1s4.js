@@ -16,7 +16,7 @@ function m1s4Opts(q) {
   return { T: o(q.T, m(a + 2 * b + c + 1)), lam: o(q.lam, m(2 * a + b + 2 * c + (q.form === 'v' ? 1 : 0))) };
 }
 /* 式が変わった：予想を消して、図をまた隠す */
-function m1s4New(s) { s.pred = { dir: 0, T: 0, lam: 0 }; s.shown = false; if (s.fbox) { s.resetT(); if (s.wg) s.wg.reset(); m1s4Sync(s); } }
+function m1s4New(s) { s.pred = { dir: 0, T: 0, lam: 0 }; s.shown = false; if (s.fbox) { s.resetT(); if (s.wg) { s.wg.reset(); s.wg0.reset(); s.wgO.reset(); } m1s4Sync(s); } }
 function m1s4Ready(s) { return !!(s.pred.dir && s.pred.T && s.pred.lam); }
 DEFS.m1s4 = {
   id: 'm1s4', mode: 'mode1', num: 6,
@@ -24,7 +24,7 @@ DEFS.m1s4 = {
   desc: '<a class="xlink" href="#1-2">①-2</a> の逆に、式から波のようすを読み取る。この式は、どんな波を表しているだろうか。<span class="todo">向き・周期・波長を予想してから、再生して確かめよう。</span>',
   strobe: false, baseRate: 0.5,
   init: function (s) { s.q = Object.assign({}, M1S4.def); s.pred = { dir: 0, T: 0, lam: 0 }; s.shown = false; },
-  onDefaults: function (s) { if (s.wg) s.wg.reset(); m1s4Sync(s); },
+  onDefaults: function (s) { if (s.wg) { s.wg.reset(); s.wg0.reset(); s.wgO.reset(); } m1s4Sync(s); },
   tEnd: function (s) { return Math.max(2.0, 2 * s.q.T); },
   tFmt: function (t) { return fmt(t, 2) + ' s'; },
   height: function () { return 8; },
@@ -53,11 +53,24 @@ DEFS.m1s4 = {
       }
     });
     s.cover = el('div', 'gcover', '<b>？</b><span>予想して再生すると、ここに波が出る</span>'); g2.appendChild(s.cover);
+    /* 右の列：答え合わせ → t = 0 の波形と、x = 0 の y-t 図 → 読み取り方（2026-12-29 千葉さん）。再生するまでは出さない */
+    s.R.innerHTML = ''; s.Rdyn = el('div', 'rdyn'); s.R.appendChild(s.Rdyn); s.gh = el('div', 'ghost'); s.R.appendChild(s.gh); s.Rlow = el('div', 'rdyn'); s.R.appendChild(s.Rlow);
+    var o = { host: s.gh, ysym: 'y', yunit: 'm', noReset: true, lockY: true, yDef: function () { return { lo: -0.3, hi: 0.3 }; }, H: function () { return 160; }, N: 500 };
+    s.wg0 = new WGraph(Object.assign({}, o, {
+      key: 'yx40', title: '$t=0$ の $y$-$x$ 図（波形）', xKey: 'm1s4-x0', xsym: 'x', xunit: 'm', xDef: function () { return { lo: 0, hi: Math.max(2.0, 1.2 * s.q.lam) }; },
+      series: function () { return [{ color: WCOL.wave, width: 2.6, f: function (x) { return EQN.y(s.q, x, 0); } }]; },
+      front: function (ctx, g) { var d = EQN.dir(s.q), a = g.R.x1 - 44, y = g.R.y0 - 9; label(ctx, '波の進む向き', a - 7, y, { size: 11, color: COL.vel, align: 'right' }); arrow(ctx, d > 0 ? a : a + 40, y, d > 0 ? a + 40 : a, y, 'vel', COL.vel); srcDot(ctx, g.X(0), g.Y(EQN.y(s.q, 0, 0))); }
+    }));
+    s.wgO = new WGraph(Object.assign({}, o, {
+      key: 'yt4o', title: '$x=0$ の $y$-$t$ 図（振動の様子）', xKey: 'm1s4-t', xsym: 't', xunit: 's', xDef: function () { return { lo: 0, hi: s.def.tEnd(s) }; },
+      series: function () { return [{ color: WCOL.A, width: 2.6, f: function (t) { return EQN.y(s.q, 0, t); } }]; },
+      now: function () { return s.t; }, front: function (ctx, g) { srcDot(ctx, g.X(s.t), g.Y(EQN.y(s.q, 0, s.t))); }
+    }));
     slowNote(s, '※ 実際の約 1/2 の速さで描いている。');
     var tp = s.togglePlay; s.togglePlay = function () { if (!s.shown) { if (!m1s4Ready(s)) return; s.shown = true; m1s4Sync(s); s.renderRight(); } tp.call(s); };
     m1s4Sync(s);
   },
-  draw: function (s) { if (s.wg && s.shown) { s.wg.draw(); } },
+  draw: function (s) { if (s.wg && s.shown) { s.wg.draw(); s.wg0.draw(); s.wgO.draw(); } },
   right: function (s, R) { rightM1S4(s, R); }
 };
 function m1s4Sync(s) {
@@ -75,7 +88,7 @@ function m1s4Sync(s) {
   if (vf) { part('\\dfrac{2\\pi}{' + num2(n.t) + '}', '2π の分母', cycT); put('\\Bigl(t'); } else part('\\dfrac{t}{' + num2(n.t) + '}', 't の分母', cycT);
   part(q.g > 0 ? '+' : '-', 't と x の間の符号', function () { q.g = -q.g; });
   part('\\dfrac{x}{' + num2(n.x) + '}', 'x の分母', cycX);
-  put('\\Bigr)'); s.fbox.appendChild(el('span', 'eqh', '枠の所を押すと式が変わる<br>（$x$・$y$ は m、$t$ は s）'.replace(/\$([^$]+)\$/g, function (m, a) { return tex(a); })));
+  put('\\Bigr)'); s.fbox.appendChild(el('span', 'eqh', '枠の所を押すと式が変わる'));
   s.formSeg.sync();
   /* 予想 */
   var o = m1s4Opts(q), ans = m1s4Ans(q); s.pbox.innerHTML = ''; s.pbox.appendChild(el('b', 'pt', '予想'));
@@ -93,12 +106,12 @@ function m1s4Sync(s) {
   var ok = s.shown || m1s4Ready(s), why = '向き・周期・波長の 3 つを予想すると、再生できる';
   [s.bPlay, s.bSlow, s.bReset].forEach(function (b) { b.disabled = !ok; if (ok) delete b.dataset.why; else b.dataset.why = why; });
   s.tsl.disabled = !s.shown; s.bPlay.classList.toggle('pushme', ok && !s.shown);
-  s.g2.classList.toggle('hid', !s.shown);
+  s.g2.classList.toggle('hid', !s.shown); s.gh.style.display = s.shown ? '' : 'none';
   if (s.shown) s.draw();
 }
 function rightM1S4(s, R) {
   var q = s.q, n = EQN.num(q), vf = q.form === 'v';
-  if (!s.shown) {
+  if (!s.shown) { s.Rlow.innerHTML = '';
     R.innerHTML = mathify('<div class="qcard"><p class="qt">読み取り方</p><p class="hidnote">？　予想して再生すると、ここに答えと読み取り方が出る</p>' +
       '<p>ヒント：下の式と、数の位置を比べる。' + (vf ? '波長は $\\lambda=vT$ で求める。' : '') + '</p><div class="qeq">$$' + (vf ? 'y=A\\sin\\frac{2\\pi}{T}\\left(t-\\frac{x}{v}\\right)' : 'y=A\\sin2\\pi\\left(\\frac{t}{T}-\\frac{x}{\\lambda}\\right)') + '$$</div></div>'); return;
   }
@@ -107,8 +120,8 @@ function rightM1S4(s, R) {
   R.innerHTML = mathify('<div class="qcard"><p class="qt">答え合わせ</p><table class="reltab anstab"><thead><tr><th></th><th>予想</th><th>答え</th><th></th></tr></thead><tbody>' +
     '<tr><th>進む向き</th><td>' + dn(p.dir) + '</td><td>' + dn(a.dir) + '</td><td>' + ox(p.dir === a.dir) + '</td></tr>' +
     '<tr><th>周期 $T$</th><td>' + num2(p.T) + ' s</td><td>' + T + ' s</td><td>' + ox(p.T === a.T) + '</td></tr>' +
-    '<tr><th>波長 $\\lambda$</th><td>' + num2(p.lam) + ' m</td><td>' + L + ' m</td><td>' + ox(p.lam === a.lam) + '</td></tr></tbody></table></div>' +
-    '<div class="qcard"><p class="qt">読み取り方</p>' +
+    '<tr><th>波長 $\\lambda$</th><td>' + num2(p.lam) + ' m</td><td>' + L + ' m</td><td>' + ox(p.lam === a.lam) + '</td></tr></tbody></table></div>');
+  s.Rlow.innerHTML = mathify('<div class="qcard"><p class="qt">読み取り方</p>' +
     (vf ? '<p><b>周期・速さ</b>：$2\\pi$ の分母が $T=' + T + '$ s、$x$ の分母が $v=' + V + '$ m/s。</p>' +
       '<p><b>波長</b>：$\\lambda=vT=' + V + '\\times' + T + '=' + L + '$ m</p>'
       : '<p><b>周期・波長</b>：$t$ の分母が $T=' + T + '$ s、$x$ の分母が $\\lambda=' + L + '$ m。</p>' +
