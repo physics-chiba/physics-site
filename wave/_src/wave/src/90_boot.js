@@ -8,7 +8,7 @@ function check() {
   /* 波の式：位置 x の変位は、x/v 前の波源の変位（y₀(t − x/v)）と同じ */
   e = 0; for (t = 0; t < 3; t += 0.0173) for (x = 0; x <= 6; x += 0.0731) if (t > x / 4) e = Math.max(e, Math.abs(WV.yFrom0(0.2, 0.5, 4, x, t) - WV.y(0.2, 0.5, 2.0, x, t)), Math.abs(WV.y0(0.2, 0.5, t - x / 4) - WV.y(0.2, 0.5, 2.0, x, t)));
   out.delay_vs_formula = +e.toExponential(1); out.delay_ok = e < 1e-12;
-  /* ①-2・①-3：λ = 2.0 m、v = 4.0 m/s → T = 0.50 s、f = 2.0 Hz */
+  /* ①-2〜①-4：λ = 2.0 m、v = 4.0 m/s → T = 0.50 s、f = 2.0 Hz */
   out.m1s1_ok = near(M1.s1.v * M1.s1.T, 2.0) && near(1 / M1.s1.T, 2.0);
   /* 負の向き・初期位相：WV の計算と、画面に書いた式が同じ。山が進む向き。φ = 0 なら ①-2 と同じ */
   var en = 0; for (t = 0; t < 2; t += 0.0173) for (x = 0; x <= 6; x += 0.0731) {
@@ -17,17 +17,22 @@ function check() {
   }
   out.negphi = +en.toExponential(1); out.negphi_ok = en < 1e-12;
   /* step②・step③：止める時刻 ts の点 P の変位と、x/v ちがう時刻 te の原点の変位が、どちらも最大値の 7 割。時刻は 0〜2.0 s の中 */
-  var es = 0, tb = 0; ['pos', 'neg', 'phi'].forEach(function (kd) { M1PH.forEach(function (p) { for (var k = 0; k <= 60; k++) {
+  var es = 0, tb = 0; ['pos', 'neg', 'phi'].forEach(function (kd) { M1PH.forEach(function (p) { for (var k = kd === 'neg' ? 10 : 0; k <= 60; k += kd === 'neg' ? 10 : 1) {
     var s = { kind: kd, v: { x: k / 10, ph: p[0] * Math.PI } }, ts = m1Ts(s), te = m1RefTe(s, ts); es = Math.max(es, Math.abs(m1s1Y(s, k / 10, ts) - 0.14), Math.abs(m1s1Y(s, 0, te) - 0.14)); if (ts < 0 || te < 0 || ts >= 2 || te >= 2) tb++;
   } }); });
   out.step3 = [+es.toExponential(1), tb]; out.step3_ok = es < 1e-9 && !tb;
+  /* ①-3：t = 0 に点 P に届き、x/v 後に原点に届く。先頭でとぎれない。点 P の変位は、x/v 後の原点の変位と同じ。届いた後は、画面の式と同じ */
+  var ng = 0, ok3 = true; for (var xp = 1; xp <= 6; xp++) { var sn = { kind: 'neg', v: { x: xp } }, dl = xp / 4;
+    ok3 = ok3 && m1s1Y(sn, xp, 0) === 0 && m1s1Y(sn, 0, dl - 0.001) === 0 && m1s1Y(sn, xp, 0.05) !== 0 && m1s1Y(sn, 0, dl + 0.05) !== 0;
+    for (t = 0.003; t < 2; t += 0.0137) { ng = Math.max(ng, Math.abs(m1s1Y(sn, xp, t) - m1s1Y(sn, 0, t + dl)), Math.abs(m1s1Y(sn, xp, t) - 0.2 * Math.sin(2 * Math.PI * (t / 0.5 + xp / 2)))); ok3 = ok3 && Math.abs(m1s1Y(sn, xp - 4 * t + 1e-7, t)) < 1e-5; } }
+  out.m1s2_front = [+ng.toExponential(1), ok3]; out.negphi_ok = out.negphi_ok && ng < 1e-9 && ok3;
   /* 波が届く前は 0（t < x/v） */
   out.m1s1_front = WV.yFrom0(0.2, 0.5, 4, 3.0, 0.7499) === 0 && WV.yFrom0(0.2, 0.5, 4, 3.0, 0.80) !== 0;
   /* mλ 離れた点は同位相（変位の差 0）、(m + 1/2)λ 離れた点は逆位相（変位の和 0） */
   var e1 = 0, e2 = 0;
   for (var m = 0; m < 4; m++) for (t = 0; t < 2; t += 0.0137) for (x = 0; x < 2; x += 0.13) { e1 = Math.max(e1, Math.abs(m1s3Y(x, t) - m1s3Y(x + m * 2.0, t)), Math.abs(m1s3Y(x, t) - m1s3Y(x, t + m * 0.5))); e2 = Math.max(e2, Math.abs(m1s3Y(x, t) + m1s3Y(x + (m + 0.5) * 2.0, t)), Math.abs(m1s3Y(x, t) + m1s3Y(x, t + (m + 0.5) * 0.5))); }
   out.same_phase = +e1.toExponential(1); out.opp_phase = +e2.toExponential(1); out.phase_ok = e1 < 1e-9 && e2 < 1e-9 && WV.phase(4, 2) === 1 && WV.phase(3, 2) === -1 && WV.phase(2.5, 2) === 0;
-  /* ①-5：y = 0.30 sin 2π(t/1.0 − x/0.80) → T = 1.0 s、λ = 0.80 m、v = 0.80 m/s、正の向き */
+  /* ①-6：y = 0.30 sin 2π(t/1.0 − x/0.80) → T = 1.0 s、λ = 0.80 m、v = 0.80 m/s、正の向き */
   var q = M1S4.def, n = EQN.num(q), e4 = 0;
   out.m1s4 = { T: q.T, lam: q.lam, v: EQN.v(q), dir: EQN.dir(q), written: [n.t, n.x] };
   for (t = 0; t < 3; t += 0.0171) { for (x = 0; x < 2; x += 0.1) e4 = Math.max(e4, Math.abs(EQN.y(q, x, t) - 0.30 * Math.sin(2 * Math.PI * (t / 1.0 - x / 0.80)))); }

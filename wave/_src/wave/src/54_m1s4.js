@@ -1,6 +1,6 @@
 /* ===== 54_m1s4.js ===== */
 /* =========================================================================
-   ①-5 式からグラフを作ろう 〜クイズ〜（id：m1s4）：式の部品 5 つ（振幅の前の符号・t と x の間の符号・T・λ・式の形）を変えられる。
+   ①-6 式からグラフを作ろう 〜クイズ〜（id：m1s4）：式の部品 5 つ（振幅の前の符号・t と x の間の符号・T・λ・式の形）を変えられる。
    向き・周期・波長を予想すると再生でき、再生するまで図と読み取り方を隠す。
    ========================================================================= */
 'use strict';
@@ -19,7 +19,7 @@ function m1s4Opts(q) {
 function m1s4New(s) { s.pred = { dir: 0, T: 0, lam: 0 }; s.shown = false; if (s.fbox) { s.resetT(); if (s.wg) s.wg.reset(); m1s4Sync(s); } }
 function m1s4Ready(s) { return !!(s.pred.dir && s.pred.T && s.pred.lam); }
 DEFS.m1s4 = {
-  id: 'm1s4', mode: 'mode1', num: 5,
+  id: 'm1s4', mode: 'mode1', num: 6,
   title: '式からグラフを作ろう　〜クイズ〜', short: '式からグラフを作ろう 〜クイズ〜',
   desc: '<a class="xlink" href="#1-2">①-2</a> の逆に、式から波のようすを読み取る。この式は、どんな波を表しているだろうか。<span class="todo">向き・周期・波長を予想してから、再生して確かめよう。</span>',
   strobe: false, baseRate: 0.5,

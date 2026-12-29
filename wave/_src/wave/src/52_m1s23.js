@@ -1,34 +1,36 @@
 /* ===== 52_m1s23.js ===== */
 /* =========================================================================
-   ①-3 正弦波の式 ※負の向きに進む波、初期位相のある波（id：m1s2。図・段は 50_m1.js の m1DeriveDef と共通）
-   ①-4 位置と時間を 1 枚の曲面で（id：m1s3）
+   ①-3 正弦波の式 ※負の向きに進む波（id：m1s2）／①-4 正弦波の式 ※原点が初期位相のある振動の場合（id：m1s2p）。図・段は 50_m1.js の m1DeriveDef と共通
+   ①-5 y-xグラフとy-tグラフをまとめて表示 〜カモの運動〜（id：m1s3）
    ========================================================================= */
 'use strict';
-/* ---------- ①-3 ---------- */
+/* ---------- ①-3・①-4 ---------- */
 var M1PH = [[0, '0'], [1 / 6, '\\dfrac{\\pi}{6}'], [1 / 4, '\\dfrac{\\pi}{4}'], [1 / 3, '\\dfrac{\\pi}{3}'], [1 / 2, '\\dfrac{\\pi}{2}'], [2 / 3, '\\dfrac{2\\pi}{3}'], [3 / 4, '\\dfrac{3\\pi}{4}'], [1, '\\pi'], [3 / 2, '\\dfrac{3\\pi}{2}']];
 DEFS.m1s2 = m1DeriveDef({
   id: 'm1s2', num: 3,
-  title: '正弦波の式　※負の向きに進む波、初期位相のある波', short: '正弦波の式 ※負の向き、初期位相',
-  desc: '<a class="xlink" href="#1-2">①-2</a> と同じ考え方で、ほかの波の式も組み立てられる。<span class="todo">波を選んで step① から進み、<a class="xlink" href="#1-2">①-2</a> の式とどこが変わるか見よう。</span>',
+  title: '正弦波の式　※負の向きに進む波', short: '正弦波の式 ※負の向きに進む波',
+  desc: '<a class="xlink" href="#1-2">①-2</a> とは逆に、波が点 P から原点に向かって進む。$t=0$ に、波が初めて点 P に届く。<span class="todo">スタートを押して、原点が点 P よりどれだけ遅れて動き始めるか見よう。点 P はドラッグで動かせる。</span>',
+  gTitle: '原点と点 P の $y$-$t$ 図',
+  vars: M1NEGV,
+  init: function (s) { s.kind = 'neg'; s.stp = 0; s.ref = null; },
+  after: function (s) { m1Pair(s, 'm1s2'); }
+});
+DEFS.m1s2p = m1DeriveDef({
+  id: 'm1s2p', num: 4,
+  title: '正弦波の式　※原点が初期位相のある振動の場合', short: '正弦波の式 ※原点が初期位相のある振動の場合',
+  desc: '原点が、$t=0$ のときに位相 $\\phi$ から振動しているときの波の式も、<a class="xlink" href="#1-2">①-2</a> と同じ考え方で組み立てられる。<span class="todo">初期位相 $\\phi$ を変えて、波形と式がどう変わるか見よう。</span>',
   gTitle: '原点と点 P の $y$-$t$ 図',
   vars: M1VARS.concat([{ k: 'ph', label: '初期位相 $\\phi$', aria: '初期位相', stops: M1PH.map(function (p) { return p[0] * Math.PI; }), def: Math.PI / 2, fmt: function (x) { return '$' + M1PH.filter(function (p) { return Math.abs(p[0] * Math.PI - x) < 1e-9; })[0][1] + '$'; } }]),
-  init: function (s) { s.kind = 'neg'; s.stp = 0; s.ref = null; },
-  onDefaults: function (s) { m1s2Sync(s); },
-  after: function (s) {
-    var r = el('div', 'kindrow'); s.L.insertBefore(r, s.L.querySelector('.ctrls'));
-    s.kSeg = segBtns(r, '波の種類', [['neg', '負の向きに進む波'], ['phi', '初期位相のある波']], function () { return s.kind; }, function (k) { if (k === s.kind) return; s.kind = k; s.stp = 0; s.ref = null; m1s2Sync(s); s.resetT(); });
-    m1s2Sync(s);
-  }
+  init: function (s) { s.kind = 'phi'; s.stp = 0; s.ref = null; },
+  after: function (s) { m1Pair(s, 'm1s2p'); }
 });
-/* 初期位相のスライダーは、負の向きの波では出さない（①-2 と同じ幅の、点 P のスライダーだけになる） */
-function m1s2Sync(s) { if (s.kSeg) s.kSeg.sync(); var phi = s.kind === 'phi', r = s.sl.ph.row; r.style.display = phi ? '' : 'none'; r.parentNode.classList.toggle('two', phi); }
 
-/* ---------- ①-4 ---------- */
+/* ---------- ①-5 ---------- */
 var M1S3 = { X: 4.0, TT: 1.5, duck: 3.0 };                       /* x：0〜4.0 m（2λ）、t：0〜1.5 s（3T。2026-12-27 千葉さん）。duck：カモの最初の位置（s.dk） */
 function m1s3Y(x, t) { var q = M1.s3; return WV.y(q.A, q.T, q.lam, x, t); }
 DEFS.m1s3 = {
-  id: 'm1s3', mode: 'mode1', num: 4,
-  title: '位置と時間を 1 枚の曲面で', short: '位置と時間を 1 枚の曲面で',
+  id: 'm1s3', mode: 'mode1', num: 5,
+  title: 'y-xグラフとy-tグラフをまとめて表示　〜カモの運動〜', short: 'y-xグラフとy-tグラフをまとめて表示 〜カモの運動〜',
   desc: '変位 $y$ は、位置 $x$ と時刻 $t$ の両方で決まる。全部まとめて描くと、波打つ 1 枚の曲面になる。<span class="todo">曲面をドラッグで回し、茶色の線が $y$-$x$ 図、緑の線が $y$-$t$ 図と同じ形か見よう。</span>',
   strobe: false, baseRate: 0.15,
   vars: [{ k: 'xc', label: '注目する点の $x$ 座標', aria: '注目する点の x 座標', min: 0, max: M1S3.X, step: 0.1, def: M1.s3.xc, fmt: function (x) { return fmt(x, 1) + ' m'; } }],
