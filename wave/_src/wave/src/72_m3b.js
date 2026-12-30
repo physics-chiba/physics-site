@@ -18,7 +18,7 @@ DEFS.m3sB = {
   title: '波の速さが変わる境界（壁や深さが違う場所など）', short: '波の速さが変わる境界',
   desc: '水面の波は、深いほど速い。この水槽は、途中から浅くなっている。<span class="todo">スタートを押し、境界を過ぎた波の速さ（矢印の長さ）と波長がどう変わるか見よう。</span>',
   noReal: true, strobe: false, baseRate: 1,
-  vars: [{ k: 'h', label: '浅い所の深さ', aria: '浅い所の深さ', min: 1, max: 4, step: 1, def: 1, fmt: function (x) { return x + ' cm' + (x === 4 ? '（同じ深さ）' : ''); } }],
+  vars: [{ k: 'h', label: '浅い所の深さ', aria: '浅い所の深さ', min: 1, max: 4, step: 1, tu: 'cm', def: 1, fmt: function (x) { return x + ' cm' + (x === 4 ? '（同じ深さ）' : ''); } }],
   init: function () { },
   onChanged: function () { return 'keepT'; },
   tEnd: function () { return M3B.tEnd; },

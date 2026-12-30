@@ -2,11 +2,11 @@
 /* =========================================================================
    76_m4s4.js … ④-4 透過・反射・屈折・回折の小学生の隊列による理解（2026-12-27 千葉さん）
    手をつないだ小学生の横一列＝波面、列と列の間＝波長、進む速さ＝波の速さ。スライダーはなし。4 つの図を同時に動かす
-   ・長さは、列の幅 270 px のときの px。v1（砂浜）と v2（海）、列が出る間かく T は、4 つの図で共通
+   ・長さは、列の幅 270 px のときの px。v1（砂浜）は 4 つの図で共通。屈折だけは、曲がり方がはっきり見えるように、海の速さを v1/2.5、列が出る間かくを 2.0 s、入射角を 50° にした（2026-12-29 千葉さん「もっと劇的に遅く」）
    ・1 人ずつ、波の射線にそって動かす（列の形は計算の結果として曲がる。曲げる細工はしない）
    ========================================================================= */
 'use strict';
-var M44 = { v1: 42, n: Math.SQRT2, T: 1.25, W: 270, H: 350, tEnd: 30, i: 45 * RAD, i2: 40 * RAD, bd: { t: 165, r: 292, f: 150, d: 150 }, z: { t: 1 / 1.1, r: 1 / 1.1, f: 1 / 1.3, d: 1 / 1.1 } };      /* z：図の縮め方（屈折は 1.3 倍、ほかは 1.1 倍ズームアウト。2026-12-29 千葉さん）。bd：境界・壁の高さ。i：屈折の入射角（屈折角は 30°）、i2：反射の入射角 */
+var M44 = { v1: 42, n: Math.SQRT2, T: 1.25, W: 270, H: 350, tEnd: 30, i: 50 * RAD, nf: 2.5, Tf: 2.0, i2: 40 * RAD, bd: { t: 165, r: 292, f: 150, d: 150 }, z: { t: 1 / 1.1, r: 1 / 1.1, f: 1 / 1.3, d: 1 / 1.1 } };      /* z：図の縮め方（屈折は 1.3 倍、ほかは 1.1 倍ズームアウト。2026-12-29 千葉さん）。bd：境界・壁の高さ。i：屈折の入射角、nf：屈折の v1/v2（屈折角は約 18°）、Tf：屈折の列の間かく、i2：反射の入射角 */
 var M44K = [
   { k: 't', name: '透過', cap: '海に入ると遅くなる。前の列から順に遅くなるので、列と列の間がつまる。<b>波長が短くなる</b>。' },
   { k: 'r', name: '反射', cap: '壁に着いた人から順に、はね返るとする。列は、来たときと<b>同じ角</b>でもどっていく。' },
@@ -15,7 +15,7 @@ var M44K = [
 ];
 DEFS.m4s4 = {
   id: 'm4s4', mode: 'mode4', num: 4,
-  title: '透過・反射・屈折・回折の小学生の隊列による理解', short: '小学生の隊列による理解',
+  title: '透過・反射・屈折・回折の小学生の隊列の行進による理解', short: '小学生の隊列の行進による理解',
   desc: '小学生が手をつないで横一列になり、何列も続けて歩いていく。<b>1 つの列が波面</b>、<b>列と列の間が波長</b>と考えよう。<span class="todo">スタートを押して、4 つの場面で列がどう変わるか見くらべよう。</span>',
   noReal: true, strobe: false, baseRate: 1,
   tEnd: function () { return M44.tEnd; },
@@ -44,7 +44,7 @@ function m44Pos(kind, j, tau) {
   i = kind === 'r' ? q.i2 : q.i; x = p / Math.cos(i); var c0 = cx + (kind === 'r' ? 0 : -8), s0 = B / Math.cos(i) - (kind === 'r' ? 165 : 10); z = D - s0 - x * Math.sin(i);      /* z：壁・境界に着いてからの道のり */
   if (z < 0) return { x: c0 + x + z * Math.sin(i), y: B + z * Math.cos(i), psi: i };
   if (kind === 'r') return { x: c0 + x + z * Math.sin(i), y: B - z * Math.cos(i), psi: Math.PI - i };
-  var r = Math.asin(Math.sin(i) / q.n); return { x: c0 + x + z / q.n * Math.sin(r), y: B + z / q.n * Math.cos(r), sea: true, psi: r };
+  var r = Math.asin(Math.sin(i) / q.nf); return { x: c0 + x + z / q.nf * Math.sin(r), y: B + z / q.nf * Math.cos(r), sea: true, psi: r };
 }
 /* 小学生 1 人（紅白帽・体操服）。覚えておいた絵をはる。(x, y)：足もと。o.psi：進む向き。体と顔を、進む向きに回して描く（10° ごと。2026-12-28 千葉さん）
    頭は球と考え、目・ほお・口・髪の境目を、向きの分だけ回した所に置く */
@@ -78,7 +78,7 @@ function drawM44(s, n, kind) {
   }
   ctx.fillStyle = 'rgba(160,120,60,.35)'; for (j = 0; j < 46; j++) { var px = (j * 71) % W, py = (j * 131) % (kind === 't' || kind === 'f' ? B - 8 : H); ctx.fillRect(px, py, 1.6, 1.6); }
   /* 隊列：0 番の列は、始めから少し入った所にいる */
-  for (m = 0; m < 40; m++) { var tau = t - m * q.T + 0.95; if (tau < -0.3) break; if (tau > 22) continue; L.push({ m: m, P: js.map(function (_, j) { return m44Pos(kind, j, tau); }), tau: tau }); }
+  for (m = 0; m < 40; m++) { var tau = t - m * (kind === 'f' ? q.Tf : q.T) + 0.95; if (tau < -0.3) break; if (tau > (kind === 'f' ? 34 : 22)) continue; L.push({ m: m, P: js.map(function (_, j) { return m44Pos(kind, j, tau); }), tau: tau }); }
   /* つないだ手 */
   L.forEach(function (r) {
     var red = r.m % 2 === 0; ctx.lineWidth = 3.2; ctx.lineCap = ctx.lineJoin = 'round';
@@ -93,7 +93,7 @@ function drawM44(s, n, kind) {
   var wall = function (x0, x1, y, hh) { ctx.fillStyle = '#9a6b3f'; ctx.fillRect(x0, y, x1 - x0, hh); ctx.strokeStyle = 'rgba(60,35,15,.55)'; ctx.lineWidth = 1.2; ctx.strokeRect(x0, y, x1 - x0, hh); ctx.beginPath(); for (var u = x0 + 20; u < x1; u += 20) { ctx.moveTo(u, y); ctx.lineTo(u, y + hh); } ctx.stroke(); };
   if (kind === 'r') wall(-2, W + 2, B + 1, H - B);
   var all = []; L.forEach(function (r) { r.P.forEach(function (p, j) { all.push([p, r.m, j, r.tau]); }); }); all.sort(function (a, b) { return a[0].y - b[0].y; });
-  var wd = kind !== 'd', kid = function (c) { var p = c[0]; if (p.y < -6 || p.y > H + 34 || p.x < -14 || p.x > W + 14 || p.a === 0) return; ctx.globalAlpha = p.a === undefined ? 1 : p.a; var st = Math.floor(c[3] * (p.sea ? 2.4 : 3.4) + c[2] * 0.5) % 2; m44Kid(ctx, p.x, p.y - (st ? 0.8 : 0), c[1] % 2 ? '#ffffff' : '#e23b2e', p, st, KS); ctx.globalAlpha = 1; };
+  var wd = kind !== 'd', kid = function (c) { var p = c[0]; if (p.y < -6 || p.y > H + 34 || p.x < -14 || p.x > W + 14 || p.a === 0) return; ctx.globalAlpha = p.a === undefined ? 1 : p.a; var st = Math.floor(c[3] * (p.sea ? (kind === 'f' ? 1.5 : 2.4) : 3.4) + c[2] * 0.5) % 2; m44Kid(ctx, p.x, p.y - (st ? 0.8 : 0), c[1] % 2 ? '#ffffff' : '#e23b2e', p, st, KS); ctx.globalAlpha = 1; };
   all.forEach(function (c) { if (!wd && c[0].y >= B - 1) { wd = true; wall(-2, W / 2 - 60, B - 6, 13); wall(W / 2 + 60, W + 2, B - 6, 13); } kid(c); }); if (!wd) { wall(-2, W / 2 - 60, B - 6, 13); wall(W / 2 + 60, W + 2, B - 6, 13); }
   /* 名前と波長 */
   ctx.restore(); W = q.W; H = q.H; B = q.bd[kind]; if (s.ray) m44Rays(ctx, kind, k * q.z[kind], w);      /* ここから下は、縮める前の長さで書く */
@@ -110,7 +110,7 @@ function m44Rays(ctx, kind, K, w) {
     nor = function (x, y0, y1) { polyLine(ctx, [P(x, y0), P(x, y1)], 'rgba(255,255,255,.85)', 5); polyLine(ctx, [P(x, y0), P(x, y1)], '#14171c', 2, [8, 5]); }, tag = function (t, x, y, c) { m2Pill(ctx, t, clamp(x, 20, w - 20), y, sm ? 10 : 12.5, c); }, R = sm ? 24 : 34;
   if (kind === 't') { var x = cx - 22; ray(P(x, 0), P(x, B), 0.55); ray(P(x, B), P(x, G.H), 0.55); nor(x, B - 62, B + 62); tag('法線', x * K + 26, (B - 44) * K, '#14171c'); tag('射線', x * K + 26, B * K * 0.4, col); return; }
   if (kind === 'd') { [-48, -24, 0, 24, 48].forEach(function (p) { var th = p / 48 * 72 * RAD, a = P(cx + p, B), b = P(cx + p + L * Math.sin(th), B + L * Math.cos(th)); ray(P(cx + p, 0), a, 0.6); ray(a, b, 0.62); }); tag('射線', (cx + 48) * K + 24, B * K * 0.45, col); return; }
-  var i = kind === 'r' ? q.i2 : q.i, x0 = cx - (kind === 'r' ? 0 : 8), o = P(x0, B), r = kind === 'r' ? i : Math.asin(Math.sin(i) / q.n), M = 420;
+  var i = kind === 'r' ? q.i2 : q.i, x0 = cx - (kind === 'r' ? 0 : 8), o = P(x0, B), r = kind === 'r' ? i : Math.asin(Math.sin(i) / q.nf), M = 420;
   nor(x0, B - 150, kind === 'r' ? B : B + 150); ray(P(x0 - M * Math.sin(i), B - M * Math.cos(i)), o, 0.72);
   if (kind === 'r') ray(o, P(x0 + M * Math.sin(i), B - M * Math.cos(i)), 0.3); else ray(o, P(x0 + M * Math.sin(r), B + M * Math.cos(r)), 0.34);
   m42Ang(ctx, o.x, o.y, -Math.PI / 2 - i, -Math.PI / 2, R, M3C.i, kind === 'r' ? 'θ' : 'θ1', sm);

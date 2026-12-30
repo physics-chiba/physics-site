@@ -19,7 +19,7 @@ DEFS.m1s0 = {
   id: 'm1s0', mode: 'mode1', num: 1,
   title: '物理本編の波動分野とは', short: '物理本編の波動分野とは',
   /* 文は千葉さんの指定（2026-12-27）。右（せまい画面では下）に同位相・逆位相のスイッチを置く */
-  desc: '<span class="dtx">物理本編の波動分野は、物理基礎の波動を特に 2 次元に拡張していきます。その結果、波同士の重なり合いは平面的な模様を描き、私たちがよく目にする干渉や屈折、反射現象が起こることが、全て説明できます。<br>最重要なのが「<b>位相（タイミング）</b>」の考え方です。<span class="todo"><span class="onw">右</span><span class="onn">下</span>のスイッチをクリックして。</span></span>',
+  desc: '<span class="dtx">物理本編の波動分野は、物理基礎の波動を特に 2 次元に拡張していきます。その結果、波同士の重なり合いは平面的な模様を描き、私たちがよく目にする干渉や屈折、反射現象が起こることが、全て説明できます。<br>最重要なのが「<b>位相（タイミング）</b>」の考え方です。<span class="todo"><span class="onw">右</span><span class="onn">下</span>のスイッチをクリックしてからスタートを押そう。</span></span>',
   strobe: false, baseRate: 0.1,
   init: function (s) { s.cam = Object.assign(s.cam || {}, { az: 0, el: M1EL });      /* 同じ入れ物のまま値だけもどす（ドラッグの係が覚えているため） */
     s.phS = false; s.phO = false; s.crest = false; },
@@ -124,7 +124,7 @@ function drawM1S0(s) {
     var mx = narrow ? 22 : 30, mt = 24, mb = 54, wh = hs[1] - mt - mb;
     ctx = prep(s.pcv[1], w, hs[1]); ctx.fillStyle = '#fbfaf7'; ctx.fillRect(0, 0, w, hs[1]); cy = mt + wh / 2;
     waterRadial(ctx, mx, mt, w - 2 * mx, wh, cx - mx, wh / 2, function (r) { return y(r / P); });
-    ctx.save(); ctx.strokeStyle = WCOL.cut; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(mx, cy); ctx.lineTo(w - mx, cy); ctx.stroke(); ctx.restore();
+    if (s.flat) { ctx.save(); ctx.strokeStyle = WCOL.cut; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(mx, cy); ctx.lineTo(w - mx, cy); ctx.stroke(); ctx.restore(); }      /* オレンジの線は、2 次元・3 次元とも「1 次元を表示」のときだけ（2026-12-29 千葉さん） */
     ctx.save(); ctx.beginPath(); ctx.rect(mx, mt, w - 2 * mx, wh); ctx.clip();
     phaseR(s, lam, Math.hypot(cx, wh) / P).forEach(function (p) { var c = []; for (var k = 0; k <= 120; k++) c.push({ x: cx + p.r * P * Math.cos(k / 120 * TAU), y: cy + p.r * P * Math.sin(k / 120 * TAU) }); glowLine(ctx, c, p.opp, p.r <= q.v * t); });
     if (cr !== null) { var cc = []; for (var j = 0; j <= 120; j++) cc.push({ x: cx + cr * P * Math.cos(j / 120 * TAU), y: cy + cr * P * Math.sin(j / 120 * TAU) }); crestLine(ctx, cc); }
@@ -143,7 +143,7 @@ function drawM1S0(s) {
   var sx = narrow ? 22 : 30, sg = { W: w - 2 * sx, h: hs[2] - 78, S: P, cx: w / 2 - sx, cy: (hs[2] - 78) / 2 }; s.p3 = s.p3 || {}; s.p3.cam = s.cam; s.p3.t = t; s.p3.play = s.playing;
   ctx.save(); ctx.translate(sx, 24); ctx.beginPath(); ctx.rect(0, 0, sg.W, sg.h); ctx.clip();
   var Pj = seaSolid(s.p3, ctx, sg, { key: 'c', lam: lam, T: q.T, v: q.v, r: Math.hypot });
-  seaCut(ctx, sg, Pj, WCOL.cut);
+  if (s.flat) seaCut(ctx, sg, Pj, WCOL.cut);
   phaseR(s, lam, (Math.hypot(sg.W, sg.h / Math.sin(s.cam.el * Math.PI / 180)) / 2) / P).forEach(function (p) { var c = []; for (var k = 0; k <= 160; k++) c.push(Pj(p.r * Math.cos(k / 160 * TAU), p.r * Math.sin(k / 160 * TAU))); glowLine(ctx, c, p.opp, p.r <= q.v * t); });
   if (cr !== null) { var c3 = []; for (var i3 = 0; i3 <= 160; i3++) c3.push(Pj(cr * Math.cos(i3 / 160 * TAU), cr * Math.sin(i3 / 160 * TAU))); crestLine(ctx, c3); }
   var o = Pj(0, 0); if (m1s0Top(s)) srcTop(ctx, o.x, o.y, y(0), 1); else srcDot(ctx, o.x, o.y); ctx.restore();
@@ -184,13 +184,13 @@ function m1s1Y(s, x, t) {
 }
 function m1s1Geo(W, H) {
   var amp = clamp(W * 0.115, 26, 62), cx = 12 + amp, x0 = cx + amp + (W < 520 ? 26 : 46), x1 = W - 26;
-  return { amp: amp, SY: amp / M1.s1.A, cy: Math.round(H * 0.5) + 12, cx: cx, x0: x0, x1: x1, SX: (x1 - x0) / M1.s1.L, small: W < 560 };
+  return { amp: amp, SY: amp / M1.s1.A, cy: H < 260 ? Math.round(amp) + 44 : Math.round(H * 0.5) + 12, cx: cx, x0: x0, x1: x1, SX: (x1 - x0) / M1.s1.L, small: W < 560 };
 }
 /* step① の間は、原点だけが単振動する（ひもは止まったまま） */
 function m1Only(s) { return s.stp === 1; }
-var M1NEGV = [{ k: 'x', label: '点 P の位置 $x$', aria: '点 P の位置', min: 2, max: 6, step: 2, def: 4, fmt: function (x) { return fmt(x, 1) + ' m'; } }];      /* ①-3：λ = 2.0 m きざみ（λ/2 きざみだと、−sin 型に始まることがある。2026-12-29 千葉さん） */
+var M1NEGV = [{ k: 'x', label: '点 P の位置 $x$', aria: '点 P の位置', min: 2, max: 6, step: 2, tu: 'm', def: 4, fmt: function (x) { return fmt(x, 1) + ' m'; } }];      /* ①-3：λ = 2.0 m きざみ（λ/2 きざみだと、−sin 型に始まることがある。2026-12-29 千葉さん） */
 var M1VARS = [
-  { k: 'x', label: '点 P の位置 $x$', aria: '点 P の位置', min: 0, max: 6, step: 0.1, def: M1.s1.xp, fmt: function (x) { return fmt(x, 1) + ' m'; } }
+  { k: 'x', label: '点 P の位置 $x$', aria: '点 P の位置', min: 0, max: 6, step: 0.1, tick: 1, tu: 'm', def: M1.s1.xp, fmt: function (x) { return fmt(x, 1) + ' m'; } }
 ];                                                         /* T と v は固定（2026-12-27 千葉さん） */
 /* 段の文。D：注目する部分（オレンジ） */
 var M1D = '\\textcolor{#c9670c}';
@@ -226,7 +226,7 @@ function m1DeriveDef(o) {
     onChanged: function (s, k) { if (k === 'ph') s.sl.ph.row.classList.remove('pushrow'); return m1RefMove(s) ? 'keepStop' : 'keepT'; },
     tEnd: function () { return M1.s1.tEnd; },
     tFmt: function (t) { return fmt(t, 2) + ' s'; },
-    height: function (s, w) { return Math.min(Math.round(clamp(w * 0.75, 300, 340)), Math.max(290, window.innerHeight - 100)); },
+    height: function (s, w) { if (!s.stp) return Math.round(2 * clamp(w * 0.115, 26, 62)) + 100; return Math.min(Math.round(clamp(w * 0.75, 300, 340)), Math.max(290, window.innerHeight - 100)); },
     afterBuild: function (s) {
       slowNote(s, '※ 実際の約 1/4 の速さで描いている。');
       s.L.querySelector('.playbar .btns').appendChild(s.bDef); s.row1b.hidden = true;
@@ -237,16 +237,16 @@ function m1DeriveDef(o) {
         xDef: function () { return { lo: 0, hi: M1.s1.tEnd }; }, yDef: function () { return { lo: -0.2, hi: 0.2 }; },
         H: function () { return window.innerWidth > 880 ? 250 : 190; }, N: 480,
         series: function () {
-          var q = m1s1Q(s), fo = function (t) { return m1s1Y(s, 0, t); }, fp = function (t) { return m1s1Y(s, q.x, t); }, only = m1Only(s), ng = s.kind === 'neg';      /* 負の向き：原点と点 P は同位相で重なるので、原点の線を太く・うすくして下に敷く */
-          return [{ color: WCOL.A, width: ng ? 6 : 2, alpha: ng ? 0.16 : 0.22, pick: false, f: fo }].concat(only ? [] : [{ color: WCOL.B, width: 2, alpha: 0.28, pick: false, f: fp }],
-            [{ color: WCOL.A, width: ng ? 7 : 2.4, alpha: ng ? 0.5 : 1, x0: 0, x1: m1Ref(s) ? Math.max(s.t, s.ref.ts) : s.t, f: fo }], only ? [] : [{ color: WCOL.B, width: 2.8, x0: 0, x1: m1Ref(s) ? Math.max(s.t, s.ref.ts) : s.t, f: fp }]);
+          var q = m1s1Q(s), fo = function (t) { return m1s1Y(s, 0, t); }, fp = function (t) { return m1s1Y(s, q.x, t); }, only = m1Only(s), E = m1Ref(s) ? Math.max(s.t, s.ref.ts) : s.t, ov = s.kind === 'neg' && E > q.dly;      /* 線の太さ・色は ①-2・①-3・①-4 で同じ。負の向きは、原点に届いた後は点 P と同じ線になるので、そこだけ点 P を破線にして、青とオレンジを交互に見せる（2026-12-29 千葉さん） */
+          return [{ color: WCOL.A, width: 2, alpha: 0.22, pick: false, f: fo }].concat(only ? [] : [{ color: WCOL.B, width: 2, alpha: 0.28, pick: false, f: fp }],
+            [{ color: WCOL.A, width: 2.4, x0: 0, x1: E, f: fo }], only ? [] : [{ color: WCOL.B, width: 2.8, x0: 0, x1: ov ? q.dly : E, f: fp }], !only && ov ? [{ color: WCOL.B, width: 2.8, dash: [9, 9], pick: false, x0: q.dly, x1: E, f: fp }] : []);
         },
         now: function () { return s.t; },
         front: function (ctx, g) {
           var q = m1s1Q(s), only = m1Only(s), y = g.Y(q.A * 1.24), nm = M1STEPS[s.kind].o, rf = m1Ref(s), d = rf ? [Math.min(rf.ts, rf.te), Math.max(rf.ts, rf.te)] : m1Lag(s);
           if (!only && d) dimH(ctx, g.X(d[0]), g.X(d[1]), y, '#14171c', 'x/v', { y2: g.Y(rf ? M1Y7 * q.A : 0) });
           /* 波が届いた瞬間（少しの間だけ）の吹き出し。①-2・①-4：点 P、①-3：原点（2026-12-29 千葉さん） */
-          if (!rf && !only && q.x > 0.15 && s.t > q.dly - 1e-6 && s.t < q.dly + 0.3) bubble(ctx, s.kind !== 'neg' ? '今、点 P に到達した' : '今、原点に到達した', g.X(q.dly), g.Y(0) + 4, { size: 13, side: 'up', bg: '#fff', border: s.kind !== 'neg' ? '#e07b18' : WCOL.A, color: s.kind !== 'neg' ? '#a8560a' : WCOL.A });
+          if (!rf && !only && q.x > 0.15 && s.t > q.dly - 1e-6 && s.t < q.dly + 0.3) bubble(ctx, s.kind !== 'neg' ? '今、点 P に到達した' : '今、原点に到達した', g.X(q.dly), g.Y(0) + 4, { size: m1BubS(g), side: 'up', dx: m1BubX(ctx, g, q.dly), bg: '#fff', border: s.kind !== 'neg' ? '#e07b18' : WCOL.A, color: s.kind !== 'neg' ? '#a8560a' : WCOL.A });
           if (rf) {                                        /* step③：P の y と、x/v ちがう時刻の原点の y が同じ */
             var yr = g.Y(M1Y7 * q.A); dotted(ctx, g.X(rf.ts), yr, g.X(rf.te), yr, M2C.sum, [4, 3]);
             m1Up(ctx, g.X(rf.ts), g.Y(0), yr, 1); if (rf.done) m1Up(ctx, g.X(rf.te), g.Y(0), yr, 1);
@@ -291,8 +291,10 @@ function m1RefMove(s) {
   return false;
 }
 /* step① 〜 step③（4：λ で書きかえる）。押した段までを全部開いて、その段の動きを見せる */
+/* 図の高さ：step を開く前は吹き出しがないので低く、開いたら広げる（2026-12-30 千葉さん）。広がった分だけスクロールして、押した所が動かないようにする */
+function m1Fit(s) { if (!s.Rdyn || s._op === !!s.stp) return; s._op = !!s.stp; var y = s.Rdyn.getBoundingClientRect().top; s.resize(); s.draw(); var d = s.Rdyn.getBoundingClientRect().top - y; if (Math.abs(d) > 1 && s.stp) window.scrollBy(0, d); }
 function m1StepTo(s, k) {
-  s.stp = k; s.stpNew = k;
+  s.stp = k; s.stpNew = k; m1Fit(s);
   if (k <= 3) { s.ref = null; s.resetT(); }
   if (k === 1) s.togglePlay();
   if (k === 2) s.playWindow(0, m1Ts(s), m1Rate(s));
@@ -318,8 +320,8 @@ function m1PhText(s, k) {
   return '<p class="subst">この図では $\\phi=' + p[1] + '$ なので</p><div class="qeq">$$y=A\\sin' + L + w + '+' + M1D + '{' + p[1].replace('\\dfrac', '\\frac') + '}' + Q + (z ? '=' + z : '') + '$$</div>';
 }
 function rightM1S1(s, R, o) {
-  var q = m1s1Q(s), K = M1STEPS[s.kind];
-  /* ① から順に、押すと 1 つずつ出る。まだの段は場所だけ取っておく（押しても上下に動かない）。右上の step①〜③ で、好きな段まで一度に開ける */
+  var q = m1s1Q(s), K = M1STEPS[s.kind]; m1Fit(s);
+  /* ① から順に、押すと 1 つずつ出る。まだの段は場所を取らない（2026-12-30 千葉さん）。右上の step①〜③ で、好きな段まで一度に開ける */
   var nx = ['step① を見る', 'step② へ進む', 'step③ へ進む', '式を整理する'];
   R.innerHTML = mathify('<div class="qcard"><div class="qhead"><p class="qt">式を組み立てる</p><span class="stpgo" role="group" aria-label="開く段">' + [1, 2, 3].map(function (k) { return '<button type="button" class="b stpb' + (s.stp >= k ? ' on' : '') + '" data-k="' + k + '">step' + '①②③'[k - 1] + '</button>'; }).join('<i aria-hidden="true"></i>') + '</span></div>' +
     K.h.map(function (h, i) {
@@ -346,6 +348,12 @@ DEFS.m1s1 = m1DeriveDef({
     ph.appendChild(el('span', 'phtip', '初期位相は、詳しくは<br><a class="xlink" href="#1-4">①-4</a> と <a class="xlink" href="https://physics-chiba.github.io/physics-site/mechanics/simple-harmonic-motion.html#1-2">単振動のページ</a> で'));
   }
 });
+/* 「到達した」の吹き出しの横の位置：出ている間（0.3 s）に点が通る所をよける。左に置けなければ、点が通る所の右 */
+function m1BubS(g) { return g.X(2) - g.X(0) < 300 ? 11.5 : 13; }
+function m1BubX(ctx, g, d) {
+  ctx.save(); ctx.font = 'bold ' + m1BubS(g) + 'px ' + FONT; var w = ctx.measureText('今、点 P に到達した').width + 18; ctx.restore();
+  return g.X(d) - w - 12 >= g.X(0) - 34 ? -(w / 2 + 10) : g.X(d + 0.3) - g.X(d) + w / 2 + 12;
+}
 function drawM1S1(s, ctx, W, H) {
   var g = m1s1Geo(W, H), q = m1s1Q(s), t = s.t, X = function (x) { return g.x0 + x * g.SX; }, Y = function (y) { return g.cy - y * g.SY; };
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
@@ -353,7 +361,7 @@ function drawM1S1(s, ctx, W, H) {
   axisArrow(ctx, g.x0 - 8, g.cy, W - 8, g.cy, '#69717d'); axisArrow(ctx, g.x0, g.cy + g.amp + 14, g.x0, g.cy - g.amp - 20, '#69717d');
   sym(ctx, 'x', W - 14, g.cy + 13, { size: 14 }); sym(ctx, 'y', g.x0 + 11, g.cy - g.amp - 16, { size: 14 });
   label(ctx, 'O', g.x0 - 9, g.cy + 12, { size: 11, color: COL.ink2 });
-  for (var m = 1; m <= 6; m++) { ctx.save(); ctx.strokeStyle = '#69717d'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(m), g.cy - 3); ctx.lineTo(X(m), g.cy + 3); ctx.stroke(); ctx.restore(); if (m < 6) label(ctx, m + '.0', X(m), g.cy + 13, { size: 10, color: COL.sub, bold: false }); }
+  for (var m = 1; m <= 6; m++) { ctx.save(); ctx.strokeStyle = '#69717d'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(m), g.cy - 3); ctx.lineTo(X(m), g.cy + 3); ctx.stroke(); ctx.restore(); }
   /* 波源の左の等速円運動。高さが波源の変位と同じ */
   var th = TAU * (s.kind === 'neg' ? Math.max(t, q.dly) : t) / q.T + q.ph, px = g.cx + g.amp * Math.cos(th), py = g.cy - g.amp * Math.sin(th);
   ctx.save(); ctx.strokeStyle = WCOL.circ; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(g.cx, g.cy, g.amp, 0, TAU); ctx.stroke();
@@ -369,6 +377,9 @@ function drawM1S1(s, ctx, W, H) {
   var only = m1Only(s) && s.kind !== 'neg', yy = function (x) { return only ? 0 : m1s1Y(s, x, t); };
   plotF(ctx, function (u) { return yy((u - g.x0) / g.SX); }, g.x0, X(M1.s1.L), Y, WCOL.wave, 2.6);
   for (var x = 0.25; x <= M1.s1.L + 1e-9; x += 0.25) bead(ctx, X(x), Y(yy(x)), 2.8, '#a5764a');
+  /* x 軸の数字は、波の線と点の上に、白いふちを付けて書く（波に隠れないように。2026-12-30） */
+  ctx.save(); ctx.font = '700 ' + (g.small ? 10 : 11) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.fillStyle = COL.ink2;
+  for (m = 1; m < 6; m++) { ctx.strokeText(m + '.0', X(m), g.cy + 14); ctx.fillText(m + '.0', X(m), g.cy + 14); } ctx.restore();
   srcDot(ctx, g.x0, Y(m1s1Y(s, 0, t)));
   /* step③：点 P の変位 y の矢印を、x/v ちがう時刻の原点まで戻す */
   var rf = m1Ref(s);
@@ -385,7 +396,7 @@ function drawM1S1(s, ctx, W, H) {
   starShape(ctx, xp, yp, rf ? 7 : 10, '#e07b18'); label(ctx, 'P', xp + 13, yp - 12, { size: 14, bold: true, color: WCOL.B });
   /* 波源から P までの距離 x */
   if (q.x > 0.15) dimH(ctx, g.x0, xp, base, '#14171c', 'x', {});
-  goTag(ctx, (g.x0 + g.x1) / 2, Math.max(16, g.cy - g.amp - (g.small ? 74 : 86)), s.kind === 'neg' ? -1 : 1, g.small ? 12 : 13.5);      /* 波形の上（吹き出しの上） */
+  goTag(ctx, (g.x0 + g.x1) / 2, s.stp ? Math.max(16, g.cy - g.amp - (g.small ? 74 : 86)) : 15, s.kind === 'neg' ? -1 : 1, g.small ? 12 : 13.5);      /* 波形の上（吹き出しの上） */
   if (!s.stp) return;                           /* 吹き出しは、右の「式を組み立てる」で進んだ所まで */
   var sz = W < 400 ? 10.5 : g.small ? 12 : 13, top = g.cy - g.amp - 12;
   /* 吹き出し：① は左の上、② は下、③ は P の上（① とぶつからない位置に寄せる） */

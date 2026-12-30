@@ -98,10 +98,10 @@ function check() {
   var fr = 0; [10, 20, 30, 40, 50, 60].forEach(function (d) { var b = Math.PI * Math.sin(d * RAD); fr = Math.max(fr, Math.abs(am(2, 2, 15, d) / am(2, 2, 15, 0) - Math.cos(d * RAD) * Math.sin(b) / b)); });      /* 遠くの振幅の分布は、単スリットの式 cosθ・sin β/β（β = πa sinθ/λ）と同じ */
   out.m4s3 = [+Math.hypot(wide[0] - Math.cos(TAU * 1.3), wide[1] - Math.sin(TAU * 1.3)).toFixed(3), +fr.toFixed(4), +am(2, 2, 15, 30) / am(2, 2, 15, 0) > 0.5 && am(1, 6, 15, 30) / am(1, 6, 15, 0) < 0.12, +(am(2, 0.5, 4, 0) / am(2, 0.5, 8, 0)).toFixed(3)];
   out.m4s3_ok = out.m4s3[0] < 0.12 && fr < 0.02 && out.m4s3[2] && Math.abs(out.m4s3[3] - Math.SQRT2) < 0.03 && Math.hypot(bb[0] + gg[0] - 1, bb[1] + gg[1]) < 1e-9;
-  /* ④-4：屈折した列の角は 30°、間は λ₁/√2。反射した列は来たときと同じ角 */
-  var dg = function (k, j0, j1, tau) { var a = m44Pos(k, j0, tau), b = m44Pos(k, j1, tau); return Math.abs(Math.atan2(b.y - a.y, b.x - a.x)) / RAD; }, g1 = m44Pos('f', 2, 9), g2 = m44Pos('f', 2, 9 - M44.T);
-  out.m4s4 = [+dg('f', 0, 6, 1).toFixed(6), +dg('f', 0, 6, 11).toFixed(6), +dg('r', 0, 3, 1).toFixed(6), +dg('r', 0, 3, 11).toFixed(6), +(Math.hypot(g1.x - g2.x, g1.y - g2.y) / M44.v1 / M44.T).toFixed(6)];
-  out.m4s4_ok = JSON.stringify(out.m4s4) === JSON.stringify([45, 30, 40, 40, +Math.SQRT1_2.toFixed(6)]);
+  /* ④-4：屈折した列の角は sinθ₂ = sin50°/2.5（約 18°）、間は λ₁/2.5。反射した列は来たときと同じ角 */
+  var dg = function (k, j0, j1, tau) { var a = m44Pos(k, j0, tau), b = m44Pos(k, j1, tau); return Math.abs(Math.atan2(b.y - a.y, b.x - a.x)) / RAD; }, g1 = m44Pos('f', 2, 9), g2 = m44Pos('f', 2, 9 - M44.Tf);
+  out.m4s4 = [+dg('f', 0, 6, 1).toFixed(6), +dg('f', 0, 6, 11).toFixed(6), +dg('r', 0, 3, 1).toFixed(6), +dg('r', 0, 3, 11).toFixed(6), +(Math.hypot(g1.x - g2.x, g1.y - g2.y) / M44.v1 / M44.Tf).toFixed(6)];
+  out.m4s4_ok = JSON.stringify(out.m4s4) === JSON.stringify([50, +(Math.asin(Math.sin(50 * RAD) / 2.5) / RAD).toFixed(6), 40, 40, 0.4]);
   /* ⑤：山の間隔は前 (V−vS)/f・後ろ (V+vS)/f、山の円の上は変位 1、衝撃波の線は円の接線で sin θ = V/vS、観測者の数えた山 = f′ */
   var e5 = 0; [0, 2, 6, 12, 18].forEach(function (v) { var c = m5Crests(1, -6.5, v, 99), L = m5Lam(v); e5 = Math.max(e5, Math.abs(c[1].x + c[1].r - c[2].x - c[2].r + 0) - 0 > 0 ? Math.abs(Math.abs(c[1].x + c[1].r - c[2].x - c[2].r) - L.f) : 0, Math.abs(Math.abs(c[1].x - c[1].r - c[2].x + c[2].r) - L.b)); [0.3, 1.2, 2.5].forEach(function (a) { e5 = Math.max(e5, Math.abs(m5U(c[3].x + c[3].r * Math.cos(a), c[3].r * Math.sin(a), 1, -6.5, v, false) - 1)); }); });
   /* ⑤-1：初めの 0.4 s は止まったまま波を出す。波が出た時刻 t′ を二分法で求めた値と同じ */

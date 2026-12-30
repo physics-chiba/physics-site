@@ -1,7 +1,7 @@
 /* ===== 71_m3p.js ===== */
 /* =========================================================================
    71_m3p.js … ③-3 の下「反射のときの位相変化（物理基礎の復習）」（2026-12-28 千葉さん）
-   ・左右の列をまとめた所に、2 つの 1 次元の図を並べる。左：③-3 の 1 本の射線の上の波、右：ひもの波（「波の基礎」②-2 と同じ見せ方）
+   ・左右の列をまとめた所に、2 つの 1 次元の図を並べる。左：③-3 の射線上の波の進み方、右：ひもの波（「波の基礎」②-2 と同じ見せ方）
    ・2 つの図は同じ時刻・同じ式。波源から端まで L = 6 cm（3 波長）、f = 10 Hz、λ = 2.0 cm
    ・入射波 y = s(t − x/v)、反射波 y = ±s(t − (2L − x)/v)（自由端 +、固定端 −）。仮想波源は x = 2L の点（固定端では逆位相で振動する）
    ========================================================================= */
@@ -26,10 +26,10 @@ DEFS.m3sP = {
     r.appendChild(el('p', 'm3psay', '波が反射するとき、位相が変わる可能性がある。<span class="l">左</span><span class="u">上</span>のボタンで自由端と固定端を切りかえてスタートを押してシミュレーションしよう。'));
     var d = el('div'); s.bC = m3Chk(d, s, 'comp', '入射波と反射波', function () { m3PSync(s); }); s.bS = m3Chk(d, s, 'sum', '合成波', function () { m3PSync(s); }); s.bV = m3Chk(d, s, 'vi', '仮想波源', function () { m3PSync(s); });
     var p = viewPanel(s, [['波', [s.bC, s.bS]], ['発展', [s.bV]]]), pb = s.L.querySelector('.playbar'); pb.classList.add('oneline'); pb.appendChild(p); pb.appendChild(s.bDef);      /* スタート・時間・表示・「すべて最初」を 1 行に（2026-12-28 千葉さん） */
-    slowNote(s, '※ 実際の約 1/10 の速さで描いている。2 つの図は、同じ時刻の同じ波。'); s.cv.setAttribute('aria-label', '左：1 本の射線の上の入射波と反射波、右：ひもの端での反射'); m3PSync(s);
+    slowNote(s, '※ 実際の約 1/10 の速さで描いている。2 つの図は、同じ時刻の同じ波。'); s.cv.setAttribute('aria-label', '左：射線上の入射波と反射波、右：ひもの端での反射'); m3PSync(s);
   },
   draw: function (s, ctx, W) {
-    var G = m3PGeo(W); ctx.clearRect(0, 0, W, G.H); m3PCard(ctx, 0, 0, G, '③-3 の、1 本の射線の上の波'); m3PRay(s, ctx, G); ctx.save(); ctx.translate(G.two ? G.w + 28 : 0, G.two ? 0 : G.h + 18); m3PCard(ctx, 0, 0, G, 'ひもの波で見ると（物理基礎の１次元）'); m3PRope(s, ctx, G); ctx.restore();
+    var G = m3PGeo(W); ctx.clearRect(0, 0, W, G.H); m3PCard(ctx, 0, 0, G, '③-3 の、射線上の波の進み方'); m3PRay(s, ctx, G); ctx.save(); ctx.translate(G.two ? G.w + 28 : 0, G.two ? 0 : G.h + 18); m3PCard(ctx, 0, 0, G, 'ひもの波で見ると（物理基礎の１次元）'); m3PRope(s, ctx, G); ctx.restore();
   },
   right: function (s, R) {
     var on = function (f) { return s.fix === f ? ' class="onc"' : ''; };

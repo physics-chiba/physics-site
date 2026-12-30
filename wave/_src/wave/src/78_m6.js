@@ -27,12 +27,12 @@ function m6Fig(rev) {
   DEFS.m6s1 = m3Def(Object.assign(o, {
     id: 'm6s1', mode: 'mode6', num: 1,
     title: '速さの違う媒質で起こること３つは本来「全て」起こる', short: '速さの違う媒質で起こること３つは本来「全て」起こる',
-    desc: '<a class="xlink" href="#3-2">③-2</a> で示したように、速さが異なる境界では <b>3 つの現象（反射・透過or屈折）</b>が起こる。ただし、媒質 1（遅い）→ 媒質 2（速い）の場合に入射角がある値以上だと全反射する。<span class="todo">スタートを押して、1 つの波が反射波と屈折波に分かれる様子を見よう。「1 本の射線」で 3 つの角を比べよう。</span>',
+    desc: '<a class="xlink" href="#3-2">③-2</a> で示したように、速さが異なる境界では <b>3 つの現象（反射・透過or屈折）</b>が起こる。ただし、媒質 1（遅い）→ 媒質 2（速い）の場合に入射角がある値以上だと全反射する。<span class="todo">スタートを押して、1 つの波が反射波と屈折波に分かれる様子を見よう。「射線上の波の進み方」で 3 つの角を比べよう。</span>',
     init: function (s) { s.rev = false; s.one = false; s.show = 'n'; s.dots = false; s.ref = M6.R; s.n3 = 'θ3'; s.w1 = s.w2 = s.w3 = true; s.gk = 't'; s.x0 = 0; },
     extra: function (s, r) {
       s.b1 = m3Chk(r, s, 'w1', '入射波'); s.b2 = m3Chk(r, s, 'w2', '反射波'); s.b3 = m3Chk(r, s, 'w3', '屈折波');
       s.bPh = m6Ph();
-      s.gSeg = segBtns(el('div'), '1 本の射線のつづき', [['t', '入射波 → 屈折波'], ['r', '入射波 → 反射波']], function () { return s.gk; }, function (x) { s.gk = x; m3Sync(s); s.draw(); });
+      s.gSeg = segBtns(el('div'), '射線のつづき', [['t', '入射波 → 屈折波'], ['r', '入射波 → 反射波']], function () { return s.gk; }, function (x) { s.gk = x; m3Sync(s); s.draw(); });
     },
     groups: function (s) { return [['1 次元で見る', [s.b1r]], ['描く波', [s.b1, s.b2, s.b3]], ['境界面での位相変化（反射波）', [s.bPh]]]; },
     sync: function (s) { if (!s.b3) return; s.kSeg.sync(); setChk(s.b1, s.w1); setChk(s.b2, s.w2); setChk(s.b3, s.w3); var q = m33q(s); m6PhSet(s.bPh, q.flip, q.tot ? '全反射では、位相のずれは角度によって変わる。この図では、ずれは考えていない。' : m6PhWhy(q)); if (s.gbox && !s.gSeg.parentNode.parentNode) { s.gSeg.parentNode.className = 'gkrow'; s.gbox.insertBefore(s.gSeg.parentNode, s.gcv); } s.gSeg.sync(); },
@@ -42,12 +42,12 @@ function m6Fig(rev) {
       return G;
     },
     note: '※ 実際の約 1/10 の速さで描いている。白い線は入射波・屈折波の山、黄色い線は反射波の山の波面。反射波と屈折波の強さは、見やすい値にしている。',
-    low: true, segGlow: false, onResize: function (s) { if (B.onResize) B.onResize(s); m61Place(s); },
+    low: true, segGlow: false, top0: 0, onResize: function (s) { if (B.onResize) B.onResize(s); m61Place(s); },
     right: function (s, R) {
       var q = m33q(s), i = Math.round(s.v.i), n = s.rev ? '\\dfrac{1}{\\sqrt2}' : '\\sqrt2', r = q.r / RAD, rt = Math.abs(r - Math.round(r)) < 1e-6 ? Math.round(r) : fmt(r, 1);
       R.innerHTML = mathify('<div class="qcard"><p class="qt">反射の法則と屈折の法則</p>' + m6Fig(s.rev) + '<div class="eq2"><div class="qeq key"><span class="eqn">反射の法則</span>$$\\theta_1=\\theta_3$$</div><div class="qeq key"><span class="eqn">屈折の法則</span>$$\\frac{\\sin\\theta_1}{\\sin\\theta_2}=\\frac{v_1}{v_2}=\\frac{\\lambda_1}{\\lambda_2}=n_{12}$$</div></div>' +
         '<p>入射角 $\\theta_1$、屈折角 $\\theta_2$、反射角 $\\theta_3$ は、どれも<b>法線</b>と射線の間の角。</p>' + m3Now('<span class="nw">$n_{12}=' + n + '$</span>、<span class="nw">$\\theta_1=' + i + '\\degree$</span> → <span class="nw">$\\theta_3=' + i + '\\degree$</span>、' + (q.tot ? '<b class="jg2">屈折波は出ない（全反射）</b>' : '<span class="nw">$\\theta_2=' + rt + '\\degree$</span>' + (i === 0 ? '　（まっすぐ透過する）' : ''))) + '</div>');
-      if (s.Rlow) s.Rlow.innerHTML = mathify('<div class="qcard"><p class="qt">何が変わり、何が変わらないか</p><table class="reltab m3t"><thead><tr><th></th><th>反射波</th><th>屈折波</th></tr></thead><tbody><tr><th>速さ</th><td>変わらない</td><td><b>変わる</b></td></tr><tr><th>波長</th><td>変わらない</td><td><b>変わる</b></td></tr><tr><th>振動数</th><td>変わらない</td><td>変わらない</td></tr><tr><th>位相</th><td' + (m33q(s).tot ? '' : ' class="onc"') + '>' + (m33q(s).tot ? '（考えない）' : m33q(s).flip ? '<b>$\\pi$ ずれる</b>' : '変わらない') + '</td><td>変わらない</td></tr></tbody></table><p class="keybox">振動数 $f$ は、どちらも変わらない</p><p>反射波の位相は、「速い → 遅い」の境界で $\\pi$ ずれ、「遅い → 速い」の境界では変わらない（ひもの波や光）。水面波では逆になることもあるので、<b>入試では問題文の指示に従う</b>（<a class="xlink" href="#6-4">⑥-4</a> は「変わらない」とした。）</p></div>');
+      if (s.Rlow) s.Rlow.innerHTML = mathify('<div class="qcard"><p class="qt">何が変わり、何が変わらないか</p><table class="reltab m3t"><thead><tr><th></th><th>反射波</th><th>屈折波</th></tr></thead><tbody><tr><th>速さ</th><td>変わらない</td><td><b>変わる</b></td></tr><tr><th>波長</th><td>変わらない</td><td><b>変わる</b></td></tr><tr><th>振動数</th><td>変わらない</td><td>変わらない</td></tr><tr><th>位相</th><td' + (m33q(s).tot ? '' : ' class="onc"') + '>' + (m33q(s).tot ? '（考えない）' : m33q(s).flip ? '<b>変わらない<br>または $\\pi$ ずれる</b>' : '<b>変わらない<br>または $\\pi$ ずれる</b>') + '</td><td>変わらない</td></tr></tbody></table><p class="keybox">振動数 $f$ は、どちらも変わらない</p><p>反射波の位相は、「速い → 遅い」の境界で $\\pi$ ずれ、「遅い → 速い」の境界では変わらない（ひもの波や光）。水面波では逆になることもあるので、<b>入試では問題文の指示に従う</b>（<a class="xlink" href="#6-4">⑥-4</a> は「変わらない」とした。）</p></div>');
     }
   }));
 })();
@@ -63,7 +63,7 @@ function m6Fig(rev) {
 function m6Ph() { var b = el('button', 'b chkb ovb autoc', ''); b.type = 'button'; b.disabled = true; return b; }
 function m6PhSet(b, on, why) { b.innerHTML = on ? '<i>π</i> ずれる' : '変わらない'; b.dataset.why = '自動で決まるスイッチ。' + why; setChk(b, on); }
 function m6PhWhy(q) { return q.wall ? 'この図の壁では、反射波の位相は変わらない（自由端反射）。' : q.flip ? '「速い → 遅い」の境界なので、反射波の位相は π ずれる（固定端反射）。' : '「遅い → 速い」の境界なので、反射波の位相は変わらない（自由端反射）。'; }
-/* ⑥-1：「1 本の射線の上の波」のカードは、広い画面では右の列に置き、左の図と並べる（2026-12-28 千葉さん）。せまい画面では図のすぐ下 */
+/* ⑥-1：「射線上の波の進み方」のカードは、広い画面では右の列に置き、左の図と並べる（2026-12-28 千葉さん）。せまい画面では図のすぐ下 */
 function m61Place(s) {
   if (!s.gbox || !s.Rlow) return; var side = s.R.getBoundingClientRect().left > s.L.getBoundingClientRect().right - 4, want = side ? s.R : s.L; if (s.gbox.parentNode === want) return;
   if (side) s.R.insertBefore(s.gbox, s.Rlow); else s.L.querySelector('.slownote').insertAdjacentElement('afterend', s.gbox);
@@ -107,7 +107,7 @@ DEFS.m6s2 = {
   title: '入試物理で問われること', short: '入試物理で問われること',
   desc: '⑥-1 の波のうち、反射波か屈折波のどちらか 1 つに注目して考える。<span class="todo">下の 3 つの例を順に選び、スタートを押そう。例 2・3 では、点 P を動かして経路差を調べよう。</span>',
   noReal: true, strobe: false, baseRate: 0.1,
-  vars: [{ k: 'i', label: '入射角 $\\theta_1$', aria: '入射角', min: 0, max: 75, step: 5, def: 30, fmt: function (x) { return Math.round(x) + '°'; } }],
+  vars: [{ k: 'i', label: '入射角 $\\theta_1$', aria: '入射角', min: 0, max: 75, step: 5, tick: 15, tu: '°', def: 30, fmt: function (x) { return Math.round(x) + '°'; } }],
   init: function (s) { Object.assign(s, M6EX[0].set); s.P = M6EX[0].P.slice(); },
   onChanged: function (s, k) { m6Fix(s); m6Sync(s); return 'keepT'; },
   onDefaults: function (s) { m6Sync(s); s.resize(); },

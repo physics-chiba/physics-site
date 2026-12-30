@@ -4,10 +4,9 @@
    ・水面の波：f = 10 Hz、波の速さ V = 20 cm/s（止まった波源なら λ = 2.0 cm）。長さは cm
    ・場所 (x, y)、時刻 t の変位 u = sin 2πft′。t′：そこに今着いた波が波源を出た時刻。|r − r_S(t′)| = V(t − t′) を解いて出す（近似なし。波の減衰は考えない）
    ・山の波面：山を出した時刻 t′n = (n + 1/4)/f の波源の位置を中心とする、半径 V(t − t′n) の円
-   ・音は、もとの振動数 400 Hz を同じ比で変えて鳴らす（押したときだけ）
    ========================================================================= */
 'use strict';
-var M5 = { f: 10, V: 20, L: 20, x0: -6.5, Hz: 400 };       /* L：図の横はば */
+var M5 = { f: 10, V: 20, L: 20, x0: -6.5 };       /* L：図の横はば */
 var M5C = { cone: '#ffd21f', front: '#c0392b', back: '#1663b5' };
 /* 波源から見た位置 D = (dx, dy) に今着いている波の、出てからの時間 τ。波より速い波源では 2 つある（円すいの外は 0 個） */
 function m5Tau(dx, dy, vS, o) {
@@ -54,10 +53,10 @@ DEFS.m5s1 = {
   title: '波源が動くとき', short: '波源が動くとき',
   desc: '波源が動きながら波を出すと、前と後ろで波長が変わる。波源は、初めの 4 周期はその場で波を出し、そのあと動き出す。<span class="todo">スタートを押して波面の間隔を見よう。次に波源の速さを変えて、波源の前（右）と後ろ（左）の波長を比べよう。</span>',
   noReal: true, strobe: false, baseRate: 0.1,
-  vars: [{ k: 'k', label: '波源の速さ $v_\\mathrm{S}$', aria: '波源の速さ', stops: M51.r, def: 0.3, fmt: function (x) { return x === 0 ? '0（止まっている）' : (x === 1 ? '' : fmt(x, 1)) + '$V$ = ' + fmt(x * M5.V, x * M5.V < 10 ? 1 : 0) + ' cm/s'; } }],
+  vars: [{ k: 'k', label: '波源の速さ $v_\\mathrm{S}$', aria: '波源の速さ', stops: M51.r, ticks: [[0, '0'], [0.2, '0.2', 'sm'], [0.4, '0.4', 'sm'], [0.5, '0.5', 'only'], [0.6, '0.6', 'sm'], [0.8, '0.8', 'sm'], [1, '1.0'], [1.2, '1.2', 'sm'], [1.4, '1.4', 'sm'], [1.5, '1.5', 'only']], tu: '$V$', def: 0.3, fmt: function (x) { return x === 0 ? '0（止まっている）' : (x === 1 ? '' : fmt(x, 1)) + '$V$ = ' + fmt(x * M5.V, x * M5.V < 10 ? 1 : 0) + ' cm/s'; } }],
   init: function (s) { s.dim = 2; s.wf = true; s.cam = Object.assign(s.cam || {}, { az: 0, el: 38 }); },
   onDefaults: function (s) { m51Sync(s); s.resize(); },
-  onChanged: function (s) { m51Snd(s); m51Sync(s); return 'keepT'; },
+  onChanged: function (s) { m51Sync(s); return 'keepT'; },
   tEnd: function (s) { var v = s.v.k * M5.V; return !v ? 1.2 : +(M51.n0 / M5.f + Math.min(1.2, (s.v.k < 1 ? 14.3 : 12.3) / v)).toFixed(2); }      /* 波源が前方の観測者の手前に着くまで（速い波源では、前方の観測者に波が届いてから少しあとまで） */,
   tFmt: function (t) { return fmt(t, 2) + ' s'; },
   height: function (s, w) { return m5Geo(w, true).H; },
@@ -67,10 +66,6 @@ DEFS.m5s1 = {
     var d = el('div');
     s.dSeg = segBtns(d, '2・3 次元の切りかえ', [[2, '2 次元'], [3, '3 次元']], function () { return s.dim; }, function (x) { s.dim = x; m51Sync(s); s.draw(); s.renderRight(); }); s.dSeg.classList.add('dim');
     s.bWf = m3Chk(d, s, 'wf', '山の波面', null); viewPanel(s, [['見る向き', [s.dSeg]], ['波面', [s.bWf]]]);
-    /* 音 */
-    var a = el('div', 'sndrow'); s.cw.insertAdjacentElement('afterend', a); a.appendChild(el('span', 'seglbl', '音にすると（もとの音 400 Hz）'));
-    s.sB = [['f', '🔊 前方で聞く'], ['o', '🔊 止まっている波源'], ['b', '🔊 後方で聞く']].map(function (b) { var e = el('button', 'b', b[1]); e.type = 'button'; e.dataset.s = b[0]; e.addEventListener('click', function () { s.snd = s.snd === b[0] ? null : b[0]; m51Snd(s, true); }); a.appendChild(e); return e; });
-    AUDIO.onChange(function (o) { if (o !== 'm5s1') { s.snd = null; } m51Sync(s); });
     attachCam(s.cv, s.cam, function () { if (s.dim === 3) s.draw(); }, M2EL); s.cv.classList.remove('cam3d');
     slowNote(s, '※ 水面の波は、実際の約 1/10 の速さで描いている。'); m51Sync(s);
   },
@@ -89,10 +84,8 @@ DEFS.m5s1 = {
 };
 function m51Sync(s) {
   if (!s.bWf) return; s.dSeg.sync(); setChk(s.bWf, s.wf); s.bWf.style.display = s.dim === 3 ? 'none' : ''; vpSync(s); s.kB.forEach(function (b, i) { b.classList.toggle('on', Math.abs(M51.b[i][0] - s.v.k) < 1e-9); }); s.cv.style.touchAction = s.dim === 3 ? 'none' : 'pan-y'; s.cv.style.cursor = s.dim === 3 ? 'grab' : 'default';
-  s.sB.forEach(function (b) { b.classList.toggle('on', s.snd === b.dataset.s && AUDIO.owner() === 'm5s1'); b.setAttribute('aria-pressed', b.classList.contains('on') ? 'true' : 'false'); if (b.dataset.s === 'f') { b.disabled = s.v.k >= 1; if (b.disabled) b.dataset.why = '波源が波と同じ速さか、それより速いので、波は波源の前に出られない。'; else delete b.dataset.why; } }); s.cv.setAttribute('aria-label', s.dim === 3 ? '水面を斜め上から見た図' : '水面を上から見た図');
+  s.cv.setAttribute('aria-label', s.dim === 3 ? '水面を斜め上から見た図' : '水面を上から見た図');
 }
-function m51Hz(s) { return s.snd === 'f' ? M5.Hz / (1 - s.v.k) : s.snd === 'b' ? M5.Hz / (1 + s.v.k) : M5.Hz; }
-function m51Snd(s, press) { if (!s.snd) { if (AUDIO.owner() === 'm5s1') AUDIO.stop(); m51Sync(s); return; } if (s.snd === 'f' && s.v.k >= 1) { s.snd = null; AUDIO.stop(); return; } if (press || AUDIO.owner() === 'm5s1') { var k = s.snd; AUDIO.play('m5s1', [{ f: m51Hz(s), amp: 1 }], 0.7); s.snd = k; } m51Sync(s); }
 /* 衝撃波の線：波源から後ろへ、角 θ（sin θ = V/vS） */
 function m51Cone(ctx, x, y, th, L) { [1, -1].forEach(function (k) { var a = { x: x - L * Math.cos(th), y: y + k * L * Math.sin(th) }; polyLine(ctx, [{ x: x, y: y }, a], 'rgba(20,23,28,.55)', 6.5); polyLine(ctx, [{ x: x, y: y }, a], M5C.cone, 3.6); }); }
 function m51Top(s, ctx, g) {
@@ -100,8 +93,8 @@ function m51Top(s, ctx, g) {
   if (s.wf) cs.forEach(function (c) { ctx.save(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ringIn(ctx, X(c.x), g.cy, c.r * g.S, g.h / 2 + 4); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(c.x), g.cy, 2.4, 0, TAU); ctx.fill(); ctx.restore(); });      /* 小さい白い点：その波面を出したときの波源の位置 */
   if (q.k > 1 && t > q.h) { var th = Math.asin(1 / q.k), L = Math.min(q.vS * (t - q.h) * Math.cos(th), 26) * g.S; m51Cone(ctx, x, g.cy, th, L); if (L > 90) { ctx.save(); ctx.strokeStyle = M5C.cone; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, g.cy, 46, Math.PI, Math.PI + th); ctx.stroke(); ctx.restore(); m2Tag(ctx, 'θ', '', x - 62 * Math.cos(th / 2), g.cy - 62 * Math.sin(th / 2), g.W, g.h); } }
   polyLine(ctx, [{ x: 0, y: g.cy }, { x: g.W, y: g.cy }], 'rgba(20,23,28,.5)', 1.2);
-  srcTop(ctx, x, g.cy, 0, 0.9);      /* 波源の丸は点滅させない（2026-12-29 千葉さん） */ m2Pill(ctx, '波源', X(M51O) - x < (sm ? 78 : 60) ? x - (sm && X(M51O) - x < 45 ? 62 : 32) : x, g.cy + 22, 12, '#14171c'); m51Cast(s, ctx, g, q, t, function (x) { return { x: X(x), y: g.cy }; }, sm ? 0.8 : 1);
-  m2Pill(ctx, '後方', 26, g.h - 16, 12.5, M5C.back); m2Pill(ctx, '→ 前方', g.W - 36, g.h - 16, 12.5, M5C.front);
+  m2Pill(ctx, '波源', X(M51O) - x < (sm ? 78 : 60) ? x - (sm && X(M51O) - x < 45 ? 62 : 32) : x, g.cy + 20, 12, '#14171c');      /* 波源は、丸をかかずに筒だけ（⑤-2 と同じ。2026-12-29 千葉さん） */ m51Cast(s, ctx, g, q, t, function (x) { return { x: X(x), y: g.cy }; }, sm ? 0.8 : 1);
+  m2Pill(ctx, '後方 ←', 36, g.h - 16, 12.5, M5C.back); m2Pill(ctx, '→ 前方', g.W - 36, g.h - 16, 12.5, M5C.front);
   if (!t && !s.playing) m2Pill(ctx, q.k ? '▶ スタートで、4 周期たつと動き出す' : '▶ スタートで、波源が波を出す', g.W / 2, g.h - 16, sm ? 11 : 13, '#a8560a');
 }
 /* 縦の筒（水面をたたく波源）。(x, y)：水面の点。u：波源の変位（筒は水面といっしょに上下する）、k：大きさ */
@@ -146,7 +139,7 @@ function m51Shock(cv) {
 function m51Cut(s, ctx, g) {
   var q = m51q(s), t = s.t, X = m3X(g), W = g.W, Y0 = g.h + g.gap, h = g.c, my = Y0 + h * 0.6, A = Math.min(20, h * 0.17) * (q.k > 1 ? 0.62 : 1), xs = m51Xs(q, t), tm = t - q.h, sm = W < 480;
   ctx.save(); ctx.beginPath(); ctx.roundRect(0, Y0, W, h, 12); ctx.clip(); ctx.fillStyle = '#fbfaf7'; ctx.fillRect(0, Y0, W, h); m2Axis(ctx, W, my, false);
-  plotF(ctx, function (u) { return m5U((u - g.cx) / g.S, 0, t, q.x0, q.vS, false, q.h); }, 4, W - 18, function (v) { return my - A * v; }, M2C.sum, 2.6, q.k > 0.5 ? 0.6 : 2);      /* 前方の短い波がギザギザにならないように、細かく */ srcDot(ctx, X(xs), my - (q.k > 1 ? 0 : A * Math.sin(TAU * M5.f * t)));
+  plotF(ctx, function (u) { return m5U((u - g.cx) / g.S, 0, t, q.x0, q.vS, false, q.h); }, 4, W - 18, function (v) { return my - A * v; }, M2C.sum, 2.6, q.k > 0.5 ? 0.6 : 2);      /* 前方の短い波がギザギザにならないように、細かく */ m51Tube(ctx, X(xs), my - (q.k > 1 ? 0 : A * Math.sin(TAU * M5.f * t)), -1, sm ? 0.5 : 0.62);      /* 波源：上の図と同じ筒（黒丸にしない。2026-12-29 千葉さん） */
   [-1, 1].forEach(function (k) { m51Man(ctx, X(k * M51O), my - A * m5U(k * M51O, 0, t, q.x0, q.vS, false, q.h), k, sm ? 0.62 : 0.8); });
   label(ctx, '波源が動く線の上の y-x 図（波形）', W / 2, Y0 + 13, { size: sm ? 12 : 14, bold: true });
   /* 波長の寸法線：再生中は、決まった位置に置いたまま動かさない（2026-12-28 千葉さん）。止めているときは、その近くの山と山の間に合わせる */
@@ -182,7 +175,7 @@ DEFS.m5s2 = {
   title: '観測者が動き、波源も動くとき', short: '観測者が動き、波源も動くとき',
   desc: '水面のボートが波に向かって進むと、1 秒間に出会う波の数が増える。<span class="todo">スタートを押して、ボートが 1.0 秒間に受け取る山の数を数えよう。観測者と波源の速度を変えて、数がどう変わるか比べよう。</span>',
   noReal: true, strobe: false, baseRate: 0.1,
-  vars: [{ k: 'vO', label: '観測者の速度 $v_\\mathrm{O}$（右向きが正）', aria: '観測者の速度', min: -8, max: 8, step: 2, def: -6, fmt: function (x) { return (x > 0 ? '+' : '') + fmt(x, 1) + ' cm/s'; } }, { k: 'vS', label: '波源の速度 $v_\\mathrm{S}$（右向きが正）', aria: '波源の速度', min: 0, max: 8, step: 2, def: 0, fmt: function (x) { return (x > 0 ? '+' : '') + fmt(x, 1) + ' cm/s'; } }],
+  vars: [{ k: 'vO', label: '観測者の速度 $v_\\mathrm{O}$（右向きが正）', aria: '観測者の速度', min: -8, max: 8, step: 2, tu: 'cm/s', def: -6, fmt: function (x) { return (x > 0 ? '+' : '') + fmt(x, 1) + ' cm/s'; } }, { k: 'vS', label: '波源の速度 $v_\\mathrm{S}$（右向きが正）', aria: '波源の速度', min: 0, max: 8, step: 2, tu: 'cm/s', def: 0, fmt: function (x) { return (x > 0 ? '+' : '') + fmt(x, 1) + ' cm/s'; } }],
   init: function (s) { s.wf = true; },
   onChanged: function (s, k) { if (k === 'vS') s.sl.vS.row.classList.remove('pushrow'); return 'keepT'; },
   onDefaults: function (s) { setChk(s.bWf, s.wf); s.sl.vS.row.classList.add('pushrow'); },

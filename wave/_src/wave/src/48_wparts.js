@@ -96,6 +96,9 @@ function vpSync(s) { (s.vpg || []).forEach(function (d) { d.hidden = ![].some.ca
 function defAtEnd(s) { s.L.querySelector('.playbar').appendChild(s.bDef); s.row1b.hidden = true; }
 function setChk(b, on) { b.classList.toggle('on', !!on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
 /* 図の下（欄外）：ゆっくり描く倍率 */
-function slowNote(s, text) { var p = el('p', 'slownote', text); s.cw.insertAdjacentElement('afterend', p); return p; }
+function slowSet(p, text) {      /* 「実際の約 1/〇 の速さ」の文だけは小さく、うしろに。波面の色などの説明は、読める大きさのまま前に */
+  var m = /^※ ([^。]*実際の[^。]*速さで描いている。)(.*)$/.exec(text); p.classList.toggle('only', !!m && !m[2]); p.innerHTML = m ? (m[2] ? '※ ' + m[2] + '　<span class="spd">' + m[1] + '</span>' : '<span class="spd">※ ' + m[1] + '</span>') : text; return p;
+}
+function slowNote(s, text) { var p = slowSet(el('p', 'slownote', ''), text); s.cw.insertAdjacentElement('afterend', p); return p; }
 /* 物理基礎のページへのリンク */
 function basicLink(addr, name) { return '<p class="qnote">物理基礎では → <a class="xlink" href="wave-basics.html#' + addr + '">「波の基礎」 ' + name + '</a></p>'; }

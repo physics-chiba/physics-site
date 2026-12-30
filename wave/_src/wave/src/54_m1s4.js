@@ -52,6 +52,8 @@ DEFS.m1s4 = {
         var d = EQN.dir(s.q), a = g.R.x1 - 64, y = g.R.y1 - 6; label(ctx, '波の進む向き', a - 8, y, { size: 11, color: COL.vel, align: 'right' }); arrow(ctx, d > 0 ? a : a + 54, y, d > 0 ? a + 54 : a, y, 'vel', COL.vel);
       }
     });
+    /* スタートを押すと、図の右上に、いまの式を大きく出す（2026-12-29 千葉さん）。場所は先に空けておくので、図は上下しない */
+    s.eqb = el('div', 'eqbig'); s.wg.box.querySelector('.ghead').appendChild(s.eqb);
     s.cover = el('div', 'gcover', '<b>？</b><span>予想して再生すると、ここに波が出る</span>'); g2.appendChild(s.cover);
     /* 右の列：答え合わせ → t = 0 の波形と、x = 0 の y-t 図 → 読み取り方（2026-12-29 千葉さん）。再生するまでは出さない */
     s.R.innerHTML = ''; s.Rdyn = el('div', 'rdyn'); s.R.appendChild(s.Rdyn); s.gh = el('div', 'ghost'); s.R.appendChild(s.gh); s.Rlow = el('div', 'rdyn'); s.R.appendChild(s.Rlow);
@@ -94,18 +96,19 @@ function m1s4Sync(s) {
   var o = m1s4Opts(q), ans = m1s4Ans(q); s.pbox.innerHTML = ''; s.pbox.appendChild(el('b', 'pt', '予想'));
   var grp = function (name, k, items) {
     var g = el('div', 'pg'); g.appendChild(el('span', 'seglbl', name)); var sg = segBtns(g, name, items, function () { return s.pred[k]; }, function (x) { s.pred[k] = x; m1s4Sync(s); });
-    sg.querySelectorAll('button').forEach(function (b) { b.disabled = s.shown; b.dataset.why = '「もう一度予想する」を押すか、式を変えると選び直せる'; });
+    sg.querySelectorAll('button').forEach(function (b) { b.disabled = s.shown; b.dataset.why = '「もう一度数式を作る」を押すか、式を変えると選び直せる'; });
     /* 答え合わせ：選んだ選択肢に大きな 〇・× を重ねる（2026-12-27 千葉さん） */
     if (s.shown) { var ok = s.pred[k] === ans[k], sel = sg.querySelector('button.on'), m = el('span', 'oxbig ' + (ok ? 'ok' : 'ng'), ok ? '〇' : '×'); m.setAttribute('aria-label', ok ? '正解' : '不正解'); sel.appendChild(m); sel.classList.add('hasox'); } s.pbox.appendChild(g);
   };
   grp('進む向き', 'dir', [[1, '$x$ 軸の正の向き'], [-1, '$x$ 軸の負の向き']]);
   grp('周期', 'T', o.T.map(function (x) { return [x, num2(x) + ' s']; }));
   grp('波長', 'lam', o.lam.map(function (x) { return [x, num2(x) + ' m']; }));
-  var again = el('button', 'b again', 'もう一度予想する'); again.type = 'button'; again.style.visibility = s.shown ? 'visible' : 'hidden'; again.addEventListener('click', function () { m1s4New(s); }); s.pbox.appendChild(again);
+  var again = el('button', 'b again', 'もう一度数式を作る'); again.type = 'button'; again.style.visibility = s.shown ? 'visible' : 'hidden'; again.addEventListener('click', function () { m1s4New(s); }); s.pbox.appendChild(again);
+  s.eqb.innerHTML = tex('y=' + (q.s > 0 ? '' : '-') + '0.30\\sin' + (vf ? '\\dfrac{2\\pi}{' + num2(n.t) + '}\\left(t' : '2\\pi\\left(\\dfrac{t}{' + num2(n.t) + '}') + (q.g > 0 ? '+' : '-') + '\\dfrac{x}{' + num2(n.x) + '}\\right)');
   /* 再生のボタン・図のかくし */
   var ok = s.shown || m1s4Ready(s), why = '向き・周期・波長の 3 つを予想すると、再生できる';
   [s.bPlay, s.bSlow, s.bReset].forEach(function (b) { b.disabled = !ok; if (ok) delete b.dataset.why; else b.dataset.why = why; });
-  s.tsl.disabled = !s.shown; s.bPlay.classList.toggle('pushme', ok && !s.shown);
+  s.tsl.disabled = s.tdn.disabled = s.tup.disabled = !s.shown; s.bPlay.classList.toggle('pushme', ok && !s.shown);
   s.g2.classList.toggle('hid', !s.shown); s.gh.style.display = s.shown ? '' : 'none';
   if (s.shown) s.draw();
 }
