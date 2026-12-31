@@ -8,9 +8,9 @@ var MODES = [
   { id: 'mode1', name: '音の基礎', secs: ['a1s1', 'a1s2', 'a1s3'], rotSwitch: false,
     en: 'Sound Waves',
     lead: '音は、空気などの媒質の振動が次々と伝わっていく波である。スピーカーの前の空気の動きから始めて、音の伝わり方・高さ・速さを確かめよう。' },
-  { id: 'mode2', name: '音の性質', secs: [], rotSwitch: false,
+  { id: 'mode2', name: '音の性質', secs: ['a2s1', 'a2s2', 'a2s3', 'a2s4'], rotSwitch: false,
     en: 'Interference, Refraction, Diffraction',
-    lead: '音も波なので、干渉・屈折・反射・回折をする。' },
+    lead: '音も波なので、干渉・屈折・反射・回折をする。身近な場面で、音の大きさや道すじがどう変わるかを確かめよう。' },
   { id: 'mode3', name: 'ドップラー効果', secs: [], rotSwitch: false,
     en: 'The Doppler Effect',
     lead: '音源や観測者が動くと、聞こえる音の高さが変わる。' },
@@ -194,7 +194,7 @@ function parseHash(hs) {
   hs = String(hs || '').replace('#', '');
   var m = /^(mode\d)(-rot)?$/.exec(hs);
   if (m) { var mo = MODES.find(function (x) { return x.id === m[1]; }); return mo ? { mode: mo, rot: !!m[2] } : {}; }
-  var q = /^(\d+)-(\d+)$/.exec(hs);
+  var q = /^(\d+)-(\d+(?:-\d+)?)$/.exec(hs);
   if (q) { var mo2 = MODES[+q[1] - 1]; if (mo2) { var sid = mo2.secs.find(function (s) { return hasDef(s) && String(DEFS[s].num) === q[2]; }); return sid ? { mode: mo2, sec: sid } : { mode: mo2 }; } }
   return {};
 }

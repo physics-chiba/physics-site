@@ -7,16 +7,25 @@ function check() {
   var out = {}, near = function (a, b, tol) { return Math.abs(a - b) <= (tol || 1e-9) * Math.max(1, Math.abs(b)); }, e, i, t;
   /* ①-1：V = 331.5 + 0.6t、λ = V/f */
   out.V = [WAVE.V(0), WAVE.V(15), +WAVE.V(-20).toFixed(6), WAVE.V(40)]; out.V_ok = out.V[0] === 331.5 && near(out.V[1], 340.5) && near(out.V[2], 319.5) && near(out.V[3], 355.5);
-  out.m11 = M11.f.map(function (f) { var q = m11Q({ v: { lf: lg(f), tc: 15 } }); return [q.f, +q.lam.toPrecision(4), +q.L.toPrecision(3), q.K, +(q.L / q.lam).toFixed(1)]; });
-  out.m11_ok = out.m11.every(function (r, i) { return r[0] === M11.f[i] && near(r[1], 340.5 / r[0], 1e-3) && r[4] >= 2 && r[4] <= 20; });
-  /* 図の中の波：r だけ離れた粒は、r/V 遅れて音源と同じ振動。届く前は 0。密の所で密度の変化が最大、変位は 0。粒は追いこさない（振幅 × 2π/λ < 1） */
-  e = 0; var s = { v: { lf: lg(440), tc: 15 } }, q = m11Q(s), A = M11.AMP * q.lam;
-  for (t = 0.05; t < 9; t += 0.0713) for (i = 0; i < 40; i++) { var r = i / 40 * q.L, d = r / (q.V / q.K); e = Math.max(e, Math.abs(m11U(q, r, t) - (t < d ? 0 : m11U(q, 0, t - d)))); }
-  LONG.marks(q.lam, q.fS, 7.3, q.L).forEach(function (m) { e = Math.max(e, Math.abs(m11U(q, m.x, 7.3)), Math.abs(m11D(q, m.x, 7.3) - (m.k === 'mitsu' ? 1 : -1))); });
-  for (i = 1; i < 400; i++) { var a = i / 400 * q.L, h = q.L / 400; if (a + h + A * m11U(q, a + h, 7.3) <= a + A * m11U(q, a, 7.3)) e = 9; }
-  out.m11wave = +e.toExponential(1); out.m11wave_ok = e < 1e-9;
-  /* となりあう密と密の間が λ */
-  var C = LONG.marks(q.lam, q.fS, 7.3, q.L).filter(function (m) { return m.k === 'mitsu'; }); out.lam_ok = C.length > 4 && C.every(function (m, i) { return !i || near(m.x - C[i - 1].x, q.lam, 1e-9); });
+  out.m11 = M11.f.map(function (f) { var q = m11Q({ v: { f: f, A: 1, tc: 15 } }); return [f, +q.lam.toPrecision(4)]; });
+  out.m11_ok = out.m11.every(function (r) { return near(r[1], 340.5 / r[0], 1e-3); });
+  /* r だけ離れた粒は、r/V 遅れて音源と同じ振動。注目する波面は、いつも山（変位 1）で、速さ V で進む */
+  e = 0; var q = m11Q({ v: { f: 440, A: 0.6, tc: 15 } });
+  for (t = 5; t < 25; t += 0.713) { for (i = 0; i < 20; i++) { var r = i / 5; e = Math.max(e, Math.abs(m11Y(q, r, t) - m11Y(q, 0, t - r / q.vS))); } var c = m11Crest(q, t, 1.2), c2 = m11Crest(q, t + 0.01, 1.2); if (c !== null) e = Math.max(e, Math.abs(m11Y(q, c, t) - 1)); if (c !== null && c2 !== null && c2 > c) e = Math.max(e, Math.abs(c2 - c - q.vS * 0.01)); }
+  out.m11wave_ok = e < 1e-9;
+  /* ②-1-1：P は強めあい、Q（1700 Hz）は経路差 0.10 m ＝ λ/2 で弱めあう。逆位相で入れかわる。大きさは 2 つの波の和の振幅と同じ */
+  var a = function (y, opp, f) { return a21Amp({ lam: 340 / (f || 1700), opp: opp }, A2.X, y); }; e = 0;
+  [[0.13, false, 1700], [-0.31, true, 2300], [0.4, false, 900]].forEach(function (p) { var k = TAU * p[2] / 340, l1 = Math.hypot(1.2, p[0] + 0.25), l2 = Math.hypot(1.2, p[0] - 0.25), m = 0; for (i = 0; i < 4000; i++) m = Math.max(m, Math.abs(Math.sin(i / 4000 * TAU - k * l1) + (p[1] ? -1 : 1) * Math.sin(i / 4000 * TAU - k * l2))); e = Math.max(e, Math.abs(m / 2 - a(p[0], p[1], p[2]))); });
+  out.m211 = [a(0, false), a(0.25, false), a(0, true), a(0.25, true)].map(function (x) { return +x.toFixed(6); }); out.m211_ok = e < 1e-5 && JSON.stringify(out.m211) === '[1,0,0,1]';
+  /* ②-1-2：850 Hz（λ 0.40 m）では x ＝ 0.10・0.30 m で最小、0.20 m で最大。右の道は左より 2x 長い */
+  var Q2 = { f: 850, lam: 0.4 }; out.m212 = [0, 0.1, 0.2, 0.3].map(function (x) { return [+a22Amp(Q2, x).toFixed(6), a22Hit({ lam: 0.4, x: x })]; }); out.m212_ok = JSON.stringify(out.m212) === '[[1,0],[0,1],[1,2],[0,3]]' && near(a22L(A22.a + 0.1) - a22L(A22.a), 0.2);
+  /* ②-2：射線の式が、速さ c(z) の媒質の光線の方程式（dx/dt = c cosθ、dz/dt = c sinθ、dθ/dt = −c′cosθ）を数値で解いた結果と合う。届く射線は聞く人を通る */
+  e = 0; [[true, 10, 0.3], [false, 10, 0.5], [true, 4, -0.05], [false, 15, 0.1]].forEach(function (p) { var q = a23Q({ v: { d: p[1], x: 200 }, day: p[0] }), x = 0, z = A23.hs, th = p[2], n = 20000, h = 0.6 / n, cz = 340 * q.sg / q.R, f = function (z) { return 340 * (1 + q.sg * (z - A23.hs) / q.R); }; for (i = 0; i < n; i++) { var tm = th - cz * Math.cos(th) * h / 2, zm = z + f(z) * Math.sin(th) * h / 2; x += f(zm) * Math.cos(tm) * h; z += f(zm) * Math.sin(tm) * h; th -= cz * Math.cos(tm) * h; } var P = a23Pt(q, p[2], 0.6); e = Math.max(e, Math.abs(P[0] - x), Math.abs(P[1] - z)); });
+  out.ray = +e.toExponential(1); out.miss = 0; [[true, 100], [true, 140], [false, 100], [false, 270]].forEach(function (p) { var q = a23Q({ v: { d: 10, x: p[1] }, day: p[0] }), th = a23To(q, p[1]), m = 1e9; for (i = 0; i < 30000; i++) { var P = a23Pt(q, th, i / 20000); m = Math.min(m, Math.hypot(P[0] - p[1], P[1] - A23.he)); } out.miss = Math.max(out.miss, +m.toFixed(2)); });
+  var D = a23Q({ v: { d: 10, x: 1 }, day: true }), eg = a23Edge(D); out.edge = +eg.toFixed(1); out.m22_ok = e < 1e-3 && out.miss < 0.05 && a23To(D, eg - 1) !== null && a23To(D, eg + 1) === null && a23To(a23Q({ v: { d: 10, x: 1 }, day: false }), 270) !== null;
+  /* ②-3：フレネル積分の近似式と、数値で積分した値。陰と明るい所の境（w ＝ 0）は半分。低い音ほど大きく届く */
+  e = 0; [-3, -1.2, -0.4, 0.6, 2].forEach(function (w) { var C = 0, S = 0, n = 200000, h = 1 / 2000 * Math.abs(w); for (i = 0; i < 2000; i++) { var u = (i + 0.5) * h; C += Math.cos(u * u) * h; S += Math.sin(u * u) * h; } var k = Math.sqrt(2 / Math.PI), g = w < 0 ? -1 : 1, re = 0.5 + g * C * k, im = 0.5 + g * S * k, F = a24F(w); e = Math.max(e, Math.abs((re + im) / 2 - F[0]), Math.abs((im - re) / 2 - F[1])); });
+  out.fres = +e.toFixed(4); out.heard = [170, 340, 680].map(function (f) { return +a24Heard(f).toFixed(3); }); out.m23_ok = e < 0.003 && near(a24F(0)[0], 0.5) && out.heard[0] > out.heard[1] && out.heard[1] > out.heard[2] && near(2 * A24.d / A24.V, 0.4);
   /* ①-2：最初は λ = 1.2 m、T = 2.0 s */
   var m = m1s3Q({ v: { v: M1.s3.v0, f: M1.s3.f0, A: M1.s3.A0 } }); out.m12_ok = near(m.lam, 1.2) && near(m.T, 2);
   /* ①-3：弦は両端が節。閉管（3 倍振動）は、閉じた端が節・開いた端が腹 */
@@ -25,11 +34,11 @@ function check() {
   e = Math.max(Math.abs(DOP.ratio(5, 0, 0.3) - 1 / 0.7), Math.abs(DOP.ratio(-5, 0, 0.3) - 1 / 1.3));
   [[3, 1], [-2, 4], [0, 2], [7, -3]].forEach(function (p) { var r = DOP.tau(p[0], p[1], 0.3); e = Math.max(e, Math.abs(Math.hypot(p[0] + 0.3 * r, p[1]) - r)); });
   out.dop = [[20, -20], [20, 20], [-20, -20], [-20, 20]].map(function (v) { return +DOP.f(680, 340, v[0], v[1]).toFixed(1); }); out.dop_ok = e < 1e-9 && JSON.stringify(out.dop) === '[765,680,680,604.4]';
-  out.all_ok = out.V_ok && out.m11_ok && out.m11wave_ok && out.lam_ok && out.m12_ok && out.eig_ok && out.dop_ok;
+  out.all_ok = out.V_ok && out.m11_ok && out.m11wave_ok && out.m211_ok && out.m212_ok && out.m22_ok && out.m23_ok && out.m12_ok && out.eig_ok && out.dop_ok;
   return out;
 }
 window.TEST = {
   check: check,
   sims: function () { return SIM_BY_ID; },
-  state: function () { var o = {}; Object.keys(SIM_BY_ID).forEach(function (k) { var s = SIM_BY_ID[k]; o[k] = { v: s.v, t: +s.t.toFixed(6), playing: s.playing, dim: s.dim, trans: s.trans, cam: s.cam }; }); return o; }
+  state: function () { var o = {}; Object.keys(SIM_BY_ID).forEach(function (k) { var s = SIM_BY_ID[k]; o[k] = { v: s.v, t: +s.t.toFixed(6), playing: s.playing, cam: s.cam }; }); return o; }
 };

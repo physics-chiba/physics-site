@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 var REVC = [
-  { t: 'うなり', to: '3-2', tx: '振動数が少しだけちがう 2 つの音が重なると、音の大きさが周期的に変わる。' },
+  { t: 'うなり', eq: '$f=|f_1-f_2|$', to: '3-2', tx: '振動数が少しだけちがう 2 つの音が重なると、音の大きさが周期的に変わる。' },
   { t: '音の三要素', to: '3-1', tx: '音の大きさは振幅、高さは振動数、音色は波形のちがいで決まる。' },
   { t: '弦と気柱の固有振動', to: '3-3', tx: '弦や管の中には定在波ができ、決まった振動数の音が出る。' }
 ];
@@ -45,7 +45,7 @@ DEFS.a1s3 = {
   title: '復習しよう', short: '復習しよう',
   html: function () {
     return '<p class="secdesc">どれも物理基礎の内容。忘れていたら、カードを押して復習しよう。</p><div class="revs">' + REVC.map(function (c) {
-      return '<a class="revcard" href="wave-basics.html#' + c.to + '"><b class="rvt">' + c.t + '</b><canvas aria-hidden="true"></canvas><span class="rvx">' + c.tx + '</span><span class="rvn">物理基礎の内容。忘れていたら復習しよう。</span><span class="rvl">「波の基礎」' + CIRC[+c.to[0] - 1] + '-' + c.to[2] + ' を開く →</span></a>'; }).join('') + '</div>';
+      return '<a class="revcard" href="wave-basics.html#' + c.to + '"><b class="rvt">' + c.t + (c.eq ? '<span class="rveq">' + mathify(c.eq) + '</span>' : '') + '</b><canvas aria-hidden="true"></canvas><span class="rvx">' + c.tx + '</span><span class="rvn">物理基礎の内容。忘れていたら復習しよう。</span><span class="rvl">「波の基礎」' + CIRC[+c.to[0] - 1] + '-' + c.to[2] + ' を開く →</span></a>'; }).join('') + '</div>';
   },
   build: function (art) { REV.build(art); }
 };

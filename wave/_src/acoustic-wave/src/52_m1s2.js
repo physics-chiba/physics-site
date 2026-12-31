@@ -91,8 +91,6 @@ DEFS.a1s2 = {
     s.pxBtn.addEventListener('click', function () { s.pxOpen = !s.pxOpen; m1s3PxSync(s); s.resize(); s.draw(); });
     m1s3PxSync(s);
     /* 「横波表示された縦波を縦波に戻す」ボタンは廃止（2026-11-03 千葉さん 5 回目） */
-    /* 説明カード（ふだんは閉じている）の下に、縦波が 1 周期の間に進むようすの図（①-1 と同じ形） */
-    s.perFig = periodFig(s.R, 'long'); setTimeout(function () { s.perFig.H = Math.round(s.H || 400); s.perFig.draw(); }, 60);
     m1s3Sync(s);
   },
   draw: function (s, ctx, W, H) { drawM1S3(s, ctx, W, H); },
