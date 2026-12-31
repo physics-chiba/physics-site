@@ -117,13 +117,14 @@ function S12_draw3d(sim){
     orad=sz.r*S; var gr=c.createRadialGradient(oc.x-orad*0.35,oc.y-orad*0.4,orad*0.1,oc.x,oc.y,orad);
     gr.addColorStop(0,"#ffffff"); gr.addColorStop(1,"#c3ccd6"); c.fillStyle=gr; c.beginPath(); c.arc(oc.x,oc.y,orad,0,7); c.fill(); c.strokeStyle="#2b323c"; c.lineWidth=1.6; c.stroke();
   } else {
-    var LG=v3unit([-0.4,-0.6,0.8]), faces=S12_faces3(sim.kind, sz).map(function(fc){
+    var topSp=null, LG=v3unit([-0.4,-0.6,0.8]), faces=S12_faces3(sim.kind, sz).map(function(fc){
       var wpts=fc.pts.map(function(q){ return v3add(ctr,q); }), sp=wpts.map(P);
-      return {sp:sp, d:(sp[0].d+sp[1].d+sp[2].d+sp[3].d)/4, vis:v3dot(fc.n,pj.view)>1e-6, br:0.80+0.20*v3dot(fc.n,LG)}; });
+      return {sp:sp, d:(sp[0].d+sp[1].d+sp[2].d+sp[3].d)/4, vis:v3dot(fc.n,pj.view)>1e-6, br:0.80+0.20*v3dot(fc.n,LG), top:fc.n[2]>0.9}; });
     faces.sort(function(a,b){ return a.d-b.d; });
     faces.forEach(function(fc){ if(!fc.vis) return; var k=Math.round(255*clamp(fc.br,0.55,1));
       c.beginPath(); fc.sp.forEach(function(p,i){ if(i) c.lineTo(p.x,p.y); else c.moveTo(p.x,p.y); }); c.closePath();
-      c.fillStyle="rgb("+k+","+k+","+Math.min(255,k+6)+")"; c.fill();
+      c.fillStyle= fc.top? "rgb(255,"+Math.round(k*0.82)+","+Math.round(k*0.60)+")" : "rgb("+k+","+k+","+Math.min(255,k+6)+")"; c.fill();   /* 2026-12-31：上の面は色を付ける */
+      if(fc.top) topSp=fc.sp;
       c.beginPath(); fc.sp.forEach(function(p,i){ if(i) c.lineTo(p.x,p.y); else c.moveTo(p.x,p.y); }); c.closePath();
       c.strokeStyle="#2b323c"; c.lineWidth=1.4; c.lineJoin="round"; c.stroke();
       fc.sp.forEach(function(p){ orad=Math.max(orad, Math.hypot(p.x-oc.x,p.y-oc.y)); }); });
@@ -147,6 +148,7 @@ function S12_draw3d(sim){
   /* スタート後：物体の右下を手でつかんで下へ引く（矢印はこのあと上書き） */
   if(sim.run.state!=="idle"){ var hh=sim.half(), cr=sim.corner(), hp=P([cr[0], -(sim.kind==="trap"? 0.15 : sim.kind==="rect"? sz.w/2 : 0), -sim.zc-cr[1]]); pullHand(c, hp.x, hp.y); }
   front.forEach(function(r){ arrow(c, r.a.x, r.a.y, r.b.x, r.b.y, COL.press, 1.9, 7); });
+  if(typeof topSp!=="undefined" && topSp) areaLabel(c, topSp, -1, "#c0392b", W);   /* 2026-12-31：上の面に「面積 S」（矢印より前） */
   /* 手前の辺（水そう） */
   wf.forEach(function(fc){ if(v3dot(fc.n,pj.view)>0) poly(fc.pts,null,"rgba(47,111,159,.35)",1); });
   c.restore();

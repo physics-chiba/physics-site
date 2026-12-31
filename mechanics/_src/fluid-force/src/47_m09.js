@@ -61,9 +61,13 @@ var S09 = {
   sup:function(n){ return String(n).replace(/-/g,"⁻").replace(/[0-9]/g,function(d){ return "⁰¹²³⁴⁵⁶⁷⁸⁹"[+d]; }); },
   pstr:function(p){ var e=Math.floor(Math.log10(p)), m=p/Math.pow(10,e); if(m>=9.95){ m/=10; e++; } return m.toFixed(1)+"×10"+this.sup(e); },
   eqs:function(c, k, x, y){ var col=k? "#1663b5":"#c0392b", o={size:12.5, bold:true, col:col}, oi={size:14, bold:true, col:col};
+    /* 2026-12-31：せまい画面で左右の文字が重ならないよう、となりとの境目（図のまん中）より内側に収まる大きさまで縮める */
+    var cw=c.canvas.clientWidth||9999, maxw=2*Math.min(x, cw-x, Math.abs(cw/2-x))-10;
     var put=function(parts, yy){   /* 1 回目は透明で幅をはかり、2 回目に中央そろえで描く */
       var draw1=function(xx){ parts.forEach(function(q){ xx+= q[1]? SYM(c,q[0],null,xx,yy,oi) : T(c,q[0],xx,yy,o); }); return xx; };
-      c.save(); c.globalAlpha=0; var tw=draw1(0); c.restore(); draw1(x-tw/2); };
+      c.save(); c.globalAlpha=0; var tw=draw1(0); c.restore();
+      if(tw>maxw && maxw>0){ var f=Math.max(0.72, maxw/tw); o={size:12.5*f, bold:true, col:col}; oi={size:14*f, bold:true, col:col}; c.save(); c.globalAlpha=0; tw=draw1(0); c.restore(); }
+      draw1(x-tw/2); o={size:12.5, bold:true, col:col}; oi={size:14, bold:true, col:col}; };
     put([["底面積 "],["S",1],[" ＝ "+this.S(k)+" cm²"]], y);
     put([["圧力 "],["p",1],[" ＝ "],["F",1],["/"],["S",1],[" ≒ "+this.pstr(this.p(k))+" Pa"]], y+18); },
   /* ---------- ２次元（真横から見た図） ---------- */
@@ -142,7 +146,7 @@ var S09 = {
                [[-a2,-b2,o.h],[a2,-b2,o.h],[a2,b2,o.h],[-a2,b2,o.h],[0,0,1]]];
       box.forEach(function(fc){ var nrm=fc[4]; if(v3dot(nrm,V)<=1e-6) return;
         var p0=fc[0], e1=v3sub(fc[1],fc[0]), e2=v3sub(fc[3],fc[0]), m1=Math.max(1,Math.round(Math.hypot(e1[0],e1[1],e1[2])/1.2)), m2=Math.max(1,Math.round(Math.hypot(e2[0],e2[1],e2[2])/1.2));
-        var col=shade([186,192,201],nrm);
+        var col= nrm[2]>0.5? shade(k? [176,208,240] : [244,190,182], nrm) : shade([186,192,201],nrm);   /* 2026-12-31：上の面は色を付ける（左は赤、右は青） */
         for(var u=0;u<m1;u++) for(var w=0;w<m2;w++){ var g=function(a,b){ var q=v3add(v3add(p0,v3mul(e1,a/m1)),v3mul(e2,b/m2)); return [xc+q[0],q[1],zb+q[2]]; };
           Q.push({q:[g(u,w),g(u+1,w),g(u+1,w+1),g(u,w+1)], col:col, blk:{k:k, u:u, w:w, m1:m1, m2:m2}}); } });
     }
@@ -165,8 +169,11 @@ var S09 = {
           for(var ia=0;ia<na;ia++) for(var ib=0;ib<nb;ib++){ var xa2=o2.xc-o2.a/2+(ia+0.5)*o2.a/na, ya2=-o2.b/2+(ib+0.5)*o2.b/nb, p0=P([xa2,ya2,zb2]), p1=P([xa2,ya2,zb2-La]); arrow(c,p0.x,p0.y,p1.x,p1.y,COL.press,1.8,6); }
           var pp=P([o2.xc+o2.a/2,-o2.b/2,zb2]); var w2=T(c,"圧力 ",pp.x+6,pp.y+12,{size:12.5,bold:true,col:"#8a6a00",halo:true}); SYM(c,"p",null,pp.x+6+w2,pp.y+12,{size:14,bold:true,col:"#8a6a00",halo:true}); }
       }
+      /* 2026-12-31：上の面に線を引いて「面積 S」（左のおもりは左へ、右のおもりは右へ） */
+      if(el>3){ var tp=[[-1,-1],[1,-1],[1,1],[-1,1]].map(function(s){ return P([o2.xc+s[0]*o2.a/2, s[1]*o2.b/2, zb2+o2.h]); });
+        areaLabel(c, tp, k2? 1 : -1, k2? "#1663b5" : "#c0392b", W, 30); }   /* 少し下（おもりの横）に置き、左上の視点ボタンと重ねない */
       var lx=k2? W*0.74 : W*0.26; this.lab2(c, k2, lx, H-67); this.eqs(c, k2, lx, H-30);   /* ３次元は 2 つのスポンジが近いので、文字は図の幅の 1/4・3/4 に */
     }
-    T(c,"ドラッグで回せる", W-8, 14, {size:10.5, col:COL.sub, align:"right", halo:true});
+    T(c,"ドラッグで回せる", W-10, 56, {size:10.5, col:COL.sub, align:"right", halo:true});   /* 2026-12-31：右上は「２次元表示に戻す」のボタンなので、その下へ */
   }
 };

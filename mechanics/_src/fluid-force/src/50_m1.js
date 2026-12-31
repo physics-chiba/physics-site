@@ -32,18 +32,35 @@ function depthLines(c, x0, x1, Yd, list, unit){
 }
 /* 手で引く（押す）：物体の右下の角にこぶし、腕は右下へ。矢印はこのあとに描いて上書きする */
 function pullHand(c, x, y){ hand(c, x+7, y+7, Math.PI/4); c.__hn=[x+7, y+7]; }
+/* 2026-12-31：３次元表示で色を付けた上の面に、線を引いて「面積 S」と書く。
+   sp … 面の角（画面の座標）、dir … 文字を置く側（−1＝左、＋1＝右）、col … 色、W … 図の幅 */
+function areaLabel(c, sp, dir, col, W, dy){   /* dy … 面のまん中から文字までの上下のずれ（省略で −22＝少し上） */
+  var cx=0, cy=0, ex=dir<0? 1e9 : -1e9;
+  sp.forEach(function(p){ cx+=p.x/sp.length; cy+=p.y/sp.length; ex=dir<0? Math.min(ex,p.x) : Math.max(ex,p.x); });
+  var o={size:13, bold:true, col:col, halo:true}, oi={size:15, bold:true, col:col, halo:true};
+  c.save(); c.globalAlpha=0; var tw=T(c,"面積 ",0,0,o); tw+=SYM(c,"S",null,tw,0,oi); c.restore();
+  var ax=ex+dir*26, ay=cy+(dy===undefined? -22 : dy), x0=dir<0? ax-tw : ax;
+  if(x0<4){ x0=4; } if(x0+tw>W-4){ x0=W-4-tw; }
+  var lx=dir<0? x0+tw+3 : x0-3;
+  c.save(); c.strokeStyle=col; c.lineWidth=1.4; c.beginPath(); c.moveTo(cx,cy); c.lineTo(lx,ay); c.stroke();
+  c.fillStyle=col; c.beginPath(); c.arc(cx,cy,2.6,0,7); c.fill(); c.restore();
+  var w1=T(c,"面積 ",x0,ay,o); SYM(c,"S",null,x0+w1,ay,oi);
+}
 /* 2026-12-31：手の位置に吹き出し（「下に手で動かす」など）。吹き出しの角（しっぽ）は手を指す。
    pullHand で覚えた手の位置に、図の最後（矢印より前）に描く。xmax … 吹き出しを置いてよい右はし */
 function handNote(c, txt, xmax){
   var p=c.__hn; c.__hn=null; if(!p) return;
   var fx=p[0], fy=p[1];
   c.save(); c.font="700 13px "+FONT; var w=c.measureText(txt).width+20; c.restore();
-  var h=28, bx=fx+38, by=fy-4, tx=fx+13, ty=fy+5;   /* ふつうは手の右（腕の先より上）に置く */
-  if(bx+w>xmax-4){ bx=fx-14-w; by=fy+20; tx=fx-8; ty=fy+12; }   /* 右に入らないときは手の左下 */
+  var h=28, bx=fx+38, by=fy-4, tx=fx+13, ty=fy+5, side="L", ch=c.canvas.clientHeight||9999;   /* ふつうは手の右（腕の先より上）に置く */
+  if(bx+w>xmax-4){
+    if(fx-4+w<=xmax-4 && fy+40+h<=ch-4){ bx=fx-4; by=fy+40; tx=fx+2; ty=fy+13; side="T"; }   /* 2026-12-31：次は腕の下（下の面の矢印より右）。矢印に重ねない */
+    else { bx=fx-14-w; by=fy+20; tx=fx-8; ty=fy+12; side="R"; }   /* それも入らないときは手の左下 */
+  }
   c.save(); c.fillStyle="#fff8ef"; c.strokeStyle="#e07b18"; c.lineWidth=2;
   rrect(c,bx,by,w,h,9); c.fill(); c.stroke();
-  /* しっぽ：吹き出しのふちから手へ向かう三角 */
-  var cx=(bx>fx)? bx : bx+w, cy=by+h/2, k=7;
+  /* しっぽ：吹き出しのふちから手へ向かう三角（side … しっぽを出す辺 L＝左・R＝右・T＝上） */
+  var cx=(side==="L")? bx : (side==="R")? bx+w : bx+18, cy=(side==="T")? by : by+h/2, k=7;
   var dx=tx-cx, dy=ty-cy, L=Math.hypot(dx,dy)||1, nx=-dy/L, ny=dx/L;
   c.beginPath(); c.moveTo(cx+nx*k, cy+ny*k); c.lineTo(tx, ty); c.lineTo(cx-nx*k, cy-ny*k); c.closePath(); c.fill();
   c.beginPath(); c.moveTo(cx+nx*k, cy+ny*k); c.lineTo(tx, ty); c.lineTo(cx-nx*k, cy-ny*k); c.stroke();

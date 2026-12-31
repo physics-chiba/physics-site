@@ -157,7 +157,7 @@ var S10 = {
     var lF=T(c,"力 ",f1.x+12,(f0.y+f1.y)/2+10,{size:13,bold:true,col:COL.faceF,halo:true}); SYM(c,"F",null,f1.x+12+lF,(f0.y+f1.y)/2+10,{size:15,bold:true,col:COL.faceF,halo:true});
     var pS=P([R*0.72,-R*0.72,0]); var lS=T(c,"面積 ",pS.x+14,pS.y+12,{size:12.5,bold:true,col:"#9c4e06",halo:true}); SYM(c,"S",null,pS.x+14+lS,pS.y+12,{size:14,bold:true,col:"#9c4e06",halo:true});
     var pa=P([-R,0,this.cupZ(0)+La+0.6]); var wp=T(c,"圧力 ",pa.x-36,pa.y,{size:13,bold:true,col:"#8a6a00",halo:true,align:"right"}); SYM(c,"p",null,pa.x-34,pa.y,{size:15,bold:true,col:"#8a6a00",halo:true});
-    T(c,"ドラッグで回せる", W-8, 14, {size:10.5, col:COL.sub, align:"right", halo:true});
+    T(c,"ドラッグで回せる", W-10, 56, {size:10.5, col:COL.sub, align:"right", halo:true});   /* 2026-12-31：右上は「２次元表示に戻す」のボタンなので、その下へ */
   }
 };
 /* 有効数字 2 けた（a.b×10ⁿ）。10 未満と 100 未満はそのまま */

@@ -76,7 +76,7 @@ var DEFS = {
       '<div class="qeq">'+tex("p'=p_0+\\rho hg",true)+'</div>'+
       '<p>大気圧 ＋ 上に載っている水の重さの分。</p>'+
       '<div class="stp"><p class="sh"><b>見るポイント</b></p><p>深さ 0 でも矢印は消えない。水面にも大気圧 '+tex("p_0\\fallingdotseq 1.0\\times10^5")+' Pa がかかっているから。</p>'+
-      '<p>水深 10 m の水圧 '+tex("\\rho hg=1.0\\times10^3\\times10\\times9.8\\fallingdotseq 1.0\\times10^5")+' Pa は、大気圧とほぼ同じ。深さ 10 m ごとに、大気圧 1 つ分ずつ増える。</p>'+
+      '<p>水深 10 m の水圧 '+tex("\\rho hg=1.0\\times10^3\\times10\\times9.8")+'<wbr>'+tex("{}\\fallingdotseq 1.0\\times10^5")+' Pa は、大気圧とほぼ同じ。深さ 10 m ごとに、大気圧 1 つ分ずつ増える。</p>'+
       '<p>下の面と上の面の圧力の差は、大気圧 '+tex("p_0")+' の分が打ち消しあって、物体の高さ分の水圧だけが残る（→ <a href="#1-6">①-6</a> の浮力）。</p></div></div>'; }},
   s14:{num:6, mode:0, title:"液体による浮力", short:"浮力", sim:S14, wide:true, kind:"water",
     desc:'液体の中の物体は、上向きの力（浮力）を受ける。<span class="todo">(a)〜(c) の図をクリックして表示を選び、物体の深さをドラッグで決めてからスタート。</span><br>注目点：全部沈んでいる間は、深さを変えても浮力は変わらない。',
