@@ -107,7 +107,7 @@ function check() {
   /* ⑤-1：初めの 0.4 s は止まったまま波を出す。波が出た時刻 t′ を二分法で求めた値と同じ */
   [2, 6, 12, 18].forEach(function (v) { [0.3, 0.6, 1.1].forEach(function (t) { [[9, 0], [-9, 0], [3, 4], [-5, -3.5]].forEach(function (p) { var f = function (e) { return Math.hypot(p[0] + 6.5 - v * Math.max(0, e - 0.4), p[1]) - M5.V * (t - e); }, a = -5, b = t, m; for (var i = 0; i < 80; i++) { m = (a + b) / 2; if (f(m) > 0) b = m; else a = m; } e5 = Math.max(e5, Math.abs(m5U(p[0], p[1], t, -6.5, v, false, 0.4) - (a < 0 ? 0 : Math.sin(TAU * M5.f * a)))); }); }); });
   [24, 30].forEach(function (v) { var th = Math.asin(M5.V / v); m5Crests(0.5, -6.5, v, 99).forEach(function (c) { e5 = Math.max(e5, Math.abs((-6.5 + v * 0.5 - c.x) * Math.sin(th) - c.r)); }); });
-  var n5 = [[0, 0], [-4, 0], [4, 0], [-8, 0], [0, 4], [-4, 4]].map(function (p) { var q = m52q({ v: { vO: p[0], vS: p[1] } }); return [m52N(q, 1), +q.f.toFixed(3)]; }); n5.forEach(function (p) { if (Math.abs(p[0] - p[1]) > 1) e5 = 9; });
+  var n5 = [[0, 0], [-4, 0], [4, 0], [-8, 0], [0, 4], [-4, 4]].map(function (p) { var q = m52q({ def: DEFS.m5s3, v: { vO: p[0], vS: p[1] } }); return [m52N(q, q.h + 1), +q.f.toFixed(3)]; }); n5.forEach(function (p) { if (Math.abs(p[0] - p[1]) > 1) e5 = 9; });
   out.m5 = [+e5.toExponential(1), n5]; out.m5_ok = e5 < 1e-6 && n5[0][0] === 10 && n5[1][0] === 12;
   /* ③-2：境界の前後で、山と山の間が v/f */
   var qb = m3bQ({ v: { h: 1 } }), cb = m3bCrests(qb, 6.4), h3 = 0; cb.forEach(function (x, i) { if (Math.abs(m3bU(qb, x, 6.4) - 1) > 1e-6) h3 = 1; if (i && cb[i - 1] > M3B.xb) h3 = Math.max(h3, Math.abs(x - cb[i - 1] - qb.l2)); if (i && x < M3B.xb) h3 = Math.max(h3, Math.abs(x - cb[i - 1] - qb.l1)); });

@@ -17,7 +17,7 @@ var MODES = [
   { id: 'mode4', name: 'ホイヘンスの原理と回折', short: 'ホイヘンス・回折', secs: ['m4s1', 'm4s2', 'm4s3', 'm4s4'], rotSwitch: false,
     en: 'Huygens’ Principle',
     lead: '波面の各点から出る素元波を使って、波の進み方・反射・屈折・回折をひとつながりに説明する。' },
-  { id: 'mode5', name: 'ドップラー効果', short: 'ドップラー効果', secs: ['m5s1', 'm5s2'], rotSwitch: false,
+  { id: 'mode5', name: 'ドップラー効果', short: 'ドップラー効果', secs: ['m5s1', 'm5s2', 'm5s3'], rotSwitch: false,
     en: 'The Doppler Effect',
     lead: '波源や観測者が動くと、観測される振動数が変わる。ドップラー効果は音の単元に書いてあるが、どんな波でも起こる現象なので、このページに含めて解説する。詳しくは音のシミュレーションで。' },      /* 音のページができたら、「音のシミュレーション」にリンクを付ける（2026-12-28 千葉さん） */
   { id: 'mode6', name: '入試物理', short: '入試物理', secs: ['m6s1', 'm6s2', 'm6s3', 'm6s4'], rotSwitch: false,
