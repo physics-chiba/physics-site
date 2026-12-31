@@ -1,3 +1,10 @@
+/* スライダーを全ページ同じ形にする部品（2026-12-30）：19_slider.css・19_slider_page.css を </head> の直前に、88_slider.js・88_slider_cfg.js を共通フッターの直前に入れる */
+function addSlider(h) {
+  const fs = require('fs'), path = require('path'), rd = n => fs.readFileSync(path.join(__dirname, 'src', n), 'utf8');
+  const foot = rd('99_footer.html').trim().slice(0, 60), a = h.indexOf('</head>'), b = h.lastIndexOf(foot);
+  if (a < 0 || b < a) throw new Error('スライダーの部品を入れる場所がない');
+  return h.slice(0, a) + '<style>\n' + rd('19_slider.css') + rd('19_slider_page.css') + '</style>\n' + h.slice(a, b) + '<script>\n' + rd('88_slider.js') + rd('88_slider_cfg.js') + '</script>\n' + h.slice(b);
+}
 // thermal-energy.html を src/ から 1 枚にまとめる（node build.js）
 // KaTeX（katex.css・katex.js）と共通の見た目（site.css）は simple-harmonic-motion.html から取り出したもの。
 const fs = require('fs'), path = require('path');
@@ -19,7 +26,7 @@ for (const t of ['physics-chiba.goatcounter.com', 'sg-glow']) {
   if (!html.includes(t) || !r('99_footer.html').includes(t)) { console.error('共通フッターがありません: ' + t); process.exit(1); }
 }
 /* Windows の git は、取り出すときに改行を CRLF に変えることがある。公開版と同じになるように LF にそろえる */
-const outHtml = html.split('\r\n').join('\n');
+const outHtml = addSlider(html.split('\r\n').join('\n'));
 /* 2027 年 1 月末までは、同じものを thermo/（本物）と mechanics/ の 2 か所に書き出す（thermo/CLAUDE.md） */
 const OUTS = [
   path.join(__dirname, '..', '..', 'thermal-energy.html'),                   // thermo/thermal-energy.html

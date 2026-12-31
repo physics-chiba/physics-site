@@ -53,9 +53,9 @@ DEFS.m5s1 = {
   title: '波源が動くとき', short: '波源が動くとき',
   desc: '波源が動きながら波を出すと、前と後ろで波長が変わる。波源は、初めの 4 周期はその場で波を出し、そのあと動き出す。<span class="todo">スタートを押して波面の間隔を見よう。次に波源の速さを変えて、波源の前（右）と後ろ（左）の波長を比べよう。</span>',
   noReal: true, strobe: false, baseRate: 0.1,
-  vars: [{ k: 'k', label: '波源の速さ $v_\\mathrm{S}$', aria: '波源の速さ', stops: M51.r, ticks: [[0, '0'], [0.2, '0.2', 'sm'], [0.4, '0.4', 'sm'], [0.5, '0.5', 'only'], [0.6, '0.6', 'sm'], [0.8, '0.8', 'sm'], [1, '1.0'], [1.2, '1.2', 'sm'], [1.4, '1.4', 'sm'], [1.5, '1.5', 'only']], tu: '$V$', def: 0.3, fmt: function (x) { return x === 0 ? '0（止まっている）' : (x === 1 ? '' : fmt(x, 1)) + '$V$ = ' + fmt(x * M5.V, x * M5.V < 10 ? 1 : 0) + ' cm/s'; } }],
+  vars: [{ k: 'k', label: '波源の速さ $v_\\mathrm{S}$', aria: '波源の速さ', stops: M51.r, tu: '$V$', def: 0.3, fmt: function (x) { return x === 0 ? '0（止まっている）' : (x === 1 ? '' : fmt(x, 1)) + '$V$ = ' + fmt(x * M5.V, x * M5.V < 10 ? 1 : 0) + ' cm/s'; } }],
   init: function (s) { s.dim = 2; s.wf = true; s.cam = Object.assign(s.cam || {}, { az: 0, el: 38 }); },
-  onDefaults: function (s) { m51Sync(s); s.resize(); },
+  onDefaults: function (s) { s.sho = false; m51Sync(s); s.resize(); },
   onChanged: function (s) { m51Sync(s); return 'keepT'; },
   tEnd: function (s) { var v = s.v.k * M5.V; return !v ? 1.2 : +(M51.n0 / M5.f + Math.min(1.2, (s.v.k < 1 ? 14.3 : 12.3) / v)).toFixed(2); }      /* 波源が前方の観測者の手前に着くまで（速い波源では、前方の観測者に波が届いてから少しあとまで） */,
   tFmt: function (t) { return fmt(t, 2) + ' s'; },
@@ -79,7 +79,7 @@ DEFS.m5s1 = {
       '<div class="qeq">$$\\text{前方}\\quad\\lambda\'=\\frac{V-v_\\mathrm{S}}{f}$$</div><div class="qeq key">$$f\'=\\frac{V}{\\lambda\'}=\\frac{V}{V-v_\\mathrm{S}}f$$</div><p>後方では、$v_\\mathrm{S}$ の符号が逆になり、$\\lambda\'=\\dfrac{V+v_\\mathrm{S}}{f}$、$f\'=\\dfrac{V}{V+v_\\mathrm{S}}f$</p>' +
       '<table class="reltab m3t"><thead><tr><th>この図</th><th>波長</th><th>振動数</th></tr></thead><tbody>' + row('波源', '$2.0$ cm', '$10$ Hz') + (sup || eq ? row('前方', '波は先に行けない', '―') : row('前方', '$' + fmt(L.f, 1) + '$ cm', '$' + sig(V / L.f, 2) + '$ Hz')) + row('後方', '$' + fmt(L.b, 1) + '$ cm', '$' + fmt(V / L.b, 1) + '$ Hz') + '</tbody></table>' +
       '<p>波の速さ $V=20$ cm/s は、前方も後方も同じ。</p></div>' +
-      '<div class="qcard"><p class="qt">（発展）波源が波より速いとき（衝撃波）</p><p>$v_\\mathrm{S}>V$ では、波源が自分の出した波面を追いこす。</p><canvas class="shockcv" role="img" aria-label="波より速く進む波源と、V 字に重なる波面"></canvas><p>波面が V 字の線（空間では円すい面）の上に重なり、強い波になる。これを<b>衝撃波</b>という。</p><div class="qeq">$$\\sin\\theta=\\frac{V}{v_\\mathrm{S}}$$</div><p>' + (sup ? m3Now('<span class="nw">$\\sin\\theta=\\dfrac{1}{' + fmt(q.k, 1) + '}$</span>、<span class="nw">$\\theta=' + Math.round(Math.asin(1 / q.k) / RAD) + '\\degree$</span>') : '超音速で飛ぶ飛行機から聞こえる大きな音は、この衝撃波である。') + '</p></div>'); m51Shock(R.querySelector('.shockcv'));
+      '<details class="qcard vifold"' + (s.sho ? ' open' : '') + '><summary class="qt">（発展）波源が波より速いとき（衝撃波）<small>（クリックで開く）</small></summary><p>$v_\\mathrm{S}>V$ では、波源が自分の出した波面を追いこす。</p><canvas class="shockcv" role="img" aria-label="波より速く進む波源と、V 字に重なる波面"></canvas><p>波面が V 字の線（空間では円すい面）の上に重なり、強い波になる。これを<b>衝撃波</b>という。</p><div class="qeq">$$\\sin\\theta=\\frac{V}{v_\\mathrm{S}}$$</div><p>' + (sup ? m3Now('<span class="nw">$\\sin\\theta=\\dfrac{1}{' + fmt(q.k, 1) + '}$</span>、<span class="nw">$\\theta=' + Math.round(Math.asin(1 / q.k) / RAD) + '\\degree$</span>') : '超音速で飛ぶ飛行機から聞こえる大きな音は、この衝撃波である。') + '</p></details>'); m51Shock(R.querySelector('.shockcv')); R.querySelector('.vifold').addEventListener('toggle', function (e) { s.sho = e.target.open; });
   }
 };
 function m51Sync(s) {
@@ -175,7 +175,7 @@ DEFS.m5s2 = {
   title: '観測者が動き、波源も動くとき', short: '観測者が動き、波源も動くとき',
   desc: '水面のボートが波に向かって進むと、1 秒間に出会う波の数が増える。<span class="todo">スタートを押して、ボートが 1.0 秒間に受け取る山の数を数えよう。観測者と波源の速度を変えて、数がどう変わるか比べよう。</span>',
   noReal: true, strobe: false, baseRate: 0.1,
-  vars: [{ k: 'vO', label: '観測者の速度 $v_\\mathrm{O}$（右向きが正）', aria: '観測者の速度', min: -8, max: 8, step: 2, tu: 'cm/s', def: -6, fmt: function (x) { return (x > 0 ? '+' : '') + fmt(x, 1) + ' cm/s'; } }, { k: 'vS', label: '波源の速度 $v_\\mathrm{S}$（右向きが正）', aria: '波源の速度', min: 0, max: 8, step: 2, tu: 'cm/s', def: 0, fmt: function (x) { return (x > 0 ? '+' : '') + fmt(x, 1) + ' cm/s'; } }],
+  vars: [{ k: 'vO', label: '観測者の速度 $v_\\mathrm{O}$（右向きが正）', aria: '観測者の速度', min: -8, max: 8, step: 2, ticks: [-8, 0, 8], tu: 'cm/s', def: -6, fmt: function (x) { return (x > 0 ? '+' : '') + fmt(x, 1) + ' cm/s'; } }, { k: 'vS', label: '波源の速度 $v_\\mathrm{S}$（右向きが正）', aria: '波源の速度', min: 0, max: 8, step: 2, tu: 'cm/s', def: 0, fmt: function (x) { return (x > 0 ? '+' : '') + fmt(x, 1) + ' cm/s'; } }],
   init: function (s) { s.wf = true; },
   onChanged: function (s, k) { if (k === 'vS') s.sl.vS.row.classList.remove('pushrow'); return 'keepT'; },
   onDefaults: function (s) { setChk(s.bWf, s.wf); s.sl.vS.row.classList.add('pushrow'); },

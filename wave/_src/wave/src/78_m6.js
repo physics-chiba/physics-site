@@ -35,7 +35,7 @@ function m6Fig(rev) {
       s.gSeg = segBtns(el('div'), '射線のつづき', [['t', '入射波 → 屈折波'], ['r', '入射波 → 反射波']], function () { return s.gk; }, function (x) { s.gk = x; m3Sync(s); s.draw(); });
     },
     groups: function (s) { return [['1 次元で見る', [s.b1r]], ['描く波', [s.b1, s.b2, s.b3]], ['境界面での位相変化（反射波）', [s.bPh]]]; },
-    sync: function (s) { if (!s.b3) return; s.kSeg.sync(); setChk(s.b1, s.w1); setChk(s.b2, s.w2); setChk(s.b3, s.w3); var q = m33q(s); m6PhSet(s.bPh, q.flip, q.tot ? '全反射では、位相のずれは角度によって変わる。この図では、ずれは考えていない。' : m6PhWhy(q)); if (s.gbox && !s.gSeg.parentNode.parentNode) { s.gSeg.parentNode.className = 'gkrow'; s.gbox.insertBefore(s.gSeg.parentNode, s.gcv); } s.gSeg.sync(); },
+    sync: function (s) { if (!s.b3) return; s.kSeg.sync(); m3IBand(s); setChk(s.b1, s.w1); setChk(s.b2, s.w2); setChk(s.b3, s.w3); var q = m33q(s); m6PhSet(s.bPh, q.flip, q.tot ? '全反射では、位相のずれは角度によって変わる。この図では、ずれは考えていない。' : m6PhWhy(q)); if (s.gbox && !s.gSeg.parentNode.parentNode) { s.gSeg.parentNode.className = 'gkrow'; s.gbox.insertBefore(s.gSeg.parentNode, s.gcv); } s.gSeg.sync(); },
     graph: function (s) {
       var q = m33q(s), G = B.graph(s), A = q.tot ? 1 : M6.T; G.two = true; if (q.tot) { G.two = false; return G; } var f0 = G.f; G.f = function (r) { return f0(r) * (r < 0 ? 1 : A); };
       if (s.gk === 'r') { var a = G.seg[0]; G.two = false; G.seg[1] = { a: 0, b: G.h, d0: a.d0, lam: q.l1, th: q.i, up: true, sub: '1', name: '反射波（媒質 1）', bg: '#ebe4f5', dim: true }; G.f = function (r) { var p = s.t / M3.T - (r - a.d0) / q.l1; return p < 0 || p > M3.N ? 0 : (r < 0 ? 1 : q.R) * Math.sin(TAU * p); }; G.memo = q.tot ? '波長は変わらない' : q.flip ? '波長は変わらない（振幅は減り、位相は π ずれる）' : '波長は変わらない（振幅は減る）'; }
@@ -47,7 +47,7 @@ function m6Fig(rev) {
       var q = m33q(s), i = Math.round(s.v.i), n = s.rev ? '\\dfrac{1}{\\sqrt2}' : '\\sqrt2', r = q.r / RAD, rt = Math.abs(r - Math.round(r)) < 1e-6 ? Math.round(r) : fmt(r, 1);
       R.innerHTML = mathify('<div class="qcard"><p class="qt">反射の法則と屈折の法則</p>' + m6Fig(s.rev) + '<div class="eq2"><div class="qeq key"><span class="eqn">反射の法則</span>$$\\theta_1=\\theta_3$$</div><div class="qeq key"><span class="eqn">屈折の法則</span>$$\\frac{\\sin\\theta_1}{\\sin\\theta_2}=\\frac{v_1}{v_2}=\\frac{\\lambda_1}{\\lambda_2}=n_{12}$$</div></div>' +
         '<p>入射角 $\\theta_1$、屈折角 $\\theta_2$、反射角 $\\theta_3$ は、どれも<b>法線</b>と射線の間の角。</p>' + m3Now('<span class="nw">$n_{12}=' + n + '$</span>、<span class="nw">$\\theta_1=' + i + '\\degree$</span> → <span class="nw">$\\theta_3=' + i + '\\degree$</span>、' + (q.tot ? '<b class="jg2">屈折波は出ない（全反射）</b>' : '<span class="nw">$\\theta_2=' + rt + '\\degree$</span>' + (i === 0 ? '　（まっすぐ透過する）' : ''))) + '</div>');
-      if (s.Rlow) s.Rlow.innerHTML = mathify('<div class="qcard"><p class="qt">何が変わり、何が変わらないか</p><table class="reltab m3t"><thead><tr><th></th><th>反射波</th><th>屈折波</th></tr></thead><tbody><tr><th>速さ</th><td>変わらない</td><td><b>変わる</b></td></tr><tr><th>波長</th><td>変わらない</td><td><b>変わる</b></td></tr><tr><th>振動数</th><td>変わらない</td><td>変わらない</td></tr><tr><th>位相</th><td' + (m33q(s).tot ? '' : ' class="onc"') + '>' + (m33q(s).tot ? '（考えない）' : m33q(s).flip ? '<b>変わらない<br>または $\\pi$ ずれる</b>' : '<b>変わらない<br>または $\\pi$ ずれる</b>') + '</td><td>変わらない</td></tr></tbody></table><p class="keybox">振動数 $f$ は、どちらも変わらない</p><p>反射波の位相は、「速い → 遅い」の境界で $\\pi$ ずれ、「遅い → 速い」の境界では変わらない（ひもの波や光）。水面波では逆になることもあるので、<b>入試では問題文の指示に従う</b>（<a class="xlink" href="#6-4">⑥-4</a> は「変わらない」とした。）</p></div>');
+      if (s.Rlow) s.Rlow.innerHTML = mathify('<div class="qcard"><p class="qt">何が変わり、何が変わらないか</p><table class="reltab m3t"><thead><tr><th></th><th>反射波</th><th>屈折波</th></tr></thead><tbody><tr><th>速さ</th><td>変わらない</td><td><b>変わる</b></td></tr><tr><th>波長</th><td>変わらない</td><td><b>変わる</b></td></tr><tr><th>振動数</th><td>変わらない</td><td>変わらない</td></tr><tr><th>位相</th><td' + ' class="onc"><b>変わらない<br>または $\\pi$ ずれる</b></td><td>変わらない</td></tr></tbody></table><p class="keybox">振動数 $f$ は、どちらも変わらない</p><p>反射波の位相は、「速い → 遅い」の境界で $\\pi$ ずれ、「遅い → 速い」の境界では変わらない（ひもの波や光）。水面波では逆になることもあるので、<b>入試では問題文の指示に従う</b>（<a class="xlink" href="#6-4">⑥-4</a> は「変わらない」とした。）</p></div>');
     }
   }));
 })();
@@ -104,10 +104,10 @@ function m6ExOn(s) { return M6EX.findIndex(function (e) { return e.set.look === 
 function m6Bd() { return [['a', '速い → 遅い'], ['b', '遅い → 速い'], ['w', '壁']]; }
 DEFS.m6s2 = {
   id: 'm6s2', mode: 'mode6', num: 2,
-  title: '入試物理で問われること', short: '入試物理で問われること',
+  title: '入試物理で頻繁に問われること', short: '入試物理で頻繁に問われること',
   desc: '⑥-1 の波のうち、反射波か屈折波のどちらか 1 つに注目して考える。<span class="todo">下の 3 つの例を順に選び、スタートを押そう。例 2・3 では、点 P を動かして経路差を調べよう。</span>',
   noReal: true, strobe: false, baseRate: 0.1,
-  vars: [{ k: 'i', label: '入射角 $\\theta_1$', aria: '入射角', min: 0, max: 75, step: 5, tick: 15, tu: '°', def: 30, fmt: function (x) { return Math.round(x) + '°'; } }],
+  vars: [{ k: 'i', label: '入射角 $\\theta_1$', aria: '入射角', min: 0, max: 75, step: 5, tu: '°', def: 30, fmt: function (x) { return Math.round(x) + '°'; } }],
   init: function (s) { Object.assign(s, M6EX[0].set); s.P = M6EX[0].P.slice(); },
   onChanged: function (s, k) { m6Fix(s); m6Sync(s); return 'keepT'; },
   onDefaults: function (s) { m6Sync(s); s.resize(); },

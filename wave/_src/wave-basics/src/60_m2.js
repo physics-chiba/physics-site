@@ -407,13 +407,13 @@ DEFS.m2s3 = {
     });
     s.cv.style.cursor = 'pointer';
     /* 振動子の振動数：③-3 と同じ「札＋スライダー」一体の操作（2026-11-07 千葉さん 13 回目）。連続波のときだけ出す */
-    var dv = el('div', 'drvctl'), chips = el('div', 'drvchips'), rg = el('input'), dvv = el('div', 'drvval');
+    var dv = el('div', 'drvctl'), chips = el('div', 'drvchips'), rg = el('input'), dvv = el('div', 'drvval vhead');
     rg.type = 'range'; rg.min = '0.75'; rg.max = '3.25'; rg.step = '0.01'; rg.value = '1'; rg.setAttribute('aria-label', '振動子の振動数');
     var go = function () { if (s.pmode === 'drive') m2s3Pluck(s, 'drive'); else { m2s3Sync(s); s.draw(); } };
     M2S3_DF.forEach(function (r) { var b = el('button', 'b drvchip', (r === 1 ? '' : r) + 'f₁'); b.type = 'button'; b.style.left = 'calc(9px + (100% - 18px) * ' + ((r - 0.75) / 2.5).toFixed(4) + ')'; b.addEventListener('click', function () { s.dm = r; go(); }); chips.appendChild(b); });
     rg.addEventListener('input', function () { s.dm = +rg.value; go(); });
     var nd = function (sg) { s.dm = clamp(+((Math.round(s.dm / 0.05) + sg) * 0.05).toFixed(2), 0.75, 3.25); go(); };   /* −／＋ で 0.05f₁ ずつ（22 回目） */
-    dv.appendChild(dvv); dv.appendChild(drvBar(rg, chips, nd)); s.Rdyn.insertAdjacentElement('beforebegin', dv); s.drv = dv; s.drvRg = rg; s.drvVal = dvv; s.drvChips = chips;
+    dv.appendChild(dvv); dv.appendChild(drvBar(rg, chips, nd, function (x) { return (x === 1 ? '' : x) + 'f₁'; })); s.Rdyn.insertAdjacentElement('beforebegin', dv); s.drv = dv; s.drvRg = rg; s.drvVal = dvv; s.drvChips = chips;
     m2s3Sync(s);
   },
   draw: function (s, ctx, W, H) { drawM2S3(s, ctx, W, H); },
@@ -434,7 +434,7 @@ function m2s3Sync(s) {
     var q = m2s3Q(s); s.drv.style.display = s.pmode === 'drive' ? '' : 'none';
     if (+s.drvRg.value !== s.dm) s.drvRg.value = s.dm;
     drvFill(s.drvRg);
-    s.drvVal.innerHTML = '振動子の振動数　<b>' + sig(s.dm * q.f1, 2) + ' Hz</b>（' + fmt(s.dm, 2) + 'f₁）';
+    s.drvVal.innerHTML = swHead('振動子の振動数', sig(s.dm * q.f1, 2) + ' Hz（' + fmt(s.dm, 2) + 'f₁）');
     Array.prototype.forEach.call(s.drvChips.children, function (b, i) { b.classList.toggle('on', Math.abs(M2S3_DF[i] - s.dm) < 1e-9); });
   }
   if (s.Rdyn) s.renderRight();

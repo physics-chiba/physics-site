@@ -190,7 +190,7 @@ function m1s1Geo(W, H) {
 function m1Only(s) { return s.stp === 1; }
 var M1NEGV = [{ k: 'x', label: '点 P の位置 $x$', aria: '点 P の位置', min: 2, max: 6, step: 2, tu: 'm', def: 4, fmt: function (x) { return fmt(x, 1) + ' m'; } }];      /* ①-3：λ = 2.0 m きざみ（λ/2 きざみだと、−sin 型に始まることがある。2026-12-29 千葉さん） */
 var M1VARS = [
-  { k: 'x', label: '点 P の位置 $x$', aria: '点 P の位置', min: 0, max: 6, step: 0.1, tick: 1, tu: 'm', def: M1.s1.xp, fmt: function (x) { return fmt(x, 1) + ' m'; } }
+  { k: 'x', label: '点 P の位置 $x$', aria: '点 P の位置', min: 0, max: 6, step: 0.1, tu: 'm', def: M1.s1.xp, fmt: function (x) { return fmt(x, 1) + ' m'; } }
 ];                                                         /* T と v は固定（2026-12-27 千葉さん） */
 /* 段の文。D：注目する部分（オレンジ） */
 var M1D = '\\textcolor{#c9670c}';

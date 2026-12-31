@@ -24,8 +24,8 @@ DEFS.m3sP = {
     r.appendChild(el('span', 'seglbl', '端')); s.fSeg = segBtns(r, '端の種類', [[false, '自由端'], [true, '固定端']], function () { return s.fix; }, go('fix'));
     r.appendChild(el('span', 'seglbl', '入射波の形')); s.pSeg = segBtns(r, '入射波の形', [[false, '連続波'], [true, 'パルス（山 1 つ）']], function () { return s.pulse; }, go('pulse'));
     r.appendChild(el('p', 'm3psay', '波が反射するとき、位相が変わる可能性がある。<span class="l">左</span><span class="u">上</span>のボタンで自由端と固定端を切りかえてスタートを押してシミュレーションしよう。'));
-    var d = el('div'); s.bC = m3Chk(d, s, 'comp', '入射波と反射波', function () { m3PSync(s); }); s.bS = m3Chk(d, s, 'sum', '合成波', function () { m3PSync(s); }); s.bV = m3Chk(d, s, 'vi', '仮想波源', function () { m3PSync(s); });
-    var p = viewPanel(s, [['波', [s.bC, s.bS]], ['発展', [s.bV]]]), pb = s.L.querySelector('.playbar'); pb.classList.add('oneline'); pb.appendChild(p); pb.appendChild(s.bDef);      /* スタート・時間・表示・「すべて最初」を 1 行に（2026-12-28 千葉さん） */
+    var d = el('div'); s.bC = m3Chk(d, s, 'comp', '入射波と反射波', function () { m3PSync(s); }); s.bS = m3Chk(d, s, 'sum', '合成波', function () { m3PSync(s); }); s.bV = m3Chk(d, s, 'vi', '仮想波源を表示', function () { m3PSync(s); });
+    var p = viewPanel(s, [['波', [s.bC, s.bS]], ['', [s.bV]]]), pb = s.L.querySelector('.playbar'); pb.classList.add('oneline'); pb.appendChild(p); pb.appendChild(s.bDef);      /* スタート・時間・表示・「すべて最初」を 1 行に（2026-12-28 千葉さん） */
     slowNote(s, '※ 実際の約 1/10 の速さで描いている。2 つの図は、同じ時刻の同じ波。'); s.cv.setAttribute('aria-label', '左：射線上の入射波と反射波、右：ひもの端での反射'); m3PSync(s);
   },
   draw: function (s, ctx, W) {
@@ -36,7 +36,7 @@ DEFS.m3sP = {
     R.innerHTML = mathify('<div class="qcard"><p class="qt">自由端反射と固定端反射</p><table class="reltab grid1 endtab"><thead><tr><th></th><th' + on(false) + '>自由端</th><th' + on(true) + '>固定端</th></tr></thead><tbody><tr><th>端の様子</th><td' + on(false) + '>自由に動ける</td><td' + on(true) + '>動けない</td></tr><tr><th>位相の変化</th><td' + on(false) + '><b>変わらない</b><br>（山 → 山）</td><td' + on(true) + '><b>$\\pi$ ずれる</b><br>（山 → 谷）</td></tr><tr><th>連続波の端</th><td' + on(false) + '>腹</td><td' + on(true) + '>節</td></tr></tbody></table>' + basicLink('2-2', '②-2') + '</div>' +
       '<div class="qcard"><p class="qt">波の速さが変わる境界で反射するとき（参考）</p><ul class="refl"><li><b>遅い側 → 速い側</b>：反射波の位相は変わりにくい（自由端寄り）</li><li><b>速い側 → 遅い側</b>：反射波の位相が $\\pi$ ずれやすい（固定端寄り）</li></ul><p class="qnote">ひもの波や光で成り立つ。水面波を水面の高さで見ると、逆になる。</p><p class="keybox">光の反射以外では、入試で位相がどうなるかは問題文で指示される。覚える必要はない</p></div>' +
       '<div class="qcard"><p class="qt">発展：仮想波源</p><p>反射波は、端について波源と対称な点（<b>仮想波源</b>）から、まっすぐ進んできた波と同じになる。固定端のときは、仮想波源が<b>逆位相</b>で振動すると考える。</p><p>平面の波での使い方は、<a class="xlink" href="#6-2">⑥-2</a> で学ぶ。</p></div>');
-    s.bV2 = m3Chk(R.lastElementChild, s, 'vi', '仮想波源', function () { m3PSync(s); }); setChk(s.bV2, s.vi);      /* 上の「表示」の仮想波源と同じスイッチ */
+    s.bV2 = m3Chk(R.lastElementChild, s, 'vi', '仮想波源を表示', function () { m3PSync(s); }); setChk(s.bV2, s.vi);      /* 上の「表示」の仮想波源と同じスイッチ */
   }
 };
 function m3PSync(s) { if (!s.bV) return; s.fSeg.sync(); s.pSeg.sync(); setChk(s.bC, s.comp); setChk(s.bS, s.sum); setChk(s.bV, s.vi); if (s.bV2) setChk(s.bV2, s.vi); }

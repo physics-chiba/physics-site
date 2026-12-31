@@ -143,8 +143,8 @@ DEFS.m2s2 = {
   desc: '<a class="xlink" href="#2-1">②-1</a> で学んだ、2 つの波源からの波の重なり合いを <b>2 次元で考えるのが、「干渉」である。</b>②-1 の左右の波源を、そのまま水面に置いた。<span class="todo">「強めあう線」「弱めあう線」を出し、点 P をその上に動かして、2 つの波源からの距離の差を調べよう。</span>',
   strobe: false, baseRate: 0.05,
   vars: [
-    { k: 'd', label: '波源の間隔', aria: '波源の間隔', min: 1, max: 6, step: 0.5, tick: 1, tu: 'cm', def: M2.s2.d, fmt: function (x) { return fmt(x, 1) + ' cm'; } },
-    { k: 'T', label: '周期 $T$', aria: '周期', stops: [0.030, 0.040, 0.050, 0.060, 0.080], ticks: [[0.03, '0.03'], [0.04, '0.04'], [0.05, '0.05'], [0.06, '0.06'], [0.08, '0.08']], tu: 's', def: M2.s2.T, fmt: function (x) { return fmt(x, 3) + ' s'; } }
+    { k: 'd', label: '波源の間隔', aria: '波源の間隔', min: 1, max: 6, step: 0.5, tu: 'cm', def: M2.s2.d, fmt: function (x) { return fmt(x, 1) + ' cm'; } },
+    { k: 'T', label: '周期 $T$', aria: '周期', stops: [0.030, 0.040, 0.050, 0.060, 0.080], tu: 's', def: M2.s2.T, fmt: function (x) { return fmt(x, 3) + ' s'; } }
   ],
   init: function (s) { s.opp = false; s.w1 = true; s.w2 = true; s.ls = false; s.lw = false; s.ps = false; s.pw = false; s.half = true; s.ov = false; s.ax = false; s.sum = false; s.dim = 2; s.P = M2.s2.P.slice(); s.cam = { az: M2VIEW[0][1], el: M2VIEW[0][2] }; },
   onDefaults: function (s) { s.touched2 = {}; s.sync2(); s.bOv.classList.add('pushme'); s.bSum.classList.add('pushme'); s.bFull.classList.add('pushme'); m2s2Sync(s); s.resize(); },

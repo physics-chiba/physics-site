@@ -1,0 +1,66 @@
+</head>
+<body>
+<div class="wrap">
+  <h1>ばねで打ち出される小球のシミュレーション</h1>
+  <div class="sub">ばねを自然長から l だけ縮めて手を離すと、小球は単振動をしながら加速し、<b>自然長の位置</b>でばねから離れて等速直線運動をする。<br>力の矢印(弾性力・重力・垂直抗力)と時間・速さの変化を観察しよう。<b>スタート前に小球をドラッグすると、縮み l を変えられる。</b></div>
+
+  <div class="card controls">
+    <div class="ctl"><label>m [kg]</label><input class="num" type="number" id="Min" value="1" min="0.1" step="0.1"></div>
+    <div class="ctl"><label>k [N/m]</label><input class="num" type="number" id="Kin" value="50" min="0.5" step="0.5"></div>
+    <div class="ctl"><label>縮み l [m]</label><input class="num" type="number" id="Lin" value="0.20" min="0.05" max="0.35" step="0.01"></div>
+    <div class="ctl sgs-host">
+      <label class="sgs-name" for="spd">再生速度</label><span class="sgs-val" id="spdval">0.2×</span>
+      <input type="range" id="spd" min="0.05" max="1.5" step="0.05" value="0.2">
+    </div>
+    <div class="ctl" style="flex-direction:row; gap:8px;">
+      <button class="primary" id="playBtn">▶ スタート</button>
+      <button id="slowBtn">🐢 スロー</button>
+      <button id="resetBtn">リセット</button>
+      <button id="normalBtn" class="modebtn on">通常モード(ばねから離れる)</button>
+      <button id="stickBtn" class="modebtn">もしも小球がばねから離れなかったら</button>
+      <button id="forceBtn" class="ghostbtn">力の矢印を隠す</button>
+    </div>
+    <div class="ctl">
+      <label>時間 t を手動で変える&nbsp; t = <span id="scrubTval">0.00</span> s</label>
+      <input type="range" id="tScrub" min="0" max="2" step="0.005" value="0" style="width:200px">
+    </div>
+  </div>
+
+  <div class="card">
+    <canvas id="anim" style="height:300px; max-width:595px; margin:0 auto;"></canvas>
+    <div class="readout">
+      <div class="ritem">時間 t = <b id="rT">0.000</b> s</div>
+      <div class="ritem"><span class="cv">速さ v</span> = <b id="rV">0.00</b> m/s</div>
+      <div class="ritem">ばねの縮み = <b id="rX">0.200</b> m</div>
+      <div class="ritem"><span class="cs">弾性力</span> = <b id="rF">2.00</b> N</div>
+    </div>
+    <div id="msgWrap">
+      <div id="msgPhantom" aria-hidden="true"></div>
+      <div id="msg"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+      <p class="gtitle" style="margin:0;">グラフ &nbsp;<span style="color:var(--text-3);font-weight:400">x は自然長の位置からの変位(進行方向を正とする)</span></p>
+      <button id="triBtn">x-t / v-t / a-t の3つを表示</button>
+    </div>
+    <div id="gxWrap" style="display:none;">
+      <p class="gtitle" style="margin-top:8px;"><span class="chip" style="background:var(--series-N)"></span>x–t グラフ</p>
+      <canvas id="gX" style="height:170px;"></canvas>
+    </div>
+    <p class="gtitle" style="margin-top:8px;"><span class="chip" style="background:var(--series-v)"></span>v–t グラフ &nbsp;<span style="color:var(--text-3);font-weight:400">\(v = l\omega\sin\omega t\;(0 \le t \le T/4)\) → その後は \(v_0\)(一定)</span></p>
+    <canvas id="gV" style="height:200px;"></canvas>
+    <div id="gaWrap" style="display:none;">
+      <p class="gtitle" style="margin-top:8px;"><span class="chip" style="background:var(--spring)"></span>a–t グラフ</p>
+      <canvas id="gA" style="height:170px;"></canvas>
+    </div>
+  </div>
+
+  <div class="card formulas">
+    <div class="row"><b>① 小球にはたらく力</b>: 縮んだ状態(図2)では 弾性力(大きさ kl、x軸負の向き)・重力 mg・垂直抗力 N の3つ。自然長の瞬間(図3)では弾性力が 0 になるので、重力 mg と垂直抗力 N の2つだけ。</div>
+    <div class="row"><b>② ばねから離れるまでの時間</b>: 単振動の周期 \(T = 2\pi\sqrt{\dfrac{m}{k}}\) の \(\dfrac{1}{4}\) だから \(\;t = \dfrac{T}{4} = \dfrac{\pi}{2}\sqrt{\dfrac{m}{k}}\) = <span id="tTheory"></span> s</div>
+    <div class="row"><b>③ 離れた瞬間の速さ</b>: 振幅 \(A = l\)、角振動数 \(\omega = \sqrt{\dfrac{k}{m}}\) を用いて \(\;v_0 = A\omega = l\sqrt{\dfrac{k}{m}}\) = <span id="vTheory"></span> m/s</div>
+  </div>
+</div>
+

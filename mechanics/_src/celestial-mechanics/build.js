@@ -7,6 +7,13 @@
  * KaTeX は src/katex.css・katex.js（必要なフォントだけを base64 で入れたもの）を埋め込む。
  */
 'use strict';
+/* スライダーを全ページ同じ形にする部品（2026-12-30）：19_slider.css・19_slider_page.css を </head> の直前に、88_slider.js・88_slider_cfg.js を共通フッターの直前に入れる */
+function addSlider(h) {
+  const fs = require('fs'), path = require('path'), rd = n => fs.readFileSync(path.join(__dirname, 'src', n), 'utf8');
+  const foot = rd('99_footer.html').trim().slice(0, 60), a = h.indexOf('</head>'), b = h.lastIndexOf(foot);
+  if (a < 0 || b < a) throw new Error('スライダーの部品を入れる場所がない');
+  return h.slice(0, a) + '<style>\n' + rd('19_slider.css') + rd('19_slider_page.css') + '</style>\n' + h.slice(a, b) + '<script>\n' + rd('88_slider.js') + rd('88_slider_cfg.js') + '</script>\n' + h.slice(b);
+}
 const fs = require('fs');
 const path = require('path');
 
@@ -181,7 +188,7 @@ ${tail}</body>
     return;
   }
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
-  fs.writeFileSync(OUT, html, 'utf8');
+  fs.writeFileSync(OUT, addSlider(html), 'utf8');
   const kb = (Buffer.byteLength(html) / 1024).toFixed(0);
   const gz = (require('zlib').gzipSync(Buffer.from(html, 'utf8')).length / 1024).toFixed(0);
   console.log(`出力: ${OUT} (${kb} KB／圧縮して送られる量 ${gz} KB)${PLAIN ? '  ※読みやすい版（--plain）' : ''}`);

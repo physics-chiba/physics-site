@@ -108,7 +108,7 @@ function m1s4Sync(s) {
   /* 再生のボタン・図のかくし */
   var ok = s.shown || m1s4Ready(s), why = '向き・周期・波長の 3 つを予想すると、再生できる';
   [s.bPlay, s.bSlow, s.bReset].forEach(function (b) { b.disabled = !ok; if (ok) delete b.dataset.why; else b.dataset.why = why; });
-  s.tsl.disabled = s.tdn.disabled = s.tup.disabled = !s.shown; s.bPlay.classList.toggle('pushme', ok && !s.shown);
+  s.tsl.disabled = !s.shown; s.bPlay.classList.toggle('pushme', ok && !s.shown);
   s.g2.classList.toggle('hid', !s.shown); s.gh.style.display = s.shown ? '' : 'none';
   if (s.shown) s.draw();
 }

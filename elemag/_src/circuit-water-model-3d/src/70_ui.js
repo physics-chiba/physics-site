@@ -398,12 +398,12 @@
     html += '</div>';
     if (m.unit && p.value !== undefined) {
       html += '<div class="row"><label>' + valueLabel(p.type) + '</label>' +
-        '<input type="number" id="ed-val" value="' + p.value + '" min="' + m.min + '" max="' + m.max + '" step="' + m.step + '">' +
+        '<span class="sgs-val"><input type="number" id="ed-val" value="' + p.value + '" min="' + m.min + '" max="' + m.max + '" step="' + m.step + '"></span>' +
         '<input type="range" id="ed-rng" value="' + p.value + '" min="' + m.min + '" max="' + m.max + '" step="' + m.step + '"></div>';
     }
     if (p.type === 'VAC') {
       html += '<div class="row freqhi"><label>周波数 f [Hz]</label>' +
-        '<input type="number" id="ed-freq" value="' + p.freq + '" min="0.1" max="5" step="0.1">' +
+        '<span class="sgs-val"><input type="number" id="ed-freq" value="' + p.freq + '" min="0.1" max="5" step="0.1"></span>' +
         '<input type="range" id="ed-freqr" value="' + p.freq + '" min="0.1" max="5" step="0.1"></div>';
     }
     // 豆電球・ダイオードの特性（I-Vカーブ）を3種から選ぶ（立体図表示中は形の変更扱いで隠す）

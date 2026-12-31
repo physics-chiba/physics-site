@@ -1,0 +1,216 @@
+/* ===== 12_overlay.css ===== */
+/* ==========================================================================
+   上書きの層（第 55 回）… 10_style.css は書きかえず、あとから読むこの層で直す。
+   テストが使う class・id は変えない。物理の作図の色にはさわらない。
+   ========================================================================== */
+
+/* ---------- A-1　光らせる演出を軽くする ----------
+   box-shadow・background・outline を無限にくり返し動かすと、何もしていなくても毎フレーム描き直しになる。
+   光の輪は ::before に固定で描き、opacity と transform だけを動かす（GPU の合成だけで済む）。
+   ::after は 👆・「← 押してみよう」・ボタンの当たり判定で使っているので、輪は ::before に置く。 */
+button.pulse, button.sg-glow, .topacts button.warm.glow, .discview button.warm.glow,
+.bcard button.openbtn.glow, .cvside .opts label.vflash, .ansopts label.vflash,
+.vrow.focus > .stp, .pulse:not(button){animation:none !important}
+/* 輪の基準。もともと absolute のボタン（例：図の中の ▶ スタート .dplay.mwplay）は relative にしない */
+button.pulse:not(.mwplay), button.sg-glow:not(.mwplay), .topacts button.warm.glow, .discview button.warm.glow,
+.bcard button.openbtn.glow, .cvside .opts label.vflash, .ansopts label.vflash,
+.pulse:not(button):not(.mwplay){position:relative}
+button.pulse::before, button.sg-glow::before, .topacts button.warm.glow::before, .discview button.warm.glow::before,
+.bcard button.openbtn.glow::before, .cvside .opts label.vflash::before, .ansopts label.vflash::before,
+.vrow.focus > .stp::before, .pulse:not(button)::before{
+  content:""; position:absolute; inset:-3px; border-radius:inherit; pointer-events:none;
+  box-shadow:0 0 0 3px rgba(224,123,24,.6), 0 0 18px 3px rgba(224,123,24,.55);
+  opacity:0; animation:ringPulse 1.4s ease-in-out infinite; will-change:opacity,transform}
+@keyframes ringPulse{0%,100%{opacity:.12;transform:scale(1)}50%{opacity:1;transform:scale(1.045)}}
+/* 点滅していた背景色は固定に */
+button.pulse, button.sg-glow{background:#e07b18 !important;border-color:#e07b18 !important;color:#fff !important}
+button.pulse:hover, button.sg-glow:hover{background:#c96a0f !important;border-color:#c96a0f !important}
+.topacts button.warm.glow, .discview button.warm.glow{background:#e07b18}
+.cvside .opts label.vflash, .ansopts label.vflash{background:var(--orange-l)}
+/* 4 回だけ光るチェックボックス（vflash 4 回）は、輪も 4 回で止める */
+.ansopts label.vflash::before{animation-iteration-count:4}
+@media (prefers-reduced-motion:reduce){
+  button.pulse::before, button.sg-glow::before, .topacts button.warm.glow::before, .discview button.warm.glow::before,
+  .bcard button.openbtn.glow::before, .cvside .opts label.vflash::before, .ansopts label.vflash::before,
+  .vrow.focus > .stp::before, .pulse:not(button)::before{animation:none;opacity:.8}
+}
+/* 「!q」のお知らせの穴（outline を動かしていた）も、輪だけを動かす */
+.qnhole{animation:none !important;outline:4px solid rgba(255,255,255,.95);outline-offset:2px}
+.qnhole::before{content:"";position:absolute;inset:-8px;border-radius:inherit;border:4px solid rgba(255,255,255,.7);
+  pointer-events:none;animation:ringPulse 1.3s ease-in-out infinite}
+
+/* ---------- B　ホームボタンと「ページ一覧」（momentum-and-collision.html 第 28 回の部品を移植） ----------
+   var(--…) はこのページに無いものを値に置きかえた。パンくずは明るい背景用の色に直す（下の「このページ用」）。 */
+.crumbs{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:0;font-size:.8rem;font-weight:600;letter-spacing:.06em;color:rgba(243,239,230,.6)}
+.crumbs a{color:rgba(243,239,230,.78);text-decoration:none;border-radius:6px;transition:color .16s}
+.crumbs a:hover{color:#fff}
+.crumb-home{display:inline-flex;align-items:center;gap:8px;padding:4px 10px 4px 6px;margin-left:-6px;border-radius:999px !important;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)}
+.crumb-home:hover{background:rgba(255,255,255,.1)}
+.crumbs .atom{width:20px;height:20px;flex:0 0 auto}
+.crumbs .cs{color:rgba(243,239,230,.28)}
+.crumbs .now{color:#f3efe6}
+.crumbs .kdot{width:4px;height:4px;border-radius:50%;background:#e07b18;margin-left:6px}
+.crumbs .en{font-family:"KaTeX_Main",serif;font-style:italic;letter-spacing:.04em;font-weight:400;font-size:.95rem;color:rgba(243,239,230,.5)}
+
+/* タブ列の左：ホーム（家）とページ一覧 */
+.navsite{display:flex;align-items:center;gap:6px;flex:0 0 auto;padding-right:12px;margin-right:6px;border-right:1px solid #d5cfc3;align-self:center}
+.navhome,.navpages{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;border-radius:999px;cursor:pointer;
+  color:#14171c;background:#fff;border:1px solid #d5cfc3;text-decoration:none;font:inherit;font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",YuGothic,"Noto Sans JP",Meiryo,sans-serif;font-size:.8rem;font-weight:700;
+  transition:background .16s,border-color .16s,color .16s,transform .12s cubic-bezier(.2,.75,.2,1)}
+.navhome{width:36px;padding:0}
+.navpages{padding:0 13px 0 11px}
+.navhome svg,.navpages svg{width:17px;height:17px;flex:0 0 auto}
+.navpages svg{color:#e07b18}
+.navhome:hover,.navpages:hover{background:#14171c;border-color:#14171c;color:#fff}
+.navpages:hover svg{color:#e07b18}
+.navhome:active,.navpages:active{transform:scale(.96)}
+.navbrand{display:none !important}
+@media(max-width:640px){ .navpages span{display:none} .navpages{width:36px;padding:0} .navsite{padding-right:8px;margin-right:2px} }
+
+/* 左から出るパネル */
+.drawer-scrim{position:fixed;inset:0;z-index:90;background:rgba(14,17,21,.5);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);opacity:0;transition:opacity .25s cubic-bezier(.2,.75,.2,1)}
+.drawer-scrim.on{opacity:1}
+.drawer{position:fixed;z-index:91;top:0;left:0;bottom:0;width:min(400px,88vw);overflow-y:auto;overscroll-behavior:contain;
+  background:#0e1115;color:#f3efe6;padding:0 0 28px;box-shadow:20px 0 60px -20px rgba(0,0,0,.5);
+  transform:translateX(-102%);transition:transform .3s cubic-bezier(.2,.75,.2,1)}
+.drawer.on{transform:none}
+.drawer[hidden],.drawer-scrim[hidden]{display:none}
+html.drawer-open{overflow:hidden}
+.dr-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px 14px 20px;background:rgba(14,17,21,.94);border-bottom:1px solid rgba(255,255,255,.09)}
+.dr-brand{display:inline-flex;align-items:center;gap:10px;color:#f3efe6;text-decoration:none;font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",YuGothic,"Noto Sans JP",Meiryo,sans-serif;font-weight:800;font-size:.95rem}
+.dr-brand .atom{width:26px;height:26px}
+.dr-x{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.07);color:#f3efe6;font-size:1.3rem;line-height:1;cursor:pointer}
+.dr-x:hover{background:rgba(255,255,255,.14)}
+.dr-home{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;margin:16px 16px 6px;padding:12px 14px;border-radius:14px;
+  background:#e07b18;color:#1a1206;text-decoration:none;transition:filter .16s,transform .16s cubic-bezier(.2,.75,.2,1)}
+.dr-home:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.dr-hi{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:rgba(26,18,6,.12)}
+.dr-hi svg{width:20px;height:20px}
+.dr-home b{display:block;font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",YuGothic,"Noto Sans JP",Meiryo,sans-serif;font-size:1rem}
+.dr-home small{display:block;font-size:.72rem;opacity:.8;line-height:1.5}
+.dr-go{font-family:"KaTeX_Main",serif;font-size:1.2rem}
+.dr-g{margin:22px 20px 6px;font-size:.7rem;font-weight:700;letter-spacing:.18em;color:rgba(243,239,230,.45)}
+.dr-sec{margin:0 12px 6px}
+.dr-sec h3{display:flex;align-items:center;gap:9px;margin:8px 8px 4px;font-size:.86rem;font-weight:800;color:#f3efe6}
+.dr-sec h3 i{width:10px;height:10px;border-radius:3px;background:var(--c)}
+.dr-sec ul{list-style:none;margin:0;padding:0}
+.dr-sec a{display:block;padding:8px 12px 8px 27px;border-radius:10px;font-size:.84rem;line-height:1.55;color:rgba(243,239,230,.78);text-decoration:none;position:relative;transition:background .14s,color .14s}
+.dr-sec a:hover{background:rgba(255,255,255,.07);color:#fff}
+.dr-sec a.cur{background:rgba(255,255,255,.06);color:#fff;box-shadow:inset 3px 0 0 #e07b18}
+.dr-sec a em{display:block;font-style:normal;font-size:.68rem;font-weight:700;letter-spacing:.06em;color:#e07b18;margin-top:2px}
+.dr-form{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:22px 16px 0;padding:12px 14px;border-radius:14px;
+  border:1px solid rgba(255,255,255,.09);color:rgba(243,239,230,.8);text-decoration:none;font-size:.8rem;transition:background .16s}
+.dr-form:hover{background:rgba(255,255,255,.06);color:#fff}
+@media(prefers-reduced-motion:reduce){.drawer,.drawer-scrim{transition:none}}
+
+/* ここから このページ用（明るい背景・2 段のタブ列） */
+.crumbs{margin:0 0 6px;color:#69717d}
+.crumbs a{color:#2b323c}
+.crumbs a:hover{color:#14171c;text-decoration:underline}
+.crumb-home{background:#f3f0ea;border:1px solid #e3ddd2}
+.crumb-home:hover{background:#ebe5da;text-decoration:none !important}
+.crumbs .cs{color:#b3ada2}
+.crumbs .now{color:#14171c}
+#tabbar{display:flex;align-items:center}
+#tabbar > .tabrows{flex:1 1 auto;min-width:0}
+#tabbar > .navsite{align-self:center}
+/* 1240〜1399 px は「ページ一覧」をアイコンだけに */
+@media(min-width:1240px) and (max-width:1399px){ .navpages span{display:none} .navpages{width:36px;padding:0} }
+/* タブは必ず 1 行（第 56 回）。入りきらない幅では横にスクロール（タブ列は本文より横に広く使ってよい：下の C11 の後ろ） */
+#tabbar .tabs{flex-wrap:nowrap}
+/* 1279 px 以下では、なるべく全部見えるように、タブを少し小さく・「ページ一覧」をアイコンだけにする（それでも入らなければ横スクロール） */
+@media(min-width:641px) and (max-width:1279px){
+  .navpages span{display:none} .navpages{width:36px;padding:0}
+  #tabbar .tabs button{font-size:.8rem;padding:4px 10px}
+  #tabbar .tabs.sub button{font-size:.76rem;padding:3px 9px}
+}
+@media(min-width:900px) and (max-width:1099px){
+  #tabbar .tabs button{font-size:.74rem;padding:3px 8px}
+  #tabbar .tabs{gap:4px}
+}
+/* ページのいちばん下 */
+.sitefoot{margin:28px 0 0;padding:14px 4px 0;border-top:1px solid #e3ddd2;font-size:.8rem;color:#69717d}
+.sitefoot .ft-base{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 18px}
+.sitefoot .ft-home{color:#2b323c;text-decoration:none;font-weight:700}
+.sitefoot .ft-home:hover{color:#14171c;text-decoration:underline}
+.ft-r{display:inline-flex;gap:18px;align-items:center;flex-wrap:wrap}
+.sitefoot .ft-pages{font:inherit;font-size:.8rem;color:#2b323c;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;border-radius:4px}
+.sitefoot .ft-pages:hover{color:#14171c;background:none}
+.sitefoot .ft-top{color:#69717d;text-decoration:none}
+.sitefoot .ft-top:hover{color:#14171c;text-decoration:underline}
+.tprog{display:none}
+@media print{.navsite,.drawer,.drawer-scrim,.sitefoot .ft-r{display:none !important}}
+.drawer h3::before{content:none}          /* ページの見出しの青い縦線（h3::before）をパネルの中では出さない */
+/* ---------- C　見た目の改善（第 55 回。どれも上書きだけで、class・id は変えない） ---------- */
+/* C1　チェックボックスをトグルスイッチに（input はそのまま。見た目だけ）。となりの文字（「力を表示」など）は残す */
+#simhost label input[type=checkbox]{appearance:none;-webkit-appearance:none;width:28px;height:16px;border-radius:999px;border:0;
+  background:#d5cfc3;position:relative;transition:background .2s;flex:0 0 auto;margin:0;cursor:pointer;accent-color:auto;vertical-align:middle}
+#simhost label input[type=checkbox]::before{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .22s cubic-bezier(.2,.75,.2,1)}
+#simhost label input[type=checkbox]:checked{background:#14171c}
+#simhost label input[type=checkbox]:checked::before{transform:translateX(12px)}
+#simhost label.vflash input[type=checkbox]{background:#e6bb85}
+#simhost label.vflash input[type=checkbox]:checked{background:#a85c0c}
+@media (max-width:640px){                  /* スマホは押しやすく少し大きく（これまでの 22px 四方に近い大きさ） */
+  #simhost label input[type=checkbox]{width:36px;height:20px}
+  #simhost label input[type=checkbox]::before{width:16px;height:16px}
+  #simhost label input[type=checkbox]:checked::before{transform:translateX(16px)}
+}
+@media (prefers-reduced-motion:reduce){ #simhost label input[type=checkbox],#simhost label input[type=checkbox]::before{transition:none} }
+
+/* C2　スライドバー：細い溝＋塗り＋白縁のつまみ（塗りの位置 --p は JS が入れる）。色はこのページのスライダーの青 */
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:22px;cursor:pointer;--p:0%;--c:#1663b5}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:999px;background:linear-gradient(90deg,var(--c) var(--p),#d5cfc3 var(--p))}
+input[type=range]::-moz-range-track{height:4px;border-radius:999px;background:#d5cfc3}
+input[type=range]::-moz-range-progress{height:4px;border-radius:999px;background:var(--c)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:#fff;
+  border:5px solid var(--c);box-shadow:0 1px 4px rgba(20,23,28,.25)}
+input[type=range]::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:#fff;border:5px solid var(--c)}
+input[type=range]:focus-visible{outline:none}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 5px rgba(22,99,181,.3)}
+.vrow.focus > input[type=range]{--c:#e07b18}
+.tswrap input[type=range]{height:18px}     /* 目盛りの印の上下の位置（top:30px・56px）を変えないように、高さはもとのまま */
+
+/* C4　ボタンをピル形にそろえる（大きさ・色の役割は変えない：主ボタン＝塗り、ほか＝白地＋細線はもとのまま） */
+button{border-radius:999px}
+
+/* C10　カード：枠線をやめて角丸＋やわらかい影。中の小さな箱は枠線をやめて面の色で区切る（余白は減らさない） */
+.card{border:1px solid rgba(20,23,28,.06);border-radius:28px;box-shadow:0 1px 2px rgba(20,23,28,.04),0 12px 32px -12px rgba(20,23,28,.14)}
+.ctrl{border-color:transparent;background:#f5f3ee}
+.bcard{border-color:transparent;background:#f5f3ee}
+@media (max-width:640px){ .card{border-radius:18px} }
+
+/* C11　タブ列：上に固定（もとから）＋すりガラス。選択中のタブにオレンジの下線、下に読み進みの細い線 */
+#tabbar{background:rgba(242,245,248,.88);-webkit-backdrop-filter:saturate(1.3) blur(10px);backdrop-filter:saturate(1.3) blur(10px)}
+#tabbar .tabs button{position:relative}
+#tabbar .tabs button::after{content:"";position:absolute;left:12px;right:12px;bottom:2px;height:2px;border-radius:2px;background:#e07b18;
+  transform:scaleX(0);transition:transform .25s cubic-bezier(.2,.75,.2,1);pointer-events:none}
+#tabbar .tabs button.on::after{transform:scaleX(1)}
+#tabbar .tprog{display:block;position:absolute;left:0;right:0;bottom:0;height:2px;background:#e07b18;transform-origin:0 50%;
+  transform:scaleX(var(--prog,0));pointer-events:none;opacity:.85}
+@media (prefers-reduced-motion:reduce){ #tabbar .tabs button::after{transition:none} }
+
+/* C12　キーボード操作のフォーカスの輪（マウスでは出ない :focus-visible だけ） */
+:focus-visible{outline:3px solid rgba(224,123,24,.55);outline-offset:2px}
+a:focus-visible{border-radius:8px}
+button:focus-visible,input:focus-visible,select:focus-visible,.gqopt:focus-visible{outline:3px solid rgba(224,123,24,.55);outline-offset:2px}
+
+/* C14　動く数字を等幅数字に（ガタつきをなくす） */
+.vval,.rv,.ritem,.tsval,.st2thc,.discstat,#simhost td,#simhost th{font-variant-numeric:tabular-nums}
+
+/* C9　グラフ：外枠なし（面の白と淡い目盛り線は描画の関数で） */
+#fgraph{border:0}
+[data-ringoff]::before{animation-play-state:paused !important}   /* 画面の外の光の輪は止めておく（86_look.js） */
+
+/* 第 56 回：①-1 の題名の横の「力と力の作用線を表示」…②-1 の「力と作用線を表示」と同じスイッチの見た目 */
+.titlesw{display:inline-block;vertical-align:middle}
+.titlesw label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer;color:var(--ink2);
+  font-size:.86rem;font-weight:600;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 12px;box-shadow:var(--sh-1)}
+.titlesw label.vflash{background:var(--orange-l);border:1.5px solid var(--orange);font-weight:700;color:var(--orange-d);position:relative}
+.titlesw label.vflash::after{content:'← 押してみよう';font-size:.68rem;color:var(--orange-d);margin-left:2px}
+.titlesw label.vflash::before{content:"";position:absolute;inset:-3px;border-radius:inherit;pointer-events:none;
+  box-shadow:0 0 0 3px rgba(224,123,24,.6), 0 0 18px 3px rgba(224,123,24,.55);
+  opacity:0;animation:ringPulse 1.4s ease-in-out infinite;will-change:opacity,transform}
+@media (prefers-reduced-motion:reduce){ .titlesw label.vflash::before{animation:none;opacity:.8} }
+@media (max-width:420px){ .titlesw label{white-space:normal} .titlesw label.vflash::after{content:'←押してみよう'} .titlesw{max-width:100%} }
+

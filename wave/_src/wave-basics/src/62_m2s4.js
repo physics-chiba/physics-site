@@ -73,8 +73,8 @@ DEFS.m2s4 = {
     s.varbox.style.display = 'none';
     var chP = [], seen = {};
     M2S4.P.forEach(function (p) { var f = Math.round(m2s4F0(p[1]) * 100) / 100; if (seen[f]) { seen[f][0] += '・' + p[0]; return; } seen[f] = [p[0], f]; chP.push(seen[f]); });
-    s.drvP = m2s4Drv(s, s.bRows[0].R, 'fp', 0.40, 1.30, 0.01, chP, function (v) { return '手で揺らす振動数　<b>' + v.toFixed(2) + ' Hz</b>'; });
-    s.drvF = m2s4Drv(s, s.bRows[1].R, 'ff', 400, 480, 1, [['', 400], ['', 420], ['', 440], ['', 460], ['', 480]], function (v) { return 'たたくおんさの振動数　<b>' + Math.round(v) + ' Hz</b>'; });
+    s.drvP = m2s4Drv(s, s.bRows[0].R, 'fp', 0.40, 1.30, 0.01, chP, function (v) { return swHead('手で揺らす振動数', v.toFixed(2) + ' Hz'); });
+    s.drvF = m2s4Drv(s, s.bRows[1].R, 'ff', 400, 480, 1, [['', 400], ['', 420], ['', 440], ['', 460], ['', 480]], function (v) { return swHead('たたくおんさの振動数', Math.round(v) + ' Hz'); });
     s.info1 = el('div', 'm2s4info'); s.bRows[0].R.appendChild(s.info1);
     /* おんさのボタン */
     var bb = el('div', 'm2s4btns');
@@ -140,7 +140,7 @@ function m2s4Ctl(s, i, host, extra) {
   [bp, bs, br].forEach(function (b) { b.type = 'button'; bt.appendChild(b); });
   var rg = el('input'); rg.type = 'range'; rg.min = '0'; rg.max = String(M2S4.TMAX); rg.step = '0.01'; rg.value = '0'; rg.disabled = true; rg.tabIndex = -1; rg.setAttribute('aria-label', '時間');
   var tv = el('span', 'vv', '0.0 s');
-  tb.appendChild(el('span', 'vl', '時間 ' + tex('t'))); tb.appendChild(rg); tb.appendChild(tv); tr.appendChild(tb);
+  tb.appendChild(el('span', 'vl', '時間 ' + tex('t'))); tb.appendChild(rg); tb.appendChild(tv); tr.appendChild(tb);      /* 時間バーは 1 行の形のまま */
   r1.appendChild(bt); pb.appendChild(r1); pb.appendChild(tr); c.appendChild(pb);
   if (extra) c.appendChild(extra);
   host.appendChild(c);
@@ -252,7 +252,7 @@ function rightM2S4(s, R) {
 }
 /* 札＋スライダーの操作（②-3 の drvctl と同じ形）。chips：[[名前, 値]]（名前が空なら値を書く） */
 function m2s4Drv(s, host, k, lo, hi, step, chips, txt) {
-  var dv = el('div', 'drvctl'), dvv = el('div', 'drvval'), cb = el('div', 'drvchips'), rg = el('input'), bs = [];
+  var dv = el('div', 'drvctl'), dvv = el('div', 'drvval vhead'), cb = el('div', 'drvchips'), rg = el('input'), bs = [];
   rg.type = 'range'; rg.min = String(lo); rg.max = String(hi); rg.step = String(step); rg.value = String(s.v[k]); rg.setAttribute('aria-label', k === 'fp' ? '手で揺らす振動数' : 'たたくおんさの振動数');
   var set = function (v) { s.v[k] = v; o.sync(); s.def.onChanged(s, k); s.draw(); };
   var lastX = -1, two = false;
@@ -260,13 +260,13 @@ function m2s4Drv(s, host, k, lo, hi, step, chips, txt) {
     var u = (c[1] - lo) / (hi - lo), row = 0; if (lastX >= 0 && u - lastX < 0.16) { row = 1; two = true; lastX = -1; } else lastX = u;   /* 近い札は 2 段目に */
     var b = el('button', 'b drvchip', String(c[1])); b.type = 'button';
     if (c[0]) b.innerHTML = c[0] + ' <small>' + c[1].toFixed(2) + '</small>';
-    b.style.left = 'calc(11px + (100% - 22px) * ' + u.toFixed(4) + ')'; if (row) b.style.top = '1.75em';
+    b.style.left = 'calc(9px + (100% - 18px) * ' + u.toFixed(4) + ')'; if (row) b.style.top = '1.75em';
     b.addEventListener('click', function () { set(c[1]); }); cb.appendChild(b); bs.push([b, c[1]]);
   });
   rg.addEventListener('input', function () { set(+rg.value); });
   if (two) cb.style.height = '3.9em';
   var nd = function (sg) { set(clamp(+((Math.round(s.v[k] / step) + sg) * step).toFixed(4), lo, hi)); };   /* −／＋ で 1 目盛り（22 回目） */
-  dv.appendChild(dvv); dv.appendChild(drvBar(rg, cb, nd)); host.appendChild(dv);
+  dv.appendChild(dvv); dv.appendChild(drvBar(rg, cb, nd, null, 'Hz')); host.appendChild(dv);
   var o = { sync: function () { if (+rg.value !== s.v[k]) rg.value = s.v[k]; drvFill(rg); dvv.innerHTML = txt(s.v[k]); bs.forEach(function (q) { q[0].classList.toggle('on', Math.abs(q[1] - s.v[k]) < step / 2); }); } };
   o.sync(); return o;
 }

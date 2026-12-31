@@ -120,11 +120,11 @@ function m4Slider(o) {
   dn.addEventListener('click', function () { nudge(-1); }); up.addEventListener('click', function () { nudge(1); });
   rw.appendChild(inp);
   var tk = el('div', 'stoptk');
-  (o.ticks || []).forEach(function (v, i, a) {
-    var sp = el('span', '', o.tickFmt ? o.tickFmt(v, i === a.length - 1) : String(v));
+  [o.lo, o.value, o.hi].filter(function (v, i, a) { return a.indexOf(v) === i; }).forEach(function (v, i, a) {      /* 両端と最初の値だけ（2026-12-31 千葉さん） */
+    var sp = el('span', '', o.tickFmt ? o.tickFmt(v, i === a.length - 1, Math.max.apply(null, a.map(need))) : String(v));
     sp.style.left = 'calc(9px + (100% - 18px) * ' + P(v).toFixed(4) + ')'; tk.appendChild(sp);
   });
-  rw.appendChild(tk);
+  rw.appendChild(tk); watchTicks(rw);
   bar.appendChild(dn); bar.appendChild(rw); bar.appendChild(up); row.appendChild(bar);
   set(o.value, true);
   return { row: row, rw: rw, set: set, get: function () { return cur; }, P: P, inp: inp };
@@ -176,7 +176,7 @@ M4Sec.prototype.build = function (host) {
     var vb = el('div', 'varbox m4vb'); ct.appendChild(vb);
     var fo = M4K[k].f, on = function () { self.changed(k); };
     var fsl = m4Slider({ label: '振動数 $f$', lo: fo.lo, hi: fo.hi, step: fo.step, stops: fo.stops, log: fo.log, value: fo.def, ticks: fo.ticks,
-      tickFmt: k === 'light' ? function (v, last) { return String(Math.round(v / 1e14)) + (last ? '×10¹⁴' : ''); } : (k === 'sound' ? function (v, last) { return v >= 10000 ? (v / 10000) + '万' + (last ? ' Hz' : '') : String(v); } : function (v, last) { return fmt(v, v % 1 ? 1 : 0) + (last ? ' Hz' : ''); }),
+      tickFmt: k === 'light' ? function (v, last) { return String(+(v / 1e14).toFixed(2)) + (last ? '×10¹⁴' : ''); } : (k === 'sound' ? function (v, last) { return v >= 10000 ? (v / 10000) + '万' + (last ? ' Hz' : '') : String(v); } : function (v, last, d) { return fmt(v, d) + (last ? ' Hz' : ''); }),
       fmt: function (v) { return fTxt(v); }, onChange: function (v) { self.st.f[k] = v; if (self.rows[k].fsl.onExtra) self.rows[k].fsl.onExtra(v); on(); } });
     if (k === 'sound') vb.appendChild(el('p', 'm4hint', mathify('振動数 $f$ は音の高さに対応する。')));
     if (k === 'light') vb.appendChild(el('p', 'm4hint', mathify('振動数 $f$（波長 $\\lambda$）は色に対応する。')));
@@ -184,7 +184,7 @@ M4Sec.prototype.build = function (host) {
     /* 光：振動数のスライダーの下に波長のスライダー（光電効果ページの「2 光電効果の実験」と同じ作り。2 本は連動し、色の帯は左右が逆） */
     if (k === 'light') {
       var lsl = m4Slider({ label: '波長 $\\lambda_0$（真空中）', lo: 200, hi: 1500, step: 1, stops: M4_LAM, value: WAVE.c0 / fo.def * 1e9, ticks: [200, 600, 1000, 1400],   /* せまい画面で数字が重ならないように 4 つに（21 回目） */
-        tickFmt: function (v, last) { return v + (last ? ' nm' : ''); }, fmt: function (v) { return Math.round(v) + ' nm'; },
+        tickFmt: function (v, last) { return Math.round(v) + (last ? ' nm' : ''); }, fmt: function (v) { return Math.round(v) + ' nm'; },
         onChange: function (v) { self.st.f.light = WAVE.c0 / (v * 1e-9); fsl.set(self.st.f.light, true); self.lamIcon(); on(); } });
       vb.appendChild(lsl.row); self.lsl = lsl;                      /* 名前は振動数と同じくスライダーの上（2026-11-05 千葉さん 8 回目） */
       var ll = lsl.row.querySelector('.vhead .vl'), pc = el('canvas', 'lamph'); pc.setAttribute('aria-hidden', 'true'); self.lamPh = null;   /* 名前の横の小さな波の絵はなくした（2026-11-07 千葉さん 13 回目） */
@@ -196,7 +196,7 @@ M4Sec.prototype.build = function (host) {
     if (k === 'sound') {
       self.sLamStops = fo.stops.map(function (f) { return WAVE.V(self.st.tc) / f; }).sort(function (a, b) { return a - b; });
       var ssl = m4Slider({ label: '波長 $\\lambda$（空気中）', lo: 0.003, hi: 200, log: true, stops: self.sLamStops, value: WAVE.V(self.st.tc) / self.st.f.sound, ticks: [0.01, 0.1, 1, 10, 100],
-        tickFmt: function (v, last) { return v < 1 ? Math.round(v * 100) + ' cm' : String(v) + (last ? ' m' : ''); }, fmt: function (v) { return lenTxt(v); },
+        tickFmt: function (v, last) { return v < 0.01 ? Math.round(v * 1000) + ' mm' : v < 1 ? Math.round(v * 100) + ' cm' : String(v) + (last ? ' m' : ''); }, fmt: function (v) { return lenTxt(v); },
         onChange: function (v) { self.st.f.sound = WAVE.V(self.st.tc) / v; fsl.set(self.st.f.sound, true); self.st.f.sound = fsl.get(); self.lamIcon(); on(); } });
       vb.appendChild(ssl.row); self.ssl = ssl;
       /* 波長の帯：短い波はぎっしり、長い波はのびた波で（電磁波の波長の図と同じ考え。2026-11-05 千葉さん 8 回目） */
@@ -206,7 +206,7 @@ M4Sec.prototype.build = function (host) {
       fsl.onExtra = function (v) { ssl.set(WAVE.V(self.st.tc) / v, true); self.lamIcon(); };
     }
     if (k === 'water') vb.appendChild(m4Slider({ label: '水の深さ $h$', lo: 0.01, hi: 0.10, step: 0.01, value: self.st.h, ticks: M4K.water.h.ticks, tickFmt: function (v, last) { return Math.round(v * 100) + (last ? ' cm' : ''); }, fmt: function (v) { return Math.round(v * 100) + ' cm'; }, onChange: function (v) { self.st.h = v; on(); } }).row);
-    if (k === 'string') vb.appendChild(m4Slider({ label: '糸の張力', lo: 0.5, hi: 4.0, step: 0.5, value: self.st.S, ticks: M4K.string.S.ticks, tickFmt: function (v, last) { return v + (last ? ' N' : ''); }, fmt: function (v) { return fmt(v, 1) + ' N'; }, onChange: function (v) { self.st.S = v; on(); } }).row);
+    if (k === 'string') vb.appendChild(m4Slider({ label: '糸の張力', lo: 0.5, hi: 4.0, step: 0.5, value: self.st.S, ticks: M4K.string.S.ticks, tickFmt: function (v, last, d) { return fmt(v, d) + (last ? ' N' : ''); }, fmt: function (v) { return fmt(v, 1) + ' N'; }, onChange: function (v) { self.st.S = v; on(); } }).row);
     if (k === 'sound') vb.appendChild(m4Slider({ label: '気温 $t$', lo: -20, hi: 40, step: 1, value: self.st.tc, ticks: M4K.sound.tc.ticks, tickFmt: function (v, last) { return String(v).replace('-', '−') + (last ? ' ℃' : ''); }, fmt: function (v) { return String(v).replace('-', '−') + ' ℃'; }, onChange: function (v) { self.st.tc = v; var V = WAVE.V(v), a = M4K.sound.f.stops.map(function (f) { return V / f; }).sort(function (p, q) { return p - q; }); a.forEach(function (x, i) { self.sLamStops[i] = x; }); self.ssl.set(V / self.st.f.sound, true); self.lamIcon(); on(); } }).row);
     if (k === 'light') {
       var nr = el('div', 'vrow cell segrow'), nh = el('div', 'vhead'); nh.appendChild(el('span', 'vl', mathify('物質（絶対屈折率 $n$）'))); nr.appendChild(nh);

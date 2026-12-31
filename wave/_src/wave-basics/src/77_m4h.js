@@ -89,7 +89,7 @@ DEFS.m4h = {
   strobe: false, stepDiv: 16,
   varCols: [['f']],
   vars: [
-    { k: 'f', label: '基本振動数 $f_1$', aria: '基本振動数', min: 110, max: 880, step: 1, def: 262, fmt: function (x) { return Math.round(x) + ' Hz（' + MUS.jp(MUS.near(x).m) + '）'; } }
+    { k: 'f', label: '基本振動数 $f_1$', aria: '基本振動数', min: 110, max: 880, step: 1, ticks: [[200, '200'], [400, '400'], [600, '600'], [800, '800']], tu: 'Hz', def: 262, fmt: function (x) { return Math.round(x) + ' Hz（' + MUS.jp(MUS.near(x).m) + '）'; } }
   ],
   init: function (s) { m4hSet(s, 'sine'); s.a[0] = 0.5; s.drag = null; },   /* 最初は基音だけ・強さ 50 */
   onDefaults: function (s) { m4hSet(s, 'sine'); s.a[0] = 0.5; m4hSync(s); m4hRetone(s); },

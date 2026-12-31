@@ -1,0 +1,512 @@
+/* ===== 10_style.css ===== */
+/* 配色・字づかいは「運動量保存則と力学的エネルギー保存則の適用範囲」のページに合わせている */
+:root{
+  --ink:#1b1f24;
+  --sub:#5b6672;
+  --line:#d9dee4;
+  --bg:#f6f7f9;
+  --card:#ffffff;
+  --panel:#fbfcfd;
+  --accent2:#1663b5;   /* 見出しなどの青 */
+  --orange:#e07b18;    /* 目的カードの帯 */
+  --accent:#1f74d0;
+  --ray1:#e2542c;
+  --ray2:#1f74d0;
+  --sum:#7b3fa8;
+  --ok:#1b6b34;
+  --ng:#a12a1c;
+  --mid:#8a6d00;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  --jp:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  overflow-x:hidden;
+  font-family:var(--jp);
+  color:var(--ink);
+  background:var(--bg);
+  line-height:1.75;
+  font-size:16px;
+  -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:1240px;margin:0 auto;padding:18px 14px 80px}
+@media(max-width:700px){
+  .wrap{padding:14px 10px 60px}
+  .toprow input[type=range]{width:64px !important}
+  h1{font-size:1.28rem} h2{font-size:1.05rem}
+  .stage,.panel,.card,.q{padding:10px 11px}
+  .sliders{grid-template-columns:1fr}
+  .sl{grid-template-columns:104px 1fr 92px;font-size:12.5px}
+  .sl.sl-seg{grid-template-columns:104px 1fr}
+  .rgrid{grid-template-columns:1fr}
+  .r .v{min-width:10ch}
+}
+
+/* ---- 見出し ---- */
+h1{font-size:1.42rem;line-height:1.5;margin:.2em 0 .5em}
+h2{font-size:1.12rem;margin:30px 0 10px;padding:7px 12px;border-left:5px solid var(--accent2);
+   background:#eef4fb;border-radius:0 6px 6px 0}
+h3{font-size:1rem;margin:18px 0 6px;color:#1a4e86}
+p{margin:.5em 0}
+.lead{font-weight:700;margin:.1em 0 .3em}
+.mini{font-size:.86rem;color:var(--sub)}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 16px;margin:12px 0}
+.purpose{border-left:6px solid var(--orange)}
+.aim ol{margin:.3em 0 0;padding-left:1.3em}
+.aim li{margin:.25em 0}
+.aimrow{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.aimtext{flex:1 1 320px;min-width:0}
+.aimflow{flex:0 0 auto;width:250px;max-width:100%;margin:0 auto}
+.aimflow-cap{text-align:center;margin:0 0 4px;font-size:.78rem}
+.flowchart{display:flex;flex-direction:column;align-items:stretch}
+.flowbox{border:1.4px solid #1663b5;background:#eaf1fa;border-radius:9px;padding:7px 10px;text-align:center;box-sizing:border-box}
+.flowbox b{display:block;font-size:.82rem;color:#1a4e86;margin-bottom:1px}
+.flowbox .eq{margin:2px 0 0;font-size:.95rem}
+.flowarrow{display:flex;align-items:center;justify-content:center;gap:6px;color:#8a94a0;font-size:1.15rem;line-height:1;padding:3px 0}
+.flowcond{font-size:.72rem;color:#a12a1c;background:#fdeeec;border:1px solid #e2a89f;border-radius:5px;padding:1px 6px;white-space:nowrap}
+
+/* ---- シミュレーション ---- */
+/* 図は横長（1300 px）なので、ページの幅いっぱいに使う。解説は図の下に置く。 */
+.stage{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.canvas-box{position:relative;width:100%;margin:0 auto;overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+/* 図のすぐ上：左＝装置の設定、右＝見る方向 */
+.ctlrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px 12px;margin-bottom:10px}
+/* 左右の列でカードの段（上端のライン）をそろえるため、
+ * 列のラッパー（.ctlcol）は透明にして、カードを直接グリッドの行に割り付ける。
+ * 1 段目＝装置の設定｜見る方向、2 段目＝強め合いの条件のステップ｜いまのステップ。
+ * 同じマスに置いてあるカードどうし（deltaxbox と settings など）は、
+ * モードによってどちらか一方しか表示されないので衝突しない。 */
+.ctlcol{display:contents}
+/* 図の上の段：ステップ操作｜いまのステップ（③の導入・実験の概要の説明もここ） */
+/* ステップ操作のカードは、右の「いまのステップ」カードが長いときに
+ * いっしょに引き伸ばされないよう、行の下端に自然な高さのまま置く
+ * （中身が上に取り残されて、下に大きな空白ができるのを防ぐ） */
+#grp-path{grid-column:1;grid-row:1;align-self:end}
+#deltaxbox{grid-column:1;grid-row:1}
+#scalebox{grid-column:2;grid-row:1}
+#stepnow{grid-column:2;grid-row:1}
+/* 図の下の段：装置の設定｜見る方向（補足モードでは N′ の吹き出し） */
+.ctlrow-below{margin:14px 0 10px}
+#grp-settings{grid-column:1;grid-row:1}
+#dirbox{grid-column:2;grid-row:1}
+#nbox{grid-column:2;grid-row:1}
+@media(max-width:860px){
+  .ctlrow{grid-template-columns:1fr}
+  /* 1 列のときは行の割り付けを解除して、書いてある順に縦へ並べる
+   *（上の割り付けは ID セレクタなので、解除も ID で書かないと勝てない） */
+  #grp-settings,#deltaxbox,#grp-path,#dirbox,#nbox,#scalebox,#stepnow{grid-column:auto;grid-row:auto}
+}
+.ctlcard{border:1px solid #dfe6ee;border-radius:9px;background:#fbfcfe;padding:9px 12px;min-width:0}
+.ctlcard .dh{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:8px}
+.ctlcard .sliders{grid-template-columns:1fr;margin-top:4px}
+.ctlcard .sl{grid-template-columns:150px auto minmax(0,1fr) auto 108px}
+.ctlcard .sl.sl-wide{grid-template-columns:150px auto minmax(0,1fr) auto 178px}
+@media(max-width:700px){
+  .ctlcard .sl{grid-template-columns:92px auto minmax(0,1fr) auto 92px}
+  .ctlcard .sl.sl-wide{grid-template-columns:92px auto minmax(0,1fr) auto 104px}
+}
+.ctlcard .checks{margin-top:8px}
+/* .ctlcol は display:contents（上の .ctlrow のコメント参照）。ここでは何も指定しない */
+.ctlcard.stepnav .dh{color:#8a5300;line-height:1.6}
+.ctlcard.stepnav{background:#fffaf0;border-color:#e8c98a}
+.ctlcard.stepnav .btnrow{min-height:0;margin-top:2px}
+.ctlcard .sl.sl-seg{grid-template-columns:150px minmax(0,1fr)}
+@media(max-width:700px){.ctlcard .sl.sl-seg{grid-template-columns:92px minmax(0,1fr)}}
+.onlylabel{display:inline-block;margin-top:8px;font-size:13px;color:var(--sub);cursor:pointer}
+
+/* ステップの説明（4 つとも読めるように重ねずに並べる） */
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+@media(max-width:860px){.steps{grid-template-columns:1fr}}
+button.stepbox{
+  display:flex;flex-direction:column;gap:4px;text-align:left;font-family:inherit;color:inherit;
+  border:1px solid var(--line);border-radius:9px;background:#fcfdfe;padding:9px 12px;cursor:pointer;
+  min-width:0;
+}
+button.stepbox:hover{background:#f3f7fb}
+button.stepbox>b{color:#1a4e86;font-size:13.5px}
+button.stepbox>.sb{font-size:12.5px;color:var(--sub);line-height:1.65}
+button.stepbox>.sv{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12.5px;
+  color:#28405c;background:#eef4fb;border-radius:6px;padding:4px 8px}
+button.stepbox.on{border-color:var(--accent);background:#f2f7fd;box-shadow:0 0 0 2px rgba(31,116,208,.18)}
+.stepbox.static{display:flex;flex-direction:column;gap:4px;text-align:left;
+  border:1px solid var(--line);border-radius:9px;background:#fcfdfe;padding:9px 12px}
+.stepbox.static>b{color:#1a4e86;font-size:13.5px}
+.stepbox.static>.sb{font-size:12.5px;color:var(--sub);line-height:1.65}
+button.stepbox.on>.sv{background:#fff3d6;color:#8a5300}
+button.stepbox .ng{color:#a12a1c;font-weight:700}
+
+/* 図の下の解説 */
+.panel-below{margin-top:16px}
+.stepgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:10px 18px}
+.canvas-hint{display:none;font-size:11.5px;color:var(--sub);text-align:center;margin-top:4px}
+@media(max-width:700px){.canvas-hint{display:block}}
+/* 図の下の欄外：スクリーン（投影する板）の大きさの概算 */
+.screen-note{font-size:12px;color:var(--sub);text-align:right;margin:4px 4px 0 0}
+
+/* ---- スマホ用：図だけを画面いっぱいに ---- */
+.figfull-btn{display:none}
+/* スマホの縦（幅がせまい）だけでなく、横向き（高さがひくい）でも出す */
+@media(max-width:760px), (max-height:560px){
+  .figfull-btn{display:block;width:100%;margin:6px 0 2px;font-weight:700}
+}
+body.fig-full{overflow:hidden}
+body.fig-full .canvas-box{
+  position:fixed;inset:0;z-index:9998;margin:0;padding:6px;max-width:none;
+  background:#fff;display:flex;align-items:center;justify-content:center;overflow:auto;
+}
+body.fig-full canvas#view{
+  min-width:0;width:auto;height:auto;max-width:100%;max-height:100%;border-radius:0;
+}
+body.fig-full .figfull-btn{
+  display:block;position:fixed;z-index:9999;top:8px;right:8px;width:auto;margin:0;
+  background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.25);
+}
+body.fig-full .canvas-hint{display:none}
+/* 実寸モードで全画面にしたとき、再生などの操作だけは図の上に浮かせる */
+body.fig-full #grp-scale{
+  position:fixed;z-index:9999;left:50%;transform:translateX(-50%);bottom:10px;
+  background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:10px;
+  padding:6px 8px;box-shadow:0 1px 10px rgba(0,0,0,.22);max-width:96vw;flex-wrap:wrap;
+  justify-content:center;
+}
+@media(orientation:landscape){
+  body.fig-full .figfull-note{display:none !important}
+}
+body.fig-full .figfull-note{
+  display:block;position:fixed;z-index:9999;left:8px;top:10px;
+  font-size:11.5px;color:var(--sub);background:rgba(255,255,255,.9);
+  border:1px solid var(--line);border-radius:6px;padding:3px 8px;
+}
+.figfull-note{display:none}
+/* touch-action は manipulation（縦横のスクロールとも許可）。
+ * pan-y だけにすると、スマホで図を横にスワイプしても横スクロールできなくなる
+ * （スクリーンの操作ゾーンでは touchstart の preventDefault が効くので、
+ *   ドラッグ操作とスクロールは衝突しない） */
+canvas#view{width:100%;min-width:900px;height:auto;display:block;border:1px solid #e3e6e9;border-radius:6px;background:#fff;touch-action:manipulation}
+
+/* ---- モードタブ ----
+   タブは、上に固定したタブ列（<nav id="tabs">）へ移した。見た目は 12_shell.css（meter-bridge.html と同じ）。 */
+
+/* ===== 入試問題の問題文リンクと、その重ね窓（celestial-mechanics.html と同じ作法） ===== */
+.probbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 2px 4px}
+.probbar-lead{font-size:.85rem;font-weight:700;color:var(--sub)}
+.problink{display:inline-block;padding:4px 12px;border-radius:999px;
+  border:1px solid #b96410;background:var(--orange);color:#fff;
+  font-size:.8rem;font-weight:700;line-height:1.7;cursor:pointer;
+  font-family:inherit;letter-spacing:0}
+.problink:hover{background:#c56a0f}
+/* 解答のほうは青。先に目に入って「答えを見てしまう」のを、色でも分ける。 */
+.problink.ans{background:#0f4d8f;border-color:#0f4d8f}
+.problink.ans:hover{background:#0b3a6e}
+.problink:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+
+.probov{position:fixed;inset:0;z-index:60;background:rgba(20,24,30,.72);
+  display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto}
+.probov[hidden]{display:none}
+.probov-in{background:#fff;border-radius:12px;max-width:860px;width:100%;
+  box-shadow:0 10px 40px rgba(0,0,0,.4);overflow:hidden}
+.probov-bar{display:flex;gap:10px;align-items:center;justify-content:space-between;
+  padding:8px 14px;background:#0f4d8f;color:#fff;position:sticky;top:0}
+.probov-bar-ans{background:#0d7a3f}
+.probov-ttl{font-size:.88rem;font-weight:700;line-height:1.6}
+.probov-hint{display:inline-block;font-size:.72rem;font-weight:400;opacity:.9;margin-left:8px}
+.probov-x{border:0;border-radius:8px;background:rgba(255,255,255,.2);color:#fff;
+  padding:4px 12px;font-size:.82rem;font-weight:700;cursor:pointer;
+  font-family:inherit;white-space:nowrap}
+.probov-x:hover{background:rgba(255,255,255,.34)}
+.probov-body{padding:14px 18px 18px;overflow:auto;max-height:calc(100vh - 90px);
+  font-size:.95rem;line-height:1.9;color:var(--ink)}
+.probov-body p{margin:.5em 0}
+.probov-body .qnum{display:inline-block;font-weight:700;color:#0f4d8f;margin-right:4px}
+.probov-body .anspt{background:#f1faf3;border:1px solid #bfe0c8;border-radius:8px;
+  padding:8px 12px;margin:10px 0}
+.probov-body .ansfinal{font-weight:700;color:#0d5c30}
+.probov-body figure{margin:12px 0;text-align:center}
+.probov-body figure svg{width:100%;max-width:390px;height:auto}
+.probov-body figcaption{font-size:.78rem;color:var(--sub);margin-top:4px}
+
+/* ---- 操作 ---- */
+.controls{margin-top:12px}
+.btnrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:38px}
+[hidden]{display:none !important}
+button.ctl{
+  appearance:none;font-family:inherit;font-size:13px;cursor:pointer;
+  border:1px solid #c3c9ce;background:#fff;color:var(--ink);
+  padding:7px 14px;border-radius:7px;
+}
+button.ctl:hover{background:#f0f3f6}
+button.ctl[aria-pressed="true"]{background:#fff3d6;border-color:#e0a800;font-weight:700}
+button.ctl.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+button.ctl.primary:hover{filter:brightness(1.08)}
+button.ctl.ghost{border-style:dashed}
+button.ctl:disabled{opacity:.45;cursor:default}
+button.ctl.minor{color:var(--sub);background:#fff;font-weight:400}
+
+/* 「次へ」を自然に押したくなるように強調する */
+button.ctl.primary.nextcta{padding:8px 20px;font-size:14px;position:relative}
+@keyframes nextpulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(31,116,208,.55)}
+  55%{box-shadow:0 0 0 9px rgba(31,116,208,0)}
+}
+button.ctl.primary.nextcta:not(:disabled){animation:nextpulse 2.1s ease-out infinite}
+button.ctl.primary.nextcta:disabled{animation:none}
+@media(prefers-reduced-motion:reduce){button.ctl.primary.nextcta{animation:none}}
+.stepnav .nudge{font-size:12px;color:#8a5300;margin:0 0 8px;font-weight:700}
+
+.slot-reset0{display:inline-flex;min-width:46px}
+.slot-reset0 button{visibility:hidden}
+.slot-reset0.on button{visibility:visible}
+
+/* 操作列（アニメの上・1 行にまとめる） */
+.toprow{background:#f4f7fa;border:1px solid var(--line);border-radius:8px;
+  padding:7px 8px;margin-bottom:10px;row-gap:6px;gap:5px}
+.toprow .grp{display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap;min-width:0}
+.toprow button.ctl{padding:5px 7px;font-size:12px}
+.toprow #btn-play{min-width:84px}
+.toprow .mini{font-size:11.5px;color:var(--sub);white-space:nowrap}
+.toprow .val{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap}
+.toprow input[type=range]{margin:0}
+.vsep{width:1px;align-self:stretch;background:var(--line);margin:0 2px}
+.sp2{display:inline-block;width:0.7em}
+button.ctl.alt{background:#eaf1f8;border-color:#9fb4d0;color:#24507f;font-weight:700}
+button.ctl.alt:hover{background:#dce8f5}
+.toprow .mini.hint-white{color:#8b3fa8;font-weight:700;font-size:11.5px;display:inline-flex;align-items:center}
+.toprow .mini.hint-white::before{content:"←";font-size:15px;line-height:1;margin:0 4px 0 0}
+.seg{display:inline-flex}
+.seg .seg-b{border-radius:0;margin-left:-1px}
+.seg .seg-b:first-child{border-radius:7px 0 0 7px;margin-left:0}
+.seg .seg-b:last-child{border-radius:0 7px 7px 0}
+.seg .seg-b[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+canvas#view.grab{cursor:pointer}
+
+.sliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 22px;margin-top:12px}
+@media(max-width:620px){.sliders{grid-template-columns:1fr}}
+.sl{display:grid;grid-template-columns:118px 1fr 108px;align-items:center;gap:8px;font-size:13px}
+.sl.sl-seg{grid-template-columns:118px 1fr}
+.sl.sl-lam{grid-template-columns:118px 1fr 168px}
+.sl.sl-wide{grid-template-columns:118px 1fr 168px}
+/* 色の名前は幅を固定して、数値の位置が動かないようにする */
+.lamcol{display:inline-block;width:4.6em;text-align:left;margin-left:2px;color:var(--sub);font-family:var(--jp)}
+@media(max-width:700px){
+  .sl.sl-lam{grid-template-columns:104px minmax(0,1fr) 118px}
+  .lamcol{width:4.2em;font-size:12px}
+}
+.sl.sl-seg .seg-b{padding:4px 8px;font-size:11.5px}
+.sl label{color:var(--sub)}
+/* スライダーの ＋ − ボタン（細かく合わせたいとき用） */
+.ctl.stepb{padding:2px 7px;font-size:14px;line-height:1.1;min-width:28px;font-weight:700;color:#2b5a78}
+.ctl.stepb:hover:not(:disabled){background:#eaf2fb}
+.sl input[type=range]{width:100%;min-width:0}
+.sl .val{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:13px;text-align:right;white-space:nowrap}
+.swatch{display:inline-block;width:12px;height:12px;border:1px solid #999;border-radius:2px;vertical-align:-2px;margin-left:6px}
+
+.checks{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--sub)}
+.checks label{cursor:pointer}
+
+/* ---- 見る方向（次数）を選ぶボタン列 ---- */
+.dirbox{border:1px solid #dfe6ee;border-radius:9px;background:#fbfcfe;padding:9px 12px;margin:0 0 12px}
+.dirbox .dh{font-size:12.5px;color:var(--sub);margin-bottom:6px}
+.orderbtns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button.ctl.ord{padding:5px 12px;font-size:12.5px;font-variant-numeric:tabular-nums}
+button.ctl.ord[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.dirbox .dnote{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:12.5px;line-height:1.65}
+/* 2 行になる文と 1 行の文で欄の高さが変わらないように、下に空の行ぶんを確保する */
+.dirbox .dnote .why{display:block;min-height:3.3em}
+.dirbox .dnote b{color:#1a4e86}
+.dirbox .dnote .st{color:var(--ok);font-weight:700}
+.dirbox .dnote .wk{color:var(--ng);font-weight:700}
+
+/* ---- 数値表示（固定幅・等幅数字） ---- */
+.readout{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr));gap:2px 30px}
+.r{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:13px;align-items:baseline}
+.r .k{color:var(--sub);white-space:nowrap}
+.r .v{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;min-width:11ch}
+.bar{height:10px;border-radius:5px;background:#e7eaee;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#8fbcf0,#1f74d0);width:0%;transition:width .12s linear}
+.verdict{
+  display:inline-flex;align-items:center;gap:8px;margin-top:10px;
+  padding:5px 12px;border-radius:999px;font-weight:700;font-size:14px;
+  border:1.5px solid var(--mid);color:var(--mid);background:#fff8e6;
+  min-width:16ch;justify-content:center;
+}
+.verdict.strong{border-color:var(--ok);color:var(--ok);background:#e9f6ee}
+.verdict.weak{border-color:var(--ng);color:var(--ng);background:#fdeeec}
+
+/* ---- 解説パネル ---- */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;min-width:0}
+.panel .step{border:1px solid #e6eaee;border-radius:8px;padding:10px 12px;margin:10px 0;background:#fcfdfe}
+.panel .step > b{color:#1a4e86}
+.eq{margin:8px 0;text-align:center;overflow-x:auto;overflow-y:hidden}
+.eq .katex{font-size:1.05em}
+/* 文中インライン（span.eq）は縦方向にクリップしない。
+ * ブロック版（div.eq）と同じルールを使うと、分数の上下が
+ * overflow-y:hidden で切れて「表示されていない」ように見えるバグになる。 */
+span.eq{display:inline-block;overflow:visible;vertical-align:-0.32em;margin:0 1px}
+.note{font-size:12.5px;color:var(--sub)}
+.hl{background:#fff3c4;padding:0 3px;border-radius:3px}
+.src{font-size:12.5px;color:var(--sub);margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}
+.src a{color:#1a5fa8}
+button.ctl.fit-on{background:#ffb340;border-color:#d98800;color:#5a3600;font-weight:700}
+
+/* 実寸オーバーレイ中は図だけを見せる */
+body.scale-only h1,
+body.scale-only h2,
+body.scale-only .lead,
+body.scale-only .page-sub,
+body.scale-only .card.aim,
+body.scale-only .quiz,
+body.scale-only .hide-on-scale,
+body.scale-only details.more,
+body.scale-only footer,
+body.scale-only .controls,
+body.scale-only .panel,
+body.scale-only .ctlrow,
+body.scale-only .steps,
+body.scale-only .readout{display:none !important}
+/* 操作列は残すが、実寸に関係のないボタンだけ隠す */
+body.scale-only .btnrow > .grp:not(#grp-scalewrap),
+body.scale-only .btnrow > .vsep{display:none !important}
+body.scale-only .sim{grid-template-columns:minmax(0,1fr)}
+body.scale-only .wrap{padding-top:10px}
+#scale-scenes .ctl{padding:3px 9px;font-size:12px}
+@media(max-width:760px){#scale-scenes .sc-name{display:none}}
+
+/* 高さを固定して、数式が出てもレイアウトが動かないようにする */
+.fixed-msg{min-height:56px;display:flex;align-items:center;justify-content:center;
+  border:1px dashed var(--line);border-radius:8px;background:#fbfcfd;padding:6px 10px;margin-top:6px}
+.fixed-cond{min-height:96px}
+.fixed-quiz{min-height:46px}
+
+/* ---- 練習問題 ---- */
+.quiz{display:grid;gap:14px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.q .qh{font-weight:700;margin-bottom:6px}
+.q .opts{display:grid;gap:8px;margin-top:8px}
+.opt{
+  display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);
+  border-radius:8px;background:#fff;cursor:pointer;font-size:14px;text-align:left;
+  font-family:inherit;color:inherit;width:100%;
+}
+.opt:hover{background:#f3f7fb}
+.opt .mk{flex:0 0 22px;height:22px;border-radius:50%;border:1px solid #b9c1c8;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--sub);background:#fff}
+.opt.correct{border-color:var(--ok);background:#eaf6ee}
+.opt.correct .mk{border-color:var(--ok);color:var(--ok);font-weight:700}
+.opt.wrong{border-color:var(--ng);background:#fdeeec}
+.opt.wrong .mk{border-color:var(--ng);color:var(--ng);font-weight:700}
+.opt:disabled{cursor:default}
+.opt .optbody{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0}
+.opts-fig{grid-template-columns:repeat(auto-fit,minmax(258px,1fr));display:grid}
+.opts-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:520px){.opts-row{grid-template-columns:1fr}}
+.opt-fig{align-items:flex-start}
+.minifig{border:1px solid #dfe3e7;border-radius:6px;background:#fff;max-width:100%;height:auto}
+@media(max-width:700px){.opts-fig{grid-template-columns:1fr}}
+.fb{margin-top:8px;font-size:13.5px;border-radius:8px;padding:8px 12px;background:#f4f6f8;color:var(--sub)}
+.fb.ok{background:#eaf6ee;color:#155f2e}
+.fb.ng{background:#fdeeec;color:#8d2418}
+.score{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ---- 補足 ---- */
+details.more{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 16px;margin:10px 0}
+details.more>summary{cursor:pointer;font-weight:700;color:#1a4e86;list-style:none}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:"▶ ";color:var(--accent)}
+details.more[open]>summary::before{content:"▼ "}
+
+footer{margin-top:40px;font-size:12px;color:var(--sub);text-align:center}
+.kbd{font-family:var(--mono);border:1px solid #ccc;border-bottom-width:2px;border-radius:4px;padding:0 5px;background:#fafafa;font-size:12px}
+
+
+/* ---- 格子定数スライダー（「1 mm あたり ○○ 本」も出すので値の欄を広く） ---- */
+.sl.sl-wide .val{white-space:normal}
+.sl.sl-wide .lamcol{width:auto;display:inline}
+@media(max-width:700px){
+  .sl.sl-wide{grid-template-columns:104px minmax(0,1fr) 104px}
+  /* せまい画面では、読み出しの見出しを折り返してよい */
+  .r .k{white-space:normal}
+}
+
+/* ---- 補足（分光）の図と囲み ---- */
+.fig{margin:12px 0;overflow-x:auto;min-width:0}
+.fig svg{display:block;width:100%;min-width:520px;height:auto}
+/* 右上の「いまのステップ」カードの中では、カードの幅に合わせて縮める
+ * （min-width を効かせると、カードの中に横スクロールバーが出てしまう） */
+.stepnow .fig{margin:8px 0 0}
+.stepnow .fig svg{min-width:0}
+/* 図のあるステップ（1・4）では、図を約 30% に縮めて左・文章を右に置き、
+ * カードの縦幅を節約する。数値の行（.sv）は装置の設定や下の一覧にもあるので出さない */
+#stepnow.hasfig{display:grid;grid-template-columns:minmax(200px,31%) minmax(0,1fr);gap:2px 14px;align-items:start}
+#stepnow.hasfig .dh{grid-column:1/-1}
+#stepnow.hasfig .fig{grid-column:1;grid-row:2;margin:4px 0 0}
+#stepnow.hasfig .sb{grid-column:2;grid-row:2}
+#stepnow.hasfig .sv{display:none}
+@media(max-width:700px){#stepnow.hasfig{display:block}}
+/* 小さくした図は、マウスを乗せると拡大して見られる（ホバーのある環境だけ）。
+ * 入れものの .fig は overflow-x:auto が既定だが、拡大した図がスクロールバーの
+ * 中に閉じ込められてしまうので、ホバー拡大する図の入れものは overflow:visible にして
+ * はみ出しをそのまま手前に重ねて見せる。 */
+#stepnow.hasfig .fig,.figpop{overflow:visible}
+/* 幅の狭い画面では、拡大した図が画面の右へはみ出して横スクロールを生むので、
+ * ホバー拡大は「ホバーがあり、かつ横幅に余裕がある画面」だけで効かせる */
+@media(hover:hover) and (min-width:701px){
+  #stepnow.hasfig .fig svg,svg.zoomable{cursor:zoom-in;transition:transform .15s ease}
+  #stepnow.hasfig .fig svg{transform-origin:left top}
+  svg.zoomable{transform-origin:center top}
+  #stepnow.hasfig .fig svg:hover,svg.zoomable:hover{
+    transform:scale(2.3);position:relative;z-index:60;background:#fff;
+    box-shadow:0 8px 28px rgba(20,40,60,.28);border:1px solid #cfd6dd;border-radius:8px}
+}
+.callout{margin:12px 0;padding:11px 14px;border-left:5px solid var(--orange);
+  background:#fff8ef;border-radius:0 8px 8px 0;font-size:13.5px;line-height:1.75}
+.callout b{color:#8a5300}
+ul.tight{margin:.4em 0;padding-left:1.3em}
+ul.tight li{margin:.3em 0;font-size:13.5px;line-height:1.7}
+.src-list li{font-size:12.5px;color:var(--sub)}
+.src-list .u{font-family:var(--mono);font-size:11.5px;color:#1a5fa8;word-break:break-all}
+details.more[open]>summary{margin-bottom:6px}
+
+/* ---- 大きな吹き出し（N′ の説明） ---- */
+.bubble{position:relative;border:2px solid #1663b5;border-radius:14px;background:#f2f7fd;
+  padding:12px 16px 10px;min-width:0}
+.bubble .bh{font-size:15px;font-weight:700;color:#1a4e86;margin-bottom:4px}
+.bubble p{margin:.35em 0;font-size:13.5px;line-height:1.8}
+.bubble p.mini{font-size:12px;color:var(--sub);margin-top:.6em}
+/* しっぽ（左向き）。せまい画面では上向きにする */
+.bubble::before,.bubble::after{content:"";position:absolute;width:0;height:0;border-style:solid}
+.bubble::before{left:-18px;top:34px;border-width:11px 18px 11px 0;border-color:transparent #1663b5 transparent transparent}
+.bubble::after{left:-14px;top:34px;border-width:11px 18px 11px 0;border-color:transparent #f2f7fd transparent transparent}
+@media(max-width:860px){
+  .bubble::before{left:38px;top:-18px;border-width:0 11px 18px 11px;border-color:transparent transparent #1663b5 transparent}
+  .bubble::after{left:38px;top:-14px;border-width:0 11px 18px 11px;border-color:transparent transparent #f2f7fd transparent}
+}
+
+/* ---- 図の上に出す「いまのステップ」 ---- */
+.ctlcard.stepnow{background:#f2f7fd;border-color:#9dc0e8}
+.ctlcard.stepnow .dh{color:#1a4e86}
+.ctlcard.stepnow .sb{font-size:12.5px;color:var(--sub);line-height:1.7}
+.ctlcard.stepnow .sv{margin-top:6px;font-family:var(--mono);font-variant-numeric:tabular-nums;
+  font-size:12.5px;color:#28405c;background:#fff;border:1px solid #cfe0f2;border-radius:6px;padding:4px 8px}
+
+/* ---- 「押してみて」と誘導するチェック ---- */
+label.pushme{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;
+  max-width:100%;box-sizing:border-box;
+  background:#fff3c4;border:2px solid #e0a800;border-radius:9px;padding:4px 10px;
+  font-size:13px;color:#6b4a00;cursor:pointer}
+label.pushme .tap{font-size:11.5px;font-weight:700;color:#a12a1c}
+label.pushme.on{background:#e9f6ee;border-color:var(--ok);color:#14512a}
+label.pushme.on .tap{color:#1b6b34}
+@keyframes pushpulse{0%,100%{box-shadow:0 0 0 0 rgba(224,168,0,.55)}
+  50%{box-shadow:0 0 0 7px rgba(224,168,0,0)}}
+label.pushme:not(.on){animation:pushpulse 1.8s ease-out infinite}
+@media(prefers-reduced-motion:reduce){label.pushme{animation:none}}
+
+/* 「見る方向」の見出しと、右上の小さな注記 */
+.ctlcard .dh.dh-row{display:flex;gap:12px;align-items:baseline;justify-content:space-between}
+.ordnote{font-size:11px;font-weight:400;color:#98a3ad;text-align:right;line-height:1.5;
+  max-width:46%;flex:0 1 auto}
+@media(max-width:700px){.ordnote{max-width:100%;text-align:left}
+  .ctlcard .dh.dh-row{flex-direction:column;gap:2px}}

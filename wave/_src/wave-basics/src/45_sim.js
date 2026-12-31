@@ -174,6 +174,7 @@ Sim.prototype.build = function () {
   var tb = el('div', 'tbox'); trow.appendChild(tb);
   this.tinfo = el('span', 'tinfo', ''); if (d.tInfo || d.tInfoNum) trow.appendChild(this.tinfo);
   if (d.tInfoNum) { this.tinfo.innerHTML = '<span class="tpre"></span><span class="roll"><span class="rin"><b class="r0">0</b><b class="r1">0</b></span></span><span class="tunit"></span>'; this._roll = 0; }
+  /* 時間バーだけは、この 1 行の形（名前・スライダー・値）のまま。−／＋ も目盛りも付けない（2026-12-31 千葉さん「もとの感じがとてもいい」） */
   tb.appendChild(el('span', 'vl', '時間 ' + tex('t')));
   this.tsl = el('input'); this.tsl.type = 'range'; this.tsl.min = '0'; this.tsl.step = '0.01'; this.tsl.value = '0';
   tb.appendChild(this.tsl);
@@ -193,7 +194,7 @@ Sim.prototype.build = function () {
     var VD = {}; d.vars.forEach(function (vd) { VD[vd.k] = vd; });
     var order = d.varCols ? [].concat.apply([], d.varCols).concat(d.varWide || []) : d.vars.map(function (vd) { return vd.k; });
     order.forEach(function (k) {
-      var vd = VD[k], two = !!d.varCols;
+      var vd = VD[k], two = true;                    /* どのスライダーも同じ形：1 段目＝名前と値（右はし）、2 段目＝− スライダー ＋、3 段目＝目盛り（2026-12-30 千葉さん） */
       var row = el('div', 'vrow' + (two ? ' cell' : '') + ((d.varWide || []).indexOf(k) >= 0 ? ' wide' : '') + (vd.cls ? ' ' + vd.cls : '')); row.dataset.k = vd.k;
       var head = two ? el('div', 'vhead') : row;
       var lab = el('span', 'vl', mathify(vd.label)); head.appendChild(lab);
@@ -209,12 +210,13 @@ Sim.prototype.build = function () {
       }
       var inp = el('input'); inp.type = 'range';
       if (vd.btnOnly) inp.hidden = true;                 /* vd.btnOnly：スライダーを出さず「小さく」「大きく」のボタンだけ（①-2。2026-10 千葉さん） */
+      if (vd.stops) vd.prop = true;      /* とびとびの値は、いつも値に比例した位置に置く（等間隔に並べると嘘になる） */
       if (vd.stops && vd.prop) { inp.min = String(vd.stops[0]); inp.max = String(vd.stops[vd.stops.length - 1]); inp.step = 'any'; }   /* vd.prop：とびとびの値を、値に比例した位置に置く（等間隔にしない） */
       else if (vd.stops) { inp.min = '0'; inp.max = String(vd.stops.length - 1); inp.step = '1'; }
       else { inp.min = String(vd.min); inp.max = String(vd.max); inp.step = String(vd.allow ? 0.01 : vd.step); }   /* allow の端（√2gr など）でつまみがきちんと止まるよう細かく */
       inp.setAttribute('aria-label', vd.aria || vd.k);
-      var slot = inp, mk = null;                         /* vd.mark：スライダーの中に小さな目印（2-1 の ω₀ など） */
-      if (vd.mark || vd.stops) { slot = el('span', 'rw'); slot.appendChild(inp); }      /* 目盛りの数字も、スライダーの線と同じ箱の中に置く（つまみの位置とそろえるため） */
+      var slot = el('span', 'rw'), mk = null;            /* vd.mark：スライダーの中に小さな目印（2-1 の ω₀ など） */
+      slot.appendChild(inp);      /* 目盛りの数字も、スライダーの線と同じ箱の中に置く（つまみの位置とそろえるため） */
       if (vd.mark) mk = [];                              /* 目印は複数でもよい（配列を返す） */
       var dn = el('button', 'tiny nudge', '−'); dn.type = 'button'; dn.title = '1 目盛り小さく';
       var val = el('span', 'vv', ''); var up = el('button', 'tiny nudge', '＋'); up.type = 'button'; up.title = '1 目盛り大きく';
@@ -242,21 +244,7 @@ Sim.prototype.build = function () {
         var bar = el('div', 'vbar'); bar.appendChild(dn); bar.appendChild(slot); bar.appendChild(up);
         row.appendChild(head); row.appendChild(bar);
       } else { row.appendChild(slot); row.appendChild(dn); row.appendChild(val); row.appendChild(up); }
-      if (vd.stops && vd.stopLabels && !vd.seg) {                  /* 目盛りの数字：つまみの中心と同じ位置（つまみの幅 18px ぶん内がわ）に、数字のまん中をそろえる。単位は数字の右に */
-        var tk = el('div', 'stoptk'), n1 = vd.stops.length - 1, s0 = vd.stops[0], s1 = vd.stops[n1];
-        vd.stopLabels.forEach(function (t, i) {
-          var f = vd.prop ? (vd.stops[i] - s0) / (s1 - s0) : i / n1, m = /^(\S+)\s+(.+)$/.exec(t);
-          var tw = vd.meter ? 9 : 18, sp = el('span', '', mathify(m ? m[1] : t)); sp.style.left = 'calc(' + tw / 2 + 'px + (100% - ' + tw + 'px) * ' + f.toFixed(4) + ')';   /* メーターはつまみが 9px */
-          if (m) sp.appendChild(el('i', 'tku', mathify(m[2])));
-          tk.appendChild(sp);
-        });
-        slot.appendChild(tk); row.classList.add('hasstops');
-        if (vd.stopNotes) {                               /* 目盛りの数字のさらに下の注記（初期位相 φ の「端で静かに放す」など） */
-          var tn = el('div', 'stoptk stopnote');
-          vd.stopNotes.forEach(function (q) { var f = vd.prop ? (vd.stops[q.i] - s0) / (s1 - s0) : q.i / n1, sp = el('span', '', mathify(q.html)); sp.style.left = 'calc(9px + (100% - 18px) * ' + f.toFixed(4) + ')'; tn.appendChild(sp); });
-          slot.appendChild(tn); row.classList.add('hasnotes');
-        }
-      }
+      if (!vd.seg && !vd.btnOnly) { var et = endTicks(vd, self); setTicks(slot, et[0], et[1], vd.meter ? 9 : 18); row.classList.add('hasstops'); }
       if (vd.eqLine) { var eqd = el('div', 'veq'); row.appendChild(eqd); }
       (holder[k] || vb).appendChild(row);
       var set = function (x) {
@@ -414,6 +402,37 @@ Sim.prototype.syncSliders = function (force) {
     }
   });
 };
+/* 目盛り：つまみの中心の位置に、短いたて線と数字。list＝[0〜1 の位置, 文字]。単位は最後の数字の右 */
+function setTicks(slot, list, unit, tw) {      /* tw：つまみの幅（ふつう 18 px、メーターは 9 px） */
+  tw = tw || 18;
+  var tk = slot.querySelector('.stoptk'); if (tk) tk.remove();
+  tk = el('div', 'stoptk'); tk.setAttribute('aria-hidden', 'true');
+  list.forEach(function (q, i) {
+    var sp = el('span', q[2] || '', mathify(String(q[1]))); sp.style.left = 'calc(' + tw / 2 + 'px + (100% - ' + tw + 'px) * ' + q[0].toFixed(4) + ')';
+    if (unit && i === list.length - 1) sp.appendChild(el('i', 'tku', mathify(unit)));
+    tk.appendChild(sp);
+  });
+  slot.appendChild(tk); watchTicks(slot);
+}
+/* せまくて数字が重なるときは、最初の値の数字だけ消す（短いたて線は残す） */
+var TICK_RO = window.ResizeObserver ? new ResizeObserver(function (es) { es.forEach(function (e) { thinTicks(e.target); }); }) : null;
+function watchTicks(slot) { if (TICK_RO) { TICK_RO.unobserve(slot); TICK_RO.observe(slot); } }
+function thinTicks(slot) {
+  var tk = slot.querySelector('.stoptk'); if (!tk || !slot.clientWidth) return;
+  var a = tk.children, b = [].map.call(a, function (s) { var r = s.getBoundingClientRect(); return [r.left, r.right]; });
+  if (a.length > 2) a[1].classList.toggle('hid', b[1][0] < b[0][1] + 4 || b[1][1] > b[2][0] - 4);
+}
+/* 目盛りは、両端と最初の値だけ（多いと見る人の気がそれる）。位置は必ず値に比例させる（等間隔に並べると嘘になる）。（2026-12-31 千葉さん）
+ * 数字は値の書き方（vd.fmt）から作り、小数のけたをそろえる。単位は最後の数字の右。文字の目盛り（小・大 など）は vd.stopLabels の文字を使う */
+function need(x) { var s = String(+x.toPrecision(5)), i = s.indexOf('.'); return i < 0 ? 0 : Math.min(3, s.length - i - 1); }
+function endTicks(vd, self) {
+  var st = vd.stops, n = st ? st.length - 1 : 0, lo = st ? st[0] : vd.min, hi = st ? st[n] : vd.max;
+  var xs = vd.def > lo && vd.def < hi ? [lo, vd.def, hi] : [lo, hi], w = (vd.stopLabels || []).filter(function (q) { return q; });
+  var word = w.length && !/^[−\d]/.test(w[0]), L = xs.map(function (x) { return String(vd.fmt ? vd.fmt(x, self) : fmt(x, vd.dec) + ' ' + (vd.unit || '')); });
+  var v = L.map(function (s) { return parseFloat(s.replace('−', '-')); }), d = Math.max.apply(null, v.map(need));
+  var u = vd.tu || (/\s(\S+)$/.exec(w[w.length - 1] || '') || [])[1] || L[L.length - 1].replace(/^[-−\d.]+\s*/, '').replace(/（.*$/, '');
+  return [xs.map(function (x, i) { return [(x - lo) / (hi - lo), word ? vd.stopLabels[st.indexOf(x)] : v[i] ? fmt(v[i], d).replace('-', '−') : '0']; }), word ? '' : u];
+}
 /* 鍵の見た目：固定ならスライダーと −／＋ を止める */
 var LOCK_SVG = {
   on: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="9" rx="2" fill="currentColor"/><path d="M6.5 9V6.5a3.5 3.5 0 0 1 7 0V9" fill="none" stroke="currentColor" stroke-width="2"/></svg>',

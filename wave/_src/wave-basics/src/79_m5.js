@@ -69,7 +69,7 @@ DEFS.m5s1 = {
   desc: 'どんなに複雑な波も、いろいろな振動数の正弦波の重ね合わせで表せる。波の形（<b>時間</b>で見た姿）から、どの振動数の正弦波がどれだけ含まれているか（<b>振動数</b>で見た姿）を求める計算を<b>フーリエ変換</b>という。<span class="todo">波を選び、使う成分の数を変えて、元の波に戻る様子を見よう。</span>',
   strobe: false, stepDiv: 16,
   varCols: [['n']],   /* 名前と値を上、スライダーを下の段に（スマホで細くならないように） */
-  vars: [{ k: 'n', label: '使う成分の数 $n$', aria: '使う成分の数', min: 1, max: 30, step: 1, def: 30, fmt: function (x) { return Math.round(x) + ' 個'; } }],
+  vars: [{ k: 'n', label: '使う成分の数 $n$', aria: '使う成分の数', min: 1, max: 30, step: 1, ticks: [1, 10, 20, 30], tu: '個', def: 30, fmt: function (x) { return Math.round(x) + ' 個'; } }],
   init: function (s) { s.si = 0; },
   onDefaults: function (s) { s.si = 0; m5s1Sync(s); },
   onChanged: function (s) { m5s1Sync(s); return 'keepT'; },
@@ -206,9 +206,9 @@ DEFS.m5s2 = {
   strobe: false, stepDiv: 16,
   varCols: [['gL', 'gM', 'gH']],
   vars: [
-    { k: 'gL', label: '低音（〜250 Hz）', aria: '低音の大きさ', min: 0, max: 2, step: 0.1, def: 1, fmt: function (x) { return Math.round(x * 100) + ' %'; } },
-    { k: 'gM', label: '中音（250〜2000 Hz）', aria: '中音の大きさ', min: 0, max: 2, step: 0.1, def: 1, fmt: function (x) { return Math.round(x * 100) + ' %'; } },
-    { k: 'gH', label: '高音（2000 Hz〜）', aria: '高音の大きさ', min: 0, max: 2, step: 0.1, def: 1, fmt: function (x) { return Math.round(x * 100) + ' %'; } }
+    { k: 'gL', label: '低音（〜250 Hz）', aria: '低音の大きさ', min: 0, max: 2, step: 0.1, ticks: [[0, '0'], [0.5, '50'], [1, '100'], [1.5, '150'], [2, '200']], tu: '%', def: 1, fmt: function (x) { return Math.round(x * 100) + ' %'; } },
+    { k: 'gM', label: '中音（250〜2000 Hz）', aria: '中音の大きさ', min: 0, max: 2, step: 0.1, ticks: [[0, '0'], [0.5, '50'], [1, '100'], [1.5, '150'], [2, '200']], tu: '%', def: 1, fmt: function (x) { return Math.round(x * 100) + ' %'; } },
+    { k: 'gH', label: '高音（2000 Hz〜）', aria: '高音の大きさ', min: 0, max: 2, step: 0.1, ticks: [[0, '0'], [0.5, '50'], [1, '100'], [1.5, '150'], [2, '200']], tu: '%', def: 1, fmt: function (x) { return Math.round(x * 100) + ' %'; } }
   ],
   init: function (s) { s.which = 'proc'; },
   onDefaults: function (s) { s.which = 'proc'; m5s2Sync(s); m5s2Sound(s); },
@@ -294,7 +294,7 @@ DEFS.m5s3 = {
   title: '電波で送る・受け取る（ラジオ・電話）', short: '電波で送る',
   desc: 'ラジオやスマートフォンの電波は、それぞれ決まった振動数を使っている。アンテナには何十もの電波が混ざって届くが、振動数で分けて（フーリエ変換の考え方）、ほしい 1 つだけを取り出している。<span class="todo">受信する振動数を変えて、放送局を選ぼう。</span>',
   strobe: false, stepDiv: 16,
-  vars: [{ k: 'tu', label: '受信する振動数', aria: '受信する振動数', min: 520, max: 1060, step: 1, def: 594, fmt: function (x) { return Math.round(x) + ' kHz'; } }],
+  vars: [{ k: 'tu', label: '受信する振動数', aria: '受信する振動数', min: 520, max: 1060, step: 1, tick: 100, def: 594, fmt: function (x) { return Math.round(x) + ' kHz'; } }],
   init: function (s) { },
   onDefaults: function (s) { m5s3Resound(s); },
   onChanged: function (s) { m5s3Resound(s); return 'keepT'; },
@@ -308,10 +308,11 @@ DEFS.m5s3 = {
     /* 受信する振動数は、図の中の家のアンテナの上に置く（20 回目） */
     var sl = s.R.querySelector('.row2.sliders'); if (sl) sl.style.display = 'none';
     s.cw.style.position = 'relative';
-    var tb = el('div', 'm5tune'), tl = el('div', 'm5tl'), rg = el('input');
+    var tb = el('div', 'm5tune'), tl = el('div', 'm5tl vhead'), rg = el('input');
     rg.type = 'range'; rg.min = '520'; rg.max = '1060'; rg.step = '1'; rg.value = String(s.v.tu); rg.setAttribute('aria-label', '受信する振動数');
-    rg.addEventListener('input', function () { s.v.tu = +rg.value; m5s3Resound(s); s.draw(); });
-    tb.appendChild(tl); tb.appendChild(rg); s.cw.appendChild(tb); s.tuneBox = tb; s.tuneRg = rg; s.tuneL = tl;
+    var go = function () { s.v.tu = +rg.value; m5s3Resound(s); s.draw(); };
+    rg.addEventListener('input', go);
+    tb.appendChild(tl); tb.appendChild(swBar(rg, function (sg) { rg.value = String(clamp(s.v.tu + sg, 520, 1060)); go(); }, null, 'kHz')); s.cw.appendChild(tb); s.tuneBox = tb; s.tuneRg = rg; s.tuneL = tl;
     s.Rdyn = el('div', 'rdyn'); s.R.appendChild(s.Rdyn);
   },
   draw: function (s, ctx, W, H) { drawM5S3(s, ctx, W, H); var b = m5s3Tune(s); m2Sync(s, M5S3_ST.map(function (st, i) { return ['st' + i, b.q === 1 && b.st === st]; })); },
@@ -391,12 +392,12 @@ function m5s3Scene(s, ctx, W, SH, nar, b) {
   label(ctx, nar ? 'どの電波も届く →' : 'どの電波もアンテナに届く →', (W * (0.08 + 2 * tw / 3) + hx - hw2 / 2) / 2 + 6, gy - (nar ? 26 : 30), { size: nar ? 9 : 11, bold: true, color: COL.sub });
   /* 受信する振動数の操作：アンテナの上へ */
   if (s.tuneBox) {
-    var bw = nar ? 172 : 200, bx = clamp(ax - bw / 2, 4, W - bw - 12), by = Math.max(2, aTop - (nar ? 62 : 66));
+    var bw = nar ? 172 : 200, bx = clamp(ax - bw / 2, 4, W - bw - 12), by = Math.max(2, aTop - (nar ? 88 : 92));
     s.tuneBox.style.left = (s.cv.offsetLeft + bx) + 'px'; s.tuneBox.style.top = (s.cv.offsetTop + by) + 'px'; s.tuneBox.style.width = bw + 'px';   /* canvas の位置（枠の内側のすき間）を足す */
-    var txt = '受信する振動数 <b>' + Math.round(s.v.tu) + ' kHz</b>';
+    var txt = swHead('受信する振動数', Math.round(s.v.tu) + ' kHz');
     if (s.tuneL._h !== txt) { s.tuneL._h = txt; s.tuneL.innerHTML = txt; }
-    if (+s.tuneRg.value !== s.v.tu) s.tuneRg.value = s.v.tu;
-    ctx.save(); ctx.strokeStyle = '#e07b18'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(ax, by + 48); ctx.lineTo(ax, aTop - 2); ctx.stroke(); ctx.restore();
+    if (+s.tuneRg.value !== s.v.tu) s.tuneRg.value = s.v.tu; drvFill(s.tuneRg);
+    ctx.save(); ctx.strokeStyle = '#e07b18'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(ax, by + 76); ctx.lineTo(ax, aTop - 2); ctx.stroke(); ctx.restore();
   }
 }
 function rightM5S3(s, R) {
@@ -469,7 +470,7 @@ DEFS.m5s4 = {
   desc: '写真の JPEG は、画像を 8 × 8 画素の区画に分け、区画ごとに明るさの変化を「振動数の成分」に分ける（フーリエ変換のなかまの<b>離散コサイン変換</b>）。人の目は細かい変化（振動数の高い成分）に気づきにくいので、その成分を捨ててデータを小さくする。<span class="todo">残す成分の数を変えて、画像とデータ量を比べよう。</span>',
   strobe: false, stepDiv: 16,
   varCols: [['K']],
-  vars: [{ k: 'K', label: '残す成分の数 $K$', aria: '残す成分の数', stops: [1, 2, 3, 6, 10, 15, 21, 28, 36, 64], def: 10, prop: false, stopLabels: ['1', '', '', '', '10', '', '', '', '', '64'], fmt: function (x) { return Math.round(x) + ' 個'; } }],
+  vars: [{ k: 'K', label: '残す成分の数 $K$', aria: '残す成分の数', stops: [1, 2, 3, 6, 10, 15, 21, 28, 36, 64], def: 10, prop: false, stopLabels: ['1', '', '', '', '10', '', '', '', '', '64 個'], fmt: function (x) { return Math.round(x) + ' 個'; } }],
   init: function (s) { },
   onChanged: function (s) { return 'keepT'; },
   buttons: [],

@@ -58,14 +58,14 @@ var DEFS = {
     opts:'',
     /* 第18回：物体ごとの箱（図の物体と点線でつなぐ）。温度のスライダーは初めの温度を決め、スタート後は今の温度まで動く */
     sliders: '<div class="ogboxes"><div class="ogbox ref"><p class="oghead">水 1.0 kg<small>比熱 4.18 J/(g·K)</small></p>'+H_slider("ta","温度",0,100,1,20)+'</div>'+
-      '<div class="ogbox sub"><p class="oghead"></p>'+H_slider("sub","",0,SUBS.length-1,1,2)+cTicks(SUBS)+H_slider("mass","",0.5,2,0.1,1)+H_slider("tb","温度",0,100,1,20)+'</div></div>',
+      '<div class="ogbox sub"><p class="oghead"></p>'+H_slider("sub","物質",0,SUBS.length-1,1,2)+cTicks(SUBS)+H_slider("mass","質量",0.5,2,0.1,1)+H_slider("tb","温度",0,100,1,20)+'</div></div>',
     mid: H_timebar(),
     right:function(){ return ''; }},   /* 第9回：右の列のカードは全てカット（千葉さん） */
   s17:{num:4, mode:0, title:"比熱と熱容量　～なぜ熱容量というのか～", short:"なぜ熱容量か", sim:S17, full:true, playFirst:true,   /* 第29回：①-3 を写して、氷で冷やす（放熱） */
     desc:'なぜ '+tex("C=mc")+' を熱容量というのかというと、この量が熱を蓄える性質の強さを表すからである。温めた水と別の物質を、まわりの氷で冷やす。<span class="todo">物質（比熱）と質量をスライダーで選んで、スタートを押そう。</span>',
     opts:'',
     sliders: '<div class="ogboxes"><div class="ogbox ref"><p class="oghead">水 1.0 kg<small>比熱 4.18 J/(g·K)</small></p>'+H_slider("ta","温度",0,100,1,80)+'</div>'+
-      '<div class="ogbox sub"><p class="oghead"></p>'+H_slider("sub","",0,SUBS.length-1,1,2)+cTicks(SUBS)+H_slider("mass","",0.5,2,0.1,1)+H_slider("tb","温度",0,100,1,80)+'</div></div>',
+      '<div class="ogbox sub"><p class="oghead"></p>'+H_slider("sub","物質",0,SUBS.length-1,1,2)+cTicks(SUBS)+H_slider("mass","質量",0.5,2,0.1,1)+H_slider("tb","温度",0,100,1,80)+'</div></div>',
     mid: H_timebar(),
     right:function(){ return ''; }},
   s15:{num:5, mode:0, title:"熱平衡（熱量の保存）", short:"熱平衡", sim:S15, full:true,
@@ -74,8 +74,8 @@ var DEFS = {
     playFirst:true,     /* 第6回：スタートなどは、スライダーの上に置く */
     /* 第18回：物体ごとの箱（図の物体と点線でつなぐ）。「固体と液体・容器」では銅の容器の箱が増える */
     sliders: '<div class="ogboxes"><div class="ogbox hot"><p class="oghead"></p>'+H_slider("ta","温度",0,100,1,80)+'</div>'+
-      '<div class="ogbox cold"><p class="oghead"></p>'+H_slider("sub","",0,5,1,4)+'<div class="cticks"></div>'+H_slider("mass","",0.5,2,0.1,1)+H_slider("tb","温度",0,100,1,20)+'</div>'+
-      '<div class="ogbox cont" hidden><p class="oghead"></p>'+H_slider("mc","",0.1,1,0.1,0.5)+H_slider("tc","温度",0,100,1,20)+'</div></div>',
+      '<div class="ogbox cold"><p class="oghead"></p>'+H_slider("sub","物質",0,5,1,4)+'<div class="cticks"></div>'+H_slider("mass","質量",0.5,2,0.1,1)+H_slider("tb","温度",0,100,1,20)+'</div>'+
+      '<div class="ogbox cont" hidden><p class="oghead"></p>'+H_slider("mc","質量",0.1,1,0.1,0.5)+H_slider("tc","温度",0,100,1,20)+'</div></div>',
     mid: H_timebar(),
     right:function(){ return ''; }},   /* 第9回：右の列のカードは全てカット（千葉さん） */
   s21:{num:1, mode:1, title:"熱力学第一法則", short:"熱力学第一法則", sim:S21,

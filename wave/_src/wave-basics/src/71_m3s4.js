@@ -37,9 +37,9 @@ DEFS.m3s4 = {
   varCols: [['l', 'nw', 'd'], ['vv', 'f1']],
   varColNote: { 1: '以下は、左の値で決まる（直接は変えられない）' },
   vars: [
-    { k: 'l', label: '弦の長さ $l$', aria: '振動する弦の長さ', min: 0.10, max: 0.95, step: 0.005, def: 0.50, fmt: function (x) { return sig(x * 100, 3) + ' cm'; } },
+    { k: 'l', label: '弦の長さ $l$', aria: '振動する弦の長さ', min: 0.10, max: 0.95, step: 0.005, ticks: [[0.1, '10'], [0.3, '30'], [0.5, '50'], [0.7, '70'], [0.9, '90']], tu: 'cm', def: 0.50, fmt: function (x) { return sig(x * 100, 3) + ' cm'; } },
     { k: 'nw', label: 'おもりの数', aria: 'おもりの数', stops: [1, 2, 3, 4, 5, 6, 7, 8], prop: true, stopLabels: ['1', '', '', '4', '', '', '', '8 個'], def: 4, fmt: function (x) { return x + ' 個（' + sig(x * M3S4.mW * M3S4.g, 3) + ' N）'; } },
-    { k: 'd', label: '弦の太さ $d$', aria: '弦の太さ', min: 0.3, max: 2.5, step: 0.05, def: 0.5, fmt: function (x) { return fmt(x, 2) + ' mm'; } },   /* 既定 0.50 mm（2026-11-07 千葉さん 15 回目）。自由に変えられる（2026-11-07 千葉さん 13 回目） */
+    { k: 'd', label: '弦の太さ $d$', aria: '弦の太さ', min: 0.3, max: 2.5, step: 0.05, ticks: [[0.5, '0.5'], [1, '1.0'], [1.5, '1.5'], [2, '2.0'], [2.5, '2.5']], tu: 'mm', def: 0.5, fmt: function (x) { return fmt(x, 2) + ' mm'; } },   /* 既定 0.50 mm（2026-11-07 千葉さん 15 回目）。自由に変えられる（2026-11-07 千葉さん 13 回目） */
     meterVar('vv', '速さ $v$', '速さ', function (x) { return sig(x, 3) + ' m/s'; }, 450),
     meterVar('f1', '振動数 $f_1$', '基本振動数', function (x) { return sig(x, 3) + ' Hz'; }, 2300)
   ],

@@ -293,12 +293,12 @@ function m3s1Q(s) { var f = s.v.f, V = WAVE.V(s.v.tc); return { A: s.v.A, f: f, 
 DEFS.m3s1 = {
   id: 'm3s1', mode: 'mode3', num: 1,
   title: '音の三要素', short: '音の三要素',
-  desc: '音の<b>高さ</b>・<b>大きさ</b>・<b>音色</b>（音の三要素）は、振動数・振幅・波形で決まる。<span class="todo">音源や $f$・$A$ を変えて、オシロスコープの波形と音を比べよう。音色について、詳しくは <a class="xlink" href="#4-1">④-1</a> へ。</span>',
+  desc: '音波は縦波である。音の<b>高さ</b>・<b>大きさ</b>・<b>音色</b>（音の三要素）は、振動数・振幅・波形で決まる。<span class="todo">音源や $f$・$A$ を変えて、オシロスコープの波形と音を比べよう。音色について、詳しくは <a class="xlink" href="#4-1">④-1</a> へ。</span>',
   strobe: false, stepDiv: 16,
   varCols: [['f', 'A', 'tc'], ['T', 'V', 'lam']],
   varColNote: { 1: '以下の 3 つは、左の値で決まる（直接は変えられない）' },
   vars: [
-    { k: 'f', label: '振動数 $f$（音の高さ）', aria: '振動数', stops: M3S1_F, prop: true, stopLabels: ['131', '', '', '', '262', '', '', '440', '', '', '', '880 Hz'], def: 440, fmt: function (x) { return Math.round(x) + ' Hz'; } },
+    { k: 'f', label: '振動数 $f$（音の高さ）', aria: '振動数', stops: M3S1_F, prop: true, stopLabels: ['131', '', '', '', '', '', '', '440', '', '', '', '880 Hz'], def: 440, fmt: function (x) { return Math.round(x) + ' Hz'; } },
     { k: 'A', label: '振幅 $A$（音の大きさ）', aria: '振幅', stops: [0.2, 0.4, 0.6, 0.8, 1.0], prop: true, stopLabels: ['小', '', '', '', '大'], def: 0.6, fmt: function (x) { return Math.round(x * 5) + ' / 5'; } },
     { k: 'tc', label: '気温 $t$', aria: '気温', stops: [-10, -5, 0, 5, 10, 15, 20, 25, 30, 35, 40], prop: true, stopLabels: ['−10', '', '0', '', '10', '', '20', '', '30', '', '40 ℃'], def: 15, fmt: function (x) { return String(x).replace('-', '−') + ' ℃'; } },
     meterVar('T', '周期 $T$', '周期', function (x) { return sig(x * 1000, 3) + ' ms'; }, 0.008),
@@ -494,10 +494,11 @@ DEFS.m3s2 = {
         /* (1) の振動数も 4〜14 Hz で変えられる（2026-11-07 千葉さん 14 回目） */
         var bs = el('div', 'bsliders');
         [['f1', 'おんさ 1 の振動数'], ['f2', 'おんさ 2 の振動数']].forEach(function (p) {
-          var rw = el('label', 'bsl'), nm = el('span', 'bsn', p[1]), rg = el('input'), vv = el('b', 'bsv', s.r1[p[0]] + ' Hz');
+          var rw = el('div', 'vrow cell'), hd = el('div', 'vhead', swHead(p[1], s.r1[p[0]] + ' Hz')), rg = el('input'), vv = hd.querySelector('.vv');
           rg.type = 'range'; rg.min = '4'; rg.max = '14'; rg.step = '1'; rg.value = String(s.r1[p[0]]); rg.setAttribute('aria-label', '(1) の' + p[1]);
-          rg.addEventListener('input', function () { s.r1[p[0]] = +rg.value; vv.textContent = rg.value + ' Hz'; s.bRows[0].hd.textContent = '(1) ' + s.r1.f1 + ' Hz と ' + s.r1.f2 + ' Hz：うなりのしくみ'; s.draw(); });
-          rw.appendChild(nm); rw.appendChild(rg); rw.appendChild(vv); bs.appendChild(rw);
+          var go = function () { s.r1[p[0]] = +rg.value; vv.textContent = rg.value + ' Hz'; drvFill(rg); s.bRows[0].hd.textContent = '(1) ' + s.r1.f1 + ' Hz と ' + s.r1.f2 + ' Hz：うなりのしくみ'; s.draw(); };
+          rg.addEventListener('input', go); drvFill(rg);
+          rw.appendChild(hd); rw.appendChild(swBar(rg, function (sg) { rg.value = String(clamp(+rg.value + sg, 4, 14)); go(); }, null, 'Hz')); bs.appendChild(rw);
         });
         s.bRows[i].L.appendChild(bs);
       }
@@ -760,11 +761,12 @@ function m3s3Def(res) {
     s.segEl = { mm: segs[1], dr: segs[2] };
     var lbD = el('span', 'seglbl', '管の中の表示'); segs[3].insertAdjacentElement('beforebegin', lbD); s.lblDSP = lblSeg(lbD, segs[3]);
     /* 共鳴を見る：スピーカー（振動子）の振動数。スライダーで選び、上の f₁・1.5f₁ … を押すとその振動数（2026-11-05 千葉さん 7 回目） */
-    var dv = el('div', 'drvctl'), chips = el('div', 'drvchips'), rg = el('input'), dvv = el('div', 'drvval');
+    var dv = el('div', 'drvctl'), chips = el('div', 'drvchips'), rg = el('input'), dvv = el('div', 'drvval vhead');
     rg.type = 'range'; rg.min = '0.75'; rg.max = '3.25'; rg.step = '0.01'; rg.value = '1'; rg.setAttribute('aria-label', 'スピーカーの振動数');
     M3S3_DR.forEach(function (r) { var b = el('button', 'b drvchip', (r === 1 ? '' : r) + 'f₁'); b.type = 'button'; b.style.left = 'calc(9px + (100% - 18px) * ' + ((r - 0.75) / 2.5).toFixed(4) + ')'; b.addEventListener('click', function () { s.fdr = r; m3s3DrvSync(s); s.resound(); s.draw(); }); chips.appendChild(b); });
     rg.addEventListener('input', function () { s.fdr = +rg.value; m3s3DrvSync(s); s.resound(); s.draw(); });
-    dv.appendChild(dvv); dv.appendChild(chips); dv.appendChild(rg); s.scope.cv.insertAdjacentElement('beforebegin', dv); s.drv = dv; s.drvRg = rg; s.drvVal = dvv; s.drvChips = chips;
+    var nd = function (sg) { s.fdr = clamp(+((Math.round((s.fdr || 1) / 0.05) + sg) * 0.05).toFixed(2), 0.75, 3.25); m3s3DrvSync(s); s.resound(); s.draw(); };   /* −／＋ で 0.05f₁ ずつ（②-3 と同じ） */
+    dv.appendChild(dvv); dv.appendChild(drvBar(rg, chips, nd, function (x) { return (x === 1 ? '' : x) + 'f₁'; })); s.scope.cv.insertAdjacentElement('beforebegin', dv); s.drv = dv; s.drvRg = rg; s.drvVal = dvv; s.drvChips = chips;
     [['楽器', 0], ['固有振動', 1], ['スピーカーの振動数', 2]].forEach(function (p) { var lb = el('span', 'seglbl', p[0]); segs[p[1]].insertAdjacentElement('beforebegin', lb); var g = lblSeg(lb, segs[p[1]]); if (p[1] === 1) s.lblMM = g; if (p[1] === 2) { s.lblDR = g; s.lblDRt = lb; } });
     var sp = el('span', 'spkrow'); s.row1b.appendChild(sp);
     m3SpkBtn(s, sp, function () { return m3s3Voices(s); }); s.spkRow = sp;
@@ -998,7 +1000,7 @@ function m3s3DrvSync(s) {
   if (!s.drv) return; var q = m3s3Q(s);
   if (+s.drvRg.value !== s.fdr) s.drvRg.value = String(s.fdr);
   s.drvRg.style.setProperty('--p', ((s.fdr - 0.75) / 2.5 * 100).toFixed(1) + '%');
-  var h = (s.ins === 'string' ? '振動子' : 'スピーカー') + 'の振動数　<b>' + sig(q.fd, 3) + ' Hz</b>（' + m3s3Rt(s) + '）';
+  var h = swHead((s.ins === 'string' ? '振動子' : 'スピーカー') + 'の振動数', sig(q.fd, 3) + ' Hz（' + m3s3Rt(s) + '）');
   if (s.drvVal._h !== h) { s.drvVal._h = h; s.drvVal.innerHTML = h; }
   [].forEach.call(s.drvChips.children, function (b, i) { b.classList.toggle('on', Math.abs(M3S3_DR[i] - s.fdr) < 1e-9); });
 }

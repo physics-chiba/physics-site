@@ -151,23 +151,35 @@ function vibBox(ctx, px, py, baseY, o) {
   ctx.restore();
   if (o.label !== false) label(ctx, o.label || '振動子', rx, baseY + 26, { size: 11, bold: true, color: '#9c4e06' });
 }
-/* 札＋スライダーの操作（②-3・②-4）に −／＋ を付ける（22 回目）：[−][札・スライダー][＋]。nudge(±1) で 1 目盛り動かす */
-function drvBar(rg, chips, nudge) {
-  var bar = el('div', 'drvbar'), mid = el('div', 'drvmid'), dn = el('button', 'tiny nudge', '−'), up = el('button', 'tiny nudge', '＋');
-  dn.type = up.type = 'button'; dn.title = '1 目盛り小さく'; up.title = '1 目盛り大きく';
-  dn.addEventListener('click', function () { nudge(-1); }); up.addEventListener('click', function () { nudge(1); });
-  mid.appendChild(chips); mid.appendChild(rg); bar.appendChild(dn); bar.appendChild(mid); bar.appendChild(up);
+/* Sim の外で作るスライダーも、全部同じ形にする部品（2026-12-30 千葉さん）：swHead＝名前と右はしの値、swBar＝[−][スライダー][＋] と目盛り。
+ * 目盛りは、両端と最初の値だけ。lab(値) で数字を文字にする（省くと数のまま） */
+function swHead(name, val) { return '<span class="vl">' + name + '</span><span class="vsp"></span><span class="vv">' + val + '</span>'; }
+function swBar(rg, nudge, lab, unit) {
+  var bar = el('div', 'vbar'), rw = el('span', 'rw'), lo = +rg.min, hi = +rg.max, x0 = +rg.value, xs = x0 > lo && x0 < hi ? [lo, x0, hi] : [lo, hi], d = Math.max.apply(null, xs.map(need));
+  rw.appendChild(rg); setTicks(rw, xs.map(function (x) { return [(x - lo) / (hi - lo), lab ? lab(x) : x ? fmt(x, d) : '0']; }), unit || '');
+  if (nudge) {
+    var dn = el('button', 'tiny nudge', '−'), up = el('button', 'tiny nudge', '＋');
+    dn.type = up.type = 'button'; dn.title = '1 目盛り小さく'; up.title = '1 目盛り大きく';
+    dn.addEventListener('click', function () { nudge(-1); }); up.addEventListener('click', function () { nudge(1); });
+    bar.appendChild(dn); bar.appendChild(rw); bar.appendChild(up);
+  } else bar.appendChild(rw);
   return bar;
+}
+/* 札＋スライダーの操作（②-3・②-4・③-3）：札はスライダーの線と同じ幅の所に置く。nudge(±1) で 1 目盛り動かす */
+function drvBar(rg, chips, nudge, lab, unit) {
+  var w = el('div', 'drvbar'); w.appendChild(chips); w.appendChild(swBar(rg, nudge, lab, unit));
+  return w;
 }
 /* スライダーの線を、つまみの左まで塗る（ほかのスライダーと同じ見た目） */
 function drvFill(rg) { var p = (+rg.value - +rg.min) / (+rg.max - +rg.min) * 100; rg.style.setProperty('--p', clamp(p, 0, 100).toFixed(1) + '%'); }
 /* 🔊 のボタンの右に音量スライダー（30 回目）。0〜200 %（ふつう 100 %）。持ち主（owner）ごとに AUDIO.userVol で掛ける */
 function spkVol(btn, owner) {
-  var w = el('span', 'spkvol'), rg = el('input'), vv = el('span', 'spkvv');
+  var w = el('div', 'spkvol'), rg = el('input'), hd = el('div', 'vhead', swHead('音量', ''));
   rg.type = 'range'; rg.min = '0'; rg.max = '200'; rg.step = '5'; rg.value = String(Math.round(AUDIO.userVol(owner) * 100)); rg.setAttribute('aria-label', '音量');
-  var sync = function () { vv.textContent = rg.value + ' %'; drvFill(rg); };
-  rg.addEventListener('input', function () { AUDIO.userVol(owner, +rg.value / 100); sync(); });
-  w.appendChild(el('span', 'spkvl', '音量')); w.appendChild(rg); w.appendChild(vv);
+  var vv = hd.querySelector('.vv'), sync = function () { vv.textContent = rg.value + ' %'; drvFill(rg); };
+  var go = function () { AUDIO.userVol(owner, +rg.value / 100); sync(); };
+  rg.addEventListener('input', go);
+  w.appendChild(hd); w.appendChild(swBar(rg, function (sg) { rg.value = String(clamp(+rg.value + sg * 10, 0, 200)); go(); }, null, '%'));
   btn.insertAdjacentElement('afterend', w); sync();
   return w;
 }

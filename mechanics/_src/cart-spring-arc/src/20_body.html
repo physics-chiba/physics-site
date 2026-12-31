@@ -1,0 +1,104 @@
+</head>
+<body>
+<div class="wrap">
+  <h1>動く台の上のばねと円弧面上の運動(校内模試2026の問題)<br>〜台Bが固定された場合と自由に動ける場合〜</h1>
+  <div class="lead">
+    水平な床面Aの上に質量 \(M\) の台B、その上に質量 \(m\) の小球C。Cは台Bに固定されたばね(ばね定数 \(k\))を自然長から \(l\) だけ縮めた状態から放たれ、
+    面PW → 斜面PQ(角 \(\theta=30^\circ\)) → 面QR → 円弧RTU(半径 \(r\)、QRからの高さ:T が \(r\)、U が \(2r\))を進む。
+    摩擦はどこにもはたらかない。<b>スタート前に小球Cをドラッグすると縮み \(l\) を変えられる。</b>
+    (この装置では \(h=0.2\) m、\(r=0.25\) m、\(g=9.8\) m/s²)
+  </div>
+
+  <div class="card">
+    <div class="controls">
+      <div class="ctl"><label>小球Cの質量 m [kg]</label><input id="mIn" type="number" value="1" min="0.2" max="3" step="0.1"></div>
+      <div class="ctl"><label>台Bの質量 M [kg]</label><input id="MIn" type="number" value="1" min="0.5" max="10" step="0.5"></div>
+      <div class="ctl"><label>ばね定数 k [N/m]</label><input id="kIn" type="number" value="100" min="20" max="300" step="10"></div>
+      <div class="ctl"><label>縮み l [m]</label><input id="lIn" type="number" value="0.20" min="0.02" max="0.45" step="0.01"></div>
+      <div class="ctl sgs-host"><label class="sgs-name" for="spdIn">再生速度</label><span class="sgs-val"><span id="spdVal">0.25</span>×</span><input id="spdIn" type="range" min="0.05" max="1" step="0.05" value="0.25"></div>
+      <button id="playBtn">▶ スタート</button>
+      <button id="slowBtn">🐢 スロー</button>
+      <button id="resetBtn">リセット</button>
+      <div style="flex-basis:100%; height:0;"></div>
+      <button id="forceBtn" class="ghostbtn">力の矢印を隠す</button>
+      <button id="obsBtn" class="ghostbtn">観測者を隠す</button>
+      <div class="ctl">
+        <label>時間 t を手動で変える&nbsp; t = <span id="scrubTval">0.000</span> s</label>
+        <input type="range" id="tScrub" min="0" max="4" step="0.01" value="0" style="width:200px">
+      </div>
+      <button id="normalBtn" class="modebtn on">通常モード(ばねから離れる)</button>
+      <button id="stickBtn" class="modebtn">もしも小球がばねから離れなかったら</button>
+    </div>
+    <div class="v0panel">
+      <div class="v0title">■ ばねから離れる瞬間の速さ「 v₀ 」を変えてみよう。最高到達点の高さが変わります</div>
+      <div class="ctl sgs-host" style="width:100%; max-width:540px;">
+        <label class="sgs-name" for="v0In">v₀ = l√(k/m)</label><span class="sgs-val"><span id="v0Val">2.00</span> m/s</span>
+        <input id="v0In" type="range" min="0.3" max="3.5" step="0.01" value="2.00">
+        <span class="v0note">(v₀を変更すると縮み l も連動して変わる)</span>
+      </div>
+      <div class="ctl" style="margin-top:8px;">
+        <label id="v0presetLabel">特徴的な v₀ を試す　※この装置はθ=30°, h=0.2 m, r=0.25 mなのでその値をもとに計算</label>
+        <div id="v0presets" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+      </div>
+    </div>
+    <div class="controls" style="margin-top:10px;">
+      <button id="fixedBtn" class="modebtn on">問1) 台Bが固定されている場合</button>
+      <button id="freeBtn" class="modebtn">問2) 台Bが自由に動ける場合</button>
+      <button id="viewBtn" disabled>非慣性系(台B上の観測者)から見る</button>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px;">
+    <div id="animScroll">
+      <canvas id="anim"></canvas>
+    </div>
+    <div class="readout">
+      <span>時間 t = <b id="rT">0.000</b> s</span>
+      <span style="color:var(--series-v)">Cの速さ = <b id="rVC">0.000</b> m/s</span>
+      <span id="rVBwrap" style="color:var(--spring); display:none;">Bの速度 = <b id="rVB">0.000</b> m/s</span>
+      <span>ばねの縮み = <b id="rC">0.000</b> m</span>
+      <span style="color:var(--series-N)"><span id="rNlab">垂直抗力 N</span> = <b id="rN">－</b> N</span>
+      <span id="rPhiWrap" style="display:none;">角度 φ = <b id="rPhi">0</b>°</span>
+      <span id="rGwrap" style="display:none; color:var(--good)">重心の速度(x成分) = <b id="rG">0.000</b> m/s(一定!)</span>
+    </div>
+    <div class="msg" id="msg1"></div>
+    <div class="msg" id="msg2"></div>
+    <div class="cond" id="condLine"></div>
+    <div class="banner" id="banner"></div>
+  </div>
+
+  <div class="card" style="margin-top:12px;">
+    <p class="gtitle">
+      <span class="chip" style="background:var(--series-v)"></span><span id="legC">小球Cの速さ(床Aから見た値)</span>
+      <span id="legB" style="display:none;">&nbsp;&nbsp;<span class="chip" style="background:var(--spring)"></span>台Bの速度(床Aから見た \(x\) 成分)</span><span id="legG" style="display:none;">&nbsp;&nbsp;<span class="chip" style="background:var(--good)"></span>重心の速度(一定!)</span>
+      &nbsp;— 時間のグラフ
+    </p>
+    <canvas id="gV"></canvas>
+  </div>
+
+  <div class="formulas">
+    <div class="fblock active" id="fb1">
+      <h3>問1) 台Bが固定されている場合の答え</h3>
+      <p>② 離れるまでの時間:\(t=\dfrac{\pi}{2}\sqrt{\dfrac{m}{k}}\) = <span class="val" id="f_t">-</span> s(周期の \(\frac14\))</p>
+      <p>③ 離れた瞬間の速さ:\(v_0=l\sqrt{\dfrac{k}{m}}\) = <span class="val" id="f_v0">-</span> m/s</p>
+      <p>(b) 斜面PQでの加速度:\(a=g\sin\theta\) = <span class="val" id="f_a">-</span> m/s²</p>
+      <p>(c) 面QRでの速さ:\(v'=\sqrt{v_0^2+2gh}\) = <span class="val" id="f_vp">-</span> m/s</p>
+      <p>(d) 点S(角 \(\phi\))での垂直抗力:\(N=m\dfrac{v^2}{r}+mg\cos\phi\)(シミュレーション中のNと比べよう)</p>
+      <p>(e) Uに到達する条件:\(v_0 \ge v_{0\mathrm{min}}=\sqrt{g(5r-2h)}\) = <span class="val" id="f_vmin">-</span> m/s → <span class="val" id="f_judge">-</span></p>
+      <p>(f) \(v_0=v_{0\mathrm{min}}\) のときの点Uでの速さ:\(\sqrt{gr}\) = <span class="val" id="f_vu">-</span> m/s(0ではない!)</p>
+    </div>
+    <div class="fblock" id="fb2">
+      <h3>問2) 台Bが自由に動ける場合の答え</h3>
+      <p>ばねが自然長になったとき(床Aから見て):Cは速さ \(w_0\) = <span class="val" id="f_w0">-</span> m/s で左へ、Bは \(\dfrac{m}{M}w_0\) = <span class="val" id="f_vB0">-</span> m/s で右へ(<b>運動量保存:\(0 = -mw_0 + M\Omega_0\)</b>)</p>
+      <p>(g) 台B上で見たCの速さ:\(w_0+\dfrac{m}{M}w_0=\dfrac{M+m}{M}w_0\) = <span class="val" id="f_rel">-</span> m/s</p>
+      <p>(h) 台Bは \(x\) の正の向きに動いた後、<b>いったん静止する</b>。その瞬間、水平方向の運動量の和は常に0だから、<b>Cの水平方向の速度も0</b>。R〜Uの間で「水平にしか運動していない」…ではなく「鉛直方向にしか運動していない」点、すなわち<b>点T</b>にいて、<b>鉛直上向きに運動</b>している。</p>
+      <p class="note">グラフの紫の線(Bの速度)が0に戻る瞬間に、Cがちょうど点Tを通ることを確かめよう。</p>
+    </div>
+  </div>
+
+  <div class="note" style="margin-top:10px;">
+    ※ (a)の力の図示:アニメーション中の矢印がそのまま解答(縮んだ状態=弾性力・重力・垂直抗力、自然長の瞬間=重力・垂直抗力のみ)。
+    問2では、Cが台Bに及ぼす力(赤)の水平成分が台Bを動かす。
+  </div>
+</div>
+

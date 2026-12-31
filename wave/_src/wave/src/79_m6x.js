@@ -110,17 +110,22 @@ function m6xHide(s) { s.rv = false; s.vi = s.pp = s.lw = s.ls = s.ov = s.ray = f
 function m6xReveal(s) { if (s.rv || !(s.t > 0)) return; s.rv = true; s.def.rvOn[s.sc].forEach(function (k) { s[k] = true; }); s.def.sync(s); s.renderRight(); }
 /* スタートの前のグラフの所：高さだけ同じにして、答えは出さない */
 function m6xWait(s, H) { var q = H && m6xCv(s, H); if (!q) return; q.c.fillStyle = '#f7f5f0'; q.c.fillRect(0, 0, q.W, H); label(q.c, 'スタートを押すと、グラフが出る', q.W / 2, H / 2, { size: 13, color: '#69717d' }); }
+/* 答えた印：正解は大きな赤い 〇、ちがうときは青い × が問いの上に出て、1.5 秒で消える。小さい印と文は残る（2026-12-31 千葉さん） */
+var M6XMK = ['<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="38"/></svg>', '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M22 22L78 78M78 22L22 78"/></svg>'];
+function m6xMark(s, i, ok) {
+  var bx = s.R.querySelectorAll('.m6xqi')[i]; if (!bx) return; var f = el('div', 'm6xfx ' + (ok ? 'ok' : 'ng'), M6XMK[ok ? 0 : 1]); f.setAttribute('aria-hidden', 'true'); bx.appendChild(f); bx.querySelector('.m6xcm').setAttribute('role', 'status'); setTimeout(function () { f.remove(); }, 1500);
+}
 function m6xRight(s, R, now, body) {      /* now：いまの点の値（スタートのあとに出す）、body：考え方と答え（たたんでおく） */
   var L = s.def.quiz[s.sc], qa = s.qa, id = function (i) { return s.sc + i; };
   R.innerHTML = mathify('<div class="qcard m6xq"><p class="qt">考えてみよう</p>' + L.map(function (q, i) {
     var c = qa[id(i)], fig = q.o.fig, n = fig ? q.o.n : q.o.length, h = '', k, cl;
     for (k = 0; k < n; k++) { cl = c === k ? (k === q.a ? 'ok' : 'ng') : ''; h += '<button type="button" data-q="' + i + '" data-k="' + k + '" class="' + cl + '" aria-pressed="' + (c === k) + '">' + (fig ? '<canvas></canvas><span>（' + KANA[k] + '）</span>' : q.o[k]) + '</button>'; }
-    return '<div class="m6xqi"><p class="m6xqq"><i>' + q.n + '</i>' + q.q + '</p>' + (q.l ? '<p class="m6xql">' + q.l + '</p>' : '') + '<div class="' + (fig ? 'm6xch n' + n : 'm6xop') + '" role="group" aria-label="' + q.n + ' の選択肢">' + h + '</div><p class="m6xcm">' + (c == null ? (fig ? '図を押して答えよう。' : 'どれかを押して答えよう。') : c === q.a ? '<b class="jg S">正解</b> ' + q.g : '<b class="jg W">ちがう</b> ' + (q.h[c] || q.h[0])) + '</p></div>';
+    return '<div class="m6xqi' + (c == null ? '' : c === q.a ? ' good' : ' bad') + '"><p class="m6xqq"><i>' + q.n + '</i>' + q.q + '</p>' + (q.l ? '<p class="m6xql">' + q.l + '</p>' : '') + '<div class="' + (fig ? 'm6xch n' + n : 'm6xop') + '" role="group" aria-label="' + q.n + ' の選択肢">' + h + '</div><p class="m6xcm">' + (c == null ? (fig ? '図を押して答えよう。' : 'どれかを押して答えよう。') : c === q.a ? '<b class="mk">' + M6XMK[0] + '正解！</b><span>' + q.g + '</span>' : '<b class="mk">' + M6XMK[1] + 'ちがう</b><span>' + (q.h[c] || q.h[0]) + '</span>') + '</p></div>';
   }).join('') + '</div>' + (now ? '<div class="qcard">' + (s.rv ? now : '<p class="m6xwait">スタートを押すと、いまの点の道のりの差がここに出る。</p>') + '</div>' : '') + '<details class="m6xans"' + (s.dt[s.sc] ? ' open' : '') + '><summary>考え方と答え<span>（押すと開く）</span></summary>' + body + '</details>');
   R.querySelectorAll('.m6xch button,.m6xop button').forEach(function (b) {
     var q = L[+b.dataset.q], k = +b.dataset.k, cv = b.querySelector('canvas');
     if (cv) { var W = Math.max(76, Math.floor(b.clientWidth - 12)), H = Math.round(W * 0.94); cv.style.width = W + 'px'; cv.style.height = H + 'px'; q.o.fig(prep(cv, W, H), W, H, k); }
-    b.addEventListener('click', function () { qa[id(+b.dataset.q)] = k; s.renderRight(); });
+    b.addEventListener('click', function () { qa[id(+b.dataset.q)] = k; s.renderRight(); m6xMark(s, +b.dataset.q, k === q.a); });
   });
   var d = R.querySelector('.m6xans'); m6StDraw(d); d.addEventListener('toggle', function () { s.dt[s.sc] = d.open; if (d.open) m6StDraw(d); });
 }
@@ -350,7 +355,7 @@ DEFS.m6s4 = {
   desc: '深さの違う 2 つの領域の境界で、波が反射・屈折する。止まっている波源（〔A〕）と、動く波源（〔B〕）を考える。<span class="todo">下の 4 つの問いを順に選び、「考えてみよう」に答えてから、スタートを押して確かめよう。〔B〕(2)(3) では、波源の速さ $u$ を変えて、逆位相になる速さをさがそう。</span>',
   noReal: true, strobe: false, baseRate: 0.25, rates: { a: 0.25, b: 0.25, c: 0.25, d: 0.25 },
   vars: [{ k: 'u', label: '波源の速さ $u$', aria: '波源が上へ動く速さ', stops: [0, 0.1, 0.2, 0.3, 0.4], tu: '$V$', def: 0.2, fmt: function (x) { return x ? fmt(x, 1) + '$V$' : '0'; } }, { k: 'w', label: '領域 B の点の速さ $w$', aria: '領域 B の点が下へ動く速さ', stops: [0, 0.1, 0.2, 0.3, 0.4], tu: '$V$', def: 0.2, fmt: function (x) { return x ? fmt(x, 1) + '$V$' : '0'; } },
-    { k: 'k', label: '波源の速さ $u$', aria: '波源が右へ動く速さ', stops: [0, 0.1, 0.2, 0.3, 0.4, X4.u0, 0.49], ticks: [0, 0.1, 0.2, 0.3, 0.4, [0.49, '0.49']], tu: '$V$', def: 0.3, fmt: function (x) { return x === X4.u0 ? '0.458$V$' : x ? fmt(x, x > 0.45 ? 2 : 1) + '$V$' : '0'; } }],
+    { k: 'k', label: '波源の速さ $u$', aria: '波源が右へ動く速さ', stops: [0, 0.1, 0.2, 0.3, 0.4, X4.u0, 0.49], tu: '$V$', def: 0.3, fmt: function (x) { return x === X4.u0 ? '0.458$V$' : x ? fmt(x, x > 0.45 ? 2 : 1) + '$V$' : '0'; } }],
   init: function (s) { s.sc = 'a'; s.show = 'n'; s.pR = [x4X(1), 1]; m6xHide(s); s.qa = {}; s.dt = {}; },
   rvOn: { a: ['pp', 'vi', 'lw'], b: ['ray'], c: [], d: ['vi', 'pp'] }, quiz: X4QZ,
   onChanged: function (s) { if (s.t > s.tEnd()) s.setT(s.tEnd()); return s.sc === 'd' ? undefined : 'keepT'; },

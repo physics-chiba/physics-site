@@ -1,3 +1,10 @@
+/* スライダーを全ページ同じ形にする部品（2026-12-30）：19_slider.css・19_slider_page.css を </head> の直前に、88_slider.js・88_slider_cfg.js を共通フッターの直前に入れる */
+function addSlider(h) {
+  const fs = require('fs'), path = require('path'), rd = n => fs.readFileSync(path.join(__dirname, 'src', n), 'utf8');
+  const foot = rd('99_footer.html').trim().slice(0, 60), a = h.indexOf('</head>'), b = h.lastIndexOf(foot);
+  if (a < 0 || b < a) throw new Error('スライダーの部品を入れる場所がない');
+  return h.slice(0, a) + '<style>\n' + rd('19_slider.css') + rd('19_slider_page.css') + '</style>\n' + h.slice(a, b) + '<script>\n' + rd('88_slider.js') + rd('88_slider_cfg.js') + '</script>\n' + h.slice(b);
+}
 // build.js -- build.ps1 と同じ連結順で src/ を 1 枚の HTML にする（Node 版）
 const fs=require('fs'),path=require('path');
 const root=__dirname, src=path.join(root,'src'), out=path.join(root,'..','..','circuit-water-model-3d.html');   // 公開している elemag/circuit-water-model-3d.html に直接書き出す（2026-12-15 に _src へ移した）
@@ -28,5 +35,5 @@ ${footer}
 `;
 for(const m of ['physics-chiba.goatcounter.com','sg-glow','KaTeX_Main','renderMathInElement','id="hero-css"','id="hero-js"','id="hero"','buildSiteDrawer'])
   if(html.indexOf(m)<0) throw new Error('ビルド不良：'+m+' が見つかりません');
-fs.writeFileSync(out,'﻿'+html,'utf8');
+fs.writeFileSync(out,'﻿'+addSlider(html),'utf8');
 console.log('built:',out,Math.round(fs.statSync(out).size/1024)+' KB');

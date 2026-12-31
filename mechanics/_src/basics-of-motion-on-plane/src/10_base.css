@@ -1,0 +1,535 @@
+/* ===== 10_style.css ===== */
+/* =========================================================
+   一次元運動と平面運動の基本 — デザイン定義
+   ・色は「力＝赤／速度＝青／加速度＝オレンジ」を主役に、UI は青系で統一
+   ・余白は 4 の倍数（4 / 6 / 8 / 12 / 16 / 24）だけを使う
+   ========================================================= */
+:root{
+  /* 文字と線 */
+  --ink:#16202b;
+  --ink2:#3d4c5a;
+  --sub:#66737f;
+  --line:#e2e7ec;
+  --line2:#cfd8e0;
+
+  /* 面 */
+  --bg:#f2f5f8;
+  --card:#ffffff;
+  --panel:#f7f9fb;
+  --panel2:#eef3f8;
+
+  /* アクセント */
+  --accent:#1663b5;
+  --accent-d:#0f4c8f;
+  --accent-l:#e8f0fa;
+  --orange:#e07b18;
+  --orange-d:#a85c0c;
+  --orange-l:#fff5e8;
+  --ok:#1c8f4a;
+  --ok-l:#e9f7ee;
+  --ng:#c0392b;
+
+  /* 物理量の色（矢印・グラフと共通） */
+  --force:#d1352b;
+  --vel:#1663b5;
+  --acc:#e07b18;
+
+  /* 角丸・影 */
+  --r-s:6px;
+  --r-m:9px;
+  --r-l:14px;
+  --sh-1:0 1px 2px rgba(22,32,43,.05);
+  --sh-2:0 2px 8px rgba(22,32,43,.07);
+  --sh-3:0 4px 16px rgba(22,32,43,.10);
+
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  --jp:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",
+       system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--jp); font-size:16px; line-height:1.7;
+  overflow-x:hidden;
+  overflow-x:clip;            /* clip を解さないブラウザは hidden のまま。
+                                 hidden だけだと position:sticky が効かない */
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1320px;margin:0 auto;padding:20px 14px 72px}
+
+/* ===== 見出し ===== */
+h1{font-size:1.42rem;line-height:1.45;margin:0 0 2px;letter-spacing:.01em}
+.subtitle{font-size:1rem;color:var(--accent);font-weight:700;margin:0 0 8px}
+h2{font-size:1.08rem;margin:24px 0 8px}
+h3{font-size:.98rem;margin:0 0 6px;color:var(--accent-d);
+  display:flex;align-items:center;gap:7px}
+h3::before{content:'';width:4px;height:1.05em;border-radius:2px;background:var(--accent);flex:none}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-l);
+  padding:16px;margin:12px 0;box-shadow:var(--sh-1)}
+.purpose{border-left:5px solid var(--orange);background:linear-gradient(180deg,#fffdfa,#fff)}
+.purpose ol{margin:2px 0 0;padding-left:1.35em}
+.purpose li{margin:1px 0}
+.lead{font-weight:700;margin:0 0 2px;color:var(--orange-d)}
+.mini{font-size:.85rem;color:var(--sub);margin:4px 0;line-height:1.75}
+
+.val{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+
+canvas{display:block;background:#fff;border:1px solid var(--line);border-radius:var(--r-m);
+  width:100%;height:auto;touch-action:pan-y}
+canvas.dragcv{touch-action:none;cursor:grab}
+canvas.dragcv:active{cursor:grabbing}
+
+/* ===== ボタン ===== */
+button{
+  font-family:var(--jp);font-size:.88rem;font-weight:600;
+  border:1px solid var(--accent);border-radius:var(--r-m);
+  background:var(--accent);color:#fff;padding:5px 14px;cursor:pointer;
+  transition:background .12s,border-color .12s,color .12s,box-shadow .12s;
+  line-height:1.55;
+}
+button:hover{background:var(--accent-d);border-color:var(--accent-d)}
+button.sub{background:#fff;color:var(--accent)}
+button.sub:hover{background:var(--accent-l);color:var(--accent-d)}
+button.warm{background:#fff;color:var(--orange-d);border-color:#e6bb85}
+button.warm:hover{background:var(--orange-l);border-color:var(--orange)}
+button:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible,select:focus-visible,
+.gqopt:focus-visible{outline:3px solid rgba(22,99,181,.45);outline-offset:2px}
+.btnrow{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap;align-items:center}
+
+/* 「…!q」で開いたときの大きなお知らせ（矢印＋ふきだし）。
+   ・うしろを暗くするのは「穴あきの影」（.qnhole の box-shadow）で作るので、
+     問題モードのボタンだけは暗くならず、そのまま押せる。
+   ・カード以外はクリックを通す（どこを押しても消える） */
+.qnotice{position:fixed;inset:0;z-index:80;pointer-events:none}
+.qnotice[hidden]{display:none}
+.qnhole{position:absolute;border-radius:999px;box-shadow:0 0 0 9999px rgba(12,20,30,.58);
+  pointer-events:none;animation:qnring 1.3s ease-in-out infinite}
+@keyframes qnring{0%,100%{outline:4px solid rgba(255,255,255,.95);outline-offset:2px}
+  50%{outline:9px solid rgba(255,255,255,.6);outline-offset:2px}}
+.qnarrow{position:absolute;width:140px;height:110px;pointer-events:none;
+  filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+.qncard{position:absolute;pointer-events:auto;background:#fff;border:3px solid var(--ok);
+  border-radius:16px;padding:18px 22px 16px;max-width:min(470px,86vw);
+  box-shadow:0 18px 46px rgba(0,0,0,.4)}
+.qnttl{font-size:1.24rem;font-weight:800;color:#186c3d;margin:0 0 8px;line-height:1.5}
+.qntxt{font-size:1rem;line-height:1.85;margin:0 0 14px;color:var(--ink)}
+.qnok{font-size:1rem;font-weight:700;background:var(--ok);color:#fff;border:none;
+  border-radius:999px;padding:11px 22px;cursor:pointer;box-shadow:var(--sh-1)}
+.qnok:hover{filter:brightness(1.08)}
+
+/* ===== シミュレーション本体 ===== */
+#simhost{padding:16px 16px 18px}
+.simhead{display:flex;gap:10px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.simtitle{font-size:1.06rem;font-weight:700;color:var(--accent-d);margin:0 0 4px;flex:1 1 auto;
+  letter-spacing:.01em}
+.simdesc{font-size:.86rem;color:var(--ink2);margin:0 0 12px;line-height:1.7}
+
+.simgrid{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.simgrid .cv{flex:5 1 470px;min-width:280px;max-width:680px}
+.simgrid .side{flex:4 1 420px;min-width:280px;max-width:100%}
+
+/* ===== 図のまわり ===== */
+/* 図の下のバー：状況を変えるオレンジのボタン（1行におさめる） */
+.cvbar{background:var(--panel);border:1px solid var(--line);border-top:0;
+  border-radius:0 0 var(--r-l) var(--r-l);padding:8px 10px}
+.cvbar .acts{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-start}
+.cvbar .acts button{font-size:.75rem;padding:3px 9px;border-radius:999px;white-space:nowrap;
+  flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* ボタンが多いとき（1-1・1-4・1-6・1-7）は、さらに小さくして1行におさめる */
+.cvbar .acts.n3 button{font-size:.72rem;padding:3px 8px}
+.cvbar .acts.n4 button{font-size:.685rem;padding:2px 7px;letter-spacing:-.01em}
+.cvbar .acts.n5 button{font-size:.655rem;padding:2px 6px;letter-spacing:-.02em}
+/* いまの状態がその条件になっているボタンは、少し濃く（塗って）見せる */
+.cvbar .acts button.on{background:var(--orange-l);border-color:var(--orange);
+  color:var(--orange-d);font-weight:700;box-shadow:0 0 0 3px rgba(224,123,24,.14)}
+.cvbar .acts button.on:hover{background:#fbe4c8}
+/* 「次はこれを押す」ボタン（3-2 の手順の誘導） */
+.cvbar .acts button.pulse{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:700}
+.cvbar .acts button.pulse:hover{background:var(--orange-d);border-color:var(--orange-d)}
+.cvside .cvopts{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:.77rem;
+  max-width:100%;
+  background:rgba(255,255,255,.96);border:1px solid var(--accent);border-radius:var(--r-m);
+  padding:5px 10px;box-shadow:0 0 0 3px var(--accent-l)}
+.cvside .cvopts label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer;
+  font-weight:600;color:var(--ink2);max-width:100%;min-width:0}
+.cvside .cvopts label.cvsel{flex:1 1 auto}
+.cvside .cvopts select{max-width:100%;min-width:0;flex:0 1 auto;
+  overflow:hidden;text-overflow:ellipsis}
+.cvside .cvopts .optsl{display:inline-flex;align-items:center;gap:7px}
+.cvside .cvopts .optsl input[type=range]{width:104px;accent-color:var(--accent)}
+.cvside .cvopts .optsl .vval{font-family:var(--mono);font-variant-numeric:tabular-nums;
+  font-size:.8rem;font-weight:600;min-width:5.2em;text-align:right}
+.cvside .cvopts select{font-family:var(--jp);font-size:.79rem;padding:2px 6px;
+  border:1px solid var(--line2);border-radius:var(--r-s);margin-left:4px;background:#fff}
+.cvside > *{max-width:100%}
+.cvside .opts{display:flex;flex-wrap:wrap;gap:1px 10px;align-items:center;font-size:.75rem;
+  background:rgba(255,255,255,.94);border:1px solid var(--line2);border-radius:var(--r-m);
+  padding:5px 9px;box-shadow:var(--sh-1);max-width:100%}
+.cvside .opts label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer;
+  color:var(--ink2)}
+.cvside input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;margin:0}
+/* 「まずここを押してみて」と気づかせるチェックボックス（2 平面上の運動の「分解した速度を表示」）。
+   シムを選ぶとパネルを作り直すので、そのたびに 4回だけピコピコ光る。
+   自分でチェックを入れたら、ふつうの見た目にもどす（JS で vflash を外す）。 */
+.cvside .opts label.vflash{background:var(--orange-l);border:1.5px solid var(--orange);
+  border-radius:999px;padding:2px 9px;margin:1px 0;font-weight:700;color:var(--orange-d);
+  animation:vflash 1.05s ease-in-out 4}
+.cvside .opts label.vflash input[type=checkbox]{accent-color:var(--orange);width:17px;height:17px}
+@keyframes vflash{
+  0%,100%{box-shadow:0 0 0 0 rgba(224,123,24,0);background:var(--orange-l)}
+  45%{box-shadow:0 0 0 7px rgba(224,123,24,.32);background:#ffe6c7}
+}
+@media (prefers-reduced-motion:reduce){
+  .cvside .opts label.vflash{animation:none}
+}
+
+/* 図（キャンバス）＋その左上にのせる操作エリア */
+.cvstage{position:relative}
+.cvtop{position:absolute;top:10px;left:10px;right:10px;z-index:2;
+  display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;pointer-events:none}
+.cvtop > *{pointer-events:auto}
+.cvside{display:flex;flex-direction:column;align-items:flex-start;gap:6px;
+  flex:1 1 165px;min-width:0}
+.cvstage canvas{border-radius:var(--r-l) var(--r-l) 0 0;border-bottom-color:var(--line)}
+.cvstage.nobar canvas{border-radius:var(--r-l)}   /* 下にボタンの帯がないときは四隅とも丸く */
+
+.cvvars{
+  display:grid;
+  grid-template-columns:minmax(0,max-content) 24px 4.8em 24px minmax(50px,86px);
+  gap:5px 6px;align-items:center;flex:0 1 auto;min-width:0;
+  background:rgba(255,255,255,.95);
+  border:1px solid var(--line2);border-radius:var(--r-m);
+  padding:8px 11px;box-shadow:var(--sh-2);
+  width:max-content;max-width:calc(100% - 20px);
+}
+.cvvars.two{
+  gap:4px 6px;padding:7px 9px;
+  grid-template-columns:
+    minmax(0,max-content) 24px 4.7em 24px minmax(44px,76px)
+    minmax(0,max-content) 24px 4.7em 24px minmax(44px,76px);
+}
+.cvvars .vrow{display:contents}          /* 行の中身をそのままグリッドに並べて、縦をそろえる */
+.cvvars .vlab{display:block;min-width:0;font-size:.79rem;color:var(--ink2);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;max-width:13em;justify-self:stretch}
+.cvvars.two .vlab{font-size:.76rem}
+.cvvars .vval{font-size:.82rem;text-align:right;justify-self:stretch}
+.cvvars.two .vval{font-size:.79rem}
+.cvvars .stp{width:100%;height:21px;padding:0;font-size:.95rem}
+.cvvars .vsl{width:100%;accent-color:var(--accent);height:16px;margin:0}
+.cvvars:empty{display:none}
+
+/* いちばん先に試してほしい変数を目立たせる（まだ既定値のあいだだけ）。
+   2-2 の投射角 θ のように、「ここを変えるんだ」と気づかせたいときに使う。 */
+.vrow.focus > .vlab{color:var(--orange-d);font-weight:700;max-width:none;overflow:visible}
+.vrow.focus > .vval{color:var(--orange-d);font-weight:700}
+.vrow.focus > .stp{background:var(--orange);border-color:var(--orange);color:#fff;
+  animation:varpulse 1.6s ease-in-out infinite}
+.vrow.focus > .stp:hover{background:var(--orange-d);border-color:var(--orange-d);color:#fff}
+.vrow.focus > .vsl{box-shadow:0 0 0 3px rgba(224,123,24,.20);border-radius:999px}
+.tryme{display:inline-block;margin-left:5px;padding:0 7px;border-radius:999px;
+  background:var(--orange);color:#fff;font-size:.66rem;font-weight:700;line-height:1.55;
+  vertical-align:middle;animation:trypulse 1.6s ease-in-out infinite}
+@keyframes varpulse{0%,100%{box-shadow:0 0 0 0 rgba(224,123,24,.55)}
+  50%{box-shadow:0 0 0 5px rgba(224,123,24,0)}}
+@keyframes trypulse{0%,100%{opacity:1;transform:translateY(0)}
+  50%{opacity:.72;transform:translateY(-1px)}}
+@media (prefers-reduced-motion:reduce){
+  .vrow.focus > .stp,.tryme{animation:none}
+}
+
+/* 左図の下の補足（小さく、控えめに） */
+.cvsub{font-size:.79rem;color:var(--sub);line-height:1.7;margin:8px 2px 0}
+
+/* ===== 変数ステッパー（右カラムの残りの変数） ===== */
+.vrow{display:flex;align-items:center;gap:6px;margin:6px 0;flex-wrap:nowrap}
+.vrow .vlab{font-size:.84rem;flex:1 1 auto;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;color:var(--ink2)}
+.stp{flex:none;width:28px;padding:2px 0;font-size:1rem;line-height:1.2;background:#fff;
+  color:var(--accent);border:1px solid var(--line2);border-radius:var(--r-s);font-weight:700}
+.stp:hover{background:var(--accent-l);border-color:var(--accent);color:var(--accent-d)}
+.vrow .vval{flex:none;width:5.6em;text-align:right;font-family:var(--mono);
+  font-variant-numeric:tabular-nums;font-size:.86rem;font-weight:600}
+input[type=range]{accent-color:var(--accent)}
+
+/* ===== 再生まわり ===== */
+.ctrl{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-l);
+  padding:10px 12px;margin-bottom:10px}
+.ctrl .row{display:flex;align-items:center;gap:8px;margin:5px 0;flex-wrap:wrap}
+.ctrl label{font-size:.85rem;color:var(--ink2)}
+.ctrl .btnrow{margin:0}
+.ctrl.playctrl{margin-bottom:10px}
+.ctrl .btnrow #bPlay{min-width:14.4em}   /* 文字が変わっても幅が動かないように */
+.tspan{display:inline-flex;align-items:center;gap:8px;flex:1 1 200px;min-width:180px}
+.tspan label{font-size:.82rem;color:var(--sub);flex:none}
+.tspan input[type=range]{flex:1 1 auto;min-width:60px;max-width:130px}
+.tspan .tval{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:.84rem;
+  flex:none;min-width:5.2em;text-align:right;font-weight:600}
+#qhint{margin:8px 0 0;font-size:.83rem;color:var(--ink2);line-height:1.6}
+
+/* グラフ操作のヒント（「…をひらく」行の右端に1回だけ） */
+.btnrow.openrow{align-items:center;margin:10px 0 8px}
+.ghint1{flex:1 1 210px;min-width:150px;font-size:.67rem;color:var(--sub);line-height:1.4;text-align:left}
+
+/* ===== 読み出し（図の下・2列） ===== */
+table.read{border-collapse:collapse;width:100%;font-size:.85rem;margin:5px 0}
+table.read td{border-bottom:1px dashed var(--line);padding:2px 5px}
+table.read td.k{color:var(--sub)}
+table.read td.v{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;
+  white-space:nowrap;font-weight:600}
+table.read#readout{display:block;background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--r-m);margin:10px 0 0;padding:6px 10px}
+table.read#readout tbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 20px}
+table.read#readout tr{display:flex;align-items:baseline;gap:8px;border-bottom:1px dashed var(--line)}
+table.read#readout tr:last-child,
+table.read#readout tr:nth-last-child(2):nth-child(odd){border-bottom:0}
+table.read#readout td{border:0;padding:2px 0}
+table.read#readout td.k{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.read#readout td.v{flex:1 1 auto;text-align:right}
+
+/* ===== 折りたたみグラフ＋右の式 ===== */
+.gsec{border:1px solid var(--line);border-radius:var(--r-l);background:#fff;margin:8px 0;
+  overflow:hidden;box-shadow:var(--sh-1)}
+.ghead{width:100%;text-align:left;background:var(--panel2);color:var(--accent-d);border:0;
+  border-radius:0;padding:7px 12px;font-size:.86rem;font-weight:700;cursor:pointer;
+  display:flex;align-items:center;gap:4px}
+.ghead:hover{background:#e4ecf5}
+.ghead .tri{display:inline-block;width:1.15em;font-size:.8em;color:var(--accent)}
+.gbody{padding:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;
+  border-top:1px solid var(--line)}
+.gbody.hide{display:none}
+.gbody .gleft{flex:1 1 265px;min-width:225px;max-width:390px}
+.gbody canvas{border:0;touch-action:none;cursor:crosshair;max-width:390px}
+.gform{flex:1 1 215px;min-width:185px;background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--r-m);padding:9px 11px;font-size:.84rem;overflow:hidden}
+.gform .fl{display:flex;gap:8px;align-items:center;margin:5px 0;flex-wrap:nowrap}
+.gform .fl:first-child{margin-top:0}
+.gform .fl:last-child{margin-bottom:0}
+/* 式の3行の下に足す解説（2-2 の vy–t 図の「面積」の話など） */
+.gform .fnote{margin-top:9px;padding-top:8px;border-top:1px dashed var(--line2);
+  font-size:.78rem;line-height:1.75;color:var(--ink2)}
+.gform .fnote b{color:var(--ink)}
+.gbody.bigf .gform .fnote{font-size:.95rem}
+.gform .fk{flex:none;font-size:.68rem;color:#fff;background:#8794a1;border-radius:999px;
+  padding:1px 8px;line-height:1.6;font-weight:700;letter-spacing:.04em}
+.gform .fl.f2 .fk{background:var(--accent)}
+.gform .fl.f3 .fk{background:var(--orange)}
+.gform .fv{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap}
+.gform .fv > span{display:inline-block;transform-origin:left center}
+
+/* 「式を拡大」：グラフの下に式を回して、幅いっぱいで大きく見せる */
+.gbody.bigf{flex-direction:column}
+.gbody.bigf .gleft{max-width:100%;width:100%;flex:0 0 auto}
+.gbody.bigf .gform{width:100%;flex:0 0 auto;font-size:1.22rem;padding:12px 14px}
+.gbody.bigf .gform .fl{margin:9px 0;gap:11px}
+.gbody.bigf .gform .fk{font-size:.86rem;padding:2px 11px}
+.gsel{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:.81rem;margin-bottom:7px;
+  color:var(--ink2)}
+.gsel select{font-family:var(--jp);font-size:.81rem;padding:2px 6px;border:1px solid var(--line2);
+  border-radius:var(--r-s);background:#fff}
+
+/* ===== 補足・式 ===== */
+.note{background:var(--orange-l);border:1px solid #f0d6ac;border-left:4px solid var(--orange);
+  border-radius:var(--r-m);padding:9px 12px;font-size:.85rem;margin-top:10px;line-height:1.75}
+.note b{color:var(--orange-d)}
+.eq{background:var(--panel2);border:1px solid #dde5ee;border-radius:var(--r-m);
+  padding:8px 12px;margin:10px 0 0;font-size:.9rem;line-height:1.9;overflow-x:auto;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.eqwrap{margin-top:10px}
+.eqwrap .eq{margin-top:4px}
+.eqttl{font-size:.84rem;font-weight:700;color:var(--ink2)}
+
+/* ===== クイズ ===== */
+.quiz{background:var(--ok-l);border:1px solid #b9e0c6;border-radius:var(--r-l);
+  padding:10px 12px;margin:10px 0;font-size:.86rem}
+.quiz .qbtns{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.quiz .qbtns button{background:#fff;color:#186c3d;border-color:#8cc7a4;font-size:.83rem}
+.quiz .qbtns button:hover{background:#dff2e6}
+.quiz .qbtns button.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+.quiz.pulse{border-color:var(--orange);border-width:3px;background:var(--orange-l)}
+.quiz .qbtns button.pulse{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:700}
+.quiz .qbtns button.pulse:hover{background:var(--orange-d);border-color:var(--orange-d)}
+.quiz .ans{margin-top:6px;font-size:.84rem}
+.quiz .ans.ok{color:var(--ok);font-weight:700}
+.quiz .ans.ng{color:var(--ng);font-weight:700}
+
+/* 問題モードの3択 */
+.gquiz{background:#fffdf6;border:1px solid #e8d3a4;border-radius:var(--r-l);
+  padding:10px 12px;margin:10px 0;font-size:.86rem}
+.gquiz > b{color:var(--orange-d)}
+.gquiz .qsign{color:var(--ink2);font-weight:600}
+.gquiz .gqrow{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.gqopt{flex:1 1 150px;min-width:132px;background:#fff;border:2px solid var(--line2);
+  border-radius:var(--r-m);padding:5px;cursor:pointer;text-align:center;transition:border-color .12s}
+.gqopt:hover{border-color:var(--accent)}
+.gqopt.on{border-color:var(--ok);box-shadow:0 0 0 3px rgba(28,143,74,.16)}
+.gqopt canvas{border:0}
+.gqopt .lb{font-size:.79rem;color:var(--sub);font-weight:700}
+.gqmsg{font-size:.84rem;margin-top:6px}
+.gqmsg.ok{color:var(--ok);font-weight:700}
+.gqmsg.ng{color:var(--ng);font-weight:700}
+
+/* 「次はここ！」の合図（問題モードの誘導） */
+@keyframes pulseNext{
+  0%{box-shadow:0 0 0 0 rgba(224,123,24,.85)}
+  60%{box-shadow:0 0 0 17px rgba(224,123,24,0)}
+  100%{box-shadow:0 0 0 0 rgba(224,123,24,0)}
+}
+@keyframes blinkNext{
+  0%,100%{background:var(--orange);border-color:var(--orange)}
+  50%{background:#f7a13f;border-color:#f7a13f}
+}
+.pulse{animation:pulseNext 1.35s ease-out infinite}
+button.pulse{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:700;
+  animation:pulseNext 1.35s ease-out infinite, blinkNext 1.35s ease-in-out infinite}
+button.pulse:hover{background:var(--orange-d);border-color:var(--orange-d)}
+.gquiz.pulse{border-color:var(--orange);border-width:3px;background:var(--orange-l)}
+.nextmark{color:var(--orange-d);font-weight:700;font-size:1.02em}
+@media (prefers-reduced-motion:reduce){
+  .pulse,button.pulse{animation:none;box-shadow:0 0 0 4px rgba(224,123,24,.45)}
+  button{transition:none}
+}
+
+/* ===== 入試物理のくわしい解説 ===== */
+.longbox{font-size:.88rem;line-height:1.85}
+.longbox h3{margin:0 0 8px}
+.longbox h4{font-size:.9rem;margin:16px 0 4px;color:var(--accent-d);
+  border-left:4px solid var(--accent-l);padding-left:8px}
+.longbox p{margin:4px 0}
+.longbox ol,.longbox ul{margin:4px 0;padding-left:1.5em}
+.longbox li{margin:2px 0}
+.longbox .exam{background:var(--orange-l);border:1px solid #f0d6ac;border-radius:var(--r-m);
+  padding:9px 12px;margin:10px 0}
+.longbox .exam b{color:var(--orange-d)}
+.longbox .fmlbox{background:var(--panel2);border:1px solid #dde5ee;border-radius:var(--r-m);
+  padding:8px 12px;margin:6px 0;overflow-x:auto}
+.longbox .src{font-size:.8rem;color:var(--sub);margin-top:10px}
+
+
+/* ===== 縦に並んだセクション ===== */
+.simsec + .simsec{margin-top:30px;padding-top:4px;border-top:2px dashed var(--line2)}
+.simsec > .card:first-child{margin-top:12px}
+
+/* ===== 使い方のヒント（たたんでおくカード） ===== */
+.hintcard > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px}
+.hintcard > summary::-webkit-details-marker{display:none}
+.hintcard > summary h3{margin:0}
+.hintcard > summary::after{content:'▶ ひらく';margin-left:auto;font-size:.78rem;color:var(--sub);font-weight:600}
+.hintcard[open] > summary::after{content:'▼ とじる'}
+.hintcard[open] > summary{margin-bottom:6px}
+
+/* ===== コンテンツ一覧（目次ボタンとパネル） =====
+   rigid-body-dynamics.html と同じ見た目・動き。 */
+.introrow{display:flex;align-items:stretch;gap:14px}
+.introrow > .mini{flex:0 1 auto;margin:0}
+.tocbtn{flex:0 0 auto;align-self:stretch;min-height:3.2em;padding:6px 16px;border-radius:12px;font-size:.9rem;font-weight:700;
+  background:#fff;color:var(--accent);border:1.5px solid var(--accent);box-shadow:var(--sh-2)}
+.tocbtn:hover{background:var(--accent-l)}
+.tocpanel{position:absolute;z-index:60;left:50%;transform:translateX(-50%);top:70px;width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 100px);overflow:auto;
+  background:#fff;border:1px solid var(--line2);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.22);padding:10px 16px 14px}
+.tocpanel[hidden]{display:none}
+.tochead{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:6px;font-size:1rem}
+.tocx{background:none;border:none;color:var(--sub);font-size:1.3rem;line-height:1;padding:2px 8px;cursor:pointer}
+.tocmode{font-weight:800;color:#1f3b57;margin:10px 0 2px;font-size:.95rem}
+.tocpanel ul{margin:0;padding-left:1.1em}
+.tocpanel li{margin:2px 0;font-size:.88rem}
+.tocpanel li.tocsub{margin-left:1.2em;font-size:.82rem;list-style:circle}
+.tocpanel a{color:var(--accent-d);text-decoration:none}
+.tocpanel a:hover{text-decoration:underline}
+.wrap{position:relative}
+@media (max-width:640px){ .introrow{flex-direction:column;gap:6px} .tocbtn{min-height:0;align-self:flex-start} }
+
+/* ===== 画面が狭いとき ===== */
+@media (max-width:900px){
+  .cvvars.two{grid-template-columns:max-content 26px 5.1em 26px minmax(58px,88px)}
+}
+/* とてもせまい画面（〜400px）では、変数が 4 つあるカード（1-7・4-3）の
+   ラベルの列を縮められるようにする（max-content のままだと 320px で画面からはみ出す） */
+@media (max-width:400px){
+  .cvvars.two{grid-template-columns:minmax(0,max-content) 24px 4.6em 24px minmax(40px,1fr);padding:7px 8px}
+}
+@media (max-width:640px){
+  body{font-size:15px}
+  .wrap{padding:14px 10px 60px}
+  h1{font-size:1.24rem}
+  .card{padding:12px;border-radius:12px}
+  #simhost{padding:12px}
+  .simgrid{gap:14px}
+  .simgrid .cv{max-width:100%}
+  .cvtop{position:static;margin:8px 0 0;gap:8px}
+  .cvvars{max-width:100%;box-shadow:none}
+  .cvside{width:100%}
+  .cvstage canvas{border-radius:var(--r-l)}
+  .cvbar{border-top:1px solid var(--line);border-radius:var(--r-l);margin-top:8px}
+  .gbody{padding:8px}
+}
+
+/* ===== 画面の「高さ」が低いとき（スマホを横向きにしたとき） =====
+   図は幅で大きさが決まるので、そのままだと縦にはみ出して全体が見えない。
+   高さでも上限をかけて、図がまるごと1画面に入るようにする。 */
+@media (max-height:620px) and (min-width:600px){
+  /* 図の上のじゃま（見出し・前書き）を詰めて、図を早く出す */
+  .wrap{padding:10px 12px 48px}
+  h1{font-size:1.16rem;margin-bottom:0}
+  h1 + .mini{display:none}
+  .card{padding:12px;margin:8px 0}
+  #simhost{padding:12px}
+  .simtitle{font-size:.98rem}
+  /* 図を細くしたぶん、グラフを右どなりに並べる（横向きの画面を横に使う） */
+  .simgrid{gap:12px;flex-wrap:nowrap}
+  .simgrid .cv{flex:0 1 auto;min-width:0}
+  .simgrid .side{flex:1 1 240px;min-width:0}
+  /* 図が小さくなるので、変数カードは図に重ねず、図の下にそのまま置く
+     （重ねたままだと、カードの文字の大きさは変わらないので図を隠してしまう） */
+  .cvtop{position:static;margin:8px 0 0;gap:8px;flex-wrap:wrap}
+  .cvvars{max-width:100%;box-shadow:none}
+  .cvside{width:100%}
+  .cvstage canvas{border-radius:var(--r-l)}
+  .cvbar{border-top:1px solid var(--line);border-radius:var(--r-l);margin-top:8px}
+  .ctrl{padding:8px 10px;margin-bottom:8px}
+  .ctrl .btnrow{margin:4px 0}
+  /* 右の列が細くなるので、グラフと式は縦に積む（横に並べると枠からはみ出す） */
+  .gbody{gap:8px;padding:8px}
+  .gbody .gleft{flex:1 1 100%;min-width:0;max-width:100%}
+  .gbody .gleft canvas{max-width:100%}
+  .gbody .gform{flex:1 1 100%;min-width:0}
+  /* 図そのものの幅の上限は fitStageHeight()（80_ui.js）が実際の高さから決める。
+     図・オレンジの帯・上にのせるカードが全部そろって縮むように、列ごと細くする。 */
+}
+
+/* ===== 指でさわる端末では、押せる範囲を広げる（見た目はほぼそのまま） =====
+   マウスの端末（pointer:fine）には効かないので、パソコンの見た目は変わらない。 */
+@media (pointer:coarse){
+  /* 小さなボタンは、透明な「あたり判定」を上下左右に広げて 44px 以上にする */
+  /* 図の上のカードの小さな ± は、見た目はそのままで「透明なふち」を広げる
+     （このボタンは overflow を切っていないので、はみ出した疑似要素でも指で押せる） */
+  .cvvars .stp{position:relative}
+  .cvvars .stp::after{content:'';position:absolute;left:50%;top:50%;
+    transform:translate(-50%,-50%);width:44px;height:44px}
+  /* 帯のボタンやタブは文字を省略するため overflow を切ってあるので、実寸で 44px にする */
+  .cvbar .acts button{min-height:44px}
+  /* タブは横に長いので高さは今のままで十分押せる（大きくすると2行に折り返して図が下がる） */
+  /* 主要なボタンは見た目も大きく */
+  .ctrl .btnrow button{min-height:44px;padding:8px 16px}
+  .cvbar{padding:10px}
+  .cvbar .acts{gap:8px}
+  .cvbar .acts button{padding:8px 12px;font-size:.78rem}
+  .cvbar .acts.n3 button,.cvbar .acts.n4 button,.cvbar .acts.n5 button{padding:8px 10px;font-size:.74rem}
+  .cvside .cvopts{padding:9px 12px;gap:8px 14px;font-size:.82rem}
+  .cvside .cvopts input[type=checkbox]{width:22px;height:22px}
+  /* スライダー：バーもつまみも太くする */
+  input[type=range]{height:30px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
+    width:24px;height:24px;border-radius:50%;background:var(--accent);
+    border:2px solid #fff;box-shadow:0 1px 3px rgba(22,32,43,.35);margin-top:-9px}
+  input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:var(--line2)}
+  input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;
+    background:var(--accent);border:2px solid #fff}
+  input[type=range]::-moz-range-track{height:6px;border-radius:999px;background:var(--line2)}
+  .cvvars .vsl{height:30px}
+  .cvvars .stp{height:30px;font-size:1.05rem}
+  #tBar{height:30px}
+}
+
+

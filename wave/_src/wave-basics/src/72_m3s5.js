@@ -25,7 +25,7 @@ DEFS.m3s5 = {
   varCols: [['Lw', 'tc'], ['lam', 'dx']],
   varColNote: { 1: '以下は、左の値で決まる（直接は変えられない）' },
   vars: [
-    { k: 'Lw', label: '管口から水面までの長さ $L$', aria: '管口から水面までの長さ', min: M3S5.Lmin, max: M3S5.Lmax, step: 0.002, def: 0.04, fmt: function (x) { return sig(x * 100, 3) + ' cm'; } },
+    { k: 'Lw', label: '管口から水面までの長さ $L$', aria: '管口から水面までの長さ', min: M3S5.Lmin, max: M3S5.Lmax, step: 0.002, ticks: [[0.02, '2'], [0.1, '10'], [0.2, '20'], [0.3, '30'], [0.4, '40'], [0.5, '50'], [0.6, '60']], tu: 'cm', def: 0.04, fmt: function (x) { return sig(x * 100, 3) + ' cm'; } },
     { k: 'tc', label: '気温 $t$', aria: '気温', stops: [-10, 0, 10, 15, 20, 30, 40], prop: true, stopLabels: ['−10', '0', '10', '', '20', '30', '40 ℃'], def: 15, fmt: function (x) { return String(x).replace('-', '−') + ' ℃'; } },
     meterVar('lam', '波長 $\\lambda$（800 Hz）', '波長', function (x) { return sig(x * 100, 3) + ' cm'; }, 0.5),
     meterVar('dx', '開口端補正 $\\Delta x$', '開口端補正', function (x) { return sig(x * 100, 2) + ' cm'; }, 0.05)

@@ -19,7 +19,7 @@ DEFS.m1s2p = m1DeriveDef({
   title: '正弦波の式　※原点が初期位相のある振動の場合', short: '正弦波の式 ※原点が初期位相のある振動の場合',
   desc: '原点が、$t=0$ のときに位相 $\\phi$ から振動を始めるときの波の式も、<a class="xlink" href="#1-2">①-2</a> と同じ考え方で組み立てられる。<span class="todo">初期位相 $\\phi$ を変えて、波形と式がどう変わるか見よう。</span>',
   gTitle: '原点と点 P の $y$-$t$ 図',
-  vars: M1VARS.concat([{ k: 'ph', label: '初期位相 $\\phi$', aria: '初期位相', ticks: [[0, '0'], [Math.PI / 6, 'π/6', 'sm'], [Math.PI / 4, 'π/4', 'sm'], [Math.PI / 3, 'π/3', 'sm'], [Math.PI / 2, 'π/2'], [2 * Math.PI / 3, '2π/3', 'sm'], [3 * Math.PI / 4, '3π/4', 'sm'], [Math.PI, 'π'], [3 * Math.PI / 2, '3π/2']], stops: M1PH.map(function (p) { return p[0] * Math.PI; }), def: Math.PI / 2, fmt: function (x) { return '$' + M1PH.filter(function (p) { return Math.abs(p[0] * Math.PI - x) < 1e-9; })[0][1].replace(/\\dfrac\{(.+)\}\{(.+)\}/, '$1/$2') + '$'; } }]),
+  vars: M1VARS.concat([{ k: 'ph', label: '初期位相 $\\phi$', aria: '初期位相', ticks: [[0, '0'], [Math.PI / 2, 'π/2'], [3 * Math.PI / 2, '3π/2']], stops: M1PH.map(function (p) { return p[0] * Math.PI; }), def: Math.PI / 2, fmt: function (x) { return '$' + M1PH.filter(function (p) { return Math.abs(p[0] * Math.PI - x) < 1e-9; })[0][1].replace(/\\dfrac\{(.+)\}\{(.+)\}/, '$1/$2') + '$'; } }]),
   init: function (s) { s.kind = 'phi'; s.stp = 0; s.ref = null; },
   onDefaults: function (s) { s.sl.ph.row.classList.add('pushrow'); },
   after: function (s) { s.sl.ph.row.classList.add('pushrow'); }      /* 大事なスライダーなので、触るまで光らせる（2026-12-29 千葉さん） */
@@ -33,7 +33,7 @@ DEFS.m1s3 = {
   title: 'y-xグラフとy-tグラフをまとめて表示　〜カモの振動〜', short: 'y-xグラフとy-tグラフをまとめて表示 〜カモの振動〜',
   desc: '変位 $y$ は、位置 $x$ と時刻 $t$ の両方で決まる。全部まとめて描くと、波打つ 1 枚の曲面になる。<span class="todo">曲面をドラッグで回し、茶色の線が $y$-$x$ 図、緑の線が $y$-$t$ 図と同じ形か見よう。</span>',
   strobe: false, baseRate: 0.15,
-  vars: [{ k: 'xc', label: '注目する点の $x$ 座標', aria: '注目する点の x 座標', min: 0, max: M1S3.X, step: 0.1, tick: 1, tu: 'm', def: M1.s3.xc, fmt: function (x) { return fmt(x, 1) + ' m'; } }],
+  vars: [{ k: 'xc', label: '注目する点の $x$ 座標', aria: '注目する点の x 座標', min: 0, max: M1S3.X, step: 0.1, tu: 'm', def: M1.s3.xc, fmt: function (x) { return fmt(x, 1) + ' m'; } }],
   init: function (s) { s.cam = { az: -38, el: 30 }; s.phS = false; s.phO = false; s.dk = M1S3.duck; },
   onDefaults: function (s) { s.dk = M1S3.duck; s.swSync(); },
   onChanged: function () { return 'keepT'; },

@@ -165,6 +165,10 @@ function m3Over(s, ctx, g, pts, on) {
   });
 }
 /* 射線の上の波は、「射線上の波の進み方」を押しているときだけ */
+/* 「屈折」と「全反射」の境目を、臨界角（sin θ₁ = v₁/v₂）の位置に置く */
+function m3IBand(s) {
+  if (!s.band) return; var q = m33q(s), vd = s.sl.i.vd, r = q.v1 / q.v2, f = r < 1 ? (Math.asin(r) / RAD - vd.min) / (vd.max - vd.min) : 1; s.band.classList.toggle('t3', f < 1); s.band.style.setProperty('--c', f.toFixed(4));
+}
 function m3Sync(s) { if (s.wSeg) s.wSeg.sync(); if (s.b1r) setChk(s.b1r, s.one); if (s.gbox) s.gbox.style.display = s.one ? '' : 'none'; if (s.def.sync) s.def.sync(s); }
 /* 射線：近くを押すと選ぶ。そのままドラッグで動かす。def.rays(s) → [{ v（値）, pts, sel }]、def.rayAt(s, x, y, leg) → 値、def.setRay(s, v) */
 function m3Bind(s) {
@@ -395,12 +399,12 @@ DEFS.m3s2 = m3Def({
   title: '反射', short: '反射',
   desc: '波が壁に当たると、壁ではね返って進む。<span class="todo">スタートを押して、波がはね返る様子を見よう。次に「波面」「射線」を出して、入射角 $\\theta$ と反射角 $\\theta\'$ を比べよう。</span>',
   gTitle: '射線上の波の進み方<span class="nw">（1 次元）</span>',
-  vars: [{ k: 'i', label: '入射角 $\\theta$', aria: '入射角', min: 0, max: 75, step: 5, tick: 15, tu: '°', def: 45, fmt: function (x) { return Math.round(x) + '°'; } }],
+  vars: [{ k: 'i', label: '入射角 $\\theta$', aria: '入射角', min: 0, max: 75, step: 5, tu: '°', def: 45, fmt: function (x) { return Math.round(x) + '°'; } }],
   seg: M3SEG4,
   init: function (s) { s.one = false; s.show = 'n'; s.w1 = true; s.w2 = true; s.vi = false; s.x0 = 0; },
   cyf: function (s) { return s.vi ? 0.52 : 0.98; },      /* 仮想波源を出すときは、壁の向こう（下）に場所をあける。出していないときは、壁の厚みだけ（2026-12-28 千葉さん）。図の枠の大きさは変えない */
-  groups: function (s) { return [['1 次元で見る', [s.b1r]], ['描く波', [s.b1, s.b2]], ['発展', [s.bVi]]]; },
-  extra: function (s, r) { s.b1 = m3Chk(r, s, 'w1', '入射波'); s.b2 = m3Chk(r, s, 'w2', '反射波'); s.bVi = m3Chk(r, s, 'vi', '仮想波源', function () { if (s.t > s.tEnd()) s.setT(s.tEnd()); }); },
+  groups: function (s) { return [['1 次元で見る', [s.b1r]], ['描く波', [s.b1, s.b2]], ['', [s.bVi]]]; },
+  extra: function (s, r) { s.b1 = m3Chk(r, s, 'w1', '入射波'); s.b2 = m3Chk(r, s, 'w2', '反射波'); s.bVi = m3Chk(r, s, 'vi', '仮想波源を表示', function () { if (s.t > s.tEnd()) s.setT(s.tEnd()); }); },
   sync: function (s) { if (!s.bVi) return; setChk(s.bVi, s.vi); setChk(s.b1, s.w1); setChk(s.b2, s.w2); },
   rays: function (s) {
     var b = m3Beam(m3Geo(s.W, s), s.v.i * RAD), o = [-4.4, -2.2, 0, 2.2, 4.4]; return m3List(o, clamp(s.x0, -b.h / b.ci, b.h / b.ci), 0.7, function (x) { var z = Math.min(-0.1, b.d0 - x * b.si); return [[x + z * b.si, -z * b.ci], [x, 0], [x + 16 * b.si, 16 * b.ci]]; });
@@ -437,9 +441,9 @@ DEFS.m3s2 = m3Def({
   right: function (s, R) {
     var i = Math.round(s.v.i);
     R.innerHTML = mathify('<div class="qcard"><p class="qt">反射の法則</p>' + m32Fig() + '<div class="qeq key">$$\\theta=\\theta\'$$</div><p><b>入射角 $\\theta$</b>・<b>反射角 $\\theta\'$</b> は、壁に垂直な線（法線）と射線の間の角。</p>' + m3Now('<span class="nw">$\\theta=' + i + '\\degree$</span>、<span class="nw">$\\theta\'=' + i + '\\degree$</span>') +
-      '<p>反射しても、波の速さ・振動数・波長は変わらない。</p>' + 
+      '<p>反射しても、波の速さ・振動数・波長は変わらない。位相は変化する可能性がある。</p>' + 
       '</div>' +
-      '<details class="qcard m2card vifold"' + (s.vio ? ' open' : '') + '><summary class="qt">発展：仮想波源<small>（クリックで開く）</small></summary><p>反射波は、<b>壁について波源と対称な位置にある「仮想波源」</b>から出て、そのまままっすぐ進んできた波と同じ形になる。「仮想波源」のボタンで、壁の向こう側に出してみよう。</p><p>入試では、これを使って、反射波と直接の波の干渉を考える問題が多い。くわしくは <a class="xlink" href="#6-2">⑥-2</a>。</p></details>'); R.querySelector('.vifold').addEventListener('toggle', function (e) { s.vio = e.target.open; });
+      '<details class="qcard m2card vifold"' + (s.vio ? ' open' : '') + '><summary class="qt">発展：仮想波源<small>（クリックで開く）</small></summary><p>反射波は、<b>壁について波源と対称な位置にある「仮想波源」</b>から出て、そのまままっすぐ進んできた波と同じ形になる。「仮想波源を表示」のスイッチで、壁の向こう側に出してみよう。</p><p>入試では、これを使って、反射波と直接の波の干渉を考える問題が多い。くわしくは <a class="xlink" href="#6-2">⑥-2</a>。</p></details>'); R.querySelector('.vifold').addEventListener('toggle', function (e) { s.vio = e.target.open; });
   }
 });
 /* スタートの前：波が出る向きを示す。文字は図の上の端（2026-12-28 千葉さん） */
@@ -469,18 +473,18 @@ DEFS.m3s3 = m3Def({
   desc: '波の速さが変わる境界を通ると、波長が変わる。<span class="todo">スタートを押して、境界で波が曲がる様子を見よう。次に「波面」「射線」を出し、入射角 $\\theta_1$ を変えて比べよう。</span>',
   gTitle: '射線上の波の進み方<span class="nw">（1 次元）</span>', top0: 5.0,
   credit: '本教材の画面構成・機能は、数研出版様の映像「波の屈折」を参考に作成しました。',
-  vars: [{ k: 'i', label: '入射角 $\\theta_1$', aria: '入射角', min: 0, max: 75, step: 5, tick: 15, tu: '°', def: 45, fmt: function (x) { return Math.round(x) + '°'; } }],
+  vars: [{ k: 'i', label: '入射角 $\\theta_1$', aria: '入射角', min: 0, max: 75, step: 5, tu: '°', def: 45, fmt: function (x) { return Math.round(x) + '°'; } }],
   seg: M3SEG4,
   init: function (s) { s.rev = false; s.one = false; s.show = 'n'; s.dots = false; s.ref = false; s.x0 = 0; },
   top: function (s, r) {
     s.kSeg = segBtns(r, '波の進む向き', [[false, '媒質 1（速い）→ 媒質 2（遅い）'], [true, '媒質 1（遅い）→ 媒質 2（速い）']], function () { return s.rev; }, function (x) { s.rev = x; m3Sync(s); s.draw(); s.renderRight(); });
-    /* 入射角の目盛りの上：0° だけが「透過」、ほかは全部「屈折」 */
-    var inp = s.sl.i.inp, h = el('div', 'iband', '<span class="a">透過</span><span class="b">屈折</span>'); inp.parentNode.classList.add('hasband'); inp.parentNode.appendChild(h); s.band = h;
+    /* 入射角の目盛りの上：0° だけが「透過」、臨界角までが「屈折」、それより先は「全反射」（遅い → 速い のときだけ） */
+    var inp = s.sl.i.inp, h = el('div', 'iband', '<span class="a">透過</span><span class="b">屈折</span><span class="c">全反射</span>'); inp.parentNode.classList.add('hasband'); inp.parentNode.appendChild(h); s.band = h;
   },
   extra: function (s, r) { s.b1 = m3Chk(r, s, 'dots', '波面上に並ぶ点', function () { if (s.dots) s.show = s.show === 'n' ? 'r' : s.show === 'f' ? 'b' : s.show; }); },      /* ON にすると、射線も出す（波面が出ていれば「両方」。2026-12-28 千葉さん） */
   groups: function (s) { return [['1 次元で見る', [s.b1r]], ['点', [s.b1]]]; },
   onResize: function (s) { var p = s.sl.i.inp; if (s.band && p.offsetWidth) { s.band.style.left = p.offsetLeft + 'px'; s.band.style.width = p.offsetWidth + 'px'; s.band.style.top = p.offsetTop - 15 + 'px'; } },
-  sync: function (s) { if (!s.b1) return; if (!s.one && (s.show === 'n' || s.show === 'f')) s.dots = false; s.kSeg.sync(); setChk(s.b1, s.dots); },
+  sync: function (s) { if (!s.b1) return; if (!s.one && (s.show === 'n' || s.show === 'f')) s.dots = false; s.kSeg.sync(); setChk(s.b1, s.dots); m3IBand(s); },
   rays: function (s) {
     var q = m33q(s), b = m3Beam(m3Geo(s.W, s), q.i), o = [-4.4, -2.2, 0, 2.2, 4.4];
     return m3List(o, clamp(s.x0, -b.h / b.ci, b.h / b.ci), 0.7, function (x) { var z = Math.min(-0.1, b.d0 - x * b.si); return [[x + z * b.si, -z * b.ci], [x, 0], q.tot ? [x + 16 * b.si, 16 * b.ci] : [x + 16 * q.sr, -16 * q.cr]]; });

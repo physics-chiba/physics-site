@@ -35,12 +35,12 @@ var S15 = {
     this.boxes=[].slice.call(sec.querySelectorAll(".ogbox"));
     var inp=sec.querySelector('.vrow[data-k="sub"] input'), tk=sec.querySelector('.cticks');
     this.sg=wireSlider(sec,"sub",function(v){ var d=self.list()[Math.round(v)]; return d? d.name+"　比熱 "+d.c+" J/(g·K)" : ""; },function(v){ self.si=Math.round(v); self.changed(); });
-    this.mg=wireSlider(sec,"mass",function(v){ return "質量　"+v.toFixed(1)+" kg"+(Math.abs(v-1)<1e-6? '<span class="t0s">（鉄と同じ）</span>' : ""); },function(v){ self.m=v; self.changed(); });
-    this.cm=wireSlider(sec,"mc",function(v){ return "質量　"+v.toFixed(1)+" kg"; },function(v){ self.mc=v; self.changed(); });
+    this.mg=wireSlider(sec,"mass",function(v){ return v.toFixed(1)+" kg"+(Math.abs(v-1)<1e-6? '<span class="t0s">（鉄と同じ）</span>' : ""); },function(v){ self.m=v; self.changed(); });
+    this.cm=wireSlider(sec,"mc",function(v){ return v.toFixed(1)+" kg"; },function(v){ self.mc=v; self.changed(); });
     this.wa=wireTemp(sec,"ta",function(v){ self.TA0=v; self.changed(); });
     this.wb=wireTemp(sec,"tb",function(v){ self.TB0=v; self.wc.set(v); self.changed(); });
     this.wc=wireTemp(sec,"tc",function(v){ self.TB0=v; self.wb.set(v); self.changed(); });   /* 容器は初め液体と同じ温度 */
-    var setList=function(){ var L=self.list(), one=(L.length===1); sec.querySelector('.vrow[data-k="sub"]').closest(".varbox").style.display=one? "none" : ""; tk.style.display=one? "none" : ""; inp.max=Math.max(1,L.length-1);   /* 第20回：容器ありは水だけ（物質のスライダーを隠す） */ tk.innerHTML=L.map(function(d){ return '<span'+(d.name==="水"?' class="w"':'')+'>'+d.sh+'</span>'; }).join(''); self.sg.set(self.si); };
+    var setList=function(){ var L=self.list(), one=(L.length===1); sec.querySelector('.vrow[data-k="sub"]').closest(".varbox").style.display=one? "none" : ""; tk.style.display=one? "none" : ""; inp.max=Math.max(1,L.length-1);   /* 第20回：容器ありは水だけ（物質のスライダーを隠す） */ tk.innerHTML=L.map(function(d){ return '<span'+(d.name==="水"?' class="w"':'')+'>'+d.sh+'</span>'; }).join(''); inp.setAttribute('data-k', L.map(function(d){ return d.sh; }).join()); self.sg.set(self.si); };
     this.setList=setList;
     this.sk=wireSeg(sec,"kind",function(v){ self.kind=v; self.si=(v==="ss")? 4 : (v==="slc"? 0 : 3); setList(); self.changed(); });
     /* 組み合わせのボタンは、物体の箱の上（箱の列のまん中）に大きく置く */

@@ -28,7 +28,7 @@ var S14 = {
     });
     this.run.bind(sec);
     this.sg=wireSlider(sec,"sub",function(v){ var d=SUBS[Math.round(v)]; return d.name+"　比熱 "+d.c+" J/(g·K)"; },function(v){ self.si=Math.round(v); self.run.reset(); });
-    this.mg=wireSlider(sec,"mass",function(v){ return "質量　"+v.toFixed(1)+" kg"+(Math.abs(v-1)<1e-6? "（水と同じ）" : ""); },function(v){ self.m=v; self.run.reset(); });
+    this.mg=wireSlider(sec,"mass",function(v){ return v.toFixed(1)+" kg"+(Math.abs(v-1)<1e-6? "（水と同じ）" : ""); },function(v){ self.m=v; self.run.reset(); });
     this.tb=wireTimeBar(sec, this.run, function(){ return self.Qstop()/self.RATE; }, function(t){ self.Q=Math.min(self.Qstop(), self.RATE*t); });
     this.og=objGrid(sec);   /* 第18回：熱平衡（s15）と同じ並べ方。物体ごとの箱から図の物体へ点線 */
     this.boxes=[].slice.call(sec.querySelectorAll(".ogbox"));
