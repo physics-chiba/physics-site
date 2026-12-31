@@ -113,7 +113,7 @@ var S10 = {
     fArrow(c, X(0), Y(0), X(0), Y(-Lf), COL.faceF, 6, 15);
     SYM(c,"F",null,X(0)-10,Y(-Lf*0.7),{size:15,bold:true,col:COL.faceF,halo:true,align:"right"}); T(c,"力 ",X(0)-24,Y(-Lf*0.7),{size:13,bold:true,col:COL.faceF,halo:true,align:"right"});
     var lS=T(c,"面積 ",X(R)+8,Y(0)-10,{size:12.5,bold:true,col:"#9c4e06",halo:true}); SYM(c,"S",null,X(R)+8+lS,Y(0)-10,{size:14,bold:true,col:"#9c4e06",halo:true});
-    T(c,"真横から見た断面", W-8, 12, {size:10.5, col:COL.sub, align:"right", halo:true});
+    T(c,"真横から見た断面", 8, 12, {size:10.5, col:COL.sub, halo:true});   /* 2026-12-31：右上は「３次元表示」のボタンになったので左上へ */
     notebook(c,W,H);
   },
   draw3:function(){

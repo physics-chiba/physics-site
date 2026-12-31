@@ -150,6 +150,7 @@ function S12_draw3d(sim){
   /* 手前の辺（水そう） */
   wf.forEach(function(fc){ if(v3dot(fc.n,pj.view)>0) poly(fc.pts,null,"rgba(47,111,159,.35)",1); });
   c.restore();
+  handNote(c, "下に手で動かす", W);
   if(sim.run.state==="idle") T(c,"物体をドラッグ：深さ ／ ほかをドラッグ：見る向き", W-10, H-12, {size:11,col:COL.sub,align:"right",halo:true});
   sim.vb.querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", Math.abs(sim.cam.az-parseFloat(b.dataset.az))<0.5 && Math.abs(sim.cam.el-parseFloat(b.dataset.el))<0.5); });
   var ztop=sim.zc-sim.half(), pt=RHO_W*G*ztop, pb=RHO_W*G*(sim.zc+sim.half());

@@ -160,7 +160,24 @@ DEFS.s33={num:3, mode:2, title:"流体から受ける力（大学の内容）", 
       '<p>この方程式は一般には手で解けないので、コンピュータで計算する（数値流体力学）。</p>'+
       '<div class="stp"><p class="sh"><b>勉強したい人は、詳しくはこちら</b></p><ul class="links">'+
       '<li><a href="https://ja.wikipedia.org/wiki/%E3%83%8A%E3%83%93%E3%82%A8%E2%80%93%E3%82%B9%E3%83%88%E3%83%BC%E3%82%AF%E3%82%B9%E6%96%B9%E7%A8%8B%E5%BC%8F" target="_blank" rel="noopener">ナビエ–ストークス方程式（ウィキペディア）↗</a></li>'+
-      '<li><a href="https://www.kurims.kyoto-u.ac.jp/~kenkyubu/kokai-koza/R4-ishimoto.pdf" target="_blank" rel="noopener">京都大学 数理解析研究所 公開講座の資料（流体力学の入門・PDF）↗</a></li></ul></div></div>'; }};
+      '<li><a href="https://www.kurims.kyoto-u.ac.jp/~kenkyubu/kokai-koza/R4-ishimoto.pdf" target="_blank" rel="noopener">京都大学 数理解析研究所 公開講座の資料（流体力学の入門・PDF）↗</a></li></ul></div></div>'; },
+    /* 2026-12-31：左右をつなげた 1 枚のカード（千葉さんの指示） */
+    bottom:function(){ var A=function(u,t){ return '<a href="'+u+'" target="_blank" rel="noopener">'+t+' ↗</a>'; };
+      return '<div class="qcard nsuse"><p class="qt">ナビエ–ストークス方程式（流体力学）の有用性</p>'+
+      '<p>この方程式をコンピュータで解いて流れを予測する方法（数値流体力学、CFD）は、身の回りのさまざまなところで使われている。</p>'+
+      '<ul class="nsuses">'+
+      '<li><b>航空機・自動車・ロケットの設計</b>：機体のまわりの空気の流れを計算して、揚力や空気抵抗を求める。風洞実験を補い、燃費の改善や安全性の向上に役立てられている。</li>'+
+      '<li><b>気象予報・気候の予測</b>：大気や海を細かい格子に区切り、それぞれの格子の風や気温の変化を、流体の方程式などで計算する。天気予報や気候変動の予測に使われている。</li>'+
+      '<li><b>産業・インフラ・ものづくり</b>：橋や塔が受ける風の力（耐風設計）、工場の配管や発電所の中の流れ、鋳造で型に流しこむ溶けた金属の流れ（湯流れ解析）などを調べる。</li>'+
+      '<li><b>医療・環境</b>：血管の中の血液の流れを計算して脳動脈瘤（血管のこぶ）を調べる研究や、工場・自動車から出た汚染物質が風で運ばれて広がるようすの予測に使われている。</li></ul>'+
+      '<div class="stp"><p class="sh"><b>参考文献</b></p><ol class="refs">'+
+      '<li>'+A("https://jaxa.repo.nii.ac.jp/record/3488/files/AA1630031013.pdf","松尾裕一 ほか「『数値風洞』のこれまでとこれから」第34回航空宇宙数値シミュレーション技術シンポジウム論文集（JAXA-SP-16-007）、宇宙航空研究開発機構、2016年")+'</li>'+
+      '<li>'+A("https://jaxa.repo.nii.ac.jp/record/3475/files/AA1630031000.pdf","第48回流体力学講演会／第34回航空宇宙数値シミュレーション技術シンポジウム論文集（企画セッション「H3 ロケット開発を支える数値シミュレーション」）、宇宙航空研究開発機構、2016年")+'</li>'+
+      '<li>'+A("https://www.jma.go.jp/jma/kishou/know/whitep/1-3-1.html","気象庁「数値予報とは」")+'</li>'+
+      '<li>'+A("https://ritsumei.repo.nii.ac.jp/record/11045/files/k_662_j.pdf","上島秀作「流れ解析を用いた橋梁の耐風設計法に関する基礎的研究」立命館大学 博士論文要旨")+'</li>'+
+      '<li>'+A("https://orist.jp/technicalsheet/11.PDF","大阪府立産業技術総合研究所 技術シート「鋳造シミュレーション JSCAST」（湯流れ解析・凝固解析の例）")+'</li>'+
+      '<li>'+A("https://doi.org/10.24517/00055872","見崎孝一「数値流体力学の基礎と脳動脈瘤への臨床応用」金沢大学十全医学会雑誌 128巻2号、26–30、2019年")+'</li>'+
+      '<li>'+A("https://www.env.go.jp/air/asbestos/commi_hefc/05/mat02.pdf","環境省「大気汚染シミュレーションについて」")+'</li></ol></div></div>'; }};
 var CIRC = "①②③④⑤⑥⑦⑧⑨";
 var GLOBAL = {hideEq:false};
 
@@ -169,7 +186,7 @@ function secHTML(sid, first){
   var d=DEFS[sid], num=CIRC[d.mode]+"-"+d.num;
   var head='<div class="sechead"><span class="secnum">'+num+'</span><h2>'+d.title+'</h2>'+(d.headBtn||'')+'</div><div class="secdesc">'+d.desc+'</div>';
   if(d.static){
-    return '<article class="sec" id="'+sid+'"><div class="sL">'+head+d.body()+'</div><div class="sR">'+d.right()+'</div></article>';
+    return '<article class="sec" id="'+sid+'"><div class="sL">'+head+d.body()+'</div><div class="sR">'+d.right()+'</div>'+(d.bottom? '<div class="sBot">'+d.bottom()+'</div>' : '')+'</article>';
   }
   if(!d.wide){
     return '<article class="sec" id="'+sid+'"><div class="sL">'+head+
@@ -254,7 +271,11 @@ function activateMode(id){
   document.querySelectorAll(".mode").forEach(function(s){ s.classList.toggle("on", s.id===id); });
   document.querySelectorAll("#tabs .tab").forEach(function(b){ b.classList.toggle("on", b.dataset.mode===id); });
   var m=MODES.filter(function(x){ return x.id===id; })[0];
-  if(m && !BUILT[id]){ BUILT[id]=true; m.secs.forEach(function(s){ DEFS[s].sim.init(document.getElementById(s)); }); }
+  if(m && !BUILT[id]){ BUILT[id]=true; m.secs.forEach(function(s){
+    /* 2026-12-31：「３次元表示」のボタンは、見出しの横ではなく、アニメの枠の中の右上に置く */
+    var sec=document.getElementById(s), b3=sec.querySelector(".sechead .v3btn"), cw=sec.querySelector(".cvwrap");
+    if(b3 && cw){ cw.style.position="relative"; cw.appendChild(b3); b3.classList.add("v3in"); }
+    DEFS[s].sim.init(sec); }); }
   else if(m) setTimeout(function(){ m.secs.forEach(function(s){ var sim=DEFS[s].sim; if(sim.drawAll) sim.drawAll(); else sim.draw(); }); }, 0);
 }
 function redrawAll(){ MODES.forEach(function(m){ if(BUILT[m.id]) m.secs.forEach(function(s){ var sim=DEFS[s].sim; if(sim.drawAll) sim.drawAll(); else sim.draw(); }); }); }

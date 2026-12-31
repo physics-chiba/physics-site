@@ -158,6 +158,18 @@ button.v3btn.pglow{border-color:var(--brand);color:var(--brand-700);font-weight:
 .showgrp{display:inline-flex;align-items:center;gap:.3em;margin-left:.4em}
 .showgrp .segl{font-size:.82rem;font-weight:700;color:#3a414c;margin-right:.1em}
 .tinfo:empty{display:none}
+
+/* 2026-12-31：「３次元表示」のボタンをアニメの枠の中の右上に置く */
+.cvwrap .v3btn.v3in{position:absolute;top:10px;right:10px;z-index:3;font-size:.8rem;padding:.4em 1em;background:#fff}
+.cvwrap .v3btn.v3in.on{background:var(--ink);border-color:var(--ink);color:#fff}
+/* 2026-12-31：③-3 の左右をつなげたカード */
+.sec .sBot{grid-column:1/-1;padding:4px 16px 18px;min-width:0;border-top:1px solid var(--line)}
+.sBot .qcard{margin:12px 0 0}
+.nsuses{margin:.3em 0 .5em;padding-left:1.3em}
+.nsuses li{margin:.35em 0;line-height:1.75}
+.refs{margin:.2em 0 0;padding-left:1.6em;font-size:.86rem}
+.refs li{margin:.25em 0;line-height:1.6}
+.refs a{word-break:break-word}
 </style>
 <style>
 /* ===== 19_slider.css =====
@@ -714,7 +726,7 @@ var S09 = {
       this.lab2(c, k, X(xc), H-67); this.eqs(c, k, X(xc), H-30);
       T(c,"スポンジ", X(xc-L)+3, Y(HS)-8, {size:10.5, bold:true, col:"#7a5d12", halo:true});
     }
-    T(c,"真横から見た断面", W-8, 12, {size:10.5, col:COL.sub, align:"right"});
+    T(c,"真横から見た断面", 8, 12, {size:10.5, col:COL.sub});   /* 2026-12-31：右上は「３次元表示」のボタンになったので左上へ */
   },
   /* 図の下の 2 行の見出し */
   lab2:function(c, k, x, y){ var col=k? "#1663b5":"#c0392b";
@@ -898,7 +910,7 @@ var S10 = {
     fArrow(c, X(0), Y(0), X(0), Y(-Lf), COL.faceF, 6, 15);
     SYM(c,"F",null,X(0)-10,Y(-Lf*0.7),{size:15,bold:true,col:COL.faceF,halo:true,align:"right"}); T(c,"力 ",X(0)-24,Y(-Lf*0.7),{size:13,bold:true,col:COL.faceF,halo:true,align:"right"});
     var lS=T(c,"面積 ",X(R)+8,Y(0)-10,{size:12.5,bold:true,col:"#9c4e06",halo:true}); SYM(c,"S",null,X(R)+8+lS,Y(0)-10,{size:14,bold:true,col:"#9c4e06",halo:true});
-    T(c,"真横から見た断面", W-8, 12, {size:10.5, col:COL.sub, align:"right", halo:true});
+    T(c,"真横から見た断面", 8, 12, {size:10.5, col:COL.sub, halo:true});   /* 2026-12-31：右上は「３次元表示」のボタンになったので左上へ */
     notebook(c,W,H);
   },
   draw3:function(){
@@ -999,7 +1011,25 @@ function depthLines(c, x0, x1, Yd, list, unit){
     T(c, (unit==="m1"? d.toFixed(1) : d)+" m", x0+5, y-7, {size:9.5,col:"#2f6f9f"}); });
 }
 /* 手で引く（押す）：物体の右下の角にこぶし、腕は右下へ。矢印はこのあとに描いて上書きする */
-function pullHand(c, x, y){ hand(c, x+7, y+7, Math.PI/4); }
+function pullHand(c, x, y){ hand(c, x+7, y+7, Math.PI/4); c.__hn=[x+7, y+7]; }
+/* 2026-12-31：手の位置に吹き出し（「下に手で動かす」など）。吹き出しの角（しっぽ）は手を指す。
+   pullHand で覚えた手の位置に、図の最後（矢印より前）に描く。xmax … 吹き出しを置いてよい右はし */
+function handNote(c, txt, xmax){
+  var p=c.__hn; c.__hn=null; if(!p) return;
+  var fx=p[0], fy=p[1];
+  c.save(); c.font="700 13px "+FONT; var w=c.measureText(txt).width+20; c.restore();
+  var h=28, bx=fx+38, by=fy-4, tx=fx+13, ty=fy+5;   /* ふつうは手の右（腕の先より上）に置く */
+  if(bx+w>xmax-4){ bx=fx-14-w; by=fy+20; tx=fx-8; ty=fy+12; }   /* 右に入らないときは手の左下 */
+  c.save(); c.fillStyle="#fff8ef"; c.strokeStyle="#e07b18"; c.lineWidth=2;
+  rrect(c,bx,by,w,h,9); c.fill(); c.stroke();
+  /* しっぽ：吹き出しのふちから手へ向かう三角 */
+  var cx=(bx>fx)? bx : bx+w, cy=by+h/2, k=7;
+  var dx=tx-cx, dy=ty-cy, L=Math.hypot(dx,dy)||1, nx=-dy/L, ny=dx/L;
+  c.beginPath(); c.moveTo(cx+nx*k, cy+ny*k); c.lineTo(tx, ty); c.lineTo(cx-nx*k, cy-ny*k); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(cx+nx*k, cy+ny*k); c.lineTo(tx, ty); c.lineTo(cx-nx*k, cy-ny*k); c.stroke();
+  c.restore();
+  T(c, txt, bx+w/2, by+h/2+1, {size:13, bold:true, col:"#9c4e06", align:"center"});
+}
 
 /* ---------------- ①-1 水圧と深さの関係 ---------------- */
 var S11 = {
@@ -1171,6 +1201,7 @@ var S12 = {
     SYM(c,"h",null,xd+5,(yS+Y(ztop))/2,{size:15,col:"#2f6f9f",halo:true});
     c.save(); c.strokeStyle="rgba(47,111,159,.55)"; c.setLineDash([3,3]); c.beginPath(); c.moveTo(xd-4,Y(ztop)); c.lineTo(X(-cw-0.02),Y(ztop)); c.stroke(); c.restore();
     if(this.run.state==="idle") dragHint(c,"物体をドラッグ", X(-0.64), Y(this.zc)+20, {size:11.5,align:"right"});
+    handNote(c, "下に手で動かす", W);
     notebook(c,W,H);
     var pt=RHO_W*G*ztop, pb=RHO_W*G*(this.zc+hh);
     this.msg.innerHTML = '上の面：深さ <span class="num">'+ztop.toFixed(2)+'</span> m、水圧 '+tex("\\rho hg")+' ＝ <span class="num">'+sci(pt)+'</span> Pa<br>'+
@@ -1239,6 +1270,7 @@ var S13 = {
     [0.2,0.5,0.8].forEach(function(fz){ var d=self.h+self.BH*fz, y=yT+(yB-yT)*fz, L=LEN(pAt(d));
       if(L>1){ arrow(c,xc-bw/2-gp-L,y,xc-bw/2-gp,y,COL.press,2,8); arrow(c,xc+bw/2+gp+L,y,xc+bw/2+gp,y,COL.press,2,8); } });
     if(this.run.state==="idle") dragHint(c,"物体をドラッグ", xc-bw/2-gp-LEN(pAt(this.h+this.BH*0.5))-12, (yT+yB)/2+20, {size:11.5,align:"right"});   /* 第10回：1-3 と同じ書き方・置き方 */
+    handNote(c, "下に手で動かす", tx1);
     var xd=tx0+30; if(this.h>0.8){ dimArrow(c,xd,top+1,xd,yT-1,"#2f6f9f"); T(c,"h = "+this.h.toFixed(1)+" m", xd+6, (top+yT)/2, {size:12,col:"#2f6f9f",halo:true,bold:true}); }
     c.save(); c.strokeStyle="rgba(47,111,159,.55)"; c.setLineDash([3,3]); c.beginPath(); c.moveTo(xd-4,yT); c.lineTo(xc-bw/2-4,yT); c.stroke(); c.restore();
     /* 右：式と、上の面・下の面の棒グラフ */
@@ -1618,6 +1650,7 @@ function S12_draw3d(sim){
   /* 手前の辺（水そう） */
   wf.forEach(function(fc){ if(v3dot(fc.n,pj.view)>0) poly(fc.pts,null,"rgba(47,111,159,.35)",1); });
   c.restore();
+  handNote(c, "下に手で動かす", W);
   if(sim.run.state==="idle") T(c,"物体をドラッグ：深さ ／ ほかをドラッグ：見る向き", W-10, H-12, {size:11,col:COL.sub,align:"right",halo:true});
   sim.vb.querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", Math.abs(sim.cam.az-parseFloat(b.dataset.az))<0.5 && Math.abs(sim.cam.el-parseFloat(b.dataset.el))<0.5); });
   var ztop=sim.zc-sim.half(), pt=RHO_W*G*ztop, pb=RHO_W*G*(sim.zc+sim.half());
@@ -1740,6 +1773,7 @@ var S21 = {
     var hpa=pAir(this.z)/100;
     T(c, Math.round(hpa)+" hPa", xo-half-L-12, yc, {size:13,bold:true,col:COL.press,halo:true,align:"right"});
     if(!withHand) dragHint(c,"ドラッグ", xo+half+L+10, yc-bh/2-4, {size:11});
+    handNote(c, "上に手で動かす", W);   /* 2026-12-31：浮力の章（②）のこの図は、手で上へ運ぶので逆向き */
     notebook(c,W,H);
     var top=(ball? yc-r : yc-bh/2), bot=(ball? yc+r : yc+bh/2);
     this.msg.innerHTML='高さ <span class="num">'+(this.z/1000).toFixed(1)+'</span> km の大気圧：<span class="num">'+sci(pAir(this.z),3)+'</span> Pa（<span class="num">'+Math.round(hpa)+'</span> hPa）　地上の <span class="num">'+Math.round(pAir(this.z)/P0*100)+'</span> %<br>'+
@@ -2405,7 +2439,24 @@ DEFS.s33={num:3, mode:2, title:"流体から受ける力（大学の内容）", 
       '<p>この方程式は一般には手で解けないので、コンピュータで計算する（数値流体力学）。</p>'+
       '<div class="stp"><p class="sh"><b>勉強したい人は、詳しくはこちら</b></p><ul class="links">'+
       '<li><a href="https://ja.wikipedia.org/wiki/%E3%83%8A%E3%83%93%E3%82%A8%E2%80%93%E3%82%B9%E3%83%88%E3%83%BC%E3%82%AF%E3%82%B9%E6%96%B9%E7%A8%8B%E5%BC%8F" target="_blank" rel="noopener">ナビエ–ストークス方程式（ウィキペディア）↗</a></li>'+
-      '<li><a href="https://www.kurims.kyoto-u.ac.jp/~kenkyubu/kokai-koza/R4-ishimoto.pdf" target="_blank" rel="noopener">京都大学 数理解析研究所 公開講座の資料（流体力学の入門・PDF）↗</a></li></ul></div></div>'; }};
+      '<li><a href="https://www.kurims.kyoto-u.ac.jp/~kenkyubu/kokai-koza/R4-ishimoto.pdf" target="_blank" rel="noopener">京都大学 数理解析研究所 公開講座の資料（流体力学の入門・PDF）↗</a></li></ul></div></div>'; },
+    /* 2026-12-31：左右をつなげた 1 枚のカード（千葉さんの指示） */
+    bottom:function(){ var A=function(u,t){ return '<a href="'+u+'" target="_blank" rel="noopener">'+t+' ↗</a>'; };
+      return '<div class="qcard nsuse"><p class="qt">ナビエ–ストークス方程式（流体力学）の有用性</p>'+
+      '<p>この方程式をコンピュータで解いて流れを予測する方法（数値流体力学、CFD）は、身の回りのさまざまなところで使われている。</p>'+
+      '<ul class="nsuses">'+
+      '<li><b>航空機・自動車・ロケットの設計</b>：機体のまわりの空気の流れを計算して、揚力や空気抵抗を求める。風洞実験を補い、燃費の改善や安全性の向上に役立てられている。</li>'+
+      '<li><b>気象予報・気候の予測</b>：大気や海を細かい格子に区切り、それぞれの格子の風や気温の変化を、流体の方程式などで計算する。天気予報や気候変動の予測に使われている。</li>'+
+      '<li><b>産業・インフラ・ものづくり</b>：橋や塔が受ける風の力（耐風設計）、工場の配管や発電所の中の流れ、鋳造で型に流しこむ溶けた金属の流れ（湯流れ解析）などを調べる。</li>'+
+      '<li><b>医療・環境</b>：血管の中の血液の流れを計算して脳動脈瘤（血管のこぶ）を調べる研究や、工場・自動車から出た汚染物質が風で運ばれて広がるようすの予測に使われている。</li></ul>'+
+      '<div class="stp"><p class="sh"><b>参考文献</b></p><ol class="refs">'+
+      '<li>'+A("https://jaxa.repo.nii.ac.jp/record/3488/files/AA1630031013.pdf","松尾裕一 ほか「『数値風洞』のこれまでとこれから」第34回航空宇宙数値シミュレーション技術シンポジウム論文集（JAXA-SP-16-007）、宇宙航空研究開発機構、2016年")+'</li>'+
+      '<li>'+A("https://jaxa.repo.nii.ac.jp/record/3475/files/AA1630031000.pdf","第48回流体力学講演会／第34回航空宇宙数値シミュレーション技術シンポジウム論文集（企画セッション「H3 ロケット開発を支える数値シミュレーション」）、宇宙航空研究開発機構、2016年")+'</li>'+
+      '<li>'+A("https://www.jma.go.jp/jma/kishou/know/whitep/1-3-1.html","気象庁「数値予報とは」")+'</li>'+
+      '<li>'+A("https://ritsumei.repo.nii.ac.jp/record/11045/files/k_662_j.pdf","上島秀作「流れ解析を用いた橋梁の耐風設計法に関する基礎的研究」立命館大学 博士論文要旨")+'</li>'+
+      '<li>'+A("https://orist.jp/technicalsheet/11.PDF","大阪府立産業技術総合研究所 技術シート「鋳造シミュレーション JSCAST」（湯流れ解析・凝固解析の例）")+'</li>'+
+      '<li>'+A("https://doi.org/10.24517/00055872","見崎孝一「数値流体力学の基礎と脳動脈瘤への臨床応用」金沢大学十全医学会雑誌 128巻2号、26–30、2019年")+'</li>'+
+      '<li>'+A("https://www.env.go.jp/air/asbestos/commi_hefc/05/mat02.pdf","環境省「大気汚染シミュレーションについて」")+'</li></ol></div></div>'; }};
 var CIRC = "①②③④⑤⑥⑦⑧⑨";
 var GLOBAL = {hideEq:false};
 
@@ -2414,7 +2465,7 @@ function secHTML(sid, first){
   var d=DEFS[sid], num=CIRC[d.mode]+"-"+d.num;
   var head='<div class="sechead"><span class="secnum">'+num+'</span><h2>'+d.title+'</h2>'+(d.headBtn||'')+'</div><div class="secdesc">'+d.desc+'</div>';
   if(d.static){
-    return '<article class="sec" id="'+sid+'"><div class="sL">'+head+d.body()+'</div><div class="sR">'+d.right()+'</div></article>';
+    return '<article class="sec" id="'+sid+'"><div class="sL">'+head+d.body()+'</div><div class="sR">'+d.right()+'</div>'+(d.bottom? '<div class="sBot">'+d.bottom()+'</div>' : '')+'</article>';
   }
   if(!d.wide){
     return '<article class="sec" id="'+sid+'"><div class="sL">'+head+
@@ -2499,7 +2550,11 @@ function activateMode(id){
   document.querySelectorAll(".mode").forEach(function(s){ s.classList.toggle("on", s.id===id); });
   document.querySelectorAll("#tabs .tab").forEach(function(b){ b.classList.toggle("on", b.dataset.mode===id); });
   var m=MODES.filter(function(x){ return x.id===id; })[0];
-  if(m && !BUILT[id]){ BUILT[id]=true; m.secs.forEach(function(s){ DEFS[s].sim.init(document.getElementById(s)); }); }
+  if(m && !BUILT[id]){ BUILT[id]=true; m.secs.forEach(function(s){
+    /* 2026-12-31：「３次元表示」のボタンは、見出しの横ではなく、アニメの枠の中の右上に置く */
+    var sec=document.getElementById(s), b3=sec.querySelector(".sechead .v3btn"), cw=sec.querySelector(".cvwrap");
+    if(b3 && cw){ cw.style.position="relative"; cw.appendChild(b3); b3.classList.add("v3in"); }
+    DEFS[s].sim.init(sec); }); }
   else if(m) setTimeout(function(){ m.secs.forEach(function(s){ var sim=DEFS[s].sim; if(sim.drawAll) sim.drawAll(); else sim.draw(); }); }, 0);
 }
 function redrawAll(){ MODES.forEach(function(m){ if(BUILT[m.id]) m.secs.forEach(function(s){ var sim=DEFS[s].sim; if(sim.drawAll) sim.drawAll(); else sim.draw(); }); }); }

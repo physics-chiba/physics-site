@@ -102,7 +102,7 @@ var S09 = {
       this.lab2(c, k, X(xc), H-67); this.eqs(c, k, X(xc), H-30);
       T(c,"スポンジ", X(xc-L)+3, Y(HS)-8, {size:10.5, bold:true, col:"#7a5d12", halo:true});
     }
-    T(c,"真横から見た断面", W-8, 12, {size:10.5, col:COL.sub, align:"right"});
+    T(c,"真横から見た断面", 8, 12, {size:10.5, col:COL.sub});   /* 2026-12-31：右上は「３次元表示」のボタンになったので左上へ */
   },
   /* 図の下の 2 行の見出し */
   lab2:function(c, k, x, y){ var col=k? "#1663b5":"#c0392b";

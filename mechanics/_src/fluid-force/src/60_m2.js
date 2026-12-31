@@ -113,6 +113,7 @@ var S21 = {
     var hpa=pAir(this.z)/100;
     T(c, Math.round(hpa)+" hPa", xo-half-L-12, yc, {size:13,bold:true,col:COL.press,halo:true,align:"right"});
     if(!withHand) dragHint(c,"ドラッグ", xo+half+L+10, yc-bh/2-4, {size:11});
+    handNote(c, "上に手で動かす", W);   /* 2026-12-31：浮力の章（②）のこの図は、手で上へ運ぶので逆向き */
     notebook(c,W,H);
     var top=(ball? yc-r : yc-bh/2), bot=(ball? yc+r : yc+bh/2);
     this.msg.innerHTML='高さ <span class="num">'+(this.z/1000).toFixed(1)+'</span> km の大気圧：<span class="num">'+sci(pAir(this.z),3)+'</span> Pa（<span class="num">'+Math.round(hpa)+'</span> hPa）　地上の <span class="num">'+Math.round(pAir(this.z)/P0*100)+'</span> %<br>'+

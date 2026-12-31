@@ -31,7 +31,25 @@ function depthLines(c, x0, x1, Yd, list, unit){
     T(c, (unit==="m1"? d.toFixed(1) : d)+" m", x0+5, y-7, {size:9.5,col:"#2f6f9f"}); });
 }
 /* 手で引く（押す）：物体の右下の角にこぶし、腕は右下へ。矢印はこのあとに描いて上書きする */
-function pullHand(c, x, y){ hand(c, x+7, y+7, Math.PI/4); }
+function pullHand(c, x, y){ hand(c, x+7, y+7, Math.PI/4); c.__hn=[x+7, y+7]; }
+/* 2026-12-31：手の位置に吹き出し（「下に手で動かす」など）。吹き出しの角（しっぽ）は手を指す。
+   pullHand で覚えた手の位置に、図の最後（矢印より前）に描く。xmax … 吹き出しを置いてよい右はし */
+function handNote(c, txt, xmax){
+  var p=c.__hn; c.__hn=null; if(!p) return;
+  var fx=p[0], fy=p[1];
+  c.save(); c.font="700 13px "+FONT; var w=c.measureText(txt).width+20; c.restore();
+  var h=28, bx=fx+38, by=fy-4, tx=fx+13, ty=fy+5;   /* ふつうは手の右（腕の先より上）に置く */
+  if(bx+w>xmax-4){ bx=fx-14-w; by=fy+20; tx=fx-8; ty=fy+12; }   /* 右に入らないときは手の左下 */
+  c.save(); c.fillStyle="#fff8ef"; c.strokeStyle="#e07b18"; c.lineWidth=2;
+  rrect(c,bx,by,w,h,9); c.fill(); c.stroke();
+  /* しっぽ：吹き出しのふちから手へ向かう三角 */
+  var cx=(bx>fx)? bx : bx+w, cy=by+h/2, k=7;
+  var dx=tx-cx, dy=ty-cy, L=Math.hypot(dx,dy)||1, nx=-dy/L, ny=dx/L;
+  c.beginPath(); c.moveTo(cx+nx*k, cy+ny*k); c.lineTo(tx, ty); c.lineTo(cx-nx*k, cy-ny*k); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(cx+nx*k, cy+ny*k); c.lineTo(tx, ty); c.lineTo(cx-nx*k, cy-ny*k); c.stroke();
+  c.restore();
+  T(c, txt, bx+w/2, by+h/2+1, {size:13, bold:true, col:"#9c4e06", align:"center"});
+}
 
 /* ---------------- ①-1 水圧と深さの関係 ---------------- */
 var S11 = {
@@ -203,6 +221,7 @@ var S12 = {
     SYM(c,"h",null,xd+5,(yS+Y(ztop))/2,{size:15,col:"#2f6f9f",halo:true});
     c.save(); c.strokeStyle="rgba(47,111,159,.55)"; c.setLineDash([3,3]); c.beginPath(); c.moveTo(xd-4,Y(ztop)); c.lineTo(X(-cw-0.02),Y(ztop)); c.stroke(); c.restore();
     if(this.run.state==="idle") dragHint(c,"物体をドラッグ", X(-0.64), Y(this.zc)+20, {size:11.5,align:"right"});
+    handNote(c, "下に手で動かす", W);
     notebook(c,W,H);
     var pt=RHO_W*G*ztop, pb=RHO_W*G*(this.zc+hh);
     this.msg.innerHTML = '上の面：深さ <span class="num">'+ztop.toFixed(2)+'</span> m、水圧 '+tex("\\rho hg")+' ＝ <span class="num">'+sci(pt)+'</span> Pa<br>'+
@@ -271,6 +290,7 @@ var S13 = {
     [0.2,0.5,0.8].forEach(function(fz){ var d=self.h+self.BH*fz, y=yT+(yB-yT)*fz, L=LEN(pAt(d));
       if(L>1){ arrow(c,xc-bw/2-gp-L,y,xc-bw/2-gp,y,COL.press,2,8); arrow(c,xc+bw/2+gp+L,y,xc+bw/2+gp,y,COL.press,2,8); } });
     if(this.run.state==="idle") dragHint(c,"物体をドラッグ", xc-bw/2-gp-LEN(pAt(this.h+this.BH*0.5))-12, (yT+yB)/2+20, {size:11.5,align:"right"});   /* 第10回：1-3 と同じ書き方・置き方 */
+    handNote(c, "下に手で動かす", tx1);
     var xd=tx0+30; if(this.h>0.8){ dimArrow(c,xd,top+1,xd,yT-1,"#2f6f9f"); T(c,"h = "+this.h.toFixed(1)+" m", xd+6, (top+yT)/2, {size:12,col:"#2f6f9f",halo:true,bold:true}); }
     c.save(); c.strokeStyle="rgba(47,111,159,.55)"; c.setLineDash([3,3]); c.beginPath(); c.moveTo(xd-4,yT); c.lineTo(xc-bw/2-4,yT); c.stroke(); c.restore();
     /* 右：式と、上の面・下の面の棒グラフ */
