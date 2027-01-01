@@ -40,7 +40,7 @@ function smpStart(k) {
   }, 20);
 }
 function smpUI() {
-  var s = srcSel === 'smp', p = s && !!SMP.k; $('smp').hidden = !s; $('smpOn').hidden = !p; $('beatF').hidden = SMP.k !== 'beat';
+  var s = srcSel === 'smp', p = s && !!SMP.k; $('smp').hidden = !s; $('smpOn').hidden = !p;
   document.querySelectorAll('#smp [data-k]').forEach(function (b) { var o = p && b.dataset.k === SMP.k; b.classList.toggle('on', o); b.setAttribute('aria-pressed', String(o)); });
   $('vR').value = SMP.vol; $('vR').style.setProperty('--p', SMP.vol + '%');
 }

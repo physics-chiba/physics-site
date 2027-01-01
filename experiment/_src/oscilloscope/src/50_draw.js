@@ -71,15 +71,20 @@ function peaksOf(V, S) {
 /* となりの 2 点を使って、山の頂点の位置をくわしく求める（放物線） */
 function topK(s, k) { var a = s[k - 1], b = s[k], c = s[k + 1], d = a - 2 * b + c; return k + (d < 0 ? Math.max(-0.5, Math.min(0.5, (a - c) / 2 / d)) : 0); }
 /* 上が普通の縦軸、下が対数の縦軸。2 つの枠を合わせた高さは、左の波形の枠と同じ */
+var LOGN = '強さ（相対値）〔dB〕（最大を 0 とする）', LOGR = '※縦軸は対数になっている';
 function drawSpec(c, x, y, w, h, th, S, V) {
-  var B = box1(x, y, w, h), g = 44, k = (B.h - g) / 2, L = Object.assign({}, S, { log: true }), P = Object.assign({}, S, { log: false }), r = V.rsv, top = { x: B.x, y: B.y, w: B.w, h: k }, low = { x: B.x, y: B.y + k + g, w: B.w, h: k };
-  V.rsv = 0; spec1(c, x, low, th, L, V, true); V.rsv = r; spec1(c, x, top, th, P, V, false); V.BL = low; return top;
+  c.font = '600 12px ' + FONT; var nw = c.measureText(LOGN).width + 10, two = nw + c.measureText(LOGR).width > w - 4;      /* 赤い字が横に入らないときは 2 行にする */
+  var B = box1(x, y, w, h), g = two ? 82 : 68, k = (B.h - g) / 2, L = Object.assign({}, S, { log: true }), P = Object.assign({}, S, { log: false }), r = V.rsv, top = { x: B.x, y: B.y, w: B.w, h: k }, low = { x: B.x, y: B.y + k + g, w: B.w, h: k };
+  V.rsv = 0; spec1(c, x, low, th, L, V, two ? 2 : 1); V.rsv = r; spec1(c, x, top, th, P, V, 0); V.BL = low;
+  var ly = Math.round(B.y + k + 40) + 0.5; c.strokeStyle = '#d5cfc3'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, ly); c.lineTo(x + w, ly); c.stroke();      /* 上下のグラフの境の線 */
+  txt(c, LOGR, two ? x : x + nw, low.y - 13, 'left', { c: '#c62828', w: 700 }); if (two) txt(c, LOGN, x, low.y - 28, 'left', { c: th.text, w: 600 });
+  return top;
 }
 function spec1(c, x, B, th, S, V, last) {
   var fm = S.fmax, st = fm === 1000 ? 200 : fm === 3000 ? 500 : 2000, xt = [], i, yt = S.log ? [[80 / 95, '0'], [60 / 95, '−20'], [40 / 95, '−40'], [20 / 95, '−60'], [0, '−80']] : [[1 / 1.2, '1'], [0.75 / 1.2, '0.75'], [0.5 / 1.2, '0.5'], [0.25 / 1.2, '0.25'], [0, '0']];
   if (B.h < 84) yt = yt.map(function (t, i) { return [t[0], i % 2 ? '' : t[1]]; });
   for (i = 0; i <= fm; i += st) xt.push([i / fm, String(i)]);
-  frame(c, B, th, xt, yt, last ? '振動数 f〔Hz〕' : '', S.log ? '対数：強さ〔dB〕（最大を 0 とする）' : '強さ（相対値）', { ynx: x });
+  frame(c, B, th, xt, yt, '振動数 f〔Hz〕', S.log ? (last === 2 ? '' : LOGN) : '強さ（相対値）', { ynx: x });
   clipBox(c, B);
   S.recs.forEach(function (r) { if (!r.show || !r.sp) return; c.strokeStyle = th.rec[r.col]; c.lineWidth = 1.5; specLine(c, B, r.sp, S, specRef(r.sp, fm)); });
   if (V.has && V.sp) {
