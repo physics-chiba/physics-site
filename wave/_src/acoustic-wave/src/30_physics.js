@@ -74,6 +74,7 @@ var M1 = { s3: { L: 2.4, A: [0.03, 0.06, 0.09, 0.12, 0.15], A0: 0.12, v: [0.4, 0
 /* ---------- ①-3 弦と気柱の固有振動（開口端補正は考えない）。u：0〜1 の位置（弦の長さ・管の長さを 1 とする） ---------- */
 var EIG = {
   string: function (m, u) { return Math.sin(m * Math.PI * u); },              /* 両端が節 */
+  open: function (m, u) { return Math.cos(m * Math.PI * u); },                 /* 開管：両端が腹 */
   closed: function (m, u) { return Math.sin(m * Math.PI / 2 * u); }            /* 閉管：u = 0 の閉じた端が節、u = 1 の開いた端が腹。m は奇数 */
 };
 

@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="端末のマイクで音の波形・音響スペクトル・スペクトログラムを見る、高校物理の実験用オシロスコープ。母音（あいうえお）の判定もできる。音はどこにも送らない。">
+<meta name="theme-color" content="#0e1115">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1115'/%3E%3Cpath d='M8 32 Q16 8 24 32 T40 32 T56 32' fill='none' stroke='%2362b0ff' stroke-width='4'/%3E%3Cpath d='M44 10v44' stroke='%23e07b18' stroke-width='3' stroke-dasharray='5 4'/%3E%3C/svg%3E">
+<title>オシロスコープ</title>
+<style>
+:root{
+  --paper:#f5f3ee; --paper-2:#ede9e1; --surface:#fff; --ink:#14171c; --ink-2:#3a414c; --ink-3:#5f6773; --ink-4:#9aa1ab;
+  --rule:#e6e1d7; --rule-2:#d5cfc3; --brand:#e07b18; --brand-700:#9c4e06; --brand-50:#fdf4e8;
+  --night:#0e1115; --night-rule:rgba(255,255,255,.09); --r:14px; --r-l:20px; --navh:56px; --ease:cubic-bezier(.2,.75,.2,1);
+  --f-jph:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",YuGothic,"Noto Sans JP","Noto Sans CJK JP",Meiryo,system-ui,sans-serif;
+  --f-serif:"Times New Roman",serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+[hidden]{display:none !important}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic Medium","Yu Gothic",YuGothic,"Noto Sans JP","Noto Sans CJK JP",Meiryo,system-ui,sans-serif;font-size:15px;line-height:1.7}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #3f8fe0;outline-offset:2px}
+
+/* タブの帯（波の基礎と同じ形） */
+.tabs{position:sticky;top:0;z-index:40;background:rgba(245,243,238,.97);border-bottom:1px solid var(--rule)}
+.tabs-in{max-width:1440px;margin:0 auto;padding:0 16px;display:flex;gap:2px;align-items:stretch;min-height:var(--navh)}
+.tab{position:relative;flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;font-family:var(--f-jph);font-size:.88rem;font-weight:700;line-height:1.3;padding:0 13px;border:0;background:none;color:var(--ink-3);cursor:pointer;white-space:nowrap;transition:color .18s}
+.tab .tn{font-size:1.02rem;color:var(--ink-4)}
+.tab .ts{display:none}
+.tab::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--brand);transform:scaleX(0);transition:transform .28s var(--ease)}
+.tab:hover,.tab.on{color:var(--ink)} .tab:hover .tn,.tab.on .tn{color:var(--brand)} .tab.on::after{transform:scaleX(1)}
+.tab:focus-visible{outline-offset:-4px}
+
+.wrap{max-width:1440px;margin:0 auto;padding:8px 16px 28px}
+
+/* ボタン */
+button.b{font-family:var(--f-jph);font-size:.84rem;font-weight:700;line-height:1.3;padding:.5em 1em;min-height:36px;border:1px solid var(--rule-2);border-radius:999px;background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap;transition:transform .09s ease,background .16s,border-color .16s}
+button.b:hover:not(:disabled){background:var(--paper);border-color:var(--ink-4)}
+button.b:not(:disabled):active{transform:translateY(1.5px) scale(.95)}
+button.b.on,button.b.on:hover:not(:disabled){background:var(--ink);border-color:var(--ink);color:#fff}
+button.b:disabled{background:var(--paper-2);color:#8b919b;border-color:var(--rule);cursor:not-allowed}
+button.b.recb{background:#c0392b;border-color:#c0392b;color:#fff;font-size:1rem;font-weight:800;min-height:44px;padding:.5em 1.3em}
+button.b.recb::before{content:"";display:inline-block;width:.72em;height:.72em;border-radius:50%;background:#fff;margin-right:.5em;vertical-align:-.02em}
+button.b.recb.rec::before{border-radius:2px}
+button.b.recb:hover:not(:disabled){background:#a93226;border-color:#a93226}
+button.b.recb:disabled{background:#ecd9d3;border-color:#e3c9c1;color:#8f6a62}
+button.b.mic{background:var(--brand);border-color:var(--brand);color:#fff;position:relative}
+button.b.mic:hover:not(:disabled){background:#ec8526;border-color:#ec8526}
+@keyframes pushGlow{0%,100%{opacity:.25}50%{opacity:1}}
+button.b.pushme{position:relative}
+button.b.pushme::after{content:"";position:absolute;inset:-5px;border-radius:999px;box-shadow:0 0 0 4px rgba(224,123,24,.6);pointer-events:none;animation:pushGlow 1.2s ease-in-out infinite}
+button.b.chkb::before{content:"";display:inline-block;width:1.95em;height:1.08em;border-radius:999px;margin-right:.45em;vertical-align:-.2em;background:radial-gradient(circle,#fff 0 .37em,rgba(255,255,255,0) .41em) no-repeat 0 50%/1.08em 1.08em,#a9b0b8;transition:background-position .2s ease,background-color .2s ease}
+button.b.chkb.on,button.b.chkb.on:hover:not(:disabled){background:var(--surface);color:var(--ink);border-color:var(--rule-2)}
+button.b.chkb.on::before{background:radial-gradient(circle,#fff 0 .37em,rgba(255,255,255,0) .41em) no-repeat 100% 50%/1.08em 1.08em,var(--brand)}
+@media(prefers-reduced-motion:reduce){button.b.pushme::after{animation:none;opacity:.8}*{transition:none !important}}
+
+/* 共通の操作 */
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.meter{display:flex;align-items:center;gap:8px;font-size:.78rem;color:var(--ink-2);white-space:nowrap}
+.meter i{position:relative;display:block;width:120px;height:10px;border-radius:5px;background:#ddd6c9;overflow:hidden}
+.meter i b{position:absolute;inset:0;background:#2f9a54;transform:scaleX(0);transform-origin:0 50%}
+.meter.over i b{background:#c0392b}
+.note{margin:6px 2px 6px;font-size:.82rem;line-height:1.5;min-height:1.5em;color:var(--ink-2)}
+.note.warn{color:#b03225;font-weight:700}
+.errbox{margin:8px 0;padding:10px 14px;border-radius:var(--r);background:#fff;border-left:5px solid #c0392b;font-size:.9rem}
+.errbox b{display:block;color:#b03225}
+
+/* カード */
+.card{background:var(--surface);border-radius:var(--r-l);padding:10px 14px 10px;box-shadow:0 1px 2px rgba(20,23,28,.04),0 12px 32px -12px rgba(20,23,28,.14);min-width:0}
+.card h2{margin:0;font-family:var(--f-jph);font-size:.98rem;font-weight:800;line-height:26px;height:26px;white-space:nowrap}
+canvas{display:block;width:100%}
+.host{position:relative}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.two canvas{height:clamp(230px,calc(100vh - 384px),520px)}
+.set{display:flex;align-items:center;gap:6px;height:42px;white-space:nowrap;font-size:.8rem;color:var(--ink-2)}
+.set .lb{flex:0 0 auto;margin-right:2px}
+.set button.b{padding:.4em .8em;min-height:34px;font-size:.8rem}
+.read{height:32px;display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:.8rem;color:var(--ink-2)}
+.read b,.reads b{font-size:1.06rem;color:#0f4c8f;font-variant-numeric:tabular-nums}
+.res{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;font-size:.8rem;color:var(--ink-2);padding:6px 0}
+#res1{margin-top:10px;background:var(--surface);border-radius:var(--r);padding:6px 14px}
+.res>b{color:var(--ink)}
+.res .grp button.b{padding:.35em .7em;min-height:34px;font-size:.78rem;font-variant-numeric:tabular-nums}
+.res .grp{flex-wrap:wrap}
+.minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;margin-top:8px}
+.vw .minis canvas{height:270px;background:var(--paper);border-radius:var(--r)}
+.minis:empty{display:none}
+.recs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:.8rem}
+.recs span.rc{display:inline-flex;align-items:center;gap:2px;background:#fff;border:1px solid var(--rule-2);border-radius:999px;padding:0 2px 0 10px}
+.recs .sw{width:18px;height:5px;border-radius:3px;margin-right:4px}
+.recs button{border:0;background:none;cursor:pointer;min-height:36px;padding:0 9px;border-radius:999px;font-weight:700}
+.recs button:hover{background:var(--paper)}
+@media(max-width:939px){ .two{grid-template-columns:minmax(0,1fr)} .two canvas{height:clamp(220px,38vh,380px)} }
+@media(max-width:480px){ .set{height:auto;min-height:42px;flex-wrap:wrap;padding:3px 0} .read{height:auto;min-height:32px;flex-wrap:wrap;gap:0 8px} .grp{flex-wrap:wrap} }
+@media(max-width:374px){ .tab .tn{display:none} .tab{font-size:.74rem;padding:0 6px} .navsite{padding-right:6px} .rng input{width:80px} .reads>span{white-space:normal} #gBox b{font-size:.9rem} }
+
+/* ②③ */
+.sg canvas{height:clamp(300px,calc(100vh - 330px),640px)}
+.vw canvas{height:clamp(280px,calc(100vh - 292px),600px)}
+.set.wrapset{height:auto;flex-wrap:wrap;gap:6px 18px;padding:4px 0;white-space:normal}
+.grp{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.reads{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;min-height:38px;font-size:.8rem;color:var(--ink-2)}
+.reads>span{white-space:nowrap}
+.reads button.fine{width:32px;height:32px;border-radius:50%;border:1px solid var(--rule-2);background:#fff;cursor:pointer;font-weight:700;line-height:1;margin-left:4px;touch-action:manipulation}
+.rng{display:inline-flex;align-items:center;gap:6px}
+.rng button{width:32px;height:32px;border-radius:50%;border:1px solid var(--rule-2);background:#fff;cursor:pointer;font-weight:700;line-height:1}
+.rng input{-webkit-appearance:none;appearance:none;width:120px;height:32px;background:none;cursor:pointer;margin:0}
+.rng input::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--ink) var(--p,50%),#d8d1c4 var(--p,50%))}
+.rng input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6.5px;border-radius:50%;background:var(--ink);border:3px solid #fff;box-shadow:0 1px 4px rgba(20,23,28,.4)}
+.rng input::-moz-range-track{height:5px;border-radius:3px;background:#d8d1c4}
+.rng input::-moz-range-progress{height:5px;border-radius:3px;background:var(--ink)}
+.rng input::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--ink);border:3px solid #fff}
+.vtxt{margin:6px 0 0;font-size:.86rem;line-height:1.7}
+.reg{margin-top:10px;padding:12px 14px;border-radius:var(--r);background:var(--paper)}
+.reg p{margin:0 0 8px;font-size:.86rem}
+.reg .five{display:flex;flex-wrap:wrap;gap:8px}
+.reg .five button.b{min-width:84px;min-height:46px;font-size:1.05rem}
+.reg .five button.b small{font-size:.72rem;font-weight:600;margin-left:.4em}
+.reg .five button.b.done{border-color:#2f9a54;color:#1c6b3a}
+.reg .five button.b.now{background:#c0392b;border-color:#c0392b;color:#fff}
+
+details.how{margin-top:12px;background:var(--surface);border-radius:var(--r);padding:0 16px;font-size:.88rem}
+details.how summary{cursor:pointer;font-weight:700;padding:10px 0;font-family:var(--f-jph)}
+details.how ul{margin:0 0 12px;padding-left:1.3em} details.how li{margin:.25em 0}
+.foot{margin:14px 2px 0;font-size:.76rem;color:var(--ink-3)}
+
+.toast{position:fixed;left:50%;top:70px;z-index:80;max-width:min(92vw,560px);padding:.55em 1em;border-radius:12px;background:rgba(20,23,28,.92);color:#fff;font-size:.86rem;font-weight:700;line-height:1.45;text-align:center;pointer-events:none;opacity:0;transform:translate(-50%,-10px);transition:opacity .22s ease,transform .22s ease}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:640px){
+  :root{--navh:50px} .wrap{padding:8px 10px 24px} .tabs-in{padding:0 8px;gap:0} .tab{font-size:.78rem;padding:0 7px;gap:4px} .tab .tl{display:none} .tab .ts{display:inline} .tab::after{left:6px;right:6px}
+  .card{padding:10px 10px;border-radius:var(--r)} button.b{font-size:.8rem;padding:.45em .8em} .set button.b{padding:.4em .62em;font-size:.76rem} .bar{gap:6px} .note{min-height:3em}
+}
+@media print{.tabs,.bar,.note,details.how{display:none}}
+
+/* 左から出るページ一覧のパネルとホームのボタン（wave-basics の 10_style.css から写した。直すときは両方） */
+
+/* タブ列の左：ホーム（家）とページ一覧 */
+.navsite{display:flex;align-items:center;gap:6px;flex:0 0 auto;padding-right:12px;margin-right:6px;border-right:1px solid var(--rule-2);align-self:center}
+.navhome,.navpages{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;border-radius:999px;cursor:pointer;
+  color:var(--ink);background:var(--surface);border:1px solid var(--rule-2);text-decoration:none;font:inherit;font-family:var(--f-jph);font-size:.8rem;font-weight:700;
+  transition:background .16s,border-color .16s,color .16s,transform .12s var(--ease)}
+.navhome{width:36px;padding:0}
+.navpages{padding:0 13px 0 11px}
+.navhome svg,.navpages svg{width:17px;height:17px;flex:0 0 auto}
+.navpages svg{color:var(--brand)}
+.navhome:hover,.navpages:hover{background:var(--ink);border-color:var(--ink);color:#fff}
+.navpages:hover svg{color:var(--brand)}
+.navhome:active,.navpages:active{transform:scale(.96)}
+.navbrand{display:none !important}
+@media(max-width:640px){ .navpages span{display:none} .navpages{width:36px;padding:0} .navsite{padding-right:8px;margin-right:2px} }
+
+/* 左から出るパネル */
+.drawer-scrim{position:fixed;inset:0;z-index:90;background:rgba(14,17,21,.5);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);opacity:0;transition:opacity .25s var(--ease)}
+.drawer-scrim.on{opacity:1}
+.drawer{position:fixed;z-index:91;top:0;left:0;bottom:0;width:min(400px,88vw);overflow-y:auto;overscroll-behavior:contain;
+  background:var(--night);color:#f3efe6;padding:0 0 28px;box-shadow:20px 0 60px -20px rgba(0,0,0,.5);
+  transform:translateX(-102%);transition:transform .3s var(--ease)}
+.drawer.on{transform:none}
+.drawer[hidden],.drawer-scrim[hidden]{display:none}
+html.drawer-open{overflow:hidden}
+.dr-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px 14px 20px;background:rgba(14,17,21,.94);border-bottom:1px solid var(--night-rule)}
+.dr-brand{display:inline-flex;align-items:center;gap:10px;color:#f3efe6;text-decoration:none;font-family:var(--f-jph);font-weight:800;font-size:.95rem}
+.dr-brand .atom{width:26px;height:26px}
+.dr-x{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.07);color:#f3efe6;font-size:1.3rem;line-height:1;cursor:pointer}
+.dr-x:hover{background:rgba(255,255,255,.14)}
+.dr-home{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;margin:16px 16px 6px;padding:12px 14px;border-radius:var(--r);
+  background:var(--brand);color:#1a1206;text-decoration:none;transition:filter .16s,transform .16s var(--ease)}
+.dr-home:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.dr-hi{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:rgba(26,18,6,.12)}
+.dr-hi svg{width:20px;height:20px}
+.dr-home b{display:block;font-family:var(--f-jph);font-size:1rem}
+.dr-home small{display:block;font-size:.72rem;opacity:.8;line-height:1.5}
+.dr-go{font-family:var(--f-serif);font-size:1.2rem}
+.dr-g{margin:22px 20px 6px;font-size:.7rem;font-weight:700;letter-spacing:.18em;color:rgba(243,239,230,.45)}
+.dr-sec{margin:0 12px 6px}
+.dr-sec h3{display:flex;align-items:center;gap:9px;margin:8px 8px 4px;font-size:.86rem;font-weight:800;color:#f3efe6}
+.dr-sec h3 i{width:10px;height:10px;border-radius:3px;background:var(--c)}
+.dr-sec ul{list-style:none;margin:0;padding:0}
+.dr-sec a{display:block;padding:8px 12px 8px 27px;border-radius:10px;font-size:.84rem;line-height:1.55;color:rgba(243,239,230,.78);text-decoration:none;position:relative;transition:background .14s,color .14s}
+.dr-sec a:hover{background:rgba(255,255,255,.07);color:#fff}
+.dr-sec a.cur{background:rgba(255,255,255,.06);color:#fff;box-shadow:inset 3px 0 0 var(--brand)}
+.dr-sec a em{display:block;font-style:normal;font-size:.68rem;font-weight:700;letter-spacing:.06em;color:var(--brand);margin-top:2px}
+.dr-form{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:22px 16px 0;padding:12px 14px;border-radius:var(--r);
+  border:1px solid var(--night-rule);color:rgba(243,239,230,.8);text-decoration:none;font-size:.8rem;transition:background .16s}
+.dr-form:hover{background:rgba(255,255,255,.06);color:#fff}
+@media(prefers-reduced-motion:reduce){.drawer,.drawer-scrim{transition:none}}
+@media print{.navsite,.drawer,.drawer-scrim{display:none !important}}
+</style>
+</head>
+<body id="top">
+<nav class="tabs" id="tabs" aria-label="表示の切りかえ"><div class="tabs-in"><div class="navsite"><a class="navhome" href="https://physics-chiba.github.io/physics-site/" aria-label="ホーム（楽楽高校物理のトップページ）" title="ホーム（楽楽高校物理のトップページ）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.8 12 4l8.5 6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></a><button class="navpages" id="bPages" type="button" aria-label="ページ一覧" aria-haspopup="dialog" aria-expanded="false" aria-controls="siteDrawer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor" opacity=".55"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor" opacity=".55"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor"/></svg><span>ページ一覧</span></button></div>
+<button class="tab on" type="button" data-tab="1" aria-current="page"><span class="tn">①</span><span class="tl">波形とスペクトル</span><span class="ts">波形</span></button>
+<button class="tab" type="button" data-tab="2"><span class="tn">②</span><span class="tl">スペクトログラム</span><span class="ts">スペクトログラム</span></button>
+<button class="tab" type="button" data-tab="3"><span class="tn">③</span><span class="tl">母音の判定</span><span class="ts">母音</span></button></div></nav>
+<main class="wrap">
+<div class="bar">
+  <button class="b mic pushme" id="bMic" type="button">マイクを ON にする</button>
+  <button class="b" id="bFreeze" type="button" disabled>画面を静止</button>
+  <button class="b recb" id="bRec2" type="button" disabled hidden>録音する</button>
+  <button class="b recb" id="bRec5" type="button" disabled hidden>5 秒録音する</button>
+  <button class="b" id="bListen" type="button" disabled hidden>録音を聞く</button>
+  <button class="b" id="bReset" type="button" disabled>リセット</button>
+  <button class="b" id="bKeep" type="button" disabled>画面を記録 0/3</button>
+  <button class="b" id="bSave" type="button" disabled>画像を保存</button>
+  <div class="meter" id="meter"><span>入力の大きさ</span><i role="meter" aria-label="入力の大きさ" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b></b></i></div>
+</div>
+<div class="note" id="note" role="status"></div>
+<div class="errbox" id="err" role="alert" hidden></div>
+
+<section id="p1">
+  <div class="two">
+    <div class="card" id="cW"><h2>波形（y-t グラフ）</h2>
+      <div class="host"><canvas id="cvW" tabindex="0" role="img" aria-label="波形のグラフ。横軸は時刻、縦軸は y。左右の矢印キーで縦線を動かせる"></canvas></div>
+      <div class="set" data-set="span"><span class="lb">横軸</span><button class="b" data-v="0.005">5 ms</button><button class="b on" data-v="0.02">20 ms</button><button class="b" data-v="0.1">100 ms</button><button class="b" data-v="1">1 s</button></div>
+      <div class="set" data-set="auto"><span class="lb">縦軸</span><button class="b on" data-v="1">自動</button><button class="b" data-v="0">固定</button></div>
+      <div class="read">2 本の縦線の間 <b id="rDt"></b></div></div>
+    <div class="card" id="cS"><h2>音響スペクトル</h2>
+      <div class="host"><canvas id="cvS" role="img" aria-label="音響スペクトルのグラフ。横軸は振動数、縦軸は強さ"></canvas></div>
+      <div class="set"><span class="lb">横軸</span><span class="grp" data-set="fmax"><button class="b" data-v="1000">〜1000 Hz</button><button class="b on" data-v="3000">〜3000 Hz</button><button class="b" data-v="8000">〜8000 Hz</button></span></div>
+      <div class="set"><span class="lb">縦軸</span><button class="b chkb" id="bLog" role="switch" aria-checked="false">対数（dB）にする</button></div>
+      <div class="read">選んだ線 <b id="rF">−</b><span id="rFs"></span></div></div>
+  </div>
+  <div class="res" id="res1"></div>
+  <div class="recs" id="recs" hidden></div>
+  <details class="how"><summary>使い方</summary><ul>
+    <li>グラフの波形をタップ（クリック）すると静止し、もう一度タップすると再び動く。［画面を静止］［画面を再開］でも同じ。</li>
+    <li>波形の上のオレンジの縦線 2 本は、左右に動かせる。波の 1 周期の両はしに合わせると、間の時間 Δt が周期 T になる。縦線は、横軸の 1/50 ずつ動く。何周期分かを測って、周期の数で割ると、T をくわしく求められる。</li>
+    <li>右のグラフの大きな山の上に、その振動数が出る。左で測った T から求めた f ＝ 1/T と比べよう。山をクリックすると、その振動数がグラフの下に残る。</li>
+    <li>縦軸の［自動］は、音の大きさに合わせて目盛りが変わる。音の大きさ（振幅）を比べるときは［固定］にする。押したときの目盛りのまま変わらなくなる。</li>
+    <li>分解能の「時間」は、スペクトルを求めるのに使う音の長さ。短くすると音の変化にすぐ反応するが、振動数は粗くなる。長くすると、近い振動数を見分けられる。片方を選ぶと、もう片方も決まる。</li>
+    <li>［画面を記録］で、波形とスペクトルを 3 つまで残して重ねられる。グラフの下の名前を押すと表示・非表示、× で削除。</li>
+  </ul></details>
+</section>
+
+<section id="p2" hidden>
+  <div class="card sg"><h2>スペクトログラム</h2>
+    <div class="host"><canvas id="cvG" role="img" aria-label="スペクトログラム。横軸は時刻、縦軸は振動数、色は強さ"></canvas></div>
+    <div class="set wrapset"><span class="grp" data-set="gspan"><span class="lb">横軸</span><button class="b on" data-v="5">5 s</button><button class="b" data-v="10">10 s</button></span>
+      <span class="grp" data-set="gf"><span class="lb">縦軸</span><button class="b" data-v="1000">〜1000 Hz</button><button class="b on" data-v="4000">〜4000 Hz</button><button class="b" data-v="8000">〜8000 Hz</button></span>
+      </div>
+    <div class="res" id="res2"></div>
+    <div class="reads"><span id="gRead">オレンジの線 <b id="gT">−</b></span><span class="grp"><b id="gF"></b><button class="fine" id="gM" aria-label="振動数を 1 Hz 下げる" hidden>−</button><button class="fine" id="gP" aria-label="振動数を 1 Hz 上げる" hidden>＋</button></span><span id="gBox" hidden>囲んだ範囲 <b></b></span></div>
+    <div class="set wrapset"><button class="b chkb on" id="bHar" role="switch" aria-checked="true">倍音の目盛り</button>
+      <span class="grp rng"><span class="lb">色の濃さ</span><button type="button" id="kM" aria-label="色をうすくする">−</button><input type="range" id="kR" min="0" max="100" value="50" aria-label="色の濃さ"><button type="button" id="kP" aria-label="色を濃くする">＋</button></span></div>
+  </div>
+  <details class="how"><summary>使い方</summary><ul>
+    <li>上が波形、下がスペクトログラム。［録音する］を押すと、新しい音が右から入る。［録音を止める］を押すまで続き、最後の 5 秒分（横軸が 10 s なら 10 秒分）が残る。色は、弱い所が黒、強くなるにつれて青・水色・黄色になる。</li>
+    <li>図をクリックすると、その点の時刻 t（左はしが 0）と振動数 f が出て、右にその時刻のスペクトルが出る。録音中は、線の所を通る音のスペクトルになる。</li>
+    <li>いちばん下のしま模様に f を合わせると、2f、3f…の目盛りがほかのしまと重なるか確かめられる。f の横の − ＋ で 1 Hz ずつ動かせる。</li>
+    <li>ドラッグで四角く囲むと、時間の差 Δt と振動数の差 Δf が出る。クリックすると囲みは消える。</li>
+    <li>分解能は、時間か振動数のどちらかを選ぶと、もう片方も決まる。両方を同時に細かくすることはできない。</li>
+    <li>［録音を聞く］は、聞きやすい大きさにして鳴らす。</li>
+  </ul></details>
+</section>
+
+<section id="p3" hidden>
+  <div class="card vw"><h2>判定の結果</h2>
+    <div class="host"><canvas id="cvV" role="img" aria-label="判定の結果とスペクトログラム"></canvas></div>
+    <div class="set wrapset"><button class="b" id="bUser" type="button" disabled>自分の声を登録する</button><button class="b" id="bTo2" type="button" disabled>②で調べる</button><span id="vState"></span></div>
+    <p class="vtxt" id="vRes" role="status"></p>
+    <div class="minis" id="minis"></div>
+    <div class="reg" id="reg" hidden><p id="regMsg"></p><div class="five" id="five"></div>
+      <div class="bar" style="margin-top:10px"><button class="b" id="bUClr" type="button">登録を消す</button><button class="b" id="bUEnd" type="button">閉じる</button></div></div>
+    <p class="vtxt"><b>判定のしくみ</b>　母音がちがうと、同じ高さの声でも、強くなる振動数（スペクトログラムの明るい所）がちがう。アプリは、短い時間ごとにスペクトルのなだらかな形を求め、「あ・い・う・え・お」の見本の形と比べて、いちばん近いものを選ぶ。［②で調べる］で、明るい所のちがいを確かめよう。</p>
+    <p class="vtxt">子音は判定しない（例：「さくら」は「あうあ」）。まちがえることもある。どれにも近くないときは「？」と出す。1 文字ずつ、ゆっくりはっきり言うと当たりやすい。</p>
+  </div>
+</section>
+<p class="foot" id="info"></p>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+/* ===== 30_dsp.js … 計算だけ（画面にはさわらない） ===== */
+'use strict';
+/* 実数の FFT（2 のべき乗）。plan を作って使い回す */
+var FFTS = {};
+function fftPlan(N) {
+  if (FFTS[N]) return FFTS[N];
+  var p = { N: N, cos: new Float64Array(N / 2), sin: new Float64Array(N / 2), rev: new Uint32Array(N), re: new Float64Array(N), im: new Float64Array(N), win: new Float64Array(N) };
+  var bits = Math.round(Math.log2(N)), i, j, r;
+  for (i = 0; i < N / 2; i++) { p.cos[i] = Math.cos(2 * Math.PI * i / N); p.sin[i] = Math.sin(2 * Math.PI * i / N); }
+  for (i = 0; i < N; i++) { r = 0; for (j = 0; j < bits; j++) if (i & (1 << j)) r |= 1 << (bits - 1 - j); p.rev[i] = r >>> 0; }
+  for (i = 0; i < N; i++) p.win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);   /* Hann 窓 */
+  return (FFTS[N] = p);
+}
+function fftRun(p) {
+  var N = p.N, re = p.re, im = p.im, i, j, k, t;
+  for (i = 0; i < N; i++) { j = p.rev[i]; if (j > i) { t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (var half = 1; half < N; half *= 2) {
+    var step = N / (half * 2);
+    for (i = 0; i < N; i += half * 2) for (j = i, k = 0; j < i + half; j++, k += step) {
+      var c = p.cos[k], s = p.sin[k], b = j + half, tr = re[b] * c + im[b] * s, ti = im[b] * c - re[b] * s;
+      re[b] = re[j] - tr; im[b] = im[j] - ti; re[j] += tr; im[j] += ti;
+    }
+  }
+}
+/* 振幅のスペクトル：get(i) の i＝start から N 個。正弦波の振幅 A が、そのまま A と出る大きさにする。out に nb 個入れる。
+   pad＝2・4 のときは、後ろに 0 を足して 2 倍・4 倍の細かさで曲線をなぞる（使うデータの数は N のまま。山の高さが、刻みの間に落ちて低く出るのを防ぐ） */
+function ampSpectrum(get, start, N, out, nb, pad) {
+  var p = fftPlan(N * (pad || 1)), win = fftPlan(N).win, i;
+  for (i = 0; i < p.N; i++) { p.re[i] = i < N ? get(start + i) * win[i] : 0; p.im[i] = 0; }
+  fftRun(p);
+  for (i = 0; i < nb; i++) out[i] = Math.sqrt(p.re[i] * p.re[i] + p.im[i] * p.im[i]) * 4 / N;
+  return out;
+}
+function pow2near(x) { return Math.pow(2, Math.max(8, Math.round(Math.log2(x)))); }
+function dB(a) { return 20 * Math.log10(Math.max(a, 1e-9)); }
+
+/* 描き始めの位置：0 を下から上に横切る所をさがす。
+   候補がいくつもあるときは、前の画面の波形といちばん似た所（なければ、すぐ後の山がいちばん高い所）を選ぶ。小数の位置で返す */
+function findTrigger(get, total, fs, span, prev) {
+  var len = Math.ceil(span * fs), sr = Math.ceil(0.04 * fs), s0 = total - len - sr - 2, end = total - len - 1;
+  var cs = [], i, j, mx = 0, lim = Math.ceil(0.02 * fs);
+  for (i = s0; i < end; i++) {
+    if (!(get(i) < 0 && get(i + 1) >= 0)) continue;
+    var pk = 0; for (j = i + 1; j < i + lim && j < total; j++) { var v = get(j); if (v < 0) break; if (v > pk) pk = v; }
+    cs.push([i, pk]); if (pk > mx) mx = pk;
+  }
+  if (!cs.length || mx <= 0) return { pos: total - len - 1, ok: false };
+  cs = cs.filter(function (c) { return c[1] >= mx * 0.6; });
+  var best = null;
+  if (prev && prev.length) {
+    var bs = 0.8;
+    cs.forEach(function (c) {
+      var ab = 0, aa = 0, bb = 0; for (var q = 0; q < prev.length; q++) { var a = get(c[0] + 1 + q), b = prev[q]; ab += a * b; aa += a * a; bb += b * b; }
+      var r = aa > 0 && bb > 0 ? ab / Math.sqrt(aa * bb) : 0; if (r > bs + 1e-3) { bs = r; best = c; }
+    });
+  }
+  if (!best) cs.forEach(function (c) { if (!best || c[1] > best[1] * 1.02) best = c; });
+  var y0 = get(best[0]), y1 = get(best[0] + 1);
+  return { pos: best[0] + (y1 > y0 ? -y0 / (y1 - y0) : 0), ok: true };
+}
+/* クリックした所の近くの山：lo〜hi 番目の中で、いちばん高い山の番号（なければ null） */
+function peakNear(sp, lo, hi) {
+  var b = -1; lo = Math.max(1, lo); hi = Math.min(sp.length - 2, hi);
+  for (var i = lo; i <= hi; i++) if (sp[i] >= sp[i - 1] && sp[i] >= sp[i + 1] && (b < 0 || sp[i] > sp[b])) b = i;
+  return b < 0 ? null : b;
+}
+
+/* ===== 35_vowel.js … 母音の判定（計算だけ） =====
+   0.01 秒ごとに、約 0.03 秒分のスペクトルのなだらかな形（包絡）を数値 12 個にし、見本といちばん近い母音にする。
+   大きさ（0 番目の数値）は使わない。帯の幅を広くとるので、声の高さ（倍音の間隔）の影響を受けにくい。 */
+var VOWELS = ['あ', 'い', 'う', 'え', 'お'];
+var VQ = { NF: 22, NC: 12, F0: 120, F1: 5000, HOP: 0.01, WIN: 0.032, MINHZ: 210 };
+function mel(f) { return 2595 * Math.log10(1 + f / 700); }
+function imel(m) { return 700 * (Math.pow(10, m / 2595) - 1); }
+var VBANK = {};
+function vbank(fs) {
+  if (VBANK[fs]) return VBANK[fs];
+  var N = Math.pow(2, Math.ceil(Math.log2(VQ.WIN * fs))), f1 = Math.min(VQ.F1, fs * 0.45), a = mel(VQ.F0), b = mel(f1), fl = [], k, i;
+  for (k = 0; k < VQ.NF; k++) {
+    var fc = imel(a + (b - a) * (k + 1) / (VQ.NF + 1)), lo = Math.min(imel(a + (b - a) * k / (VQ.NF + 1)), fc - VQ.MINHZ), hi = Math.max(imel(a + (b - a) * (k + 2) / (VQ.NF + 1)), fc + VQ.MINHZ), w = [], sum = 0;
+    var i0 = Math.max(1, Math.ceil(lo * N / fs)), i1 = Math.floor(hi * N / fs);
+    for (i = i0; i <= i1; i++) { var f = i * fs / N, g = f < fc ? (f - lo) / (fc - lo) : (hi - f) / (hi - fc); g = Math.max(0, g); w.push(g); sum += g; }
+    fl.push({ i0: i0, w: w.map(function (x) { return x / sum; }) });
+  }
+  return (VBANK[fs] = { N: N, L: Math.round(VQ.WIN * fs), fl: fl, amp: new Float64Array(N / 2) });
+}
+/* get(i) の中心 c のまわりの特徴（12 個） */
+function vfeature(get, c, fs) {
+  var B = vbank(fs), p = fftPlan(B.N), i, k, n, s = Math.round(c - B.L / 2);
+  for (i = 0; i < B.N; i++) { p.re[i] = i < B.L ? get(s + i) * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / B.L)) : 0; p.im[i] = 0; }
+  fftRun(p);
+  var e = [], mx = 0;
+  B.fl.forEach(function (F) {
+    var sum = 0; for (var q = 0; q < F.w.length; q++) { var b = F.i0 + q, f = b * fs / B.N, pw = p.re[b] * p.re[b] + p.im[b] * p.im[b]; sum += F.w[q] * pw * (1 + f * f / 250000); }   /* 高い所を持ち上げる */
+    e.push(sum); if (sum > mx) mx = sum;
+  });
+  if (mx <= 0) return null;
+  /* 音叉や口笛のように成分が 1 つだけの音は、声ではない（いちばん強い成分のまわり以外が、全体の 0.6 % より少ない） */
+  var P = 0, pk = 0, pi = 0, near = 0, hz = fs / B.N; for (i = 2; i * hz < 5000; i++) { var q2 = (p.re[i] * p.re[i] + p.im[i] * p.im[i]) * (1 + i * hz * i * hz / 250000); P += q2; if (q2 > pk) { pk = q2; pi = i; } }
+  for (i = Math.max(2, pi - Math.ceil(90 / hz)); i <= pi + Math.ceil(90 / hz); i++) near += (p.re[i] * p.re[i] + p.im[i] * p.im[i]) * (1 + i * hz * i * hz / 250000);
+  e = e.map(function (x) { return Math.log(Math.max(x, mx * 1e-5)); });
+  var out = [];
+  for (n = 1; n <= VQ.NC; n++) { var v = 0; for (k = 0; k < VQ.NF; k++) v += e[k] * Math.cos(Math.PI * n * (k + 0.5) / VQ.NF); out.push(v * 2 / VQ.NF); }
+  out.pure = 1 - near / P < 0.006;
+  return out;
+}
+/* 声かどうか：くり返しの強さ（自己相関。70〜500 Hz）。1 に近いほど、はっきりくり返している */
+function voicing(get, c, fs) {
+  var dec = Math.max(1, Math.floor(fs / 8000)), f = fs / dec, L = Math.round(0.03 * f), kmin = Math.floor(f / 500), kmax = Math.ceil(f / 70), s = Math.round(c - (L + kmax) / 2 * dec), x = [], i, k;
+  for (i = 0; i < L + kmax; i++) { var v = 0; for (k = 0; k < dec; k++) v += get(s + i * dec + k); x.push(v / dec); }
+  /* 高い成分をへらす（ずらす間隔がとびとびなので、残すと高い声で一致が悪くなる） */
+  for (var ps = 0; ps < 2; ps++) for (i = x.length - 1; i >= 3; i--) x[i] = (x[i] + x[i - 1] + x[i - 2] + x[i - 3]) / 4;
+  var best = 0;
+  for (k = kmin; k <= kmax; k++) { var ab = 0, aa = 0, bb = 0; for (i = 0; i < L; i++) { ab += x[i] * x[i + k]; aa += x[i] * x[i]; bb += x[i + k] * x[i + k]; } var r = ab / Math.sqrt(aa * bb + 1e-20); if (r > best) best = r; }
+  return best;
+}
+function rmsAt(get, c, L) { var s = Math.round(c - L / 2), a = 0; for (var i = 0; i < L; i++) { var v = get(s + i); a += v * v; } return Math.sqrt(a / L); }
+/* 一般的な声の見本：共鳴の振動数（男声・女声の代表的な値）から、計算で作る。声道の長さのちがいを 5 段階とる */
+var FORM = {   /* [男声, 女声] の F1・F2・F3〔Hz〕 */
+  'あ': [[730, 1180, 2550], [900, 1450, 2950]], 'い': [[290, 2250, 3050], [340, 2800, 3500]], 'う': [[330, 1250, 2300], [390, 1500, 2800]],
+  'え': [[480, 1880, 2550], [580, 2300, 3000]], 'お': [[470, 800, 2550], [560, 950, 2950]]
+};
+var GEN = null;
+function generalTemplates() {
+  if (GEN) return GEN; GEN = [];
+  var fs = 16000, bw = [80, 100, 140, 220];
+  [[-0.25, 105], [0.1, 130], [0.5, 180], [0.9, 230], [1.2, 280]].forEach(function (g) {
+    VOWELS.forEach(function (v, vi) {
+      var A = FORM[v][0], B = FORM[v][1], F = [0, 1, 2].map(function (i) { return A[i] + (B[i] - A[i]) * g[0]; }); F.push(3600 + 500 * g[0]);
+      var hs = []; for (var h = 1; h * g[1] < 6500; h++) { var f = h * g[1], a = 1 / h;   /* 声帯の音の傾き（口から出るときの分をふくむ） */
+        F.forEach(function (fc, i) { var x = fc * fc - f * f, y = bw[i] * f; a *= fc * fc / Math.sqrt(x * x + y * y); }); hs.push([2 * Math.PI * f / fs, a, h * h * 0.7]); }
+      var x = new Float64Array(1200); for (var i = 0; i < 1200; i++) { var s = 0; for (var q = 0; q < hs.length; q++) s += hs[q][1] * Math.cos(hs[q][0] * i + hs[q][2]); x[i] = s; }
+      var c = vfeature(function (k) { return x[k] || 0; }, 600, fs); c[0] += VQ.OFF1; c[1] += VQ.OFF2; GEN.push({ v: vi, c: c });
+    });
+  });
+  return GEN;
+}
+/* 1 番目・2 番目の数値はマイクの性質で変わりやすいので、一般的な値とくらべるときは軽く見る（w） */
+function vdist(a, b, w) { var s = 0; for (var i = 0; i < a.length; i++) { var d = (a[i] - b[i]) * (w ? w[i] : 1); s += d * d; } return Math.sqrt(s); }
+/* 録音全体を見て { segs:[{t0,t1,ch}], voiced } を返す。user＝登録した声（5 つそろったときだけ使う） */
+function judgeVowels(get, n, fs, user) {
+  var tm = user || generalTemplates(), rej = user ? VQ.REJU : VQ.REJG, M = Math.floor(n / fs / VQ.HOP), L = Math.round(0.025 * fs), i, j, rm = [], mx = 0;
+  for (i = 0; i < M; i++) { rm.push(rmsAt(get, (i + 0.5) * VQ.HOP * fs, L)); if (rm[i] > mx) mx = rm[i]; }
+  var srt = rm.slice().sort(function (a, b) { return a - b; }), noise = srt[Math.floor(M * 0.1)] || 0, th = Math.max(0.0012, mx * 0.07, Math.min(noise * 2.5, mx * 0.3)), lab = [], dbg = [];
+  for (i = 0; i < M; i++) {
+    var c = (i + 0.5) * VQ.HOP * fs;
+    if (rm[i] < th || voicing(get, c, fs) < 0.55) { lab.push(-1); continue; }          /* −1：声がない */
+    var ft = vfeature(get, c, fs), d = [9e9, 9e9, 9e9, 9e9, 9e9]; if (!ft) { lab.push(-1); continue; }
+    tm.forEach(function (T) { var q = vdist(ft, T.c, user ? null : VQ.WG); if (q < d[T.v]) d[T.v] = q; });
+    var b = 0; for (j = 1; j < 5; j++) if (d[j] < d[b]) b = j;
+    dbg.push(d[b]); lab.push(d[b] > rej || ft.pure ? 5 : b);                                        /* 5：どれにも近くない */
+  }
+  /* 前後 0.03 秒の多数決で、1 コマだけのまちがいを消す */
+  var sm = lab.map(function (v, i) { if (v < 0) return -1; var ct = [0, 0, 0, 0, 0, 0]; for (var k = -3; k <= 3; k++) { var u = lab[i + k]; if (u >= 0) ct[u]++; } var b = v; for (var q = 0; q < 6; q++) if (ct[q] > ct[b]) b = q; return b; });
+  var runs = [], cur = null;
+  sm.forEach(function (v, i) { if (cur && cur.v === v) cur.b = i + 1; else { cur = { v: v, a: i, b: i + 1 }; runs.push(cur); } });
+  runs = runs.filter(function (r) { return r.v >= 0 && (r.b - r.a) * VQ.HOP >= (r.v === 5 ? 0.149 : 0.0499); });
+  var out = [];
+  runs.forEach(function (r) { var p = out[out.length - 1]; if (p && p.v === r.v && (r.a - p.b) * VQ.HOP < 0.08) p.b = r.b; else out.push({ v: r.v, a: r.a, b: r.b }); });
+  out = out.filter(function (r) { return (r.b - r.a) * VQ.HOP >= 0.0999; });             /* 0.1 秒より短い区間は出さない */
+  var res = []; out.forEach(function (r) { var p = res[res.length - 1]; if (p && p.v === r.v && (r.a - p.b) * VQ.HOP < 0.08) p.b = r.b; else res.push(r); });
+  return { segs: res.map(function (r) { return { t0: r.a * VQ.HOP, t1: r.b * VQ.HOP, ch: r.v === 5 ? '？' : VOWELS[r.v] }; }), voiced: lab.filter(function (v) { return v >= 0; }).length * VQ.HOP, dist: dbg };
+}
+/* 登録：録音から、声のある所のまん中 6 割の特徴の平均。声が 0.3 秒より短ければ null */
+function vowelTemplate(get, n, fs) {
+  var M = Math.floor(n / fs / VQ.HOP), L = Math.round(0.025 * fs), rm = [], mx = 0, i, id = [];
+  for (i = 0; i < M; i++) { rm.push(rmsAt(get, (i + 0.5) * VQ.HOP * fs, L)); mx = Math.max(mx, rm[i]); }
+  if (mx < 0.0015) return null;
+  for (i = 0; i < M; i++) if (rm[i] > mx * 0.2 && voicing(get, (i + 0.5) * VQ.HOP * fs, fs) > 0.6) id.push(i);
+  if (id.length * VQ.HOP < 0.3) return null;
+  id = id.slice(Math.floor(id.length * 0.2), Math.ceil(id.length * 0.8));
+  var s = null; id.forEach(function (i) { var f = vfeature(get, (i + 0.5) * VQ.HOP * fs, fs); s = s ? s.map(function (x, k) { return x + f[k]; }) : f; });
+  return s.map(function (x) { return +(x / id.length).toFixed(4); });
+}
+VQ.OFF1 = -2.5; VQ.OFF2 = 1.2;                    /* 計算の見本と声とのちがいの補正（合成音声の平均から決めた） */
+VQ.WG = [0.6, 0.8, 1, 1, 0.8, 0.8, 0.6, 0.6, 0.5, 0.5, 0.4, 0.4];
+VQ.REJG = 3.2; VQ.REJU = 3.0;
+
+/* ===== 40_audio.js … マイクの入力。音は端末の中のメモリにだけ置く（12 秒分を順に上書き） ===== */
+var A = { ctx: null, stream: null, node: null, src: null, fs: 48000, ring: null, size: 0, total: 0, state: 'off', frozen: false, hold: false, last: 0, level: 0, clipT: -1e9, rec: null, agc: null, x1: 0, y1: 0, sess: 0, onchunk: null, onstate: null, epoch: 0, zero: 0 };
+function aget(i) { return i < 0 || i >= A.total || i < A.total - A.size ? 0 : A.ring[i % A.size]; }
+function aclear() { if (A.ring) A.ring.fill(0); A.total = 0; A.epoch++; }   /* epoch：入れ直すたびに変わる番号。古い計算を使い回さないため */
+function aalloc(fs) { A.fs = fs; A.size = Math.ceil(12 * fs); A.ring = new Float32Array(A.size); A.total = 0; A.epoch++; }
+var WORKLET = 'class P extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0}process(i){var c=i[0]&&i[0][0];if(c)for(var k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n===1024){this.port.postMessage(this.b,[this.b.buffer]);this.b=new Float32Array(1024);this.n=0}}return true}}registerProcessor("osc-tap",P)';
+function amuted() { var t = A.stream && A.stream.getAudioTracks()[0]; return !t || t.muted || t.readyState !== 'live'; }
+function apush(x) {
+  A.last = performance.now(); if (A.state === 'lost' && !amuted()) setState('on');
+  var pk = 0, clip = 0, r = 1 - 2 * Math.PI * 4 / A.fs, i, v, y, keep = !A.frozen && !A.hold;
+  for (i = 0; i < x.length; i++) {
+    v = x[i]; var a = Math.abs(v); if (a > pk) pk = a; if (a >= 0.985) clip++;
+    y = v - A.x1 + r * A.y1; A.x1 = v; A.y1 = y;                      /* 直流のずれだけを取る（4 Hz より下） */
+    if (keep) { A.ring[A.total % A.size] = y; A.total++; }
+    if (A.rec && !A.hold && A.rec.n < A.rec.buf.length) A.rec.buf[A.rec.n++] = y;
+  }
+  A.zero = pk === 0 ? A.zero + x.length / A.fs : 0;                       /* まったく 0 の音が続いた秒数 */
+  if (A.hold) A.level = 0; else { A.level = Math.max(pk, A.level * 0.85); if (clip >= 3) A.clipT = A.last; }
+  if (A.rec && A.rec.n >= A.rec.buf.length) { var R = A.rec; A.rec = null; R.done(R.buf); }
+  if (A.onchunk) A.onchunk();
+}
+function setState(s) { A.state = s; if (A.onstate) A.onstate(); }
+function aclose() {
+  A.sess++;
+  if (A.stream) A.stream.getTracks().forEach(function (t) { t.onended = t.onmute = null; t.stop(); });
+  if (A.node) { if (A.node.port) A.node.port.onmessage = null; A.node.onaudioprocess = null; try { A.node.disconnect(); A.src.disconnect(); } catch (e) { } }
+  A.stream = A.node = A.src = null; A.level = 0; A.rec = null;
+}
+/* マイクを開く。失敗したら { name } のある例外を投げる。ボタンを押した処理の中で呼ぶこと */
+async function aopen(keep) {   /* keep：静止中のデータを残す */
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw { name: 'Unsupported' };
+  var AC = window.AudioContext || window.webkitAudioContext; if (!AC) throw { name: 'Unsupported' };
+  aclose(); var me = A.sess;
+  if (!A.ctx || A.ctx.state === 'closed') A.ctx = new AC({ latencyHint: 'interactive' });
+  var rs = A.ctx.resume();                                            /* iPad：押した処理の中で始めておく */
+  var st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 1 } }, video: false });
+  if (me !== A.sess) { st.getTracks().forEach(function (t) { t.stop(); }); return false; }
+  A.stream = st; await rs; if (A.ctx.state !== 'running') await A.ctx.resume();
+  if (!A.ring || A.fs !== A.ctx.sampleRate) aalloc(A.ctx.sampleRate); else if (!keep) aclear();
+  A.x1 = A.y1 = 0;
+  var tr = st.getAudioTracks()[0], s = tr.getSettings ? tr.getSettings() : {}; A.agc = [s.autoGainControl, s.noiseSuppression, s.echoCancellation];
+  tr.onended = function () { if (me === A.sess) setState('lost'); };
+  tr.onmute = function () { if (me === A.sess && A.state === 'on') setState('lost'); };
+  A.zero = 0; A.src = A.ctx.createMediaStreamSource(st);
+  var mute = A.ctx.createGain(); mute.gain.value = 0; mute.connect(A.ctx.destination);   /* スピーカーには出さない */
+  var node = null;
+  if (A.ctx.audioWorklet && window.AudioWorkletNode) {
+    try {
+      if (!A.ctx.__tap) { var u = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' })); await A.ctx.audioWorklet.addModule(u); URL.revokeObjectURL(u); A.ctx.__tap = 1; }
+      node = new AudioWorkletNode(A.ctx, 'osc-tap', { channelCount: 1, channelCountMode: 'explicit' });
+      node.port.onmessage = function (e) { if (me === A.sess) apush(e.data); };
+    } catch (e) { node = null; }
+  }
+  if (me !== A.sess) return false;
+  if (!node) { node = A.ctx.createScriptProcessor(2048, 1, 1); node.onaudioprocess = function (e) { if (me === A.sess) apush(new Float32Array(e.inputBuffer.getChannelData(0))); }; }
+  A.node = node; A.src.connect(node); node.connect(mute);
+  A.last = performance.now(); return true;
+}
+/* 録音：sec 秒分たまったら done(buf) */
+function arecord(sec, done) { A.rec = { buf: new Float32Array(Math.round(sec * A.fs)), n: 0, done: done }; return A.rec; }
+/* 再生：鳴っている間は入力を取り込まない。tick(秒)、end() */
+var PL = null;
+function aplay(buf, tick, end) {
+  astop();
+  var mx = 0; for (var i = 0; i < buf.length; i++) mx = Math.max(mx, Math.abs(buf[i]));
+  var b = A.ctx.createBuffer(1, buf.length, A.fs); b.getChannelData(0).set(buf);
+  var s = A.ctx.createBufferSource(), g = A.ctx.createGain(); s.buffer = b; g.gain.value = mx > 0 ? Math.min(30, 0.7 / mx) : 0; s.connect(g); g.connect(A.ctx.destination);
+  if (A.ctx.state !== 'running') A.ctx.resume();
+  var P = PL = { s: s, t0: A.ctx.currentTime + 0.05, end: end, tick: tick, dur: buf.length / A.fs }; A.hold = true; s.start(P.t0);
+  s.onended = function () { if (PL === P) astop(); };
+}
+function astop() {
+  if (!PL) return; var P = PL; PL = null; P.s.onended = null; try { P.s.stop(); } catch (e) { }
+  /* 鳴り終わりの響きを拾わないよう、少し待ってから入力を取り込む */
+  setTimeout(function () { if (!PL) { A.hold = false; if (!A.frozen) aclear(); } }, 250);
+  if (P.end) P.end();
+}
+
+/* ===== 50_draw.js … 描画。screen＝画面（黒い地）、print＝保存する画像（白い地） ===== */
+var FONT = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP","Noto Sans CJK JP",Meiryo,sans-serif';
+var TH = {
+  screen: { bg: '#0e1115', edge: '#0e1115', grid: 'rgba(200,215,235,.16)', zero: 'rgba(200,215,235,.38)', wave: '#62b0ff', cur: '#ff9d3c', sel: '#ff9d3c', text: '#14171c', rec: ['#5fe08a', '#ff86b4', '#ffe066'], play: '#ffffff', box: '#ffffff', boxf: 'rgba(255,255,255,.14)', tag: '#ffe3c2', halo: 'rgba(14,17,21,.95)', peak: '#ffffff' },
+  print: { bg: '#ffffff', edge: '#3a414c', grid: '#d5d9de', zero: '#8d949d', wave: '#0f5fb0', cur: '#b85500', sel: '#b85500', text: '#14171c', rec: ['#157a3a', '#b8206a', '#7a6200'], play: '#14171c', box: '#14171c', boxf: 'rgba(20,23,28,.08)', tag: '#8a3d00', halo: 'rgba(255,255,255,.9)', peak: '#14171c' }
+};
+function ramp(st) { var o = new Uint8ClampedArray(256 * 3); for (var i = 0; i < 256; i++) { var u = i / 255, k = 1; while (k < st.length - 1 && u > st[k][0]) k++; var a = st[k - 1], b = st[k], q = (u - a[0]) / (b[0] - a[0]); for (var j = 0; j < 3; j++) o[i * 3 + j] = a[1 + j] + (b[1 + j] - a[1 + j]) * q; } return o; }
+var CMAP = { screen: ramp([[0, 6, 8, 12], [0.3, 16, 52, 130], [0.55, 40, 130, 230], [0.78, 110, 220, 240], [1, 255, 238, 90]]), print: ramp([[0, 255, 255, 255], [0.3, 190, 220, 245], [0.6, 70, 140, 210], [0.8, 20, 70, 150], [1, 8, 18, 60]]) };
+/* canvas を表示の大きさに合わせる */
+function fit(cv) {
+  var w = cv.clientWidth, h = cv.clientHeight, d = Math.min(2, window.devicePixelRatio || 1), W = Math.round(w * d), H = Math.round(h * d);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  var c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h); return { c: c, w: w, h: h };
+}
+function txt(c, s, x, y, al, o) { o = o || {}; c.font = (o.w || 500) + ' ' + (o.s || 12) + 'px ' + FONT; c.textAlign = al || 'left'; c.textBaseline = o.b || 'alphabetic'; if (o.halo) { c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = o.halo; c.strokeText(s, x, y); } c.fillStyle = o.c || '#14171c'; c.fillText(s, x, y); }
+function num(v) { var s = String(+v.toFixed(4)); return s.replace('-', '−'); }
+/* グラフの枠：外に軸の文字、中に目盛り線。xt・yt は [位置 0〜1, 文字] */
+function frame(c, B, th, xt, yt, xn, yn, o) {
+  o = o || {}; c.fillStyle = th.bg; c.fillRect(B.x, B.y, B.w, B.h);
+  c.lineWidth = 1; xt.forEach(function (t) { var x = Math.round(B.x + B.w * t[0]) + 0.5; if (t[0] > 0.001 && t[0] < 0.999) { c.strokeStyle = th.grid; c.beginPath(); c.moveTo(x, B.y); c.lineTo(x, B.y + B.h); c.stroke(); } if (t[1] !== '') txt(c, t[1], B.x + B.w * t[0], B.y + B.h + 15, t[0] > 0.999 && o.endR ? 'right' : 'center', { c: th.text }); });
+  yt.forEach(function (t) { var y = Math.round(B.y + B.h * (1 - t[0])) + 0.5; if (t[0] > 0.001 && t[0] < 0.999) { c.strokeStyle = t[1] === '0' ? th.zero : th.grid; c.beginPath(); c.moveTo(B.x, y); c.lineTo(B.x + B.w, y); c.stroke(); } if (t[1] !== '') txt(c, t[1], B.x - 6, B.y + B.h * (1 - t[0]), 'right', { b: 'middle', c: th.text }); });
+  if (th.edge !== th.bg) { c.strokeStyle = th.edge; c.strokeRect(B.x + 0.5, B.y + 0.5, B.w - 1, B.h - 1); }
+  if (xn) txt(c, xn, B.x + B.w, B.y + B.h + 32, 'right', { c: th.text, w: 600 });
+  if (yn) txt(c, yn, o.ynx === undefined ? 0 : o.ynx, B.y - 13, 'left', { c: th.text, w: 600 });
+}
+/* ① の左右のグラフは、同じ余白にする（枠の位置・大きさがそろう） */
+function box1(x, y, w, h) { return { x: x + 46, y: y + 28, w: w - 62, h: h - 66 }; }
+function lineOf(c, B, get, fs, pos, span, ymax, n0) {
+  var spp = span * fs / B.w, Y = function (v) { return B.y + B.h / 2 - v / ymax * B.h / 2; }, i, p; c.beginPath();
+  if (spp > 3) { for (p = 0; p < B.w; p++) { var a = Math.floor(pos + p * spp), b = Math.floor(pos + (p + 1) * spp), lo = 1e9, hi = -1e9; if (a >= n0) break; for (i = a; i <= b; i++) { var v = get(i); if (v < lo) lo = v; if (v > hi) hi = v; } if (p) c.lineTo(B.x + p, Y(hi)); else c.moveTo(B.x + p, Y(hi)); c.lineTo(B.x + p, Y(lo)); } }
+  else { var s = Math.floor(pos), e = Math.min(n0 - 1, Math.ceil(pos + span * fs) + 1); for (i = s; i <= e; i++) { var x = B.x + (i - pos) / fs / span * B.w; if (i > s) c.lineTo(x, Y(get(i))); else c.moveTo(x, Y(get(i))); } }
+  c.stroke();
+}
+function clipBox(c, B) { c.save(); c.beginPath(); c.rect(B.x, B.y, B.w, B.h); c.clip(); }
+function drawWave(c, x, y, w, h, th, S, V) {
+  var B = box1(x, y, w, h), sp = S.span, m = V.ymax, xt = [], i, tot = sp * 1000;
+  for (i = 0; i <= (sp === 0.005 || sp === 0.1 || sp === 1 ? 5 : 4); i++) { var q = i / (sp === 0.005 || sp === 0.1 || sp === 1 ? 5 : 4); xt.push([q, num(tot * q)]); }
+  frame(c, B, th, xt, [[1, num(m)], [0.75, num(m / 2)], [0.5, '0'], [0.25, num(-m / 2)], [0, num(-m)]], '時刻 t〔ms〕', 'y（相対値）', { ynx: x });
+  clipBox(c, B); c.lineJoin = 'round';
+  S.recs.forEach(function (r) { if (!r.show) return; c.strokeStyle = th.rec[r.col]; c.lineWidth = 1.6; lineOf(c, B, function (k) { return r.a[k] || 0; }, r.fs, r.off, sp, m, r.n); });
+  if (V.has) { c.strokeStyle = th.wave; c.lineWidth = 2; lineOf(c, B, aget, A.fs, V.pos, sp, m, A.total); }
+  c.setLineDash([5, 4]); c.lineWidth = 2; c.strokeStyle = th.cur; S.cur.forEach(function (t) { var X = B.x + t / sp * B.w; c.beginPath(); c.moveTo(X, B.y); c.lineTo(X, B.y + B.h); c.stroke(); }); c.setLineDash([]);
+  if (th === TH.screen) S.cur.forEach(function (t) { var X = B.x + t / sp * B.w; c.fillStyle = th.cur; c.beginPath(); c.moveTo(X - 9, B.y + B.h); c.lineTo(X + 9, B.y + B.h); c.lineTo(X + 9, B.y + B.h - 10); c.lineTo(X, B.y + B.h - 19); c.lineTo(X - 9, B.y + B.h - 10); c.fill(); });
+  c.restore(); return B;
+}
+/* 強さ：V.sp（振幅）を V.ref で割った値。対数は 20 log10。山の上に「〇 Hz」を書くので、枠の上に少し余白をとる */
+function specLine(c, B, V, S, ref) {
+  var df = V.sfs / V.N / V.pad, fm = S.fmax, Y = function (a) { var r = a / ref, q = S.log ? (80 + dB(r)) / 90 : r / 1.12; return B.y + B.h * (1 - Math.max(0, Math.min(1, q))); }, nb = Math.min(V.nb, Math.ceil(fm / df) + 1), per = df / fm * B.w, i;
+  c.beginPath(); c.moveTo(B.x, B.y + B.h);
+  if (per >= 0.7) for (i = 0; i < nb; i++) c.lineTo(B.x + i * per, Y(V.sp[i]));
+  else for (var p = 0; p <= B.w; p++) { var a = Math.floor(p / per), b = Math.min(nb - 1, Math.max(a, Math.ceil((p + 1) / per) - 1)), mx = 0; for (i = a; i <= b; i++) if (V.sp[i] > mx) mx = V.sp[i]; c.lineTo(B.x + p, Y(mx)); }
+  c.stroke(); return Y;
+}
+function specRef(V, fmax) { var df = V.sfs / V.N / V.pad, m = 5e-4, e = Math.min(V.nb, Math.floor(fmax / df) + 1); for (var j = Math.ceil(20 / df); j < e; j++) if (V.sp[j] > m) m = V.sp[j]; return m; }   /* 無音のとき、雑音を 1 まで引きのばさない */
+/* 目立つ山：強い順。値は、なぞった曲線の山の位置（1 つの音なら、分解能より正確に合う） */
+function peaksOf(V, S) {
+  var step = V.sfs / V.N, df = step / V.pad, th = Math.max(0.002, V.ref * (S.log ? 0.0316 : 0.05)), e = Math.min(V.nb - 1, Math.floor(S.fmax / df)), o = [], r = [];
+  for (var i = Math.max(1, Math.ceil(30 / df)); i < e; i++) if (V.sp[i] >= th && V.sp[i] > V.sp[i - 1] && V.sp[i] >= V.sp[i + 1]) o.push(i);
+  o.sort(function (a, b) { return V.sp[b] - V.sp[a]; });
+  return o.slice(0, 30).map(function (k) { return { k: k, f: topK(V.sp, k) * df, a: V.sp[k] }; });
+}
+/* となりの 2 点を使って、山の頂点の位置をくわしく求める（放物線） */
+function topK(s, k) { var a = s[k - 1], b = s[k], c = s[k + 1], d = a - 2 * b + c; return k + (d < 0 ? Math.max(-0.5, Math.min(0.5, (a - c) / 2 / d)) : 0); }
+function drawSpec(c, x, y, w, h, th, S, V) {
+  var B = box1(x, y, w, h), fm = S.fmax, st = fm === 1000 ? 200 : fm === 3000 ? 500 : 2000, xt = [], i;
+  for (i = 0; i <= fm; i += st) xt.push([i / fm, String(i)]);
+  frame(c, B, th, xt, S.log ? [[80 / 90, '0'], [60 / 90, '−20'], [40 / 90, '−40'], [20 / 90, '−60'], [0, '−80']] : [[1 / 1.12, '1'], [0.75 / 1.12, '0.75'], [0.5 / 1.12, '0.5'], [0.25 / 1.12, '0.25'], [0, '0']], '振動数 f〔Hz〕', S.log ? '強さ〔dB〕（最大を 0 とする）' : '強さ（相対値）', { ynx: x });
+  clipBox(c, B);
+  S.recs.forEach(function (r) { if (!r.show || !r.sp) return; c.strokeStyle = th.rec[r.col]; c.lineWidth = 1.5; specLine(c, B, r.sp, S, specRef(r.sp, fm)); });
+  if (V.has && V.sp) {
+    c.strokeStyle = th.wave; c.lineWidth = 1.7; c.lineJoin = 'round'; var Y = specLine(c, B, V, S, V.ref); c.lineTo(B.x + B.w, B.y + B.h); c.closePath(); c.globalAlpha = 0.25; c.fillStyle = th.wave; c.fill(); c.globalAlpha = 1;
+    var put = []; peaksOf(V, S).forEach(function (p) {      /* 強い順に 10 個まで。ほかの文字と重なるときは 1 段上に、それでも重なるときは書かない */
+      var x = Math.max(B.x + 28, Math.min(B.x + B.w - 30, B.x + p.f / fm * B.w)), y0 = Math.max(B.y + 13, Y(p.a) - 6);
+      for (var j = 0; j < 2 && put.length < 10; j++) { var y = y0 - 14 * j; if (y < B.y + 12 || put.some(function (q) { return Math.abs(q[0] - x) < 54 && Math.abs(q[1] - y) < 14; })) continue; put.push([x, y]); txt(c, Math.round(p.f) + ' Hz', x, y, 'center', { s: 12, w: 700, c: th.peak, halo: th.halo }); break; }
+    });
+    V.put = put.length;
+  }
+  if (S.sel !== null && S.sel <= fm) { var X = B.x + S.sel / fm * B.w; c.setLineDash([5, 4]); c.strokeStyle = th.sel; c.lineWidth = 1.6; c.beginPath(); c.moveTo(X, B.y); c.lineTo(X, B.y + B.h); c.stroke(); c.setLineDash([]); }
+  c.restore(); return B;
+}
+/* スペクトログラムの列の入れもの。列 c の中心は c×hop 番目のデータ。NC 列分を順に上書きする */
+var NCOL = 600, ROWS = 320;
+function Sgram(fs, N, span) { this.fs = fs; this.N = N; this.span = span; this.hop = span * fs / NCOL; this.nb = Math.min(N / 2, Math.ceil(8000 * N / fs) + 2); this.db = new Float32Array(NCOL * this.nb).fill(-180); this.idx = new Float64Array(NCOL).fill(-1e9); this.lo = new Float32Array(NCOL); this.hi = new Float32Array(NCOL); this.tmp = new Float64Array(this.nb); this.cv = document.createElement('canvas'); this.cv.width = NCOL; this.cv.height = ROWS; this.key = ''; }
+/* first〜last の列のうち、まだ計算していないものを計算する（1 回に max 列まで）。残りがあれば true */
+Sgram.prototype.fill = function (get, total, first, last, max, force) {
+  var done = 0, h = this.hop;
+  for (var c = last; c >= first; c--) {
+    var s = ((c % NCOL) + NCOL) % NCOL; if (this.idx[s] === c) continue;
+    var ct = Math.round(c * h); if (!force && ct + this.N / 2 > total) continue;
+    if (done++ >= max) return true;
+    ampSpectrum(get, ct - this.N / 2, this.N, this.tmp, this.nb);
+    for (var i = 0, o = s * this.nb; i < this.nb; i++) this.db[o + i] = dB(this.tmp[i]);
+    var lo = 0, hi = 0; for (i = Math.round(ct - h / 2); i < ct + h / 2; i++) { var v = get(i); if (v < lo) lo = v; if (v > hi) hi = v; }
+    this.lo[s] = lo; this.hi[s] = hi; this.idx[s] = c; if (this.key) this.paint(this.cv.getContext('2d'), s, s, this.fmax, this.depth, CMAP.screen);
+  }
+  return false;
+};
+Sgram.prototype.at = function (s, f0, f1) {          /* 列 s の、振動数 f0〜f1 の強さ〔dB〕 */
+  var df = this.fs / this.N, a = f0 / df, b = f1 / df, o = s * this.nb;
+  if (b - a >= 1.5) { var m = -200; for (var i = Math.ceil(a); i < b; i++) if (i < this.nb && this.db[o + i] > m) m = this.db[o + i]; return m; }
+  var q = (a + b) / 2, k = Math.min(this.nb - 2, Math.floor(q)), r = q - k; return this.db[o + k] * (1 - r) + this.db[o + k + 1] * r;
+};
+Sgram.prototype.paint = function (g, s, x, fm, depth, map) {
+  var im = this.im || (this.im = g.createImageData(1, ROWS)), d = im.data, top = -5 - 0.7 * depth, rg = 55;
+  for (var r = 0; r < ROWS; r++) { var v = this.at(s, fm * (ROWS - 1 - r) / ROWS, fm * (ROWS - r) / ROWS), k = Math.max(0, Math.min(255, Math.round((v - top + rg) / rg * 255))) * 3, q = r * 4; d[q] = map[k]; d[q + 1] = map[k + 1]; d[q + 2] = map[k + 2]; d[q + 3] = 255; }
+  g.putImageData(im, x, 0);
+};
+Sgram.prototype.image = function (fm, depth) { var k = fm + '/' + depth; if (this.key !== k) { this.key = k; this.fmax = fm; this.depth = depth; var g = this.cv.getContext('2d'); for (var s = 0; s < NCOL; s++) this.paint(g, s, s, fm, depth, CMAP.screen); } return this.cv; };
+Sgram.prototype.draw = function (c, B, last, fm, depth, th) {
+  var cv, g, s; c.imageSmoothingEnabled = true;
+  if (th === TH.print) {
+    cv = document.createElement('canvas'); cv.width = NCOL; cv.height = ROWS; g = cv.getContext('2d');
+    for (var k = 0; k < NCOL; k++) { s = (((last - NCOL + 1 + k) % NCOL) + NCOL) % NCOL; this.paint(g, s, k, fm, depth, CMAP.print); }
+    c.drawImage(cv, B.x, B.y, B.w, B.h); return;
+  }
+  cv = this.image(fm, depth); var st = (((last + 1) % NCOL) + NCOL) % NCOL, w1 = NCOL - st, u = B.w / NCOL;
+  c.drawImage(cv, st, 0, w1, ROWS, B.x, B.y, w1 * u, B.h); if (st) c.drawImage(cv, 0, 0, st, ROWS, B.x + w1 * u, B.y, st * u, B.h);
+};
+function fticks(fm) { var st = fm === 1000 ? 200 : fm === 4000 ? 1000 : 2000, o = []; for (var f = 0; f <= fm; f += st) o.push([f / fm, String(f)]); return o; }
+function box2(x, y, w, h) {
+  var small = w < 620, rw = small ? Math.max(56, w * 0.17) : Math.min(230, w * 0.2), gap = small ? 14 : 58, L = 46, wh = Math.max(40, Math.min(76, h * 0.15)), gw = w - L - gap - rw - 8;
+  return { small: small, W: { x: x + L, y: y + 26, w: gw, h: wh }, G: { x: x + L, y: y + 26 + wh + 30, w: gw, h: h - wh - 96 }, R: { x: x + L + gw + gap, y: y + 26 + wh + 30, w: rw, h: h - wh - 96 } };
+}
+/* ② の図。S＝設定、G＝列の入れもの、last＝右はしの列 */
+function drawGram(c, x, y, w, h, th, S, G, last, playT) {
+  var L = box2(x, y, w, h), W = L.W, B = L.G, R = L.R, i, s, tt = [], k; for (i = 0; i <= 5; i++) tt.push([i / 5, num(S.span * i / 5)]);
+  frame(c, W, th, tt.map(function (t) { return [t[0], '']; }), [[0.5, '0']], '', '波形（y-t グラフ）', { ynx: x });
+  clipBox(c, W); var mx = 0.02; for (i = 0; i < NCOL; i++) mx = Math.max(mx, G.hi[i], -G.lo[i]);
+  c.fillStyle = th.wave; for (k = 0; k < NCOL; k++) { s = (((last - NCOL + 1 + k) % NCOL) + NCOL) % NCOL; if (G.idx[s] !== last - NCOL + 1 + k) continue; var y1 = W.y + W.h / 2 - G.hi[s] / mx * W.h * 0.46, y2 = W.y + W.h / 2 - G.lo[s] / mx * W.h * 0.46; c.fillRect(W.x + k * W.w / NCOL, y1, Math.max(1, W.w / NCOL), Math.max(1, y2 - y1)); }
+  c.restore();
+  frame(c, B, th, tt, fticks(S.fmax), '時刻 t〔s〕', '振動数 f〔Hz〕', { ynx: x }); G.draw(c, B, last, S.fmax, S.depth, th);
+  c.strokeStyle = th.grid; c.lineWidth = 1; for (i = 1; i < 5; i++) { c.beginPath(); c.moveTo(B.x + B.w * i / 5, B.y); c.lineTo(B.x + B.w * i / 5, B.y + B.h); c.stroke(); } fticks(S.fmax).forEach(function (t) { if (t[0] > 0 && t[0] < 1) { var yy = B.y + B.h * (1 - t[0]); c.beginPath(); c.moveTo(B.x, yy); c.lineTo(B.x + B.w, yy); c.stroke(); } });
+  if (th.edge !== th.bg) { c.strokeStyle = th.edge; c.strokeRect(B.x + 0.5, B.y + 0.5, B.w - 1, B.h - 1); }
+  /* 右：線の時刻のスペクトル（縦の軸は左の図と同じ） */
+  var t = playT !== null && playT !== undefined ? playT : S.t;
+  frame(c, R, th, [[0, '0'], [1, '1']], L.small ? fticks(S.fmax).map(function (q) { return [q[0], '']; }) : fticks(S.fmax), L.small ? '強さ' : '強さ（相対値）', L.small ? 'スペクトル' : '線の時刻のスペクトル', { ynx: L.small ? R.x - 6 : R.x - 40 });
+  clipBox(c, R);
+  if (t !== null) { k = Math.max(0, Math.min(NCOL - 1, Math.round(t / S.span * NCOL - 0.5))); s = (((last - NCOL + 1 + k) % NCOL) + NCOL) % NCOL;
+    if (G.idx[s] === last - NCOL + 1 + k) { var df = G.fs / G.N, n = Math.min(G.nb, Math.ceil(S.fmax / df) + 1), o = s * G.nb, m = 5e-4; for (i = Math.ceil(30 / df); i < n; i++) m = Math.max(m, Math.pow(10, G.db[o + i] / 20)); c.beginPath(); for (i = 0; i < n; i++) { var X = R.x + Math.pow(10, G.db[o + i] / 20) / m * R.w * 0.97, Yy = R.y + R.h * (1 - i * df / S.fmax); if (i) c.lineTo(X, Yy); else c.moveTo(X, Yy); } c.strokeStyle = th.wave; c.lineWidth = 1.6; c.stroke(); } }
+  c.restore();
+  /* 線と倍音の目盛り */
+  if (S.t !== null) {
+    var lx = B.x + S.t / S.span * B.w; c.strokeStyle = th.cur; c.lineWidth = 1.8; c.beginPath(); c.moveTo(lx, W.y); c.lineTo(lx, W.y + W.h); c.moveTo(lx, B.y); c.lineTo(lx, B.y + B.h); c.stroke();
+    var nmax = S.har ? Math.floor(S.fmax / S.f) : 1, px = S.f / S.fmax * B.h, ev = Math.max(1, Math.ceil(14 / px)), side = lx > B.x + B.w - 46 ? -1 : 1;
+    if (px >= 2 || nmax === 1) for (i = 1; i <= nmax; i++) { var fy = B.y + B.h * (1 - i * S.f / S.fmax), hw = i === 1 ? 13 : 9; c.strokeStyle = th.cur; c.lineWidth = i === 1 ? 2.6 : 1.8; c.beginPath(); c.moveTo(lx - hw, fy); c.lineTo(lx + hw, fy); c.moveTo(R.x, fy); c.lineTo(R.x + 8, fy); c.stroke(); if (i === 1 || i % ev === 0) txt(c, i === 1 ? 'f' : i + 'f', lx + side * 17, Math.max(B.y + 7, Math.min(B.y + B.h - 7, fy)), side > 0 ? 'left' : 'right', { b: 'middle', s: 12, w: 700, c: th.tag, halo: th.halo }); }
+  }
+  if (S.box) { var a = S.box, bx = B.x + Math.min(a.t0, a.t1) / S.span * B.w, by = B.y + B.h * (1 - Math.max(a.f0, a.f1) / S.fmax), bw = Math.abs(a.t1 - a.t0) / S.span * B.w, bh = Math.abs(a.f1 - a.f0) / S.fmax * B.h; c.fillStyle = th.boxf; c.fillRect(bx, by, bw, bh); c.strokeStyle = th.box; c.lineWidth = 1.6; c.strokeRect(bx, by, bw, bh); }
+  if (playT !== null && playT !== undefined) { var qx = B.x + playT / S.span * B.w; c.strokeStyle = th.play; c.lineWidth = 2; c.beginPath(); c.moveTo(qx, W.y); c.lineTo(qx, W.y + W.h); c.moveTo(qx, B.y); c.lineTo(qx, B.y + B.h); c.stroke(); }
+  return L;
+}
+/* ③ の図。R＝{ G, segs }、msg＝まん中の大きな文字 */
+function drawVowel(c, x, y, w, h, th, V, playT) {
+  var top = Math.max(70, Math.min(120, h * 0.24)), B = { x: x + 46, y: y + top + 28, w: w - 62, h: h - top - 68 }, tt = [], i; for (i = 0; i <= 5; i++) tt.push([i / 5, String(i)]);
+  frame(c, B, th, tt, fticks(4000), '時刻 t〔s〕', '振動数 f〔Hz〕', { ynx: x });
+  if (V.G) { V.G.draw(c, B, NCOL - 1, 4000, 50, th); if (th.edge !== th.bg) { c.strokeStyle = th.edge; c.lineWidth = 1; c.strokeRect(B.x + 0.5, B.y + 0.5, B.w - 1, B.h - 1); } }
+  if (V.segs) {
+    /* 文字の大きさは、となりとの間隔で決める（重ならないように） */
+    var gap = 90; V.segs.forEach(function (s, k) { var p = V.segs[k - 1]; if (p) gap = Math.min(gap, (s.t0 + s.t1 - p.t0 - p.t1) / 2 / 5 * B.w); });
+    var fs = Math.max(13, Math.min(top * 0.72, gap * 0.95));
+    V.segs.forEach(function (s) { var xa = B.x + s.t0 / 5 * B.w, xb = B.x + s.t1 / 5 * B.w, cx = (xa + xb) / 2; txt(c, s.ch, cx, y + top * 0.52, 'center', { s: fs, w: 800, b: 'middle', c: s.ch === '？' ? '#69717d' : th.text });
+      c.strokeStyle = th.cur; c.lineWidth = 3; c.beginPath(); c.moveTo(xa + 1, B.y - 4); c.lineTo(xb - 1, B.y - 4); c.stroke(); c.lineWidth = 1.2; c.setLineDash([4, 4]); c.beginPath(); [xa, xb].forEach(function (q) { c.moveTo(q, B.y); c.lineTo(q, B.y + B.h); }); c.stroke(); c.setLineDash([]); });
+  }
+  if (V.recT !== null && V.recT !== undefined) { c.strokeStyle = th.cur; c.lineWidth = 2; var rx = B.x + V.recT / 5 * B.w; c.beginPath(); c.moveTo(rx, B.y); c.lineTo(rx, B.y + B.h); c.stroke(); }
+  if (playT !== null && playT !== undefined) { c.strokeStyle = th.play; c.lineWidth = 2; var px = B.x + playT / 5 * B.w; c.beginPath(); c.moveTo(px, B.y); c.lineTo(px, B.y + B.h); c.stroke(); }
+  if (V.big) txt(c, V.big, x + w / 2, y + top * 0.5, 'center', { s: Math.min(top * 0.8, w / (V.big.length * 1.1)), w: 800, b: 'middle', c: '#9c4e06' });
+}
+
+/* ③ の 1 文字分：上に波形（20 ms）、まん中に文字、下にスペクトル（0〜4000 Hz、最大を 1 とする） */
+function miniData(buf, fs, s) {
+  var g = function (i) { return buf[i] || 0; }, c = (s.t0 + s.t1) / 2 * fs, T = findTrigger(g, Math.round(c + 0.02 * fs), fs, 0.02, null), N = pow2near(0.08 * fs), pad = 4, V = { sfs: fs, N: N, pad: pad, nb: Math.ceil(4000 * N * pad / fs) + 2, pos: T.pos, ch: s.ch, get: g, n: buf.length, t: (s.t0 + s.t1) / 2 }, m = 0.005;
+  V.sp = ampSpectrum(g, Math.round(c) - N / 2, N, new Float64Array(V.nb), V.nb, pad); V.ref = specRef(V, 4000);
+  for (var i = 0; i < 0.02 * fs; i++) m = Math.max(m, Math.abs(g(Math.round(T.pos) + i))); V.m = m * 1.1; return V;
+}
+function drawMini(c, x, y, w, h, th, V) {
+  var gh = (h - 126) / 2, W = { x: x + 10, y: y + 24, w: w - 20, h: gh }, R = { x: x + 10, y: y + 24 + gh + 78, w: w - 20, h: gh };
+  txt(c, V.t.toFixed(1) + ' s のころの波形', x + 10, y + 16, 'left', { s: 11, w: 600, c: th.text });
+  frame(c, W, th, [[0.5, '']], [[0.5, '']], '', '', {}); clipBox(c, W); c.strokeStyle = th.zero; c.lineWidth = 1; c.beginPath(); c.moveTo(W.x, W.y + gh / 2); c.lineTo(W.x + W.w, W.y + gh / 2); c.stroke(); c.strokeStyle = th.wave; c.lineWidth = 1.6; c.lineJoin = 'round'; c.beginPath(); for (var i = 0, n = Math.ceil(0.02 * V.sfs); i <= n; i++) c.lineTo(W.x + (Math.floor(V.pos) + i - V.pos) / (0.02 * V.sfs) * W.w, W.y + gh / 2 * (1 - V.get(Math.floor(V.pos) + i) / V.m)); c.stroke(); c.restore();
+  txt(c, '0', W.x, W.y + gh + 13, 'left', { s: 11, c: th.text }); txt(c, '20 ms', W.x + W.w, W.y + gh + 13, 'right', { s: 11, c: th.text });
+  txt(c, V.ch, x + w / 2, W.y + gh + 38, 'center', { s: 38, w: 800, b: 'middle', c: th.text });
+  txt(c, 'スペクトル', x + 10, R.y - 6, 'left', { s: 11, w: 600, c: th.text });
+  frame(c, R, th, [[0.25, ''], [0.5, ''], [0.75, '']], [], '', '', {}); clipBox(c, R); c.strokeStyle = th.wave; c.lineWidth = 1.5; specLine(c, R, V, { fmax: 4000, log: false }, V.ref); c.restore();
+  txt(c, '0', R.x, R.y + gh + 13, 'left', { s: 11, c: th.text }); txt(c, '2000', R.x + R.w / 2, R.y + gh + 13, 'center', { s: 11, c: th.text }); txt(c, '4000 Hz', R.x + R.w, R.y + gh + 13, 'right', { s: 11, c: th.text });
+}
+
+/* ===== 70_ui.js … 状態と操作 ===== */
+var $ = function (id) { return document.getElementById(id); };
+var tab = 1, S1, S2, V1, V2, V3 = { G: null, segs: null, buf: null, big: '', recT: null, busy: false }, USER = {}, UKEY = 'oscilloscope.vowels.v1', regNow = -1, saveSeq = 0;
+var SCALES = [1, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01];
+function init1() { S1 = { span: 0.02, auto: true, fmax: 3000, N: 8192, log: false, cur: [0.0048, 0.01], recs: [], sel: null, act: 1 }; V1 = { has: false, pos: 0, ymax: 0.1, sp: null, ref: 1, N: 8192, nb: 0, sfs: 48000, prev: null, lowT: 0 }; }
+function init2() { S2 = { span: 5, fmax: 4000, N: 2048, depth: 50, t: null, f: 0, har: true, box: null }; V2 = { G: null, last: 0 }; }
+init1(); init2();
+
+/* ---------- 計算（画面 1 枚分） ---------- */
+function calc1() {
+  if (!A.ring || !A.total) { V1.has = false; return; }
+  if (!A.frozen || V1.key !== viewKey()) {
+    if (!A.frozen || V1.tk !== viewKey()) {
+      /* スペクトルは、左の波形のまん中を中心にした N 個から求める（左右が同じ時刻の音になる）。そのため、波形は少し前の音を描く */
+      var T = findTrigger(aget, A.total - Math.max(0, Math.ceil((V1N() - S1.span * A.fs) / 2)), A.fs, S1.span, V1.prev); V1.pos = T.pos; V1.tk = viewKey();
+      var pn = Math.round(Math.min(S1.span, 0.01) * A.fs), i, pv = new Float32Array(pn), mx = 0, n = Math.ceil(S1.span * A.fs), s = Math.floor(T.pos) + 1;
+      for (i = 0; i < pn; i++) pv[i] = aget(s + i); V1.prev = T.ok ? pv : null;
+      for (i = 0; i < n; i++) mx = Math.max(mx, Math.abs(aget(s + i)));
+      S1.recs.forEach(function (r) { if (r.show) for (i = Math.min(r.n, Math.ceil(S1.span * r.fs)) - 1; i >= 0; i--) mx = Math.max(mx, Math.abs(r.a[i])); });   /* 重ねた記録も枠に入れる */
+      if (S1.auto) {
+        var k = SCALES.length - 1; while (k > 0 && SCALES[k] < mx * 1.05) k--; var now = performance.now();   /* 小さい音は 0.01 より細かくは拡大しない */
+        if (SCALES[k] > V1.ymax || !V1.has) { V1.ymax = SCALES[k]; V1.lowT = now; } else if (SCALES[k] < V1.ymax) { if (now - V1.lowT > 900 || A.frozen) V1.ymax = SCALES[k]; } else V1.lowT = now;
+      }
+    }
+    var N = V1N(), tn = performance.now();
+    if (A.frozen || V1.N !== N || !V1.sp || N <= 8192 || tn - V1.spT > 120) {      /* 長いデータは計算が重いので、1 秒に約 8 回 */
+      V1.N = N; V1.pad = N <= 8192 ? 32768 / N : 2; V1.sfs = A.fs; V1.nb = Math.min(N * V1.pad / 2, Math.ceil(8000 * N * V1.pad / A.fs) + 2); V1.spT = tn;
+      if (!V1.sp || V1.sp.length !== V1.nb) V1.sp = new Float64Array(V1.nb);
+      ampSpectrum(aget, Math.min(A.total, Math.round(V1.pos + (S1.span * A.fs + N) / 2)) - N, N, V1.sp, V1.nb, V1.pad);
+    }
+    V1.key = viewKey(); V1.has = true;
+  }
+  V1.ref = specRef(V1, S1.fmax);
+}
+function V1N() { return S1.N; }
+function viewKey() { return [S1.span, S1.N, A.total, A.epoch].join('/'); }
+function calc2() {
+  if (!A.ring) return false;
+  var N = S2.N;
+  if (!V2.G || V2.G.fs !== A.fs || V2.G.N !== N || V2.G.span !== S2.span || V2.ver !== A.epoch) V2.G = new Sgram(A.fs, N, S2.span);
+  V2.ver = A.epoch; V2.last = Math.floor((A.total - N / 2) / V2.G.hop);
+  return V2.G.fill(aget, A.total, Math.max(0, V2.last - NCOL + 1), V2.last, 80, false);
+}
+/* ---------- 描く ---------- */
+var raf = 0, lastDraw = 0;
+function kick() { if (!raf) raf = requestAnimationFrame(loop); }
+function live() { return A.state === 'on' && !A.frozen && !A.hold && tab < 3 || !!PL || tab === 3 && !!A.rec && V3.busy; }
+function loop(ts) {
+  raf = 0; if (document.hidden) return;
+  if (live() && ts - lastDraw < 30) { kick(); return; }                  /* 1 秒に約 30 回まで */
+  lastDraw = ts; var more = render(); if (more || live()) kick();
+}
+function playT() { return PL ? Math.max(0, Math.min(PL.dur, A.ctx.currentTime - PL.t0)) + PL.tick : null; }
+function render() {
+  var F, more = false;
+  if (tab === 1) { calc1(); F = fit($('cvW')); V1.BW = drawWave(F.c, 0, 0, F.w, F.h, TH.screen, S1, V1); F = fit($('cvS')); V1.BS = drawSpec(F.c, 0, 0, F.w, F.h, TH.screen, S1, V1); }
+  else if (tab === 2) { more = calc2(); F = fit($('cvG')); V2.L = drawGram(F.c, 0, 0, F.w, F.h, TH.screen, S2, V2.G || (V2.G = new Sgram(48000, 2048, 5)), V2.last, playT()); }
+  else {
+    if (V3.busy && A.rec && V3.G) { V3.recT = A.rec.n / A.fs; var b = A.rec.buf; more = V3.G.fill(function (i) { return b[i] || 0; }, A.rec.n, 0, NCOL - 1, 60, false); }
+    F = fit($('cvV')); drawVowel(F.c, 0, 0, F.w, F.h, TH.screen, V3, playT());
+  }
+  reads(); return more;
+}
+function reads() {
+  var d = Math.abs(S1.cur[1] - S1.cur[0]); $('rDt').textContent = 'Δt ＝ ' + (d * 1000).toFixed(S1.span > 0.05 ? 0 : 1) + ' ms';
+  $('rF').textContent = S1.sel === null ? '山をクリック' : 'f ＝ ' + fTxt(S1.sel, S1.selD); $('rFs').textContent = S1.sel === null ? '' : '（分解能 ' + S1.selD.toFixed(1) + ' Hz）';
+  $('gT').textContent = S2.t === null ? '図をクリック' : 't ＝ ' + S2.t.toFixed(2) + ' s'; $('gF').textContent = S2.t === null ? '' : 'f ＝ ' + Math.round(S2.f) + ' Hz'; $('gM').hidden = $('gP').hidden = S2.t === null;
+  $('gBox').hidden = !S2.box; if (S2.box) $('gBox').querySelector('b').textContent = 'Δt ＝ ' + Math.abs(S2.box.t1 - S2.box.t0).toFixed(2) + ' s　Δf ＝ ' + Math.round(Math.abs(S2.box.f1 - S2.box.f0)) + ' Hz';
+}
+function fTxt(f, d) { return (d >= 1 ? Math.round(f) : f.toFixed(1)) + ' Hz'; }
+
+/* ---------- ボタンの状態 ---------- */
+function en(b, ok, why) { b.disabled = !ok; if (ok) delete b.dataset.why; else b.dataset.why = why; }
+var W_MIC = 'さきに［マイクを ON にする］を押す。';
+function sync() {
+  W_MIC = 'さきに［' + (A.state === 'lost' ? 'マイクを再開する' : 'マイクを ON にする') + '］を押す。';
+  var on = A.state === 'on', has = A.total > 0, m = $('bMic'), idle = !V3.busy && regNow < 0;
+  m.textContent = on ? 'マイク ON' : A.state === 'lost' ? 'マイクを再開する' : A.state === 'asking' ? '許可を待っています' : 'マイクを ON にする';
+  m.title = on ? '押すとマイクを切る' : ''; m.classList.toggle('pushme', !on && A.state !== 'asking'); m.disabled = A.state === 'asking'; m.setAttribute('aria-pressed', String(on));
+  $('bFreeze').hidden = tab !== 1; $('bRec2').hidden = tab !== 2; $('bRec5').hidden = tab !== 3; $('bListen').hidden = tab === 1; $('bKeep').hidden = tab !== 1;
+  $('bFreeze').textContent = A.frozen ? '画面を再開' : '画面を静止'; $('bFreeze').classList.toggle('on', A.frozen); en($('bFreeze'), on, W_MIC);
+  $('bRec2').textContent = on && !A.frozen ? '録音を止める' : '録音する'; $('bRec2').classList.toggle('rec', on && !A.frozen); $('bRec2').classList.toggle('pushme', on && A.frozen && !has); en($('bRec2'), on, W_MIC);
+  $('bRec5').classList.toggle('rec', V3.busy); $('bRec5').classList.toggle('pushme', on && !V3.buf && !V3.busy && regNow < 0);
+  $('bRec5').textContent = V3.busy ? '中止する' : '5 秒録音する'; en($('bRec5'), on && regNow < 0, on ? '声の登録が終わってから押す。' : W_MIC);
+  var any = on || has || !!V3.buf; en($('bReset'), any, W_MIC); en($('bSave'), tab === 3 ? !!V3.segs : has, tab === 3 && on ? 'さきに［5 秒録音する］を押す。' : W_MIC);
+  $('bKeep').textContent = '画面を記録 ' + S1.recs.length + '/3'; en($('bKeep'), has && S1.recs.length < 3, has ? '記録は 3 つまで。× でどれかを消すと、また記録できる。' : W_MIC);
+  $('bListen').textContent = PL ? '音を止める' : '録音を聞く'; if (tab === 2) en($('bListen'), A.frozen && has && !!A.ctx, !on ? W_MIC : A.frozen ? 'さきに［録音する］を押す。' : 'さきに［録音を止める］を押す。'); else en($('bListen'), !!V3.segs && idle, on ? 'さきに［5 秒録音する］を押す。' : W_MIC);
+  en($('bTo2'), !!V3.segs && idle, 'さきに［5 秒録音する］を押す。');
+  en($('bUser'), !V3.busy, '録音が終わってから押す。');
+  var n = Object.keys(USER).length; $('vState').textContent = n === 5 ? '登録した声で判定中' : '一般的な値で判定中。声を登録すると当たりやすくなります';
+  sets(); note(); recsUI(); regUI(); $('info').textContent = infoTxt();
+}
+function infoTxt() {
+  if (!A.ctx || !A.total && A.state !== 'on') return ''; var a = A.agc, N = tab === 1 ? S1.N : tab === 2 ? S2.N : pow2near(0.04 * A.fs);
+  return '音声記録の回数は 1 秒間に ' + A.fs + ' 回　　スペクトルの振動数分解能 ' + resF(N) + (a ? '　　音の自動調整：' + (a.indexOf(true) >= 0 ? '切れない' : a[0] === false && a[1] === false ? '切れている' : '確かめられない') : '');
+}
+function sets() {
+  var v = { span: S1.span, auto: S1.auto ? 1 : 0, fmax: S1.fmax, gspan: S2.span, gf: S2.fmax };
+  Object.keys(v).forEach(function (k) { document.querySelectorAll('[data-set="' + k + '"] button').forEach(function (b) { var o = b.dataset.v === String(v[k]); b.classList.toggle('on', o); b.setAttribute('aria-pressed', String(o)); }); });
+  resUI($('res1'), 'スペクトルの分解能', [2048, 4096, 8192, 16384, 32768], S1); resUI($('res2'), '分解能', [1024, 2048, 4096, 8192, 16384], S2);
+  $('bLog').classList.toggle('on', S1.log); $('bLog').setAttribute('aria-checked', String(S1.log)); $('bHar').classList.toggle('on', S2.har); $('bHar').setAttribute('aria-checked', String(S2.har));
+  $('kR').value = S2.depth; $('kR').style.setProperty('--p', S2.depth + '%');
+}
+/* 分解能：使うデータの数 N で、時間（N/fs）と振動数（fs/N）が同時に決まる。どちらのボタンを選んでも、もう片方が合わせて変わる */
+function resT(N) { var t = N / A.fs; return t.toFixed(2) + ' s'; }
+function resF(N) { var f = A.fs / N; return (f < 10 ? f.toFixed(1) : Math.round(f)) + ' Hz'; }
+function resUI(h, name, Ns, S) {
+  if (!h.firstChild) {
+    h.innerHTML = '<b></b><span class="grp"><span class="lb">時間</span></span><span class="grp"><span class="lb">振動数</span></span>'; h.firstChild.textContent = name;
+    [1, 2].forEach(function (g) { Ns.forEach(function (N) { var b = document.createElement('button'); b.className = 'b'; b.type = 'button'; b.dataset.n = N; b.onclick = function () { if (S === S1) { S1.N = N; S1.sel = null; } else { astop(); S2.N = N; } sync(); kick(); }; h.children[g].appendChild(b); }); });
+  }
+  h.querySelectorAll('button').forEach(function (b) { var N = +b.dataset.n, o = N === S.N; b.textContent = b.parentNode === h.children[1] ? resT(N) : resF(N); b.classList.toggle('on', o); b.setAttribute('aria-pressed', String(o)); });
+}
+/* 1 行の案内。注意があるときは注意を優先する */
+var noteNow = '';
+function note() {
+  var s = '', w = false;
+  if (A.state === 'on' && performance.now() - A.clipT < 2500) { s = '音が大きすぎます。マイクから離してください'; w = true; }
+  else if (A.state === 'lost') { s = '音の入力が止まっています。［マイクを再開する］を押してください。'; w = true; }
+  else if (A.state === 'on' && A.zero > 3) { s = '音がまったく入っていません。マイクの消音を解くか、［マイク ON］を 2 回押して入れ直してください。'; w = true; }
+  else if (A.state === 'on' && A.agc && A.agc.indexOf(true) >= 0) { s = 'この端末では音の自動調整を切れません。振幅の比較は正確でないことがあります'; w = true; }
+  else if (A.state === 'off') s = '［マイクを ON にする］を押し、マイクの使用を許可してください。';
+  else if (A.state === 'on') s = tab === 1 ? (A.frozen ? 'オレンジの縦線 2 本を左右に動かして、波の 1 周期の両はしに合わせると、Δt が周期 T になる。' : '波形をタップすると静止する。') : tab === 2 ? !A.total ? '［録音する］を押すと、録音が始まる。' : '図をクリックすると、時刻 t と振動数 f が出る。四角く囲むと Δt と Δf が出る。' : '［5 秒録音する］を押すと、3、2、1 の合図のあとに録音が始まる。';
+  if (s !== noteNow) { noteNow = s; $('note').textContent = s; $('note').classList.toggle('warn', w); }
+}
+A.onstate = function () { if (A.state === 'lost') cancelV(); sync(); kick(); };
+var mt = 0;
+A.onchunk = function () {
+  var n = performance.now(); if (n - mt < 60) return; mt = n; var p = Math.max(0, Math.min(1, 1 + dB(A.level) / 60)), m = $('meter');
+  m.querySelector('b').style.transform = 'scaleX(' + p.toFixed(3) + ')'; m.querySelector('i').setAttribute('aria-valuenow', Math.round(p * 100)); m.classList.toggle('over', n - A.clipT < 600); note();
+  S1.recs.forEach(function (r) { if (r.ep === A.epoch && r.n < r.a.length) for (; r.n < r.a.length && r.s + r.n < A.total; r.n++) r.a[r.n] = aget(r.s + r.n); });   /* 記録は、描き始めから 1 秒分になるまで足す */
+  if (!hadData && A.total) { hadData = true; sync(); } if (live()) kick();
+};
+var hadData = false;
+/* 別のアプリから戻ったとき、入力が止まっていないかを見る */
+setInterval(function () { if (A.state === 'on' && !document.hidden && performance.now() - A.last > 1800) setState('lost'); }, 600);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) { A.last = Math.max(A.last, performance.now() - 600); if (A.state === 'on' && A.ctx.state !== 'running') A.ctx.resume().catch(function () { }); kick(); } });
+
+/* ---------- マイク ---------- */
+var ERR = {
+  no: ['マイクの使用が許可されませんでした。', 'ブラウザのアドレス欄のそばにあるマーク（サイトの設定）を開き、マイクを「許可」にしてから、もう一度［マイクを ON にする］を押してください。変わらないときは、端末の設定（Windows は［プライバシーとセキュリティ］の［マイク］）でも許可されているか確かめてください。学校の端末で変えられないときは、先生に知らせてください。'],
+  none: ['マイクが見つかりません。', 'マイクをつなぐか、端末の設定でマイクが有効になっているかを確かめてから、もう一度［マイクを ON にする］を押してください。'],
+  busy: ['マイクを使えません。', 'ほかのアプリ（ビデオ会議など）がマイクを使っていないか確かめ、閉じてから、もう一度［マイクを ON にする］を押してください。'],
+  way: ['この開き方ではマイクを使えません。', '公開ページ（https://physics-chiba.github.io/physics-site/experiment/oscilloscope.html）を、Chrome・Edge・Safari で開いてください。']
+};
+async function micClick() {
+  if (A.state === 'on') { cancelV(); astop(); aclose(); A.frozen = A.total > 0; setState('off'); $('meter').querySelector('b').style.transform = 'scaleX(0)'; return; }
+  var keep = A.state === 'lost' && A.frozen; $('err').hidden = true; astop(); A.hold = false; setState('asking');
+  try { if (await aopen(keep)) { wasLive = !keep; A.frozen = keep && A.total > 0 || tab === 2; hadData = false; V1.prev = null; setState('on'); } }
+  catch (e) {
+    var n = e && e.name, k = n === 'NotAllowedError' || n === 'SecurityError' ? 'no' : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'none' : n === 'Unsupported' || n === 'TypeError' ? 'way' : 'busy';
+    aclose(); setState('off'); $('err').innerHTML = '<b></b><span></span>'; $('err').firstChild.textContent = ERR[k][0]; $('err').lastChild.textContent = ERR[k][1]; $('err').hidden = false;
+  }
+}
+function freeze(f) {
+  if (A.state !== 'on') return; if (f === A.frozen) return; astop();
+  if (f) { render(); A.frozen = true; V1.tk = V1.key = ''; }   /* 止めたら、止めた波形に合わせて縦軸を決め直す */
+  else { aclear(); V1.prev = null; hadData = false; A.frozen = false; if (tab === 2) { wasLive = false; S2.t = null; S2.box = null; } } sync(); kick();
+}
+/* ② は［録音する］を押すまで動かさない。① にもどったら、前に動いていたときは動かす。② で録音したときは、録音を消さないように止めたままにする */
+var wasLive = true;
+function go(n) {
+  if (n === tab) return; cancelV(); astop(); if (tab === 1) wasLive = !A.frozen; if (tab === 2 || n === 2) A.frozen = true;
+  if (n === 1 && wasLive && A.state === 'on') { aclear(); V1.prev = null; hadData = false; A.frozen = false; }
+  tab = n; [1, 2, 3].forEach(function (k) { $('p' + k).hidden = k !== n; }); document.querySelectorAll('.tab').forEach(function (b) { var o = +b.dataset.tab === n; b.classList.toggle('on', o); if (o) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); window.scrollTo({ top: 0, behavior: 'auto' }); try { history.replaceState(null, '', '#' + n); } catch (e) { } sync(); kick(); drawMinis(); }
+document.querySelectorAll('.tab').forEach(function (b) { b.addEventListener('click', function () { go(+b.dataset.tab); }); });
+$('bMic').onclick = micClick; $('bFreeze').onclick = $('bRec2').onclick = function () { freeze(!A.frozen); };
+$('bReset').onclick = function () {                                    /* いまのタブだけを最初の状態にする。マイクと登録した声はそのまま */
+  cancelV(); astop(); if (tab === 1) init1(); else if (tab === 2) init2(); else { V3 = { G: null, segs: null, buf: null, big: '', recT: null, busy: false }; $('vRes').textContent = ''; $('minis').innerHTML = ''; }
+  if (A.state === 'on') { A.frozen = tab === 2; aclear(); hadData = false; } else if (tab < 3) { aclear(); A.frozen = false; } sync(); kick();
+};
+
+/* ---------- ① ---------- */
+function onSet(k, f) { document.querySelectorAll('[data-set="' + k + '"] button').forEach(function (b) { b.addEventListener('click', function () { f(isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v); sets(); kick(); }); }); }
+onSet('span', function (v) { S1.span = v; var d = Math.abs(S1.cur[1] - S1.cur[0]); if (Math.max(S1.cur[0], S1.cur[1]) > v || d < v * 0.03) S1.cur = [v * 0.24, v * 0.5]; S1.cur = S1.cur.map(snap); });
+/* 縦線は、横軸の 1/50 ずつ動く */
+function snap(t) { var q = S1.span / 50; return Math.max(0, Math.min(50, Math.round(t / q))) * q; }
+onSet('auto', function (v) { S1.auto = !!v; V1.tk = V1.key = ''; }); onSet('fmax', function (v) { S1.fmax = v; if (S1.sel > v) S1.sel = null; });
+$('bLog').onclick = function () { S1.log = !S1.log; sets(); kick(); };
+(function () {
+  var cv = $('cvW'), d = null, near = function (x, r) { var B = V1.BW; if (!B) return -1; var a = S1.cur.map(function (t) { return Math.abs(B.x + t / S1.span * B.w - x); }), k = a[0] === a[1] ? S1.act : a[0] < a[1] ? 0 : 1; return a[k] <= r ? k : -1; };
+  cv.style.touchAction = 'pan-y';
+  cv.addEventListener('pointerdown', function (e) { if (e.button) return; var x = e.offsetX; d = { x: x, y: e.offsetY, k: near(x, e.pointerType === 'mouse' ? 9 : 24), mv: false, id: e.pointerId }; if (d.k >= 0) { d.dx = x - (V1.BW.x + S1.cur[d.k] / S1.span * V1.BW.w); S1.act = d.k; cv.setPointerCapture(e.pointerId); } });
+  cv.addEventListener('pointermove', function (e) {
+    if (!d) { cv.style.cursor = near(e.offsetX, 9) >= 0 ? 'ew-resize' : A.state === 'on' ? 'pointer' : 'default'; return; }
+    if (Math.hypot(e.offsetX - d.x, e.offsetY - d.y) > (d.k >= 0 ? 3 : 8)) d.mv = true;
+    if (d.k >= 0 && d.mv) { var B = V1.BW; S1.cur[d.k] = snap((e.offsetX - d.dx - B.x) / B.w * S1.span); kick(); }
+  });
+  cv.addEventListener('pointerup', function (e) { if (d && !d.mv) { var B = V1.BW; if (B && e.offsetX >= B.x && e.offsetX <= B.x + B.w && e.offsetY >= B.y && e.offsetY <= B.y + B.h) freeze(!A.frozen); } d = null; });
+  cv.addEventListener('pointercancel', function () { d = null; });
+  cv.addEventListener('keydown', function (e) { var s = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (s) { e.preventDefault(); S1.cur[S1.act] = snap(S1.cur[S1.act] + s * S1.span / 50); kick(); } });
+  var cs = $('cvS'); cs.style.cursor = 'pointer';
+  cs.addEventListener('click', function (e) {
+    var B = V1.BS; if (!B || !V1.has || e.offsetX < B.x - 6 || e.offsetX > B.x + B.w + 6 || e.offsetY < B.y || e.offsetY > B.y + B.h) return;
+    var step = V1.sfs / V1.N, df = step / V1.pad, f = (e.offsetX - B.x) / B.w * S1.fmax, r = 14 / B.w * S1.fmax, k = peakNear(V1.sp, Math.round((f - r) / df), Math.min(Math.round((f + r) / df), Math.floor(S1.fmax / df))); if (k === null) return; S1.sel = topK(V1.sp, k) * df; S1.selD = step; kick();   /* 山の上に書く値と同じにする */
+  });
+})();
+$('bKeep').onclick = function () {
+  calc1(); var s = Math.floor(V1.pos), a = new Float32Array(Math.ceil(1.01 * A.fs)), n = Math.min(A.total - s, a.length), used = S1.recs.map(function (r) { return r.col; }), col = [0, 1, 2].filter(function (k) { return used.indexOf(k) < 0; })[0]; if (col === undefined) return;
+  for (var i = 0; i < n; i++) a[i] = aget(s + i); S1.recs.push({ a: a, n: n, s: s, ep: A.epoch, off: V1.pos - s, fs: A.fs, show: true, col: col, sp: { sp: Float64Array.from(V1.sp), N: V1.N, pad: V1.pad, nb: V1.nb, sfs: V1.sfs } }); S1.recs.sort(function (p, q) { return p.col - q.col; }); sync(); kick();
+};
+function recsUI() {
+  var h = $('recs'); h.hidden = !S1.recs.length; h.innerHTML = '';
+  if (S1.recs.length) h.appendChild(document.createTextNode('記録した画面'));
+  S1.recs.forEach(function (r) {
+    var s = document.createElement('span'), i = document.createElement('i'), b = document.createElement('button'), x = document.createElement('button'); s.className = 'rc'; i.className = 'sw'; i.style.background = r.show ? TH.print.rec[r.col] : '#cfc9bd';
+    b.textContent = '記録 ' + (r.col + 1) + (r.show ? '：表示中' : '：非表示'); b.setAttribute('aria-pressed', String(r.show)); b.onclick = function () { r.show = !r.show; sync(); kick(); };
+    x.textContent = '×'; x.setAttribute('aria-label', '記録 ' + (r.col + 1) + ' を削除'); x.onclick = function () { S1.recs.splice(S1.recs.indexOf(r), 1); sync(); kick(); }; s.appendChild(i); s.appendChild(b); s.appendChild(x); h.appendChild(s);
+  });
+}
+
+/* ---------- ② ---------- */
+onSet('gspan', function (v) { astop(); var o = S2.span; S2.span = v; S2.box = null; if (S2.t !== null) { S2.t = S2.t + v - o; if (S2.t < 0) S2.t = null; } sync(); });   /* 右はしをそろえたまま幅を変える */
+onSet('gf', function (v) { S2.fmax = v; S2.box = null; if (S2.f > v) S2.t = null; }); 
+$('bHar').onclick = function () { S2.har = !S2.har; sets(); kick(); };
+function depth(v) { S2.depth = Math.max(0, Math.min(100, v)); sets(); kick(); } $('kR').oninput = function () { depth(+this.value); }; $('kM').onclick = function () { depth(S2.depth - 5); }; $('kP').onclick = function () { depth(S2.depth + 5); };
+['gM', 'gP'].forEach(function (id) { var tm = 0, st = function (n) { S2.f = Math.max(10, Math.min(S2.fmax, Math.round(S2.f) + (id === 'gP' ? 1 : -1))); kick(); tm = setTimeout(st, n ? 60 : 400, 1); }, b = $(id); b.addEventListener('pointerdown', function (e) { if (!e.button) { clearTimeout(tm); st(0); } }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) { b.addEventListener(t, function () { clearTimeout(tm); }); }); b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); st(0); clearTimeout(tm); } }); });
+(function () {
+  var cv = $('cvG'), d = null, at = function (e) { var B = V2.L.G; return { t: Math.max(0, Math.min(1, (e.offsetX - B.x) / B.w)) * S2.span, f: Math.max(0, Math.min(1, 1 - (e.offsetY - B.y) / B.h)) * S2.fmax }; }, inB = function (e) { var B = V2.L && V2.L.G; return B && e.offsetX >= B.x && e.offsetX <= B.x + B.w && e.offsetY >= B.y && e.offsetY <= B.y + B.h; };
+  cv.style.touchAction = 'pan-y';
+  cv.addEventListener('pointerdown', function (e) { if (e.button || !inB(e) || !A.total) return; d = { x: e.offsetX, y: e.offsetY, p: at(e), mv: false }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', function (e) { if (!d) { cv.style.cursor = inB(e) ? 'crosshair' : 'default'; return; } if (Math.hypot(e.offsetX - d.x, e.offsetY - d.y) > 8) d.mv = true; if (d.mv) { var q = at(e); S2.box = { t0: d.p.t, f0: d.p.f, t1: q.t, f1: q.f }; kick(); } });
+  cv.addEventListener('pointerup', function () { if (d && !d.mv) { S2.t = d.p.t; S2.f = Math.max(10, d.p.f); S2.box = null; kick(); } d = null; });
+  cv.addEventListener('pointercancel', function () { d = null; });
+  cv.addEventListener('touchstart', function (e) { var r = cv.getBoundingClientRect(), t = e.touches[0]; if (e.touches.length === 1 && inB({ offsetX: t.clientX - r.left, offsetY: t.clientY - r.top })) e.preventDefault(); }, { passive: false });   /* 図の中のドラッグは、ページを動かさずに囲みに使う */
+})();
+$('bListen').onclick = function () {
+  if (PL) { astop(); return; } if (tab === 3) { aplay(V3.buf, 0, function () { sync(); kick(); }); sync(); kick(); return; } calc2(); var h = V2.G.hop, a = Math.round((V2.last - NCOL + 0.5) * h), b = Math.min(A.total, Math.round((V2.last + 0.5) * h)), s = Math.max(0, a, A.total - A.size), x = new Float32Array(Math.max(1, b - s)); for (var i = 0; i < x.length; i++) x[i] = aget(s + i);
+  aplay(x, (s - a) / A.fs, function () { sync(); kick(); }); sync(); kick();
+};
+
+/* ---------- ③ ---------- */
+var cdT = 0;
+function cancelV() { clearTimeout(cdT); if (V3.busy) { V3.busy = false; V3.big = ''; V3.recT = null; V3.G = null; A.rec = null; } if (regNow >= 0) { regNow = -1; A.rec = null; $('regMsg').textContent = REGMSG; } }
+function userT() { return Object.keys(USER).length === 5 ? VOWELS.map(function (v, i) { return { v: i, c: USER[v] }; }) : null; }
+$('bRec5').onclick = function () {
+  if (V3.busy) { cancelV(); $('vRes').textContent = '録音を中止した。'; sync(); kick(); return; }
+  astop(); $('reg').hidden = true; V3 = { G: null, segs: null, buf: null, big: '3', recT: null, busy: true }; $('vRes').textContent = ''; $('minis').innerHTML = ''; sync(); kick();
+  var n = 3; (function step() {
+    if (n > 0) { V3.big = String(n--); kick(); cdT = setTimeout(step, 800); return; }
+    V3.big = '録音中'; V3.G = new Sgram(A.fs, pow2near(0.04 * A.fs), 5);
+    arecord(5, function (buf) {
+      var g = function (i) { return buf[i] || 0; }; V3.busy = false; V3.big = ''; V3.recT = null; V3.buf = buf; V3.G.fill(g, buf.length, 0, NCOL - 1, 9999, true); judge(); sync(); kick();
+    }); kick();
+  })();
+};
+/* 1 文字ごとの波形とスペクトル。判定した文字の数だけ並べる（5 秒の録音で、0.1 秒より長い母音だけなので、多くても 50 文字） */
+function minis() {
+  var h = $('minis'); h.innerHTML = ''; V3.mini = V3.segs.map(function (s) { var c = document.createElement('canvas'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', '「' + s.ch + '」の波形とスペクトル'); h.appendChild(c); return miniData(V3.buf, A.fs, s); }); drawMinis();
+}
+function drawMinis() { if (V3.mini && tab === 3) [].forEach.call($('minis').children, function (cv, i) { var F = fit(cv); drawMini(F.c, 0, 0, F.w, F.h, TH.screen, V3.mini[i]); }); }
+window.addEventListener('resize', drawMinis);
+function judge() {
+  var b = V3.buf; if (!b) return; var r = judgeVowels(function (i) { return b[i] || 0; }, b.length, A.fs, userT()); V3.segs = r.segs; minis();
+  $('vRes').textContent = r.segs.length ? '判定：' + r.segs.map(function (s) { return s.ch; }).join(' ') : r.voiced > 0.1 ? '母音が見つからなかった。1 つの母音を 0.1 秒より長く、ゆっくり言ってみよう。' : '声が見つからなかった。マイクに近づいて、もう一度録音しよう。';
+}
+$('bTo2').onclick = function () { astop(); wasLive = false; A.frozen = true; aclear(); for (var i = 0; i < V3.buf.length; i++) A.ring[i] = V3.buf[i]; A.total = V3.buf.length; V2.G = null; S2.span = 5; S2.t = null; S2.box = null; go(2); };
+/* 声の登録：声そのものではなく、特徴の数値 12 個だけを端末に保存する */
+var REGMSG = '文字を押すと、約 1.5 秒間録音する。すぐに、その音をのばして言う（「あー」）。5 つとも登録すると、判定に使う。声そのものは保存せず、特徴を表す数値だけを、この端末の中に保存する。';
+try { var j = JSON.parse(localStorage.getItem(UKEY) || '{}'); VOWELS.forEach(function (v) { if (Array.isArray(j[v]) && j[v].length === VQ.NC && j[v].every(isFinite)) USER[v] = j[v]; }); } catch (e) { }
+$('regMsg').textContent = REGMSG;
+VOWELS.forEach(function (v, i) {
+  var b = document.createElement('button'); b.className = 'b'; b.type = 'button'; $('five').appendChild(b); b.onclick = function () {
+    if (regNow >= 0 || A.state !== 'on') return; astop(); regNow = i; $('regMsg').textContent = '「' + v + 'ー」とのばして言う。'; sync();
+    cdT = setTimeout(function () { arecord(1.5, function (buf) {
+      var c = vowelTemplate(function (k) { return buf[k] || 0; }, buf.length, A.fs), saved = true; regNow = -1;
+      if (!c) $('regMsg').textContent = '声が小さいか、短すぎた。マイクに近づいて、もう一度「' + v + '」を押そう。';
+      else { USER[v] = c; try { localStorage.setItem(UKEY, JSON.stringify(USER)); } catch (e) { saved = false; } var n = Object.keys(USER).length; $('regMsg').textContent = '「' + v + '」を登録した。' + (n < 5 ? 'あと ' + (5 - n) + ' つ。' : '5 つそろったので、登録した声で判定する。') + (saved ? '' : '（この端末では保存できないので、ページを閉じると消える。）'); judge(); }
+      sync(); kick();
+    }); }, 300);
+  };
+});
+function regUI() { [].forEach.call($('five').children, function (b, i) { var v = VOWELS[i], d = !!USER[v], n = regNow === i; b.innerHTML = v + '<small>' + (n ? '録音中' : d ? '登録ずみ' : '未登録') + '</small>'; b.classList.toggle('done', d && !n); b.classList.toggle('now', n); b.disabled = A.state !== 'on' || regNow >= 0 && !n; if (b.disabled) b.dataset.why = A.state !== 'on' ? W_MIC : '録音が終わってから押す。'; }); $('bUser').setAttribute('aria-expanded', String(!$('reg').hidden)); $('bUClr').disabled = !Object.keys(USER).length || regNow >= 0; if ($('bUClr').disabled) $('bUClr').dataset.why = regNow >= 0 ? '録音が終わってから押す。' : '登録した声はまだない。'; }
+$('bUser').onclick = function () { $('reg').hidden = !$('reg').hidden; sync(); }; $('bUEnd').onclick = function () { if (regNow >= 0) cancelV(); $('reg').hidden = true; sync(); };
+$('bUClr').onclick = function () { USER = {}; try { localStorage.removeItem(UKEY); } catch (e) { } $('regMsg').textContent = '登録を消した。' + REGMSG; judge(); sync(); kick(); };
+
+/* ---------- 画像の保存（白い地） ---------- */
+function imageCanvas() {
+  var W = tab === 1 ? 1240 : 1100, mr = tab === 3 && V3.mini ? Math.ceil(V3.mini.length / 6) : 0, H = (tab === 1 ? 560 : 640) + mr * 262, k = 1.6, cv = document.createElement('canvas'), th = TH.print, c, y; cv.width = W * k; cv.height = H * k; c = cv.getContext('2d'); c.scale(k, k); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+  var d = new Date(), z = function (n) { return ('0' + n).slice(-2); }; txt(c, d.getFullYear() + '/' + z(d.getMonth() + 1) + '/' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()), W - 20, 30, 'right', { s: 13 });
+  var T = function (s, x, yy, o) { txt(c, s, x, yy, 'left', o || { s: 16, w: 700 }); };
+  if (tab === 1) {
+    T('波形（y-t グラフ）', 20, 32, { s: 18, w: 800 }); T('音響スペクトル', 635, 32, { s: 18, w: 800 }); drawWave(c, 20, 48, 585, 420, th, S1, V1); drawSpec(c, 635, 48, 585, 420, th, S1, V1);
+    T('2 本の縦線の間　' + $('rDt').textContent, 20, 500); T(S1.sel === null ? '' : '選んだ線　' + $('rF').textContent + $('rFs').textContent, 635, 500);
+    var x = 20; S1.recs.filter(function (r) { return r.show; }).forEach(function (r) { c.fillStyle = th.rec[r.col]; c.fillRect(x, 528, 24, 5); T('記録 ' + (r.col + 1), x + 32, 536, { s: 14, w: 600 }); x += 110; });
+  } else if (tab === 2) {
+    T('スペクトログラム', 20, 32, { s: 18, w: 800 }); drawGram(c, 20, 48, W - 40, 520, th, S2, V2.G, V2.last, null);
+    T((S2.t === null ? '' : 'オレンジの線　' + $('gT').textContent + '　' + $('gF').textContent + '　　') + (S2.box ? '囲んだ範囲　' + $('gBox').querySelector('b').textContent : ''), 20, 606);
+  } else { T('母音の判定', 20, 32, { s: 18, w: 800 }); drawVowel(c, 20, 48, W - 40, 530, th, V3, null); T($('vRes').textContent, 20, 612); (V3.mini || []).forEach(function (m, i) { drawMini(c, 20 + i % 6 * 178, 626 + Math.floor(i / 6) * 262, 170, 256, th, m); }); }
+  return cv;
+}
+$('bSave').onclick = function () {
+  render(); var cv = imageCanvas(), d = new Date(), z = function (n) { return ('0' + n).slice(-2); }, nm = ['waveform', 'spectrogram', 'vowel'][tab - 1];
+  cv.toBlob(function (b) { if (!b) { toast('画像を作れなかった。もう一度押してみよう。'); return; } var a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = nm + '_' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()) + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 20000); toast('画像を保存した。'); }, 'image/png');
+};
+/* 押せないボタンを押したら、理由を出す */
+var tT = 0; function toast(s) { var e = $('toast'); e.textContent = s; e.classList.add('show'); clearTimeout(tT); tT = setTimeout(function () { e.classList.remove('show'); }, 2600); }
+document.addEventListener('pointerdown', function (e) { var b = e.target && e.target.closest && e.target.closest('button'); if (b && b.disabled && b.dataset.why) toast(b.dataset.why); }, true);
+
+/* ===== 84_sitenav.js ===== */
+/* =========================================================================
+   サイト全体へのナビ（第 28 回）
+   ・ホーム（楽楽高校物理のトップページ）へのリンク：ヒーローのパンくずと、上に固定したタブ列の左はし（家のアイコン）。
+   ・「ページ一覧」：タブ列の左はしのボタンで、左から引き出すパネル（ドロワー）を開く。分野ごとに全ページのリンク。
+   ・一覧のもとはトップページ（index.html）の SITE・EXPSITE。
+       - この中に「写し」を持つ（オフラインでも出る）。
+       - 公開先（https://physics-chiba.github.io）で開いたときは、トップページを読みこんで最新の一覧に置きかえる
+         （トップページにページを足せば、このページの一覧にも自動で出る）。
+   ========================================================================= */
+const SITE_HOME = "https://physics-chiba.github.io/physics-site/";
+const SITE_FORM = "https://docs.google.com/forms/d/e/1FAIpQLScU1DzFTmUDGSvP3UE5Lr7RY8NvjukkzBHmQYtmOac44twPwQ/viewform";
+/* 写し（2027-01-01 のトップページから。g＝大きな見出し） */
+const SITE_SNAPSHOT = [
+  {"g":"シミュレーション","id":"mechanics","name":"力学","color":"#1663b5","items":[{"t":"一次元と平面の運動　～v-tグラフで理解する～","u":"mechanics/basics-of-motion-on-plane.html"},{"t":"斜面ドリル　～物理基礎の力学の最重要項目の確認～","u":"mechanics/slope-drills_kadai.html"},{"t":"力学的エネルギーと非保存力の仕事の関係","u":"mechanics/mechanical-energy.html"},{"t":"ピタゴラ装置で学ぶ力学的エネルギー","u":"mechanics/pythagorean-device.html"},{"t":"剛体と力のモーメント","u":"mechanics/rigid-body-dynamics.html"},{"t":"箱の回転　～傾くのが先か滑るのが先か～","u":"mechanics/rotation-box_tip-or-slip.html"},{"t":"運動量と力積、2物体の衝突と反発係数","u":"mechanics/momentum-and-collision.html"},{"t":"保存則クイズ　基本編","u":"mechanics/conservation-quiz-basic.html"},{"t":"保存則クイズ　難関大受験編","u":"mechanics/conservation-quiz-advanced.html"},{"t":"上級者向け解説・重心ミニ実験室","u":"mechanics/conservation-quiz-advanced.html#advbox"},{"t":"円運動　～外から見るか、一緒に回って見るか～","u":"mechanics/circular-motion.html"},{"t":"慣性力　～外から見るか、一緒に加速して見るか～","u":"mechanics/inertia-force.html"},{"t":"単振動　～等速円運動の影として見る～","u":"mechanics/simple-harmonic-motion.html"},{"t":"万有引力とケプラーの法則","u":"mechanics/celestial-mechanics.html"},{"t":"流体から受ける力　～水圧・大気圧・浮力～","u":"mechanics/fluid-force.html"},{"t":"2026年8月 校内模試の力学の問題　動く台の上のばねと円弧面上の運動","u":"mechanics/cart-spring-arc.html"}]},
+  {"g":"シミュレーション","id":"thermo","name":"熱","color":"#d9480f","items":[{"t":"熱とエネルギー　～熱運動・比熱・熱力学第一法則～","u":"thermo/thermal-energy.html"},{"t":"熱力学　～気体分子運動論と熱機関～","u":"thermo/thermo-dynamics.html"}]},
+  {"g":"シミュレーション","id":"wave","name":"波動","color":"#0d9488","items":[{"t":"波の基礎　～重ね合わせ・定在波・音波～","u":"experiment/oscilloscope.html"},{"t":"波動の基本性質　～一直線の波から、平面に広がる波へ～","u":"wave/wave.html"},{"t":"光の干渉①　ヤングの実験","u":"wave/youngs-experiment.html"},{"t":"光の干渉②　回折格子","u":"wave/diffraction_grating.html"},{"t":"光の干渉③　薄膜の干渉","u":"wave/Light-interference-thin-film.html"}]},
+  {"g":"シミュレーション","id":"elemag","name":"電磁気","color":"#7b5bd6","items":[{"t":"電気回路３次元シミュレーター","u":"elemag/circuit-water-model-3d.html"},{"t":"メートルブリッジ　～接点を動かして「同じ高さ」の点を探そう～","u":"elemag/meter-bridge.html"}]},
+  {"g":"シミュレーション","id":"atom","name":"原子","color":"#c2185b","items":[{"t":"光電効果　～光を粒として見る～","u":"atomic/photoelectric-effect.html"}]},
+  {"g":"実験","id":"movie","name":"動画をつかう","color":"#0e7490","items":[{"t":"動画解析・トラッキングツール","u":"experiment/motion-analysis.html"}]},
+  {"g":"作成後記","id":"note","name":"作成後記","color":"#1c8f4a","items":[{"t":"慣性力のページができるまで","u":"AI_log/inertia-force_AI-collaboration.html"},{"t":"動画解析アプリができるまで","u":"AI_log/motion-analysis_AI-collaboration.html"},{"t":"薄膜の干渉ができるまで","u":"AI_log/Light-interference-thin-film_AI-collaboration.html"},{"t":"熱力学のページができるまで","u":"AI_log/thermo-dynamics_AI-collaboration.html"},{"t":"ピタゴラ装置のページができるまで","u":"AI_log/pythagorean-device_AI-collaboration.html"}]}
+];
+
+/* トップページの文字列から SITE・EXPSITE の中身を取り出す（失敗したら null） */
+function parseSiteIndex(txt){
+  try{
+    const grab = (name)=>{ const i = txt.indexOf("const "+name+" = ["); if(i<0) return "";
+      const j = txt.indexOf("\nconst ", i+10); return txt.slice(i, j<0? undefined : j); };
+    const out = [];
+    [["SITE","シミュレーション"],["EXPSITE","実験"]].forEach(([nm, g])=>{
+      const src = grab(nm); if(!src) return;
+      src.split(/\{\s*\n\s*id:"/).slice(1).forEach(chunk=>{
+        const id = (chunk.match(/^([\w-]+)"/)||[])[1], name = (chunk.match(/name:"([^"]+)"/)||[])[1], color = (chunk.match(/color:"(#[0-9a-fA-F]{3,8})"/)||[])[1];
+        const items = []; const re = /\bt:"([^"]+)"[\s\S]*?\bu:BASE\+"([^"]+)"/g; let m;
+        while((m = re.exec(chunk))) items.push({ t:m[1], u:m[2] });
+        if(id && name && items.length) out.push({ g:(id==="note"? "作成後記" : g), id, name, color:color||"#5b6672", items });
+      });
+    });
+    const ORD = {"シミュレーション":0, "実験":1, "作成後記":2};
+    out.sort((a,b)=>(ORD[a.g]||0)-(ORD[b.g]||0));       // 見出しの順（シミュレーション → 実験 → 作成後記）。同じ見出しの中はトップページの順のまま
+    const n = out.reduce((a,s)=>a+s.items.length, 0);
+    return (n >= 5)? out : null;               // 取り出しが明らかにおかしいときは写しのまま
+  }catch(e){ return null; }
+}
+
+function buildSiteDrawer(){
+  const nav = document.getElementById("tabs"); if(!nav) return;
+  const dr = document.createElement("aside");
+  dr.id = "siteDrawer"; dr.className = "drawer"; dr.setAttribute("role","dialog"); dr.setAttribute("aria-modal","true");
+  dr.setAttribute("aria-label","楽楽（らくらく）高校物理のページ一覧"); dr.hidden = true;
+  const scrim = document.createElement("div"); scrim.className = "drawer-scrim"; scrim.hidden = true;
+  document.body.appendChild(scrim); document.body.appendChild(dr);
+  const here = (location.pathname.match(/physics-site\/(.+)$/)||[])[1] || "wave/wave-basics.html";
+  const esc = (s)=>String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const render = (data)=>{
+    let h = '<div class="dr-head"><a class="dr-brand" href="'+SITE_HOME+'">'+(document.querySelector("#hero .atom")? document.querySelector("#hero .atom").outerHTML : "")+
+      '<span>楽楽（らくらく）高校物理</span></a><button type="button" class="dr-x" aria-label="閉じる">×</button></div>'+
+      '<a class="dr-home" href="'+SITE_HOME+'"><span class="dr-hi" aria-hidden="true">'+(nav.querySelector(".navhome svg")||{outerHTML:""}).outerHTML+'</span>'+
+      '<span><b>ホーム</b><small>トップページ（分野ごとの一覧・検索・更新履歴）</small></span><span class="dr-go" aria-hidden="true">→</span></a>';
+    let lastG = "";
+    data.forEach(sec=>{
+      if(sec.g !== lastG){ h += '<p class="dr-g">'+esc(sec.g)+'</p>'; lastG = sec.g; }
+      h += '<section class="dr-sec" style="--c:'+esc(sec.color)+'"><h3><i></i>'+esc(sec.name)+'</h3><ul>';
+      sec.items.forEach(it=>{
+        const cur = (it.u === here);
+        h += '<li><a href="'+esc(SITE_HOME+it.u)+'"'+(cur? ' aria-current="page" class="cur"' : '')+'>'+esc(it.t)+(cur? '<em>いま見ているページ</em>' : '')+'</a></li>';
+      });
+      h += '</ul></section>';
+    });
+    h += '<a class="dr-form" href="'+SITE_FORM+'" target="_blank" rel="noopener">感想・励ましの言葉・要望・バグ報告はこちら<span aria-hidden="true">↗</span></a>';
+    dr.innerHTML = h;
+    dr.querySelector(".dr-x").addEventListener("click", ()=>close());
+  };
+  render(SITE_SNAPSHOT);
+  const btn = document.getElementById("bPages");
+  let lastFocus = null;
+  function open(){ lastFocus = document.activeElement; dr.hidden = false; scrim.hidden = false;
+    requestAnimationFrame(()=>{ dr.classList.add("on"); scrim.classList.add("on"); });
+    document.documentElement.classList.add("drawer-open"); if(btn) btn.setAttribute("aria-expanded","true");
+    const cur = dr.querySelector("a.cur") || dr.querySelector("a"); if(cur) setTimeout(()=>{ cur.focus({preventScroll:true}); cur.scrollIntoView({block:"center"}); }, 60); }
+  function close(){ if(dr.hidden) return; dr.classList.remove("on"); scrim.classList.remove("on");
+    document.documentElement.classList.remove("drawer-open"); if(btn) btn.setAttribute("aria-expanded","false");
+    setTimeout(()=>{ dr.hidden = true; scrim.hidden = true; }, 260); if(lastFocus && lastFocus.focus) lastFocus.focus({preventScroll:true}); }
+  if(btn) btn.addEventListener("click", ()=>{ dr.hidden? open() : close(); });
+  scrim.addEventListener("click", close);
+  document.addEventListener("keydown", (ev)=>{
+    if(dr.hidden) return;
+    if(ev.key === "Escape"){ ev.preventDefault(); close(); return; }
+    if(ev.key === "Tab"){                                  // パネルの中だけでフォーカスを回す
+      const f = dr.querySelectorAll("a[href],button"); if(!f.length) return;
+      const a = f[0], z = f[f.length-1];
+      if(ev.shiftKey && document.activeElement === a){ ev.preventDefault(); z.focus(); }
+      else if(!ev.shiftKey && document.activeElement === z){ ev.preventDefault(); a.focus(); }
+    }
+  });
+  window.SITENAV = { open, close, render };
+  /* 公開先で開いたときだけ、トップページから最新の一覧を読みこむ（失敗したら写しのまま） */
+  if(location.protocol === "https:" && /physics-chiba\.github\.io$/.test(location.hostname) && window.fetch){
+    fetch(SITE_HOME + "index.html", {cache:"no-cache"}).then(r=> r.ok? r.text() : "").then(txt=>{
+      const d = txt && parseSiteIndex(txt); if(d) render(d);
+    }).catch(()=>{});
+  }
+}
+
+/* ===== 90_boot.js ===== */
+window.addEventListener('resize', kick);
+buildSiteDrawer();
+(function () { var h = +location.hash.slice(1).split('-')[0]; if (h === 2 || h === 3) go(h); })();
+sync(); kick();
+</script>
+<!-- ============ 公開用の共通フッター（全ページ同じ・ここから） ============ -->
+
+<!-- ① アクセス数のカウント（GoatCounter・Cookie を使わない）
+     file:// で開いたとき（オフライン利用・自動テスト）は読みこまない。
+     GitHub Pages（https）で開いたときだけ動く。 -->
+<script>
+(function () {
+  if (location.protocol.indexOf('http') !== 0) return;
+  var s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://gc.zgo.at/count.js';
+  s.setAttribute('data-goatcounter', 'https://physics-chiba.goatcounter.com/count');
+  document.head.appendChild(s);
+})();
+</script>
+
+<!-- ② ▶スタートを光らせて「ここを押す」と知らせる
+     ・光りはじめ … ページを開いたとき／タブ・プリセットを開いたとき
+     ・光り終わり … そのボタンを押したとき／動きはじめたとき
+     ページ本体のしくみにはさわらず、外から付け外しするだけ。 -->
+<style>
+@keyframes sgPulse{
+  0%{box-shadow:0 0 0 0 rgba(224,123,24,.85)}
+  60%{box-shadow:0 0 0 17px rgba(224,123,24,0)}
+  100%{box-shadow:0 0 0 0 rgba(224,123,24,0)}
+}
+@keyframes sgBlink{
+  0%,100%{background:#e07b18;border-color:#e07b18}
+  50%{background:#f7a13f;border-color:#f7a13f}
+}
+.sg-glow{color:#fff !important;font-weight:700 !important;
+  animation:sgPulse 1.35s ease-out infinite, sgBlink 1.35s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){
+  .sg-glow{animation:none !important;background:#e07b18 !important;border-color:#e07b18 !important;
+    box-shadow:0 0 0 4px rgba(224,123,24,.55) !important}
+}
+</style>
+<script>
+(function () {
+  'use strict';
+  /* 主役の再生ボタンは id="bPlay"。古いページのための予備もいくつか見る */
+  var SEL  = '#bPlay, #playBtn, #btn-play, #btn-convert, #btn-convert2, button.b.play';
+  var TABS = '.tabs button, .presets button, .tab, .pbtn, [role="tab"]';
+  var RUN  = /一時停止|❚❚|⏸|停止中/;          /* この文字が出ていたら「動いている」 */
+
+  function btns()    { return [].slice.call(document.querySelectorAll(SEL)); }
+  function shown(e)  { return e.offsetParent !== null && !e.disabled; }
+  function running(e){ return RUN.test(e.textContent || ''); }
+
+  function arm() {                              /* 光らせるのは、いつも1つだけ */
+    var all = btns(), first = null;
+    for (var i = 0; i < all.length; i++) {
+      var e = all[i];
+      if (!first && shown(e) && !running(e) && !e.__sgDone) first = e;
+      else e.classList.remove('sg-glow');
+    }
+    if (first) first.classList.add('sg-glow');
+  }
+  function disarm(e) {
+    if (e) e.classList.remove('sg-glow');
+    else btns().forEach(function (x) { x.classList.remove('sg-glow'); });
+  }
+
+  /* 押されたら消す／タブ・プリセットが押されたら光らせ直す */
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    var b = t.closest('button');
+    if (b && btns().indexOf(b) >= 0) {                     /* 押したら、もう光らせない */
+      btns().forEach(function (x) { x.__sgDone = 1; });    /* 同じ働きの予備ボタンもまとめて */
+      disarm(); return;
+    }
+    if (t.closest(TABS)) {                     /* タブ・プリセットを開いたら光らせ直す */
+      btns().forEach(function (x) { x.__sgDone = 0; });
+      setTimeout(arm, 90);
+    }
+  }, true);
+
+  /* 見張り役：ボタンが作り直された／隠れていたのが出てきたら光らせる。
+     動きはじめたら消す。（タブを切り替えるとボタンが作り直されるページがあるため） */
+  function tick() {
+    var need = false;
+    btns().forEach(function (e) {
+      var v = shown(e);
+      if (v && !e.__sgDone && (!e.__sgKnown || e.__sgVisible === false)) need = true;
+      e.__sgKnown = 1; e.__sgVisible = v;
+      if (running(e)) e.classList.remove('sg-glow');
+    });
+    if (need) arm();
+  }
+  setInterval(tick, 400);
+
+  function boot() { setTimeout(arm, 500); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+
+<!-- ============ 公開用の共通フッター（ここまで） ============ -->
+</body>
+</html>

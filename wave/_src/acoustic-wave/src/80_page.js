@@ -7,13 +7,13 @@
 var MODES = [
   { id: 'mode1', name: '音の基礎', secs: ['a1s1', 'a1s2', 'a1s3'], rotSwitch: false,
     en: 'Sound Waves',
-    lead: '音は、空気などの媒質の振動が次々と伝わっていく波である。スピーカーの前の空気の動きから始めて、音の伝わり方・高さ・速さを確かめよう。' },
+    lead: '音波は、広義では、気体・液体・固体を問わず物質中を伝わる疎密波（縦波）である。狭義には、空気を伝わる縦波を指す。このページではこの狭義に従い、スピーカーの前の空気の動きから始めて、音の伝わり方・高さ・速さを確かめよう。' },
   { id: 'mode2', name: '音の性質', secs: ['a2s1', 'a2s2', 'a2s3', 'a2s4'], rotSwitch: false,
     en: 'Interference, Refraction, Diffraction',
     lead: '音も波なので、干渉・屈折・反射・回折をする。身近な場面で、音の大きさや道すじがどう変わるかを確かめよう。' },
-  { id: 'mode3', name: 'ドップラー効果', secs: [], rotSwitch: false,
+  { id: 'mode3', name: 'ドップラー効果', secs: ['a3s1', 'a3s2', 'a3s3', 'a3s4', 'a3s5'], rotSwitch: false,
     en: 'The Doppler Effect',
-    lead: '音源や観測者が動くと、聞こえる音の高さが変わる。' },
+    lead: '音源や観測者が動くと、聞こえる音の高さが変わる。音源が動けば波長が、観測者が動けば 1 秒間に受け取る波の数が変わる。速度の正の向きは、いつも「音源 → 観測者」にとる。' },
   { id: 'mode4', name: 'ドップラー効果の応用', short: 'ドップラーの応用', secs: [], rotSwitch: false,
     en: 'Reflectors, Wind and Angles',
     lead: '動く反射板・風・斜め方向の問題を、同じ 1 つの式で考える。' }

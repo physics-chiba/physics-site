@@ -74,6 +74,7 @@ DEFS.a1s2 = {
   gT: function (s) { return m1s3Q(s).T; },
   height: function (s, w) { var g = m1s3Geo(w, 400); return Math.round(s.pxOpen ? g.yP + g.AM + (w < 640 ? 48 : 34) : g.yR + g.AM + 6 + 96); },   /* p-x グラフは閉じているときは描かない（2026-12-11 千葉さん：クリックで開く・最初は閉じる） */
   afterBuild: function (s) {
+    s._fold = true;      /* 右の列はこの説明だけになったので、はじめから開いておく */
     s.R.innerHTML = ''; var sw = el('div', 'row2 sliders inR'); sw.appendChild(s.varbox); s.R.appendChild(sw); s.varbox.classList.add('inR');
     s.Rdyn = el('div', 'rdyn'); s.R.appendChild(s.Rdyn);
     /* ステップの操作（前へ・次へ）。場所は最初からとっておく */

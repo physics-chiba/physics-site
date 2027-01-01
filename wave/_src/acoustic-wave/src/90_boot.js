@@ -17,6 +17,9 @@ function check() {
   var a = function (y, opp, f) { return a21Amp({ lam: 340 / (f || 1700), opp: opp }, A2.X, y); }; e = 0;
   [[0.13, false, 1700], [-0.31, true, 2300], [0.4, false, 900]].forEach(function (p) { var k = TAU * p[2] / 340, l1 = Math.hypot(1.2, p[0] + 0.25), l2 = Math.hypot(1.2, p[0] - 0.25), m = 0; for (i = 0; i < 4000; i++) m = Math.max(m, Math.abs(Math.sin(i / 4000 * TAU - k * l1) + (p[1] ? -1 : 1) * Math.sin(i / 4000 * TAU - k * l2))); e = Math.max(e, Math.abs(m / 2 - a(p[0], p[1], p[2]))); });
   out.m211 = [a(0, false), a(0.25, false), a(0, true), a(0.25, true)].map(function (x) { return +x.toFixed(6); }); out.m211_ok = e < 1e-5 && JSON.stringify(out.m211) === '[1,0,0,1]';
+  /* m の札：経路差が |l1 − l2| ＝ mλ・(m＋1/2)λ になり、そこで大きさが 1・0。間隔と振動数と位相を変えて全部 */
+  e = 0; var nm = 0; [0.2, 0.5, 0.8].forEach(function (d) { [850, 1700, 3400].forEach(function (f) { [false, true].forEach(function (opp) { var q = { d: d, f: f, lam: 340 / f, opp: opp, w1: true, w2: true }; a21Ms(q, -0.5, 0.5).forEach(function (m) { var D = Math.abs(Math.hypot(1.2, m[0] + d / 2) - Math.hypot(1.2, m[0] - d / 2)) / q.lam; nm++; e = Math.max(e, Math.abs(D - m[1] - (m[2] !== opp ? 0 : 0.5)), Math.abs(a21Amp(q, 1.2, m[0]) - (m[2] ? 1 : 0))); }); }); }); });
+  out.m211m = nm; out.m211m_ok = nm > 30 && e < 1e-6;
   /* ②-1-2：850 Hz（λ 0.40 m）では x ＝ 0.10・0.30 m で最小、0.20 m で最大。右の道は左より 2x 長い */
   var Q2 = { f: 850, lam: 0.4 }; out.m212 = [0, 0.1, 0.2, 0.3].map(function (x) { return [+a22Amp(Q2, x).toFixed(6), a22Hit({ lam: 0.4, x: x })]; }); out.m212_ok = JSON.stringify(out.m212) === '[[1,0],[0,1],[1,2],[0,3]]' && near(a22L(A22.a + 0.1) - a22L(A22.a), 0.2);
   /* ②-2：射線の式が、速さ c(z) の媒質の光線の方程式（dx/dt = c cosθ、dz/dt = c sinθ、dθ/dt = −c′cosθ）を数値で解いた結果と合う。届く射線は聞く人を通る */
@@ -34,7 +37,13 @@ function check() {
   e = Math.max(Math.abs(DOP.ratio(5, 0, 0.3) - 1 / 0.7), Math.abs(DOP.ratio(-5, 0, 0.3) - 1 / 1.3));
   [[3, 1], [-2, 4], [0, 2], [7, -3]].forEach(function (p) { var r = DOP.tau(p[0], p[1], 0.3); e = Math.max(e, Math.abs(Math.hypot(p[0] + 0.3 * r, p[1]) - r)); });
   out.dop = [[20, -20], [20, 20], [-20, -20], [-20, 20]].map(function (v) { return +DOP.f(680, 340, v[0], v[1]).toFixed(1); }); out.dop_ok = e < 1e-9 && JSON.stringify(out.dop) === '[765,680,680,604.4]';
-  out.all_ok = out.V_ok && out.m11_ok && out.m11wave_ok && out.m211_ok && out.m212_ok && out.m22_ok && out.m23_ok && out.m12_ok && out.eig_ok && out.dop_ok;
+  /* ③：音は、te に音源がいた所から本当に V で届いている。いまの振動数が、te の進む速さ（受け取る波の数）と合う。確認テストとベルトの数 */
+  e = 0; var S3 = function (k, S, L, R) { var v = { vS: Math.abs(S), vO: Math.abs(L), vL: Math.abs(L), vR: Math.abs(R) }; return a3Q({ def: { kind: k }, v: v, dir: { vS: Math.sign(S), vO: Math.sign(L), vL: Math.sign(L), vR: Math.sign(R) } }); };
+  [S3('S', 102, 0, 0), S3('S', -204, 0, 0), S3('O', 0, 68, 68), S3('B', 68, -34, -34), S3('B', -34, 68, -102)].forEach(function (q) { var T = a3End(q); ['L', 'R'].forEach(function (k) { [3, T * 0.6, T].forEach(function (t) { var x = a3X(q, k, t), te = a3Te(q, x, 0, t); e = Math.max(e, Math.abs(Math.abs(x - a3X(q, 'S', te)) - A3.V / A3.K * (t - te))); if (Math.abs(te - A3.h) > 0.02 && Math.abs(t - A3.h) > 0.02) { var h = 1e-4, n = A3.f * (te - a3Te(q, a3X(q, k, t - h), 0, t - h)) / h; e = Math.max(e, Math.abs(n / a3Now(q, k, t) - 1)); } }); }); });
+  var q1 = S3('S', 102, 0, 0); out.m31 = [a3F(q1, 'R'), a3F(q1, 'L')].map(Math.round).concat([(340 - 102) / 680, (340 + 102) / 680]); out.q34 = A34.map(function (p) { var a = a34Ans(p); return [+a.f.toFixed(6), a.dir, a.lam, a.hi, a.vS, a.vO]; });
+  out.belt = []; [2, 3, 4, 5].forEach(function (st) { [1, -1].forEach(function (m) { var q = a5Q(st, m, 20), c = a5Cnt(q, 10, a5Take), d = Math.abs(1 / (a5Take(q, 5) - a5Take(q, 4)) - a5F(q)); if (q.two) d = Math.max(d, Math.abs(1 / (a5Back(q, 5) - a5Back(q, 4)) - a5F2(q))); e = Math.max(e, d, Math.abs(a5S(q, 4) + A5.V - a5S(q, 5) - a5Lam(q)) / 60); out.belt.push([st, m, +a5Lam(q).toFixed(3), +a5F(q).toFixed(3), q.two ? +a5F2(q).toFixed(3) : 0, c]); if (Math.abs(c - 10 * a5F(q)) > 1) e = 1; }); });
+  out.m3err = +e.toExponential(0); out.m3_ok = e < 1e-5 && JSON.stringify(out.m31) === '[971,523,0.35,0.65]' && JSON.stringify(out.q34) === '[[510,-1,1,-1,-20,0],[720,-1,0,1,0,-20],[420,-1,-1,1,20,4]]';
+  out.all_ok = out.m3_ok && out.V_ok && out.m11_ok && out.m11wave_ok && out.m211_ok && out.m212_ok && out.m22_ok && out.m23_ok && out.m12_ok && out.eig_ok && out.dop_ok;
   return out;
 }
 window.TEST = {

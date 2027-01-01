@@ -2,11 +2,11 @@
 /* =========================================================================
    50_m1.js … モード① 音の基礎　①-1 音波とは（2 回目に作り直し。2026-12-31 千葉さん）
    ・手本：wave.html の ①-1（同じ波を 1・2・3 次元で同時に描く。波源をスピーカーにした）と、wave-basics の ③-1（空気の粒の下に横波表示、右にオシロスコープ）
-   ・3 つの図は縮尺（1 m の長さ）も時刻も同じ。音は初めからマイクまで届いている
-   ・2 次元・3 次元の濃淡と高さは、横波表示の変位（音の進む向きのずれが正）
+   ・1 次元と 2 次元は縮尺も同じ、時刻は 3 つとも同じ。3 次元は、波面（山）を球面で描く（4 回目：上にも進むことを見せる。2027-01-01 千葉さん）。音は初めからマイクまで届いている
+   ・2 次元の濃淡は、横波表示の変位（音の進む向きのずれが正）
    ========================================================================= */
 'use strict';
-var M11 = { f: [131, 165, 196, 220, 262, 330, 392, 440, 523, 659, 784, 880], K: 400, L: 4, VOL: 0.4, EL: 38 };
+var M11 = { f: [131, 165, 196, 220, 262, 330, 392, 440, 523, 659, 784, 880], K: 400, L: 4, VOL: 0.4, EL: 18, AZ: -28, R3: 2.0 };
 var lg = function (x) { return Math.log(x) / Math.LN10; };
 function lenTxt(x) { x *= 1 + 1e-9; /* 34.05 → 34.1（四捨五入）。小数の誤差で切り捨てにならないように */ return x >= 1 ? sig(x, 3) + ' m' : x >= 0.01 ? sig(x * 100, 3) + ' cm' : sig(x * 1000, 3) + ' mm'; }
 /* fS・vS：図の中の振動数と速さ（実際の 1/K） */
@@ -30,7 +30,7 @@ DEFS.a1s1 = {
     meterVar('lam', '波長 $\\lambda$', '波長', function (x) { return sig(x * (1 + 1e-9), 3) + ' m'; }, 2.8)
   ],
   disp: function (s, k) { var q = m11Q(s); return k === 'T' ? q.T * 1000 : k === 'V' ? q.V : k === 'lam' ? q.lam : s.v[k]; },
-  init: function (s) { s.phS = false; s.phO = false; s.crest = false; s.flat = false; s.cam = Object.assign(s.cam || {}, { az: 0, el: M11.EL }); },
+  init: function (s) { s.phS = false; s.phO = false; s.crest = false; s.flat = false; s.cam = Object.assign(s.cam || {}, { az: M11.AZ, el: M11.EL }); },
   onDefaults: function (s) { s.swSync(); setChk(s.bCr, false); s.bCr.classList.add('pushme'); m11Lab(s); m11Snd(s, true); },
   onChanged: function (s) { m11Snd(s, true); return 'keepT'; },
   tEnd: function () { return 20; },
@@ -53,9 +53,9 @@ DEFS.a1s1 = {
     var tri = el('div', 'tri3 two m11'); s.cw.insertAdjacentElement('afterend', tri);
     s.pcv = ['2 次元（真上から）', '3 次元（斜め上から）'].map(function (n, k) { var b = el('div', 'tribox hasflat'), p = el('p', 'triname', n), c = el('canvas'); c.setAttribute('aria-label', n); b.appendChild(p); b.appendChild(c); tri.appendChild(b); if (k) s.nm3 = p; return c; });
     s.bFlat = el('button', 'b flatb'); s.bFlat.type = 'button'; s.pcv[0].parentNode.appendChild(s.bFlat); s.bFlat.addEventListener('click', function () { s.flat = !s.flat; m11Lab(s); s.draw(); });
-    s.bTop = el('button', 'b flatb'); s.bTop.type = 'button'; s.pcv[1].parentNode.appendChild(s.bTop); s.bTop.addEventListener('click', function () { var top = m11Top(s); s.cam.az = 0; s.cam.el = top ? M11.EL : 90; s.draw(); });
-    attachCam(s.pcv[1], s.cam, function () { s.draw(); }, M2EL); dragNote(s.pcv[1].parentNode); dragNote(s.pcv[0].parentNode, 1);
-    var nt = slowSet(el('p', 'slownote', ''), '※ 実際の約 1/' + M11.K + ' の速さで描いている。2 次元・3 次元の明るい所は横波表示の山、暗い所は谷。粒の動きは大きくし、音が遠くで弱まる様子は描いていない。'); tri.insertAdjacentElement('afterend', nt);
+    s.bTop = el('button', 'b flatb'); s.bTop.type = 'button'; s.pcv[1].parentNode.appendChild(s.bTop); s.bTop.addEventListener('click', function () { var top = m11Top(s); s.cam.az = top ? M11.AZ : 0; s.cam.el = top ? M11.EL : 90; s.draw(); });
+    attachCam(s.pcv[1], s.cam, function () { s.draw(); }, 0); dragNote(s.pcv[1].parentNode); dragNote(s.pcv[0].parentNode, 1);
+    var nt = slowSet(el('p', 'slownote', ''), '※ 実際の約 1/' + M11.K + ' の速さで描いている。2 次元の明るい所は横波表示の山、暗い所は谷。3 次元の球面は、山の波面。粒の動きは大きくし、音が遠くで弱まる様子は描いていない。'); tri.insertAdjacentElement('afterend', nt);
     m11Lab(s); m11SpkSync(s);
   },
   draw: function (s, ctx, W, H) { m11Draw1(s, ctx, W, H); m11Draw23(s); m11Scope(s); },
@@ -68,7 +68,7 @@ DEFS.a1s1 = {
 function m11Top(s) { return s.cam.el > 89 && s.cam.az === 0; }
 function m11Lab(s) {
   s.bFlat.textContent = s.flat ? '1 次元を消す' : '1 次元を表示'; s.bFlat.setAttribute('aria-pressed', s.flat ? 'true' : 'false');
-  var top = m11Top(s), a = top ? '3 次元にする' : '2 次元にもどす'; if (s.bTop.textContent !== a) { s.bTop.textContent = a; s.nm3.textContent = top ? '2 次元（真上から）' : '3 次元（斜め上から）'; }
+  var top = m11Top(s), a = top ? '斜めから見る' : '真上から見る'; if (s.bTop.textContent !== a) { s.bTop.textContent = a; s.nm3.textContent = top ? '3 次元（真上から）' : '3 次元（斜め上から）'; }
 }
 /* 🔊：押したら鳴らす／止める。retune：値を変えたとき、鳴っていれば新しい高さ・大きさで鳴らし直す */
 function m11Snd(s, retune) { var on = AUDIO.owner() === 'a1s1', go = function () { AUDIO.play('a1s1', [{ f: s.v.f }], M11.VOL * s.v.A / 0.6); }; if (retune) { if (on) go(); } else if (on) AUDIO.stop(); else go(); m11SpkSync(s); }
@@ -100,19 +100,16 @@ function m11Draw1(s, ctx, W, H) {
   axisArrow(ctx, g.x0 - 6, yA, g.x1 + 14, yA); axisArrow(ctx, g.x0, yA + 40, g.x0, yA - 44); label(ctx, '横波表示', g.x0 - 10, yA - 30, { size: g.nar ? 10.5 : 12.5, bold: true, color: COL.ink2, align: 'right' }); label(ctx, '（変位）', g.x0 - 10, yA - 14, { size: 10.5, color: COL.ink2, align: 'right' });
   plotF(ctx, function (u) { return m11Y(q, (u - g.x0) / g.S, t); }, g.x0, g.x1, function (v) { return yA - v * a; }, WCOL.cut, 3);
   phaseR(s, q.lam, M11.L).forEach(function (p) { dotted(ctx, X(p.r), y0, X(p.r), Yy(p.r), '#ff7a00', p.opp ? [5, 4] : [1, 0]); glowDot(ctx, X(p.r), Yy(p.r), p.opp, true); });
-  if (s.crest) { var r = m11Crest(q, t, m11Vis(s)); if (r !== null) { polyLine(ctx, [{ x: X(r), y: y0 - 3 }, { x: X(r), y: yA - a }], M1CR, 3); ctx.beginPath(); ctx.arc(X(r), yA - a, 7.5, 0, TAU); ctx.fillStyle = M1CR; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); } }
+  if (s.crest) { var r = m11Crest(q, t, M11.L); if (r !== null) { polyLine(ctx, [{ x: X(r), y: y0 - 3 }, { x: X(r), y: yA - a }], M1CR, 3); ctx.beginPath(); ctx.arc(X(r), yA - a, 7.5, 0, TAU); ctx.fillStyle = M1CR; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); } }
   /* 波長（止まっているとき）とものさし */
   if (!s.playing) { var c = m11Crest(q, t, q.lam) || 0; if (c + q.lam < M11.L) dimH(ctx, X(c), X(c + q.lam), yA + 46, '#c9670c', 'λ', { below: true }); }
   var ry = H - 8; ctx.strokeStyle = '#3a414c'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(g.x1 - g.S, ry); ctx.lineTo(g.x1, ry); ctx.moveTo(g.x1 - g.S, ry - 4); ctx.lineTo(g.x1 - g.S, ry + 2); ctx.moveTo(g.x1, ry - 4); ctx.lineTo(g.x1, ry + 2); ctx.stroke(); label(ctx, '1 m', g.x1 - g.S / 2, ry - 9, { size: 11, bold: true, color: COL.ink2 });
 }
-/* 注目する波面を追う範囲〔m〕：2 次元の図のはしまで（3 つの図で同じ） */
-function m11Vis(s) { return Math.min(M11.L, s._vis || M11.L); }
 /* ---------- 2 次元・3 次元 ---------- */
 function m11Draw23(s) {
   if (!s.pcv) return; m11Lab(s);
   var q = m11Q(s), t = m11T(s, q), w = Math.max(150, Math.floor(s.pcv[0].parentNode.clientWidth)), H = window.innerHeight < 560 ? 220 : Math.round(clamp(w * 0.86, sm ? 238 : 220, 290)), P = m11Geo(s.W).S, sm = w < 230, mx = sm ? 6 : 12, mt = 12, mb = sm ? 70 : 52, ww = w - 2 * mx, wh = H - mt - mb, cx = w / 2, cy = mt + wh / 2, i;
-  s._vis = Math.hypot(ww, wh) / 2 / P;
-  var cr = s.crest ? m11Crest(q, t, m11Vis(s)) : null, rs = phaseR(s, q.lam, Math.hypot(ww, wh * 1.7) / 2 / P), y0 = m11Y(q, 0, t), ring = function (r, f, n) { var c = []; for (var k = 0; k <= n; k++) c.push(f(r * Math.cos(k / n * TAU), r * Math.sin(k / n * TAU))); return c; };
+  var cr = s.crest ? m11Crest(q, t, M11.L) : null, rs = phaseR(s, q.lam, Math.hypot(ww, wh * 1.7) / 2 / P), y0 = m11Y(q, 0, t), ring = function (r, f, n) { var c = []; for (var k = 0; k <= n; k++) c.push(f(r * Math.cos(k / n * TAU), r * Math.sin(k / n * TAU))); return c; };
   /* 2 次元 */
   var ctx = prep(s.pcv[0], w, H), at = function (x, y) { return { x: cx + x * P, y: cy + y * P }; }; ctx.fillStyle = '#fbfaf7'; ctx.fillRect(0, 0, w, H);
   waterRadial(ctx, mx, mt, ww, wh, cx - mx, wh / 2, function (r) { return q.A * m11Y(q, r / P, t); });
@@ -120,11 +117,32 @@ function m11Draw23(s) {
   if (s.flat) { var fy = function (u) { return q.A * m11Y(q, Math.abs(u - cx) / P, t); }, fY = function (v) { return cy - 32 * v; }; polyLine(ctx, [{ x: mx, y: cy }, { x: w - mx, y: cy }], WCOL.cut, 1.4); plotF(ctx, fy, mx, w - mx, fY, 'rgba(255,255,255,.9)', 7); plotF(ctx, fy, mx, w - mx, fY, WCOL.cut, 3.4); }
   spkIcon(ctx, cx, cy, sm ? 0.75 : 1, 0, y0); m2Pill(ctx, 'スピーカー', cx, cy + 24 + (s.flat ? 14 : 0), sm ? 10 : 11.5, '#14171c');
   /* 3 次元 */
-  ctx = prep(s.pcv[1], w, H); ctx.fillStyle = '#fbfaf7'; ctx.fillRect(0, 0, w, H); var sg = { W: ww, h: wh, S: P, cx: ww / 2, cy: wh / 2 }; s.p3 = s.p3 || {}; s.p3.cam = s.cam; s.p3.t = t; s.p3.play = s.playing;
-  ctx.save(); ctx.translate(mx, mt); ctx.beginPath(); ctx.rect(0, 0, ww, wh); ctx.clip();
-  var Pj = seaSolid(s.p3, ctx, sg, { key: [q.lam, q.A].join('_'), lam: q.lam, T: 1 / q.fS, Z: 0.10, A: q.A }); if (s.flat) seaCut(ctx, sg, Pj, WCOL.cut);
-  rs.forEach(function (p) { glowLine(ctx, ring(p.r, Pj, 160), p.opp, true); }); if (cr !== null) crestLine(ctx, ring(cr, Pj, 160));
-  var o = Pj(0, 0); spkIcon(ctx, o.x, o.y - (m11Top(s) ? 0 : 8), sm ? 0.75 : 1, 0, y0); ctx.restore();
+  ctx = prep(s.pcv[1], w, H); ctx.fillStyle = '#fbfaf7'; ctx.fillRect(0, 0, w, H); ctx.save(); ctx.translate(mx, mt); ctx.beginPath(); ctx.rect(0, 0, ww, wh); ctx.clip(); m11Sph(s, ctx, ww, wh, q, t, cr, y0, sm); ctx.restore();
+}
+/* 3 次元：音源から、上下もふくめた全部の向きに広がる球面の波（山の波面）。正射影。床と同じ向きの面（音源を通る水平面）に、2 次元の図と同じ円を太く描く */
+function m11Sph(s, ctx, W, H, q, t, cr, u0, sm) {
+  var S = H / 2 / M11.R3 * 0.96, az = s.cam.az * RAD, el = s.cam.el * RAD, ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el), cx = W / 2, cy = H / 2, Rm = Math.hypot(W, H) / 2 / S, top = m11Top(s);
+  var P = function (x, y, z) { var v = x * sa - y * ca; return { x: cx + (x * ca + y * sa) * S, y: cy + (v * se - z * ce) * S, d: v * ce + z * se }; }, g, i, j;
+  ctx.fillStyle = '#eaf1f8'; ctx.fillRect(0, 0, W, H);
+  /* 水平面（音源の高さ）の方眼 0.5 m ごと */
+  ctx.strokeStyle = 'rgba(58,65,76,.13)'; ctx.lineWidth = 1; ctx.beginPath(); for (i = -4; i <= 4; i++) { [[P(i / 2, -2, 0), P(i / 2, 2, 0)], [P(-2, i / 2, 0), P(2, i / 2, 0)]].forEach(function (l) { ctx.moveTo(l[0].x, l[0].y); ctx.lineTo(l[1].x, l[1].y); }); } ctx.stroke();
+  /* 球面 1 枚：ふちほど濃いあわの塗り＋緯線・経線（奥はうすく、手前は濃く） */
+  var ball = function (r, rgb, k) {
+    var al = clamp(1.25 - r / Rm, 0.3, 1) * k, N = 40; g = ctx.createRadialGradient(cx, cy, r * S * 0.55, cx, cy, r * S); g.addColorStop(0, 'rgba(' + rgb + ',0)'); g.addColorStop(1, 'rgba(' + rgb + ',' + 0.2 * al + ')'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r * S, 0, TAU); ctx.fill();
+    var A = [], c, L = [], bk = new Path2D(), fr = new Path2D(); for (i = -2; i <= 2; i++) if (i) { c = []; for (j = 0; j <= N; j++) c.push(P(r * Math.cos(i * 30 * RAD) * Math.cos(j / N * TAU), r * Math.cos(i * 30 * RAD) * Math.sin(j / N * TAU), r * Math.sin(i * 30 * RAD))); L.push(c); }
+    for (i = 0; i < 6; i++) { c = []; for (j = 0; j <= N; j++) c.push(P(r * Math.cos(j / N * TAU) * Math.cos(i * 30 * RAD), r * Math.cos(j / N * TAU) * Math.sin(i * 30 * RAD), r * Math.sin(j / N * TAU))); L.push(c); }
+    L.forEach(function (c) { for (j = 0; j < N; j++) { var p = c[j].d + c[j + 1].d > 0 ? fr : bk; p.moveTo(c[j].x, c[j].y); p.lineTo(c[j + 1].x, c[j + 1].y); } });
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(' + rgb + ',' + 0.16 * al + ')'; ctx.stroke(bk); ctx.strokeStyle = 'rgba(' + rgb + ',' + 0.5 * al + ')'; ctx.lineWidth = 1.2; ctx.stroke(fr);
+    for (j = 0; j <= 80; j++) A.push(P(r * Math.cos(j / 80 * TAU), r * Math.sin(j / 80 * TAU), 0)); polyLine(ctx, A, 'rgba(' + rgb + ',' + 0.95 * al + ')', k > 1 ? 4.4 : 2.4); ctx.beginPath(); ctx.arc(cx, cy, r * S, 0, TAU); ctx.strokeStyle = 'rgba(' + rgb + ',' + 0.8 * al + ')'; ctx.lineWidth = k > 1 ? 3.4 : 1.6; ctx.stroke(); return A;
+  };
+  var f = q.fS * t - 0.25; f -= Math.floor(f); for (var n = Math.ceil(Rm / q.lam); n >= 0; n--) { var r = (f + n) * q.lam; if (r > 0.02 && r < Rm && !(cr !== null && Math.abs(r - cr) < 1e-6)) ball(r, '22,99,181', 0.35 + 0.65 * q.A); }
+  if (cr !== null && cr > 0.02 && cr < Rm) ball(cr, '214,24,111', 1.5);
+  phaseR(s, q.lam, Rm).forEach(function (p) { var c = []; for (j = 0; j <= 80; j++) c.push(P(p.r * Math.cos(j / 80 * TAU), p.r * Math.sin(j / 80 * TAU), 0)); glowLine(ctx, c, p.opp, true); ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, p.r * S, 0, TAU); ctx.strokeStyle = '#ff7a00'; ctx.lineWidth = 2.2; if (p.opp) ctx.setLineDash([8, 5]); ctx.stroke(); ctx.restore(); });
+  /* 右の向きの横波表示（ボタンで） */
+  if (s.flat) { var c = []; for (i = -120; i <= 120; i++) { var x = Rm * i / 120; c.push(P(x, 0, 0.28 * q.A * m11Y(q, Math.abs(x), t))); } polyLine(ctx, c, 'rgba(255,255,255,.9)', 6); polyLine(ctx, c, WCOL.cut, 3); }
+  /* 上・下・横へ進む向き */
+  if (!top) [[0, 0, 1], [0, 0, -1], [1, 0, 0], [-1, 0, 0]].forEach(function (v) { var a = P(v[0] * 0.32, 0, v[2] * 0.32), b = P(v[0] * 0.95, 0, v[2] * 0.95); if (Math.hypot(a.x - b.x, a.y - b.y) > 14) arrow(ctx, a.x, a.y, b.x, b.y, 'vel', COL.vel); });
+  spkIcon(ctx, cx, cy, sm ? 0.75 : 1, 0, u0); if (!top) { var u = P(0, 0, 0.95); m2Pill(ctx, '上', u.x + 17, u.y + 6, sm ? 10 : 12, '#14171c'); }
 }
 /* オシロスコープ：横 1 目盛り 1 ms（10 ms ぶん）。波形は止まって見える（wave-basics ③-1 と同じ） */
 function m11Scope(s) {
