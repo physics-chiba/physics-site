@@ -58,7 +58,7 @@ var REV = (function () {
 })();
 DEFS.a1s3 = {
   id: 'a1s3', mode: 'mode1', num: 3, custom: true,
-  title: 'うなり・三要素・固有振動', short: 'うなり・三要素・固有振動',
+  title: 'うなり・三要素・固有振動（復習）', short: 'うなり・三要素・固有振動（復習）',
   html: function () {
     return '<p class="secdesc">どれも物理基礎の内容。忘れていたら復習しよう。</p><div class="revs">' + REVC.map(function (c) {
       return '<a class="revcard" href="wave-basics.html#' + c.to + '"><b class="rvt">' + c.t + '</b><canvas aria-hidden="true"></canvas>' + (c.eq ? '<span class="rveq"><small>1 秒間のうなりの回数</small>' + mathify(c.eq) + '</span>' : '') + '<span class="rvx">' + c.tx + '</span><span class="rvl">「波の基礎」' + CIRC[+c.to[0] - 1] + '-' + c.to[2] + ' を開く →</span></a>'; }).join('') + '</div>';

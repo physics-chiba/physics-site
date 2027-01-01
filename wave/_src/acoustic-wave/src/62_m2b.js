@@ -27,12 +27,12 @@ DEFS.a2s3 = {
     { k: 'x', label: '聞く人までの距離', aria: '聞く人までの距離', min: 60, max: 270, step: 5, def: 230, tu: 'm', fmt: function (x) { return x + ' m'; } },
     { k: 'd', label: '地面の近くと上空の気温の差', aria: '気温の差', min: 0, max: 15, step: 1, def: 10, tu: '℃', fmt: function (x) { return x + ' ℃'; } }
   ],
-  init: function (s) { s.day = true; s.show = 'b'; }, onDefaults: function (s) { a23Sync(s); s.dSeg.classList.add('pushseg'); s.snd(); }, onChanged: function (s) { s.snd(); return 'keepT'; },
+  init: function (s) { s.day = true; s.show = 'r'; }, onDefaults: function (s) { a23Sync(s); s.dSeg.classList.add('pushseg'); s.snd(); }, onChanged: function (s) { s.snd(); return 'keepT'; },
   tEnd: function () { return 12; }, tFmt: function (t) { return fmt(t / A23.K, 2) + ' s'; },
   height: function (s, w) { return Math.round(clamp(w * 0.56, 230, window.innerHeight < 560 ? 270 : 380)); },
   buttons: [],
   afterBuild: function (s) {
-    s.R.innerHTML = ''; s.R.appendChild(el('div', 'qcard', mathify('<p class="qt">屈折の法則</p><canvas class="a23law" role="img" aria-label="速い媒質から遅い媒質へ入る波の波面。遅い媒質では波長が短くなり、進む向きが変わる"></canvas>' + m33Fig(false) + '<div class="qeq key">$$\\frac{\\sin\\theta_1}{\\sin\\theta_2}=\\frac{v_1}{v_2}=\\frac{\\lambda_1}{\\lambda_2}=n_{12}$$</div><p class="qnote">くわしくは → <a class="xlink" href="wave.html#3-4">「波動の基本性質」③-4</a></p>'))); s.lcv = s.R.querySelector('.a23law'); s.Rdyn = el('div', 'rdyn'); s.R.appendChild(s.Rdyn);
+    s.R.innerHTML = ''; s.R.appendChild(el('div', 'qcard', mathify('<p class="qt">屈折の法則</p><p class="a23t"></p><canvas class="a23law" role="img" aria-label="下の媒質 1 から上の媒質 2 へ、左下の汽笛から進む波の波面"></canvas><div class="a23f"></div><div class="qeq key">$$\\frac{\\sin\\theta_1}{\\sin\\theta_2}=\\frac{v_1}{v_2}=\\frac{\\lambda_1}{\\lambda_2}=n_{12}$$</div><p class="qnote">くわしくは → <a class="xlink" href="wave.html#3-4">「波動の基本性質」③-4</a></p>'))); s.lcv = s.R.querySelector('.a23law'); s.Rdyn = el('div', 'rdyn'); s.R.appendChild(s.Rdyn);
     var kr = el('div', 'kindrow'); s.L.insertBefore(kr, s.L.querySelector('.ctrls')); s.dSeg = segBtns(kr, '昼と夜の切りかえ', [[true, '☀ 夏の昼'], [false, '🌙 冬の晴れた夜']], function () { return s.day; }, function (d) { s.day = d; s.dSeg.classList.remove('pushseg'); a23Sync(s); s.snd(); s.draw(); s.renderRight(); }); s.dSeg.classList.add('dim', 'pushseg');
     s.wSeg = segBtns(el('div'), '波面・射線の表示', [['f', '波面'], ['r', '射線'], ['b', '両方']], function () { return s.show; }, function (x) { s.show = x; a23Sync(s); s.draw(); });
     viewPanel(s, [['波面と射線', [s.wSeg]]]).insertAdjacentElement('beforebegin', sndBox(s, 'a2s3', '🔊 聞く人に届く汽笛', function () { return [{ f: 440 }, { f: 554 }]; }, function () { return A23.VOL * (a23To(a23Q(s), s.v.x) === null ? 0.06 : 1); }));
@@ -42,7 +42,7 @@ DEFS.a2s3 = {
   },
   draw: drawA23, right: rightA23
 };
-function a23Sync(s) { s.dSeg.sync(); s.wSeg.sync(); }
+function a23Sync(s) { s.dSeg.sync(); s.wSeg.sync(); if (s._ld !== s.day) { s._ld = s.day; s.R.querySelector('.a23f').innerHTML = m33Fig(s.day); s.R.querySelector('.a23t').innerHTML = s.day ? '<b>☀ 夏の昼</b>を 2 つの層にした簡単な図：下が速く、上が遅い' : '<b>🌙 冬の晴れた夜</b>を 2 つの層にした簡単な図：下が遅く、上が速い'; } }
 var A23TH = [-12, -5, 2, 9, 16, 23, 31, 41, 53, 67, 82];
 function drawA23(s, ctx, W, H) {
   var q = a23Q(s), S = W / A23.W, yg = H - (W < 480 ? 30 : 40), X = function (x) { return (A23.x0 + x) * S; }, Y = function (z) { return yg - z * S; }, sm = W < 480, i, t = s.t / A23.K, g = ctx.createLinearGradient(0, 0, 0, yg), ink = q.day ? '#14171c' : '#fff';
@@ -67,24 +67,27 @@ function drawA23(s, ctx, W, H) {
   if (q.d > 0) [['気温', '高', '低', '#d1352b', 60], ['音の速さ', '大', '小', '#d9720c', 22]].forEach(function (p) { var x = W - (p[4] === 60 ? (sm ? 74 : 92) : (sm ? 27 : 34)), ya = 44, yb = Math.round(yg * 0.56), up = !q.day; ctx.fillStyle = 'rgba(255,255,255,.86)'; rrect(ctx, x - (p[4] === 60 ? (sm ? 17 : 20) : (sm ? 24 : 29)), ya - 34, p[4] === 60 ? (sm ? 34 : 40) : (sm ? 48 : 58), yb - ya + 52, 7); ctx.fill(); label(ctx, p[0], x, ya - 24, { size: sm ? 10 : 12, bold: true, color: p[3] }); label(ctx, up ? p[1] : p[2], x, ya - 10, { size: 12, bold: true, color: p[3] }); label(ctx, up ? p[2] : p[1], x, yb + 8, { size: 12, bold: true, color: p[3] }); m2VArrow(ctx, x, up ? yb - 2 : ya, up ? ya : yb - 2, p[3], 3.4); });
   ctx.restore(); a23Law(s);
 }
-/* 屈折の法則のカード（2027-01-01）：波面の図（動く）と射線の図（wave.html ③-4 と同じ形）。速い → 遅い、θ₁ ＝ 45°・θ₂ ＝ 30° */
+/* 屈折の法則のカード（2027-01-01）：波面の図（動く）と射線の図（wave.html ③-4 と同じ形）。媒質 1 がいつも下で、波は左下から上へ入る。昼：速い → 遅い（45° → 30°）、夜：遅い → 速い（30° → 45°）。6 回目 */
 var M3C = { i: '#d1352b', r: '#0a7d46' };
 function m3FigArc(x, y, R, a0, a1, col) { var p = function (a) { return (x + R * Math.sin(a)).toFixed(1) + ' ' + (y - R * Math.cos(a)).toFixed(1); }; return '<path d="M' + p(a0) + 'A' + R + ' ' + R + ' 0 0 1 ' + p(a1) + '" fill="none" stroke="' + col + '" stroke-width="2.2"/>'; }      /* 角は、真上から右回り */
 function m3FigArrow(x, y, a) { return '<path d="M0 -8L5.5 6L-5.5 6Z" transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + (a / RAD).toFixed(1) + ')" fill="#14171c"/>'; }
 function m3FigSym(x, y, s, sub, an, col) { return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" class="fs" text-anchor="' + (an || 'middle') + '"' + (col ? ' style="fill:' + col + '"' : '') + '>' + s + (sub ? '<tspan class="fb" dy="4">' + sub + '</tspan>' : '') + '</text>'; }
-function m33Fig(rev) {      /* 速い → 遅い：θ₁ 45°・θ₂ 30°、逆向き：θ₁ 30°・θ₂ 45° */
-  var x = 150, y = 96, H = 84, a = (rev ? 30 : 45) * RAD, b = (rev ? 45 : 30) * RAD, ta = Math.tan(a), tb = Math.tan(b), q = function (X, Y, an, n) { return '<text x="' + X.toFixed(1) + '" y="' + Y + '" class="fs" text-anchor="' + an + '">v<tspan class="fb" dy="4">' + n + '</tspan><tspan dy="-4">, λ</tspan><tspan class="fb" dy="4">' + n + '</tspan><tspan dy="-4">, f</tspan></text>'; };
-  return '<svg class="lawfig" viewBox="0 -18 300 202" role="img" aria-label="媒質 1 と媒質 2 の境界での屈折。入射波・屈折波・法線、角 θ₁・θ₂ と、それぞれの速さ・波長・振動数"><rect x="0" y="0" width="300" height="' + (rev ? 96 : 184) + '" fill="' + (rev ? '#dfe4ee' : '#f7f7f5') + '"/><rect x="0" y="' + y + '" width="300" height="88" fill="' + (rev ? '#f7f7f5' : '#dfe4ee') + '"/>' +
-    '<path d="M' + x + ' 2V180" stroke="#14171c" stroke-width="1.4" stroke-dasharray="5 4"/><path d="M' + (x - H * ta).toFixed(1) + ' ' + (y - H) + 'L' + x + ' ' + y + 'L' + (x + H * tb).toFixed(1) + ' ' + (y + H) + '" fill="none" stroke="#14171c" stroke-width="2.4"/><path d="M0 ' + y + 'H300" stroke="#14171c" stroke-width="2.2"/>' +
-    m3FigArrow(x - 50 * ta, y - 50, Math.PI - a) + m3FigArrow(x + 56 * tb, y + 56, Math.PI - b) + m3FigArc(x, y, 36, -a, 0, M3C.i) + m3FigArc(x, y, 36, Math.PI - b, Math.PI, M3C.r) +
-    m3FigSym(x - 50 * Math.sin(a / 2) - 1, y - 50 * Math.cos(a / 2) + 5, 'θ', '1', '', M3C.i) + m3FigSym(x + 52 * Math.sin(b / 2) + 1, y + 52 * Math.cos(b / 2) + 5, 'θ', '2', '', M3C.r) +
-    q(x - 57 * ta - 10, 53, 'end', 1) + q(x + 76 * tb + 10, y + 73, 'start', 2) + '<text x="150" y="-4" text-anchor="middle">法線</text><text x="' + (x - 76 * ta - 8).toFixed(1) + '" y="32" text-anchor="end">入射波</text><text x="' + (x + 56 * tb + 14).toFixed(1) + '" y="' + (y + 51) + '">屈折波</text><text x="8" y="' + (y - 8) + '">媒質 1</text><text x="8" y="' + (y + 19) + '">媒質 2</text></svg>';
+function m33Fig(day) {
+  var x = 150, y = 92, H = 84, a = (day ? 45 : 30) * RAD, b = (day ? 30 : 45) * RAD, ta = Math.tan(a), tb = Math.tan(b), F = '#f7f7f5', L = '#dfe4ee', q = function (X, Y, n) { return '<text x="' + X + '" y="' + Y + '" class="fs">v<tspan class="fb" dy="4">' + n + '</tspan><tspan dy="-4">, λ</tspan><tspan class="fb" dy="4">' + n + '</tspan><tspan dy="-4">, f</tspan></text>'; };
+  return '<svg class="lawfig" viewBox="0 -18 300 202" role="img" aria-label="下の媒質 1 から上の媒質 2 へ進む波の屈折。入射波・屈折波・法線、角 θ₁・θ₂ と、それぞれの速さ・波長・振動数"><rect x="0" y="0" width="300" height="' + y + '" fill="' + (day ? L : F) + '"/><rect x="0" y="' + y + '" width="300" height="92" fill="' + (day ? F : L) + '"/>' +
+    '<path d="M' + x + ' 4V180" stroke="#14171c" stroke-width="1.4" stroke-dasharray="5 4"/><path d="M' + (x - H * ta).toFixed(1) + ' ' + (y + H) + 'L' + x + ' ' + y + 'L' + (x + H * tb).toFixed(1) + ' ' + (y - H) + '" fill="none" stroke="#14171c" stroke-width="2.4"/><path d="M0 ' + y + 'H300" stroke="#14171c" stroke-width="2.2"/>' +
+    m3FigArrow(x - 46 * ta, y + 46, a) + m3FigArrow(x + 58 * tb, y - 58, b) + m3FigArc(x, y, 36, Math.PI, Math.PI + a, M3C.i) + m3FigArc(x, y, 36, 0, b, M3C.r) + '<circle cx="' + (x - H * ta).toFixed(1) + '" cy="' + (y + H) + '" r="5" fill="#d1352b"/>' +
+    m3FigSym(x - 52 * Math.sin(a / 2) - 1, y + 52 * Math.cos(a / 2) + 5, 'θ', '1', '', M3C.i) + m3FigSym(x + 52 * Math.sin(b / 2) + 1, y - 52 * Math.cos(b / 2) + 5, 'θ', '2', '', M3C.r) +
+    q(8, 154, 1) + q(226, 62, 2) + '<text x="150" y="-4" text-anchor="middle">法線</text><text x="8" y="136">入射波</text><text x="226" y="44">屈折波</text><text x="8" y="' + (y - 8) + '">媒質 2（' + (day ? '遅い' : '速い') + '）</text><text x="8" y="' + (y + 19) + '">媒質 1（' + (day ? '速い' : '遅い') + '）</text></svg>';
 }
 function a23Law(s) {
-  var c = s.lcv; if (!c || !c.offsetParent) return; var W = Math.max(200, Math.floor(c.clientWidth)), H = Math.round(W * 0.62), ctx = prep(c, W, H), st = 2, nx = Math.ceil(W / st), ny = Math.ceil(H / st), d = waterBuf(nx, ny), L = waterLUT(), yb = Math.round(H * 0.56), l1 = W * 0.27, k = TAU / l1, a = 45 * RAD, s2 = Math.sin(a) / Math.SQRT2, c2 = Math.sqrt(1 - s2 * s2), w = TAU * s.t / 2.4, n = 0;
-  for (var j = 0; j < ny; j++) { var y = (j + 0.5) * st - yb; for (var i = 0; i < nx; i++) { var x = (i + 0.5) * st, p = y < 0 ? k * (x * Math.sin(a) + y * Math.cos(a)) : k * Math.SQRT2 * (x * s2 + y * c2); d[n++] = L[256.5 + 225 * Math.sin(p - w) | 0]; } }
-  ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, W, H, 10); ctx.clip(); waterPut(ctx, 0, 0, W, H); ctx.fillStyle = 'rgba(20,23,28,.14)'; ctx.fillRect(0, yb, W, H - yb); polyLine(ctx, [{ x: 0, y: yb }, { x: W, y: yb }], '#fff', 5); polyLine(ctx, [{ x: 0, y: yb }, { x: W, y: yb }], '#14171c', 2.6);
-  label(ctx, '速い', W - 36, yb * 0.5, { size: 24, bold: true }); label(ctx, '遅い', W - 36, yb + (H - yb) * 0.66, { size: 24, bold: true }); m2Pill(ctx, '媒質 1：波長が長い', W - 66, yb - 14, 11.5, '#14171c'); m2Pill(ctx, '媒質 2：波長が短い', W - 66, yb + 15, 11.5, '#14171c'); ctx.restore();
+  var c = s.lcv; if (!c || !c.offsetParent) return; var W = Math.max(200, Math.floor(c.clientWidth)), H = Math.round(W * 0.62), ctx = prep(c, W, H), st = 2, nx = Math.ceil(W / st), ny = Math.ceil(H / st), d = waterBuf(nx, ny), L = waterLUT(), yb = Math.round(H * 0.5), day = s.day, k1 = TAU / (W * (day ? 0.24 : 0.17)), k2 = k1 * (day ? Math.SQRT2 : Math.SQRT1_2), a = (day ? 45 : 30) * RAD, b = (day ? 30 : 45) * RAD, w = TAU * s.t / 2.4, n = 0;
+  for (var j = 0; j < ny; j++) { var y = (j + 0.5) * st - yb; for (var i = 0; i < nx; i++) { var x = (i + 0.5) * st, p = y > 0 ? k1 * (x * Math.sin(a) - y * Math.cos(a)) : k2 * (x * Math.sin(b) - y * Math.cos(b)); d[n++] = L[256.5 + 225 * Math.sin(p - w) | 0]; } }
+  ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, W, H, 10); ctx.clip(); waterPut(ctx, 0, 0, W, H); ctx.fillStyle = 'rgba(20,23,28,.14)'; if (day) ctx.fillRect(0, 0, W, yb); else ctx.fillRect(0, yb, W, H - yb); polyLine(ctx, [{ x: 0, y: yb }, { x: W, y: yb }], '#fff', 5); polyLine(ctx, [{ x: 0, y: yb }, { x: W, y: yb }], '#14171c', 2.6);
+  /* 左下の汽笛から出る射線 */
+  var hy = H - 16, sx = 22, ix = sx + (hy - yb) * Math.tan(a), ux = ix + (yb - 8) * Math.tan(b); [['rgba(255,255,255,.9)', 6], ['#d9720c', 3]].forEach(function (c) { polyLine(ctx, [{ x: sx, y: hy }, { x: ix, y: yb }, { x: ux, y: 8 }], c[0], c[1]); }); arrow3(ctx, ix + (ux - ix) * 0.5, yb + (8 - yb) * 0.5, ix + (ux - ix) * 0.62, yb + (8 - yb) * 0.62, '#d9720c', 3); arrow3(ctx, sx + (ix - sx) * 0.5, hy + (yb - hy) * 0.5, sx + (ix - sx) * 0.64, hy + (yb - hy) * 0.64, '#d9720c', 3);
+  ctx.beginPath(); ctx.arc(sx, hy, 7, 0, TAU); ctx.fillStyle = '#d1352b'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); m2Pill(ctx, '汽笛（音源）', sx + 52, hy, 11.5, '#14171c');
+  label(ctx, day ? '遅い' : '速い', W - 36, yb * 0.4, { size: 22, bold: true }); label(ctx, day ? '速い' : '遅い', W - 36, yb + (H - yb) * 0.66, { size: 22, bold: true }); m2Pill(ctx, '媒質 2（上）：波長が' + (day ? '短い' : '長い'), W - 80, yb - 15, 11.5, '#14171c'); m2Pill(ctx, '媒質 1（下）：波長が' + (day ? '長い' : '短い'), W - 80, yb + 16, 11.5, '#14171c'); ctx.restore();
 }
 function rightA23(s, R) {
   var q = a23Q(s), T = a23Temp(q), V = T.map(WAVE.V), to = a23To(q, q.x), ed = a23Edge(q);

@@ -11,7 +11,7 @@ var MODES = [
   { id: 'mode2', name: '音の性質', secs: ['a2s1', 'a2s2', 'a2s3', 'a2s4'], rotSwitch: false,
     en: 'Interference, Refraction, Diffraction',
     lead: '音も波なので、干渉・屈折・反射・回折をする。身近な場面で、音の大きさや道すじがどう変わるかを確かめよう。' },
-  { id: 'mode3', name: 'ドップラー効果', secs: ['a3s1', 'a3s2', 'a3s3', 'a3s4', 'a3s5'], rotSwitch: false,
+  { id: 'mode3', name: 'ドップラー効果', eq: '$f\'=\\dfrac{V-v_\\mathrm{O}}{V-v_\\mathrm{S}}f$', secs: ['a3s1', 'a3s2', 'a3s3', 'a3s4', 'a3s5'], rotSwitch: false,
     en: 'The Doppler Effect',
     lead: '音源や観測者が動くと、聞こえる音の高さが変わる。音源が動けば波長が、観測者が動けば 1 秒間に受け取る波の数が変わる。速度の正の向きは、いつも「音源 → 観測者」にとる。' },
   { id: 'mode4', name: 'ドップラー効果の応用', short: 'ドップラーの応用', secs: ['a4s1', 'a4s2', 'a4s3', 'a4s4'], rotSwitch: false,

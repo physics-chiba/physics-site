@@ -33,7 +33,7 @@ DEFS.a1s1 = {
   init: function (s) { s.phS = false; s.phO = false; s.crest = false; s.flat = false; s.cam = Object.assign(s.cam || {}, { az: M11.AZ, el: M11.EL }); },
   onDefaults: function (s) { s.swSync(); setChk(s.bCr, false); s.bCr.classList.add('pushme'); m11Lab(s); m11Snd(s, true); },
   onChanged: function (s) { m11Snd(s, true); return 'keepT'; },
-  tEnd: function () { return 20; },
+  tEnd: function () { return 80; },
   tFmt: function (t) { return fmt(t / M11.K * 1000, 1) + ' ms'; },
   height: function () { return window.innerHeight < 560 ? 226 : 262; },
   buttons: [],
@@ -62,7 +62,7 @@ DEFS.a1s1 = {
   right: function (s, R) {
     var q = m11Q(s), tc = s.v.tc, tt = tc < 0 ? '(' + tc + ')' : tc;
     R.innerHTML = mathify('<div class="qcard"><p class="qt">空気中の音の速さと波長</p><div class="qeq key">$$V=331.5+0.6\\,t\\qquad V=f\\lambda$$</div><p>$V$〔m/s〕は音の速さ、$t$〔℃〕は気温。気温が高いほど、音は速く伝わる。振動数を変えても、音の速さは変わらない。</p>' +
-      '<p class="qnow"><span class="qtag now">いま</span>$V=331.5+0.6\\times ' + tt + '=' + fmt(q.V, 1) + '$ m/s<br>$\\lambda=\\dfrac{V}{f}=\\dfrac{' + fmt(q.V, 1) + '}{' + q.f + '}=' + sig(q.lam * (1 + 1e-9), 3) + '$ m</p><p class="qnote">人に聞こえる音の振動数は、およそ 20〜20000 Hz。それより高い音を<b>超音波</b>という。</p></div>');
+      '<p class="qnow"><span class="qtag now">いま</span>$V=331.5+0.6\\times ' + tt + '=' + fmt(q.V, 1) + '$ m/s<br>$\\lambda=\\dfrac{V}{f}=\\dfrac{' + fmt(q.V, 1) + '}{' + q.f + '}=' + sig(q.lam * (1 + 1e-9), 3) + '$ m</p><p class="qnote">人に聞こえる音の振動数は、およそ 20〜20000 Hz。それより高い音を<b>超音波</b>という。<a class="xlink" href="https://physics-chiba.github.io/physics-site/wave/wave-basics.html#3-1">詳しくはこちら →</a></p></div>');
   }
 };
 function m11Top(s) { return s.cam.el > 89 && s.cam.az === 0; }

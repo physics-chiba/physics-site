@@ -129,6 +129,8 @@ function m4Slider(o) {
   set(o.value, true);
   return { row: row, rw: rw, set: set, get: function () { return cur; }, P: P, inp: inp };
 }
+/* 音の振動数の目盛りの数字（1万・10万 Hz） */
+function m4SndTick(v, last) { return v >= 10000 ? (v / 10000) + '万' + (last ? ' Hz' : '') : String(v); }
 /* 値の帯（音：超低周波・可聴音・超音波／光：赤外線・可視光・紫外線）。光電効果ページの色の帯と同じ形 */
 function m4Spec(sl, zones, marks) {
   var sp = el('div', 'specbar'), h = ''; sp.setAttribute('aria-hidden', 'true');
@@ -143,7 +145,7 @@ function m4Spec(sl, zones, marks) {
 
 /* ---------- ①-4 の本体（Sim を使わない。SIMS に入れて「同時に動くのは 1 つ」を守る） ---------- */
 function M4Sec(host) {
-  this.mode = 'mode1'; this.playing = false; this.ended = false; this.t = 0;
+  this.mode = 'mode1'; this.own = 'm1s4'; this.playing = false; this.ended = false; this.t = 0;
   this.st = { f: {}, h: M4K.water.h.def, S: M4K.string.S.def, tc: M4K.sound.tc.def, n: 1.00 };
   var self = this;
   M4_ORDER.forEach(function (k) { self.st.f[k] = M4K[k].f.def; });
@@ -176,11 +178,12 @@ M4Sec.prototype.build = function (host) {
     var vb = el('div', 'varbox m4vb'); ct.appendChild(vb);
     var fo = M4K[k].f, on = function () { self.changed(k); };
     var fsl = m4Slider({ label: '振動数 $f$', lo: fo.lo, hi: fo.hi, step: fo.step, stops: fo.stops, log: fo.log, value: fo.def, ticks: fo.ticks,
-      tickFmt: k === 'light' ? function (v, last) { return String(+(v / 1e14).toFixed(2)) + (last ? '×10¹⁴' : ''); } : (k === 'sound' ? function (v, last) { return v >= 10000 ? (v / 10000) + '万' + (last ? ' Hz' : '') : String(v); } : function (v, last, d) { return fmt(v, d) + (last ? ' Hz' : ''); }),
+      tickFmt: k === 'light' ? function (v, last) { return String(+(v / 1e14).toFixed(2)) + (last ? '×10¹⁴' : ''); } : (k === 'sound' ? m4SndTick : function (v, last, d) { return fmt(v, d) + (last ? ' Hz' : ''); }),
       fmt: function (v) { return fTxt(v); }, onChange: function (v) { self.st.f[k] = v; if (self.rows[k].fsl.onExtra) self.rows[k].fsl.onExtra(v); on(); } });
     if (k === 'sound') vb.appendChild(el('p', 'm4hint', mathify('振動数 $f$ は音の高さに対応する。')));
     if (k === 'light') vb.appendChild(el('p', 'm4hint', mathify('振動数 $f$（波長 $\\lambda$）は色に対応する。')));
     vb.appendChild(fsl.row); self.rows[k].fsl = fsl; self.st.f[k] = fsl.get();   /* 段の値にそろえる */
+    if (k === 'sound') self.soundSliders(vb, fsl, on);
     /* 光：振動数のスライダーの下に波長のスライダー（光電効果ページの「2 光電効果の実験」と同じ作り。2 本は連動し、色の帯は左右が逆） */
     if (k === 'light') {
       var lsl = m4Slider({ label: '波長 $\\lambda_0$（真空中）', lo: 200, hi: 1500, step: 1, stops: M4_LAM, value: WAVE.c0 / fo.def * 1e9, ticks: [200, 600, 1000, 1400],   /* せまい画面で数字が重ならないように 4 つに（21 回目） */
@@ -192,22 +195,8 @@ M4Sec.prototype.build = function (host) {
       /* いまの媒質の中での波長（2026-11-03 千葉さん 5 回目） */
       self.lamMed = el('div', 'm4lamm'); vb.appendChild(self.lamMed);
     }
-    /* 音：光と同じ形の波長のスライダー（空気中の波長 λ = V/f。2026-11-03 千葉さん 5 回目）。気温を変えると、同じ f でも λ が変わる */
-    if (k === 'sound') {
-      self.sLamStops = fo.stops.map(function (f) { return WAVE.V(self.st.tc) / f; }).sort(function (a, b) { return a - b; });
-      var ssl = m4Slider({ label: '波長 $\\lambda$（空気中）', lo: 0.003, hi: 200, log: true, stops: self.sLamStops, value: WAVE.V(self.st.tc) / self.st.f.sound, ticks: [0.01, 0.1, 1, 10, 100],
-        tickFmt: function (v, last) { return v < 0.01 ? Math.round(v * 1000) + ' mm' : v < 1 ? Math.round(v * 100) + ' cm' : String(v) + (last ? ' m' : ''); }, fmt: function (v) { return lenTxt(v); },
-        onChange: function (v) { self.st.f.sound = WAVE.V(self.st.tc) / v; fsl.set(self.st.f.sound, true); self.st.f.sound = fsl.get(); self.lamIcon(); on(); } });
-      vb.appendChild(ssl.row); self.ssl = ssl;
-      /* 波長の帯：短い波はぎっしり、長い波はのびた波で（電磁波の波長の図と同じ考え。2026-11-05 千葉さん 8 回目） */
-      var chirp = el('canvas', 'chirp'); chirp.setAttribute('aria-hidden', 'true'); ssl.rw.appendChild(chirp); ssl.row.classList.add('haschirp'); self.chirp = chirp;
-      window.addEventListener('resize', function () { setTimeout(function () { self.lamIcon(); }, 120); });
-      var sll = ssl.row.querySelector('.vhead .vl'), spc = el('canvas', 'lamph'); spc.setAttribute('aria-hidden', 'true'); self.lamPhS = null;
-      fsl.onExtra = function (v) { ssl.set(WAVE.V(self.st.tc) / v, true); self.lamIcon(); };
-    }
     if (k === 'water') vb.appendChild(m4Slider({ label: '水の深さ $h$', lo: 0.01, hi: 0.10, step: 0.01, value: self.st.h, ticks: M4K.water.h.ticks, tickFmt: function (v, last) { return Math.round(v * 100) + (last ? ' cm' : ''); }, fmt: function (v) { return Math.round(v * 100) + ' cm'; }, onChange: function (v) { self.st.h = v; on(); } }).row);
     if (k === 'string') vb.appendChild(m4Slider({ label: '糸の張力', lo: 0.5, hi: 4.0, step: 0.5, value: self.st.S, ticks: M4K.string.S.ticks, tickFmt: function (v, last, d) { return fmt(v, d) + (last ? ' N' : ''); }, fmt: function (v) { return fmt(v, 1) + ' N'; }, onChange: function (v) { self.st.S = v; on(); } }).row);
-    if (k === 'sound') vb.appendChild(m4Slider({ label: '気温 $t$', lo: -20, hi: 40, step: 1, value: self.st.tc, ticks: M4K.sound.tc.ticks, tickFmt: function (v, last) { return String(v).replace('-', '−') + (last ? ' ℃' : ''); }, fmt: function (v) { return String(v).replace('-', '−') + ' ℃'; }, onChange: function (v) { self.st.tc = v; var V = WAVE.V(v), a = M4K.sound.f.stops.map(function (f) { return V / f; }).sort(function (p, q) { return p - q; }); a.forEach(function (x, i) { self.sLamStops[i] = x; }); self.ssl.set(V / self.st.f.sound, true); self.lamIcon(); on(); } }).row);
     if (k === 'light') {
       var nr = el('div', 'vrow cell segrow'), nh = el('div', 'vhead'); nh.appendChild(el('span', 'vl', mathify('物質（絶対屈折率 $n$）'))); nr.appendChild(nh);
       var sg = el('div', 'vseg'); self.nBtns = [];
@@ -223,25 +212,42 @@ M4Sec.prototype.build = function (host) {
       sr.appendChild(sb); sr.appendChild(msg); nm.appendChild(sr); self.spk = sb; self.spkMsg = msg; spkVol(sb, 'm1s4');
     }
   });
-  /* 振動数の帯 */
-  var fa = this.rows.sound.fsl, ia = fa.P(20), ib = fa.P(20000);
-  m4Spec(fa, [{ a: 0, b: ia, t: 'inf', lab: '超低周波' }, { a: ia, b: ib, t: 'aud', lab: '人に聞こえる音（可聴音）' }, { a: ib, b: 1, t: 'ult', lab: '超音波' }], [ia, ib]);
+  /* 振動数の帯（音は soundSliders の中） */
   var fl = this.rows.light.fsl, iIR = fl.P(WAVE.c0 / 780e-9), iUV = fl.P(WAVE.c0 / 380e-9), stops = [];
   for (var j = 0; j <= 24; j++) { var L = 780 - 400 * j / 24, c = nmToRGB(L); stops.push('rgb(' + c.join(',') + ') ' + ((fl.P(WAVE.c0 / (L * 1e-9)) - iIR) / (iUV - iIR) * 100).toFixed(1) + '%'); }
   m4Spec(fl, [{ a: 0, b: iIR, t: 'ir', lab: '赤外線' }, { a: iIR, b: iUV, t: 'vis', lab: '可視光', grad: 'linear-gradient(90deg,' + stops.join(',') + ')' }, { a: iUV, b: 1, t: 'uv', lab: '紫外線' }], [iIR, iUV]);
   var ls = this.lsl, lUV = ls.P(380), lIR = ls.P(780), st2 = [];
   for (var j2 = 0; j2 <= 24; j2++) { var L2 = 380 + 400 * j2 / 24, c2 = nmToRGB(L2); st2.push('rgb(' + c2.join(',') + ') ' + ((ls.P(L2) - lUV) / (lIR - lUV) * 100).toFixed(1) + '%'); }
   m4Spec(ls, [{ a: 0, b: lUV, t: 'uv', lab: '紫外線' }, { a: lUV, b: lIR, t: 'vis', lab: '可視光', grad: 'linear-gradient(90deg,' + st2.join(',') + ')' }, { a: lIR, b: 1, t: 'ir', lab: '赤外線' }], [lUV, lIR]);
-  var sl2 = this.ssl, V15 = WAVE.V(15), jU = sl2.P(V15 / 20000), jI = sl2.P(V15 / 20);
-  m4Spec(sl2, [{ a: 0, b: jU, t: 'ult', lab: '超音波' }, { a: jU, b: jI, t: 'aud', lab: '人に聞こえる音（可聴音）' }, { a: jI, b: 1, t: 'inf', lab: '超低周波' }], [jU, jI]);
   this.lamIcon();
   this.cv = this.rows.machine.cv;
   this.syncDep(); this.syncSpk();
+};
+/* 音の波長・気温のスライダーと、可聴域の帯（①-4 と ③-1 の下の段で同じものを使う）。fsl：振動数のスライダー、on：値を変えたとき
+   波長は光と同じ形（空気中の波長 λ = V/f。2026-11-03 千葉さん 5 回目）。気温を変えると、同じ f でも λ が変わる */
+M4Sec.prototype.soundSliders = function (vb, fsl, on) {
+  var self = this, fo = M4K.sound.f;
+  self.sLamStops = fo.stops.map(function (f) { return WAVE.V(self.st.tc) / f; }).sort(function (a, b) { return a - b; });
+  var ssl = m4Slider({ label: '波長 $\\lambda$（空気中）', lo: 0.003, hi: 200, log: true, stops: self.sLamStops, value: WAVE.V(self.st.tc) / self.st.f.sound, ticks: [0.01, 0.1, 1, 10, 100],
+    tickFmt: function (v, last) { return v < 0.01 ? Math.round(v * 1000) + ' mm' : v < 1 ? Math.round(v * 100) + ' cm' : String(v) + (last ? ' m' : ''); }, fmt: function (v) { return lenTxt(v); },
+    onChange: function (v) { self.st.f.sound = WAVE.V(self.st.tc) / v; fsl.set(self.st.f.sound, true); self.st.f.sound = fsl.get(); self.lamIcon(); on(); } });
+  vb.appendChild(ssl.row); self.ssl = ssl;
+  /* 波長の帯：短い波はぎっしり、長い波はのびた波で（電磁波の波長の図と同じ考え。2026-11-05 千葉さん 8 回目） */
+  var chirp = el('canvas', 'chirp'); chirp.setAttribute('aria-hidden', 'true'); ssl.rw.appendChild(chirp); ssl.row.classList.add('haschirp'); self.chirp = chirp;
+  window.addEventListener('resize', function () { setTimeout(function () { self.lamIcon(); }, 120); });
+  var sll = ssl.row.querySelector('.vhead .vl'), spc = el('canvas', 'lamph'); spc.setAttribute('aria-hidden', 'true'); self.lamPhS = null;
+  fsl.onExtra = function (v) { ssl.set(WAVE.V(self.st.tc) / v, true); self.lamIcon(); };
+  vb.appendChild(m4Slider({ label: '気温 $t$', lo: -20, hi: 40, step: 1, value: self.st.tc, ticks: M4K.sound.tc.ticks, tickFmt: function (v, last) { return String(v).replace('-', '−') + (last ? ' ℃' : ''); }, fmt: function (v) { return String(v).replace('-', '−') + ' ℃'; }, onChange: function (v) { self.st.tc = v; var V = WAVE.V(v), a = M4K.sound.f.stops.map(function (f) { return V / f; }).sort(function (p, q) { return p - q; }); a.forEach(function (x, i) { self.sLamStops[i] = x; }); self.ssl.set(V / self.st.f.sound, true); self.lamIcon(); on(); } }).row);
+  var fa = fsl, ia = fa.P(20), ib = fa.P(20000);
+  m4Spec(fa, [{ a: 0, b: ia, t: 'inf', lab: '超低周波' }, { a: ia, b: ib, t: 'aud', lab: '人に聞こえる音（可聴音）' }, { a: ib, b: 1, t: 'ult', lab: '超音波' }], [ia, ib]);
+  var sl2 = this.ssl, V15 = WAVE.V(15), jU = sl2.P(V15 / 20000), jI = sl2.P(V15 / 20);
+  m4Spec(sl2, [{ a: 0, b: jU, t: 'ult', lab: '超音波' }, { a: jU, b: jI, t: 'aud', lab: '人に聞こえる音（可聴音）' }, { a: jI, b: 1, t: 'inf', lab: '超低周波' }], [jU, jI]);
 };
 M4Sec.prototype.syncN = function () { var n = this.st.n; this.nBtns.forEach(function (o) { var on = Math.abs(o.n - n) < 1e-9; o.b.classList.toggle('on', on); o.b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); };
 M4Sec.prototype.syncDep = function () {
   var self = this;
   M4_ORDER.forEach(function (k) {
+    if (!self.rows[k]) return;
     var q = m4Q(self.st, k), h = '<span><i>T</i> = ' + tTxt(q.T) + '</span><span>' + (k === 'sound' ? '音速 <i>V</i>' : (k === 'light' ? '光の速さ' : '速さ <i>v</i>')) + ' = ' + vTxt(q.v) + '</span><span>波長 <i>λ</i> = ' + lenTxt(q.lam) + '</span>';
     if (k === 'light') {
       h += '<span>真空中の波長 <i>λ</i>₀ = ' + lenTxt(q.lam0) + '</span>';
@@ -328,16 +334,16 @@ M4Sec.prototype.buildSurf = function (host) {
 };
 M4Sec.prototype.syncSpk = function () {
   if (!this.spk) return;
-  var on = AUDIO.owner() === 'm1s4', q = m4Q(this.st, 'sound');
+  var on = AUDIO.owner() === this.own, q = m4Q(this.st, 'sound');
   this.spk.textContent = on ? '■ 音を止める' : '🔊 音を鳴らす'; this.spk.classList.toggle('on', on); this.spk.classList.toggle('glow', !on);   /* 鳴っていないときは光らせる（16 回目） */
   this.spkMsg.classList.toggle('on', !WAVE.audible(q.f));
 };
 /* 音：押したら鳴らす／止める。retune＝値を変えたとき（鳴っていれば新しい値で鳴らし直す） */
 M4Sec.prototype.sound = function (retune) {
-  var q = m4Q(this.st, 'sound'), on = AUDIO.owner() === 'm1s4';
-  if (retune) { if (on) AUDIO.play('m1s4', [{ f: q.f }], 0.75); this.syncSpk(); return; }   /* 聞こえない振動数でも止めない（音だけ出ない） */
+  var q = m4Q(this.st, 'sound'), on = AUDIO.owner() === this.own;
+  if (retune) { if (on) AUDIO.play(this.own, [{ f: q.f }], 0.75); this.syncSpk(); return; }   /* 聞こえない振動数でも止めない（音だけ出ない） */
   if (on) { AUDIO.stop(); return; }
-  AUDIO.play('m1s4', [{ f: q.f }], 0.75);
+  AUDIO.play(this.own, [{ f: q.f }], 0.75);
   this.syncSpk();
 };
 /* ▶ 全てスタート：全部の波を動かす（どれか動いていれば、全部止める） */
@@ -396,7 +402,7 @@ M4Sec.prototype.draw = function () {
     var ctx = prep(r.cv, W, H);
     var tl = r.tl;                                                  /* その波の時刻（波ごと。スライダーで変えた波は 0 から） */
     if (k === 'quake') drawQuake(ctx, W, H, tl, self.rows.quake); else if (k === 'surf') drawSurf(ctx, W, H, tl); else drawM4(ctx, W, H, m4Q(self.st, k), tl, !r.on && tl > 0, self.st, k === 'sound' ? self.soundL() : null);
-    if (k === 'sound' && self._zmsg && performance.now() < self._zmsg.until) pill(ctx, self._zmsg.txt + '。右の波長の帯も見よう', W / 2 - 150, 74, { size: 11.5, bg: '#fff6dc', border: '#e07b18', color: '#6b3a0a' });
+    if (k === 'sound' && self._zmsg && performance.now() < self._zmsg.until) pill(ctx, self._zmsg.txt + '。' + (self.own === 'm1s4' ? '右' : '下') + 'の波長の帯も見よう', W / 2 - 150, 74, { size: 11.5, bg: '#fff6dc', border: '#e07b18', color: '#6b3a0a' });
   });
 };
 DEFS.m1s4 = {

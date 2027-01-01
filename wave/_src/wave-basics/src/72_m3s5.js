@@ -31,8 +31,8 @@ DEFS.m3s5 = {
     meterVar('dx', '開口端補正 $\\Delta x$', '開口端補正', function (x) { return sig(x * 100, 2) + ' cm'; }, 0.05)
   ],
   disp: function (s, k) { var q = m3s5Q(s); if (k === 'lam') return q.lam; if (k === 'dx') return M3S5.dx; return s.v[k]; },
-  init: function (s) { s.wl = { pts: [], found: [] }; s.dmode = 'trans'; s.lowering = false; s.lowT = 0; },   /* 既定は横波表示のみ（2026-11-06 千葉さん 9 回目） */
-  onDefaults: function (s) { s.wl = { pts: [], found: [] }; s.dmode = 'trans'; s.lowering = false; m3s5Sync(s); },
+  init: function (s) { s.wl = { pts: [], found: [] }; s.dmode = 'trans'; s.lowering = false; s.lowT = 0; s.dragged = false; },   /* 既定は横波表示のみ（2026-11-06 千葉さん 9 回目） */
+  onDefaults: function (s) { s.wl = { pts: [], found: [] }; s.dmode = 'trans'; s.lowering = false; s.dragged = false; m3s5Sync(s); },
   onChanged: function (s, k) { if (k === 'tc') s.wl = { pts: [], found: [] }; if (k === 'Lw') m3s5Rec(s, false); m3s5Sync(s); m3s5Resound(s); return 'keepT'; },
   buttons: [
     { k: 'wd', label: '水面をゆっくり下げる', cls: 'plk', onClick: function (s) { m3s5Lower(s); } },
@@ -50,9 +50,7 @@ DEFS.m3s5 = {
     m3s5Rec(s, true); s.syncSliders && s.syncSliders(); m3s5Resound(s);
     if (s.lowT >= M3S5.TL) s.lowering = false;
   },
-  height: function (s, w) { return Math.round(clamp(w * 0.82, 440, 520)); },
-  belowCanvas: true,
-  below: function (s) { m3s5Dx(s); },
+  height: function (s, w) { return Math.round(clamp(w * 1.1, 440, 600)); },
   afterBuild: function (s) {
     s.R.innerHTML = ''; var sw = el('div', 'row2 sliders inR'); sw.appendChild(s.varbox); s.R.appendChild(sw); s.varbox.classList.add('inR');
     s.scope = new Scope(s.R, '水面の位置と音の大きさ'); s.scope.box.classList.add('light');
@@ -66,7 +64,7 @@ DEFS.m3s5 = {
     var pos = function (ev) { var r = s.cv.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; };
     s.cv.addEventListener('pointerdown', function (ev) {
       var p = pos(ev), g = s._g; if (!g) return;
-      if (p.x > g.rx - 34 && p.x < g.rx + 34 && p.y > g.rTop - 12 && p.y < g.rTop + g.rH + 12) { drag = { dy: p.y - g.ws }; s.lowering = false; s.cv.setPointerCapture(ev.pointerId); ev.preventDefault(); }
+      if (p.x > g.rx - 34 && p.x < g.rx + 34 && p.y > g.rTop - 12 && p.y < g.rTop + g.rH + 12) { drag = { dy: p.y - g.ws }; s.lowering = false; s.dragged = true; s.draw(); s.cv.setPointerCapture(ev.pointerId); ev.preventDefault(); }
     });
     s.cv.addEventListener('pointermove', function (ev) {
       var p = pos(ev), g = s._g; if (!g) return;
@@ -78,7 +76,7 @@ DEFS.m3s5 = {
     s.cv.addEventListener('pointerup', up); s.cv.addEventListener('pointercancel', up);
     m3s5Sync(s);
   },
-  draw: function (s, ctx, W, H) { drawM3S5(s, ctx, W, H); m3s5Panel(s); m3s5Fig(s); },
+  draw: function (s, ctx, W, H) { drawM3S5(s, ctx, W, H); m3s5Panel(s); m3s5Fig(s); m3s5Dx(s); },
   right: function (s, R) { rightM3S5(s, R); }
 };
 function m3s5Voices(s) { var q = m3s5Q(s); return { voices: [{ f: M3S5.fork }], vol: 0.12 + 0.88 * m3s5Amp(q, s.v.Lw) }; }
@@ -122,7 +120,7 @@ function drawM3S5(s, ctx, W, H) {
   ctx.save(); ctx.fillStyle = 'rgba(80,150,210,.45)'; ctx.fillRect(rx - 24, ws, 48, rTop + rH - ws);
   ctx.strokeStyle = '#3a414c'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(rx - 24, rTop); ctx.lineTo(rx - 24, rTop + rH); ctx.lineTo(rx + 24, rTop + rH); ctx.lineTo(rx + 24, rTop); ctx.stroke(); ctx.restore();
   label(ctx, '水だめ', rx, rTop + rH + 12, { size: 11, bold: true, color: COL.ink2 });
-  label(ctx, '↕ 上下に動かす', rx, rTop - 12, { size: 10.5, bold: true, color: '#9c4e06' });
+  if (s.dragged || s.lowering) label(ctx, '↕ 上下に動かす', rx, rTop - 12, { size: 10.5, bold: true, color: '#9c4e06' });
   dotted(ctx, tx + tw + 4, ws, rx - 26, ws, 'rgba(31,95,138,.45)', [3, 3]);
   /* ガラス管と水 */
   ctx.save(); ctx.fillStyle = 'rgba(80,150,210,.45)'; ctx.fillRect(tx - tw, ws, 2 * tw, bot - ws); ctx.strokeStyle = '#3a414c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(tx - tw, top); ctx.lineTo(tx - tw, bot); ctx.lineTo(tx + tw, bot); ctx.lineTo(tx + tw, top); ctx.stroke(); ctx.restore();
@@ -163,6 +161,20 @@ function drawM3S5(s, ctx, W, H) {
   dotted(ctx, mxw + 6, top - 26, sxx + sww * 0.3, 56, 'rgba(58,65,76,.5)', [2, 3]);
   label(ctx, a > 0.6 ? '共鳴している（大きな音）' : '共鳴していない', W - 10, H - 10, { size: 12, bold: true, color: a > 0.6 ? '#14653a' : COL.sub, align: 'right' });
   label(ctx, s.real ? '本当の速さに近づけた（実際はもっと速い）' : '図の振動はゆっくり', 8, 12, { size: 10.5, color: s.real ? '#c9670c' : COL.sub, bold: !!s.real, align: 'left' });
+  if (!s.dragged && !s.lowering) m3s5Call(ctx, W, H, rx, rTop, rH);
+}
+/* 水だめを一度もドラッグしていないとき：水だめの所に大きく「この水だめをドラッグする」（2027-01-01 千葉さん）。ドラッグを始めると消える */
+function m3s5Call(ctx, W, H, rx, rTop, rH) {
+  var side = W - rx - 48 >= 156, fs = side ? 22 : 20, bw = fs * 6 + 22, bh = fs * 2 + 28, low = rTop + rH + 30 + bh > H - 26;
+  var bx = side ? rx + 44 : clamp(rx - bw / 2, 6, W - bw - 6), by = side ? clamp(rTop + rH / 2 - bh / 2, 72, H - bh - 26) : (low ? rTop - 18 - bh : rTop + rH + 30);
+  ctx.save(); ctx.fillStyle = '#fff6dc'; ctx.strokeStyle = '#e07b18'; ctx.lineWidth = 2.5; rrect(ctx, bx, by, bw, bh, 10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#e07b18'; ctx.beginPath();                       /* 水だめを指す三角 */
+  if (side) { var ya = rTop + rH / 2; ctx.moveTo(rx + 28, ya); ctx.lineTo(bx, ya - 9); ctx.lineTo(bx, ya + 9); }
+  else if (low) { ctx.moveTo(rx, rTop - 4); ctx.lineTo(rx - 9, by + bh); ctx.lineTo(rx + 9, by + bh); }
+  else { ctx.moveTo(rx, rTop + rH + 18); ctx.lineTo(rx - 9, by); ctx.lineTo(rx + 9, by); }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+  label(ctx, 'この水だめを', bx + bw / 2, by + 12 + fs / 2, { size: fs, bold: true, color: '#c9670c', halo: false });
+  label(ctx, 'ドラッグする', bx + bw / 2, by + 17 + fs * 1.5, { size: fs, bold: true, color: '#c9670c', halo: false });
 }
 /* 右のグラフ：水面の低さ L と音の大きさ（記録した点は L の順にならべて線で結ぶ） */
 function m3s5Panel(s) {
@@ -184,21 +196,23 @@ function m3s5Panel(s) {
 }
 function rightM3S5(s, R) {
   var q = m3s5Q(s), f = s.wl.found;
+  /* 左の図の下にあった「管口の周りを拡大すると」のカードは、ここにまとめた（2027-01-01 千葉さん） */
   var h = '<div class="qcard"><p class="qt">L₁・L₂ と開口端補正</p>' +
-    '<canvas class="m3s5fig" aria-label="1 回目と 2 回目の共鳴のときの管の中の定在波"></canvas>' +
-    '<p>腹は管口より少し外（上）にできる。管口から腹までを<b>開口端補正</b> $\\Delta x$ という。水面は節なので</p>' +
+    '<div class="m3s5figs"><div><canvas class="m3s5fig" aria-label="1 回目と 2 回目の共鳴のときの管の中の定在波"></canvas></div>' +
+    '<div><p class="dxh">管口の周りを拡大すると</p><canvas class="m3s5dx" aria-label="管口の周りの拡大図"></canvas></div></div>' +
+    '<p>腹は、ちょうど管口ではなく、管口より少し外（上）にできる。管口から腹までの長さ $\\Delta x$ を<b>開口端補正</b>という。水面は節なので</p>' +
     '<div class="qeq">$$\\frac{\\lambda}{4} = L_1 + \\Delta x,\\qquad \\frac{3\\lambda}{4} = L_2 + \\Delta x$$</div>' +
     '<p>2 つの式の差をとると $\\Delta x$ が消えて、$L_2 - L_1 = \\dfrac{\\lambda}{2}$。$\\Delta x$ が分からなくても、$\\lambda = 2(L_2 - L_1)$ で波長が求められる。</p>' +
-    '<p class="qnow"><span class="qtag now">いま</span>$V = ' + sig(q.V, 4) + '$ m/s なので $\\lambda = \\dfrac{V}{f} = ' + sig(q.lam * 100, 3) + '$ cm</p>';
+    '<p class="qnow"><span class="qtag now">いま</span>$V = ' + sig(q.V, 4) + '$ m/s なので <span class="nobr">$\\lambda = \\dfrac{V}{f} = ' + sig(q.lam * 100, 3) + '$ cm</span></p>';
   if (f.length >= 2) h += '<p class="qnow"><span class="qtag now">記録</span>$L_1 = ' + sig(f[0] * 100, 3) + '$ cm、$L_2 = ' + sig(f[1] * 100, 3) + '$ cm → $\\lambda = 2(L_2 - L_1) = ' + sig(2 * (f[1] - f[0]) * 100, 3) + '$ cm、$\\Delta x = \\dfrac{L_2 - 3L_1}{2} = ' + sig((f[1] - 3 * f[0]) / 2 * 100, 2) + '$ cm</p>';
-  h += '</div>';
+  h += '<p class="qnote">管の半径を $r$ とすると、およそ $\\Delta x \\fallingdotseq 0.6r$ という実験結果が知られている。</p></div>';
   R.innerHTML = mathify(h);
-  s._figK = null; m3s5Fig(s);
+  s._figK = s._dxK = null; m3s5Fig(s); m3s5Dx(s);
 }
 /* L₁ と L₂ のときの管をならべた図（同じ縮尺。管口の高さをそろえる） */
 function m3s5Fig(s) {
   var cv = s.Rdyn && s.Rdyn.querySelector('canvas.m3s5fig'); if (!cv || !cv.offsetParent) return;
-  var q = m3s5Q(s), W = Math.max(220, Math.floor((cv.parentElement && cv.parentElement.clientWidth) || cv.clientWidth || 300)), H = 260, key = W + '|' + q.lam;   /* 入れ物の幅に合わせる（スマホではみ出さないように。21 回目） */
+  var q = m3s5Q(s), W = Math.max(220, Math.floor((cv.parentElement && cv.parentElement.clientWidth) || cv.clientWidth || 300)), H = 300, key = W + '|' + q.lam;   /* 入れ物の幅に合わせる（スマホではみ出さないように。21 回目） */
   if (s._figK === key) return; s._figK = key;
   var ctx = prep(cv, W, H); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
   var top = 46, SY = (H - top - 22) / (q.L2 + 0.02), tw = 16, dxPx = M3S5.dx * SY;
@@ -237,24 +251,14 @@ function forkSide(ctx, cx, y) {
   [-1, 1].forEach(function (sg) { for (var x = xb + 8; x <= x1; x += 9) { ctx.beginPath(); ctx.moveTo(x, y + sg * (g + 5)); ctx.lineTo(x, y + sg * (g + 10)); ctx.stroke(); } });
   ctx.restore();
 }
-/* アニメの下：管口のまわりを拡大して、開口端補正 Δx を大きく説明（2026-11-06 千葉さん 9 回目） */
+/* L₁・L₂ の図の右：管口のまわりを拡大して、開口端補正 Δx を大きく説明（2026-11-06 千葉さん 9 回目） */
 function m3s5Dx(s) {
-  var host = s.below; if (!host) return;
-  if (!host._built) {
-    host._built = true; host.classList.add('dxbox');
-    host.innerHTML = '<p class="dxh">管口の周りを拡大すると（開口端補正 <i>Δx</i>）</p><div class="dxrow"><canvas class="dxcv" aria-label="管口の周りの拡大図"></canvas><div class="dxtx"></div></div>';
-    host._cv = host.querySelector('canvas'); host._tx = host.querySelector('.dxtx');
-    host._tx.innerHTML = mathify('<p>気柱の振動の<b>腹</b>は、ちょうど管口ではなく、管口より少し外（上）にできる。管口から腹までの長さ $\\Delta x$ を<b>開口端補正</b>という。</p>' +
-      '<p>$L_1$ は $\\lambda/4$ より $\\Delta x$ だけ短い。</p>' +
-      '<p>$L_2 - L_1 = \\lambda/2$ を使うと、$\\Delta x$ が分からなくても $\\lambda$ が求められる。</p>' +
-      '<p class="qnote">（なお、管の半径を $r$ とすると、およそ $\\Delta x \\fallingdotseq 0.6r$ という実験結果が知られている）</p>');   /* 2026-11-06 千葉さん 10 回目の文 */
-  }
-  var cv = host._cv; if (!cv.offsetParent) return;
-  var q = m3s5Q(s), W = Math.max(220, Math.floor(cv.clientWidth || 300)), H = 340, key = W + '|' + q.lam;
-  if (host._k === key) return; host._k = key;
+  var cv = s.Rdyn && s.Rdyn.querySelector('canvas.m3s5dx'); if (!cv || !cv.offsetParent) return;
+  var q = m3s5Q(s), W = Math.max(200, Math.floor(cv.parentElement.clientWidth || 260)), H = 300, key = W + '|' + q.lam;
+  if (s._dxK === key) return; s._dxK = key;
   var ctx = prep(cv, W, H); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
   /* 縦は 腹（管口の Δx 上）〜 L₁ の水面 が入る縮尺。1 cm = PX px。y は管口から下向き〔cm〕 */
-  var dx = M3S5.dx * 100, L1 = q.L1 * 100, PX = Math.min(26, (H - 34) / (L1 + dx + 2.0)), cx = W * 0.42, yM = 22 + (dx + 0.8) * PX;
+  var dx = M3S5.dx * 100, L1 = q.L1 * 100, PX = Math.min(26, (H - 34) / (L1 + dx + 2.0)), nar = W < 300, cx = W * (nar ? 0.44 : 0.42), e0 = nar ? 24 : 40, e1 = nar ? 28 : 44, yM = 22 + (dx + 0.8) * PX;
   var Y = function (cm) { return yM + cm * PX; }, rw = Math.min(M3S5.r * 100 * PX, W * 0.16), k = TAU / (q.lam * 100), A = rw * 0.85;
   /* 管の壁と、L₁ の水面 */
   ctx.save(); ctx.fillStyle = 'rgba(80,150,210,.45)'; ctx.fillRect(cx - rw, Y(L1), 2 * rw, H - Y(L1)); ctx.strokeStyle = '#3a414c'; ctx.lineWidth = 4;
@@ -263,13 +267,13 @@ function m3s5Dx(s) {
   /* 振動のはば（横波表示）：上は腹（y = −Δx）まで、下は L₁ の水面（節）まで（2026-11-06 千葉さん 10 回目） */
   [1, -1].forEach(function (sg) { ctx.save(); ctx.strokeStyle = '#7a3b12'; ctx.lineWidth = 2; ctx.beginPath(); for (var i = 0; i <= 120; i++) { var y = -dx + (L1 + dx) * i / 120, px = cx + sg * A * Math.cos(k * (y + dx)); if (i) ctx.lineTo(px, Y(y)); else ctx.moveTo(px, Y(y)); } ctx.stroke(); ctx.restore(); });
   /* 管口・腹・水面の線 */
-  dotted(ctx, cx - rw - 40, Y(0), cx + rw + 30, Y(0), '#3a414c', [5, 4]);
-  label(ctx, '管口', cx - rw - 44, Y(0) + 4, { size: 12, bold: true, color: COL.ink, align: 'right' });
-  dotted(ctx, cx - rw - 40, Y(-dx), cx + rw + 30, Y(-dx), '#14653a', [3, 3]);
-  label(ctx, '腹', cx - rw - 44, Y(-dx) - 4, { size: 12, bold: true, color: '#14653a', align: 'right' });
+  dotted(ctx, cx - rw - e0, Y(0), cx + rw + 30, Y(0), '#3a414c', [5, 4]);
+  label(ctx, '管口', cx - rw - e1, Y(0) + 4, { size: 12, bold: true, color: COL.ink, align: 'right' });
+  dotted(ctx, cx - rw - e0, Y(-dx), cx + rw + 30, Y(-dx), '#14653a', [3, 3]);
+  label(ctx, '腹', cx - rw - e1, Y(-dx) - 4, { size: 12, bold: true, color: '#14653a', align: 'right' });
   label(ctx, '水面（節）', cx + rw + 6, Y(L1) + 13, { size: 11, bold: true, color: '#5a2f99', align: 'left' });
   /* 寸法：右に Δx（大きく）と λ/4、左に L₁ */
-  var bx = cx + rw + 22, bx2 = cx + rw + 70, lx = cx - rw - 26;
+  var bx = cx + rw + (nar ? 14 : 22), bx2 = cx + rw + (nar ? 54 : 70), lx = cx - rw - (nar ? 15 : 26);
   var bar = function (x, ya, yb, col) { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, ya); ctx.lineTo(x, yb); ctx.moveTo(x - 6, ya); ctx.lineTo(x + 6, ya); ctx.moveTo(x - 6, yb); ctx.lineTo(x + 6, yb); ctx.stroke(); ctx.restore(); };
   bar(bx, Y(-dx), Y(0), '#c9670c'); label(ctx, 'Δx', bx + 9, Y(-dx / 2), { size: 18, bold: true, color: '#c9670c', align: 'left' });
   bar(bx2, Y(-dx), Y(L1), '#c9670c'); label(ctx, 'λ/4', bx2 + 8, Y(L1 / 2), { size: 15, bold: true, color: '#c9670c', align: 'left' });

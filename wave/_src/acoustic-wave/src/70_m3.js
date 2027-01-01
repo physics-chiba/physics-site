@@ -81,15 +81,16 @@ function a3Snd(s, re) { if (re && AUDIO.owner() !== s.def.id) return; var q = a3
 function a3SpkSync(s) { [['S', s.spk], ['L', s.spL], ['R', s.spR]].forEach(function (p) { if (!p[1]) return; var on = AUDIO.owner() === s.def.id && s.hear === p[0]; p[1].textContent = on ? '■ 音を止める' : p[1].dataset.n; p[1].classList.toggle('on', on); }); }
 /* ---------- 左右の列の式 ---------- */
 function a3Sg(x) { return x === 0 ? '0' : (x > 0 ? '+' : '-') + Math.abs(x); }
-function a3Num(x, w) { return '340' + (w ? (w > 0 ? '+' : '-') + Math.abs(w) : '') + (x === 0 ? '' : (x > 0 ? '-' : '+') + Math.abs(x)); }      /* V ＋ w − v に代入した形 */
+function a3Neg(x) { return x < 0 ? '(-' + Math.abs(x) + ')' : String(x); }      /* 負の値は、かっこを付けて代入した形を見せる（2027-01-01 千葉さん） */
+function a3Num(x, w) { return '340' + (w ? '+' + a3Neg(w) : '') + (x ? '-' + a3Neg(x) : ''); }      /* V ＋ w − v に代入した形 */
 function a3Cols(s) {
   var q = a3Q(s), k0 = s.def.kind, hide = k0 === 'W' && s.pred === null;
   ['L', 'R'].forEach(function (k) {
     var sg = k === 'R' ? 1 : -1, vS = sg * q.v.S + 0, vO = sg * q.v[k] + 0, wd = sg * q.wd + 0, lam = (A3.V + wd - vS) / A3.f, f = a3F(q, k), c = A3.C[k], ar = '<span class="dopar" aria-hidden="true">' + (sg > 0 ? '<i class="ln"></i><i class="hd r"></i><i class="pl">＋</i>' : '<i class="pl">＋</i><i class="hd l"></i><i class="ln"></i>') + '</span>';
     var vr = function (n, v, who) { return '<p class="dopv1"><span>$' + n + '=' + a3Sg(v) + '$ m/s</span><small>' + (v === 0 ? who : '正の向きと' + (v > 0 ? '同じ' : '反対')) + '</small></p>'; }, VV = k0 === 'W' ? 'V+w' : 'V';
     var same = Math.abs(f - A3.f) < 1e-6, h = '<div class="doppos">' + ar + '<small>正の向き<wbr>（音源 → 観測者）は<b>' + (sg > 0 ? '右' : '左') + '</b></small></div><div class="dopb">' + (k0 === 'W' ? vr('w', wd, '風はない') : '') + (k0 !== 'O' ? vr('v_\\mathrm{S}', vS, '音源は静止') : '') + (k0 !== 'S' ? vr('v_\\mathrm{O}', vO, '観測者は静止') : '') + '</div>' +
-      '<div class="dopb"><small>波長</small><p class="dopeq">$\\lambda\'=\\dfrac{' + (k0 === 'O' ? 'V' : VV + '-v_\\mathrm{S}') + '}{f}=\\dfrac{' + a3Num(vS, wd) + '}{680}$</p><p class="dopvr"><b class="dopval" style="color:' + c + '">' + sig(lam * (1 + 1e-9), 2) + ' m</b><small>' + (Math.abs(lam - 0.5) < 1e-9 ? 'もとの 0.50 m と同じ' : 'もとの 0.50 m より<b>' + (lam < 0.5 ? '短い' : '長い') + '</b>') + '</small></p></div>' +
-      '<div class="dopb"><small>振動数</small><p class="dopeq">$f\'=\\dfrac{' + (k0 === 'S' ? 'V' : VV + '-v_\\mathrm{O}') + '}{' + (k0 === 'O' ? 'V' : VV + '-v_\\mathrm{S}') + '}f=\\dfrac{' + a3Num(vO, wd) + '}{' + a3Num(vS, wd) + '}\\times 680$</p><p class="dopvr"><b class="dopval" style="color:' + c + '">' + (hide ? '？' : Math.round(f)) + ' Hz</b><small>' + (hide ? '上で予想すると出る' : same ? 'もとの 680 Hz と同じ' : 'もとの 680 Hz より<b>' + (f > A3.f ? '高い' : '低い') + '</b>') + '</small></p></div>';
+      '<div class="dopb"><small>波長</small><p class="dopeq">$\\lambda\'=\\dfrac{' + (k0 === 'O' ? 'V' : VV + '-v_\\mathrm{S}') + '}{f}$<span class="nw">$=\\dfrac{' + a3Num(vS, wd) + '}{680}$</span></p><p class="dopvr"><b class="dopval" style="color:' + c + '">' + sig(lam * (1 + 1e-9), 2) + ' m</b><small>' + (Math.abs(lam - 0.5) < 1e-9 ? 'もとの 0.50 m と同じ' : 'もとの 0.50 m より<b>' + (lam < 0.5 ? '短い' : '長い') + '</b>') + '</small></p></div>' +
+      '<div class="dopb"><small>振動数</small><p class="dopeq">$f\'=\\dfrac{' + (k0 === 'S' ? 'V' : VV + '-v_\\mathrm{O}') + '}{' + (k0 === 'O' ? 'V' : VV + '-v_\\mathrm{S}') + '}f$<span class="nw">$=\\dfrac{' + a3Num(vO, wd) + '}{' + a3Num(vS, wd) + '}\\times 680$</span></p><p class="dopvr"><b class="dopval" style="color:' + c + '">' + (hide ? '？' : Math.round(f)) + ' Hz</b><small>' + (hide ? '上で予想すると出る' : same ? 'もとの 680 Hz と同じ' : 'もとの 680 Hz より<b>' + (f > A3.f ? '高い' : '低い') + '</b>') + '</small></p></div>';
     s['col' + k].innerHTML = mathify(h);
   });
 }
@@ -116,9 +117,17 @@ function a3Cast(s, ctx, q, t, X, y0, gy, W, two) {
   });
 }
 function arrow3(ctx, x0, y0, x1, y1, col, w) { var L = Math.hypot(x1 - x0, y1 - y0); if (L < 4) return; var k = Math.min(12, L * 0.6), u = (x1 - x0) / L, v = (y1 - y0) / L; ctx.save(); ctx.strokeStyle = ctx.fillStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - u * k * 0.8, y1 - v * k * 0.8); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - u * k - v * k * 0.55, y1 - v * k + u * k * 0.55); ctx.lineTo(x1 - u * k + v * k * 0.55, y1 - v * k - u * k * 0.55); ctx.closePath(); ctx.fill(); ctx.restore(); }
+/* 1 次元の図の上の札：動いているときは「音源 vS の大きさ 〇 m/s →」。k：S・L・R、lo〜hi：札を置く範囲 */
+function a3Spd(ctx, k, name, v, x, lo, hi, sm) {
+  var z = sm ? 10.5 : 13, c = A3.C[k], big = ' の大きさ ', tx = Math.abs(v) + ' m/s', w0, wt, w; ctx.save(); ctx.font = '700 ' + z + 'px ' + FONT;
+  if (!v) { ctx.restore(); m2Pill(ctx, name + '：静止', clamp(x, lo + 32, hi - 32), 16, z, '#14171c'); return; }
+  w0 = ctx.measureText(name + ' ').width; wt = ctx.measureText(big + tx).width; w = w0 + 20 + wt + 34; if (w + 18 > hi - lo) { big = ' '; wt = ctx.measureText(big + tx).width; w = w0 + 20 + wt + 34; } if (w + 18 > hi - lo) { name = ''; w0 = 0; w = 20 + wt + 34; } ctx.restore();
+  x = clamp(x, lo + w / 2 + 9, hi - w / 2 - 9) - w / 2; ctx.fillStyle = 'rgba(255,255,255,.95)'; rrect(ctx, x - 6, 4, w + 12, 25, 7); ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 1.4; ctx.stroke(); var y = 16.5, o = v < 0 ? 32 : 0, d = v < 0 ? -1 : 1, ax = v < 0 ? x : x + w - 28;
+  arrow3(ctx, d > 0 ? ax : ax + 28, y, d > 0 ? ax + 28 : ax, y, c, 3.6); if (name) label(ctx, name, x + o, y, { size: z, bold: true, color: c, align: 'left', halo: false }); sym(ctx, 'v', x + o + w0 + 9, y - 1, { size: z + 4, sub: k === 'S' ? 'S' : 'O', color: c, halo: false }); label(ctx, big + tx, x + o + w0 + 20, y, { size: z, bold: true, color: c, align: 'left', halo: false });
+}
 /* ---------- 図 ---------- */
 function a3Draw(s) {
-  if (!s.c1) return; var W = Math.max(240, Math.floor(s.c2.parentNode.clientWidth)), q = a3Q(s), t = s.t, S = W / A3.L, sm = W < 420, lo = window.innerHeight < 560, X = function (x) { return W / 2 + x * S; }, H1 = lo ? 190 : sm ? 256 : 340;
+  if (!s.c1) return; var W = Math.max(240, Math.floor(s.c2.parentNode.clientWidth)), q = a3Q(s), t = s.t, S = W / A3.L, sm = W < 420, lo = window.innerHeight < 560, X = function (x) { return W / 2 + x * S; }, H1 = lo ? 170 : sm ? 200 : 224;
   if (s.one) a3One(s, prep(s.c1, W, H1), W, H1, q, t, X, S, sm);
   var H = lo ? 220 : (sm ? 218 : 240) + (s.one ? 0 : sm ? 40 : 130); a3Top(s, prep(s.c2, W, H), q, t, W, H, S, X, sm);
   ['L', 'R'].forEach(function (c) { var e = s['cnt' + c], n = s.def.kind === 'W' && s.pred === null ? '？' : String(a3N(q, c, t)); if (e && e.textContent !== n) e.textContent = n; });
@@ -135,21 +144,21 @@ function a3Top(s, ctx, q, t, W, H, S, X, sm) {
 }
 var _a3s = null;
 function a3One(s, ctx, W, H, q, t, X, S, sm) {
-  var lo = H < 200, A = lo ? 30 : sm ? 40 : 64, my = lo ? 74 : sm ? 96 : 138, gy = my + A + (sm ? 8 : 10), go = t >= A3.h, k0 = s.def.kind; ctx.fillStyle = '#fbfaf7'; ctx.fillRect(0, 0, W, H); a3Ground(ctx, W, gy, H);
-  /* 運動の状態を大きく */
-  var st = function (n, v, c) { return [n + '：' + (!go || !v ? '静止中' : (v > 0 ? '右' : '左') + 'に運動中'), !go || !v ? '#14171c' : c]; }, it = k0 === 'S' ? [st('音源', q.v.S, A3.C.S)] : k0 === 'O' ? [st('左の人', q.v.L, A3.C.L), st('右の人', q.v.R, A3.C.R)] : [st('左の人', q.v.L, A3.C.L), st('音源', q.v.S, A3.C.S), st('右の人', q.v.R, A3.C.R)], z = it.length === 3 ? (sm ? 9.5 : 15) : it.length === 2 ? (sm ? 13 : 20) : (sm ? 18 : 26);
-  it.forEach(function (p, i) { m2Pill(ctx, p[0], W * (i + 0.5) / it.length, sm ? 18 : 26, z, p[1]); });
+  var lo = H < 190, A = lo ? 20 : sm ? 24 : 38, gy = H - (lo ? 36 : 42), my = gy - (sm || lo ? 32 : 44), go = t >= A3.h, k0 = s.def.kind; ctx.fillStyle = '#fbfaf7'; ctx.fillRect(0, 0, W, H); a3Ground(ctx, W, gy, H);
+  /* 速さの札。動く物の真上に、たがいに重ならない範囲で置く */
+  var it = k0 === 'S' ? [['S', '音源']] : k0 === 'O' ? [['L', '左の人'], ['R', '右の人']] : [['L', '左の人'], ['S', '音源'], ['R', '右の人']];
+  it.forEach(function (p, i) { a3Spd(ctx, p[0], p[1], go ? q.v[p[0]] : 0, X(a3X(q, p[0], t)), W * i / it.length, W * (i + 1) / it.length, sm); });
   a3Cast(s, ctx, q, t, X, my, gy, W, false);
   axisArrow(ctx, 4, my, W - 4, my); plotF(ctx, function (u) { return a3U(q, (u - W / 2) / S, 0, t); }, 2, W - 10, function (v) { return my - A * v; }, 'rgba(255,255,255,.8)', 5.5, 1); plotF(ctx, function (u) { return a3U(q, (u - W / 2) / S, 0, t); }, 2, W - 10, function (v) { return my - A * v; }, M2C.sum, 3, Math.max(0.4, Math.min(2, (340 - Math.abs(q.v.S)) / 680 * S / 14)));
-  ['L', 'R'].forEach(function (c) { var x = a3X(q, c, t); bead(ctx, X(x), my - A * a3U(q, x, 0, t), sm ? 6 : 8, A3.C[c]); });
+  ['L', 'R'].forEach(function (c) { var x = a3X(q, c, t); bead(ctx, X(x), my - A * a3U(q, x, 0, t), sm ? 5 : 6, A3.C[c]); });
   /* 波長：人の近くで測る。止めているときは、山と山に合わせる */
-  var xs = a3X(q, 'S', t), C = a3Crest(q, t, 7.5), y = gy + (sm ? 13 : 17);
+  var xs = a3X(q, 'S', t), C = a3Crest(q, t, 7.5), y = gy + 9;
   ['L', 'R'].forEach(function (c) {
     var sg = c === 'R' ? 1 : -1, xo = a3X(q, c, t), m = xs + (xo - xs) * 0.6, dop = a3Te(q, m, 0, t) >= A3.h, l0 = A3.V + sg * q.wd, lam = (dop ? l0 - sg * q.v.S : l0) / A3.f, a = m - lam / 2, b = m + lam / 2, best = 9; if (Math.abs(xo - xs) < 0.9) return;
     if (!s.playing) for (var i = 0; i + 1 < C.length; i++) { var u = C[i].x + sg * C[i].r, w = C[i + 1].x + sg * C[i + 1].r; if (Math.abs((u + w) / 2 - m) < best && Math.abs(Math.abs(u - w) - lam) < 1e-3) { best = Math.abs((u + w) / 2 - m); a = Math.min(u, w); b = Math.max(u, w); } }
-    dimH(ctx, X(a), X(b), y, A3.C[c], '', {}); m2Pill(ctx, (Math.abs(lam - 0.5) > 1e-9 ? 'λ′ = ' : 'λ = ') + sig(lam * (1 + 1e-9), 2) + ' m', clamp(X((a + b) / 2), 50, W - 50), y + (sm ? 16 : 22), sm ? 12 : 17, A3.C[c]);
+    dimH(ctx, X(a), X(b), y, A3.C[c], '', {}); m2Pill(ctx, (Math.abs(lam - 0.5) > 1e-9 ? 'λ′ = ' : 'λ = ') + sig(lam * (1 + 1e-9), 2) + ' m', clamp(X((a + b) / 2), 50, W - 50), y + 16, sm ? 11 : 13, A3.C[c]);
   });
-  label(ctx, '1 次元（y-x 図）', 8, H - 12, { size: sm ? 10 : 13, bold: true, color: '#3a414c', align: 'left' });
+  label(ctx, '1 次元（y-x 図）', 8, 44, { size: sm ? 9.5 : 11.5, bold: true, color: '#3a414c', align: 'left' });
 }
 /* ---------- 下：公式と解説 ---------- */
 var A3EXP = {

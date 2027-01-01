@@ -175,6 +175,19 @@ def run_once():
         m3['m4h_staff'] = pg.evaluate("(()=>{var s=TEST.sims().m4h; return [s._keys.length, s._keys.map(k=>k.m).join(','), m4hFocus(s)];})()")
         m3['secpin'] = pg.evaluate("(()=>{var a=document.querySelector('a.secpin'); return !!a;})()")
         res['m4h_joy'] = pg.evaluate("(()=>{var s=TEST.sims().m4h; s.joyBtn.click(); var r=[AUDIO.owner(), s.joyBtn.textContent, !!s.joyTok]; s.joyBtn.click(); r.push(AUDIO.owner(), s.joyBtn.textContent, s.bDef.parentNode===s.spk.parentNode); return r;})()")
+        # ③-1 の下の段：上とは別の音・同じスライダー 3 本と帯／上の音とは同時に鳴らない
+        m3['air'] = pg.evaluate("(()=>{var S=TEST.sims(),a=S.m3air,u=S.m3s1,r={n:a.rows.sound.side.querySelectorAll('input[type=range]').length, bars:a.rows.sound.side.querySelectorAll('.specbar').length, filled:a.rows.sound.tl>0}; a.spk.click(); r.own=AUDIO.owner(); a.rows.sound.fsl.set(1000); r.f=a.st.f.sound; r.lam=+(WAVE.V(a.st.tc)/1000).toFixed(4); r.lamS=+a.ssl.get().toFixed(4); r.upper=u.v.f; r.m1=S.m1s4.st.f.sound; u.spk.click(); r.own2=AUDIO.owner(); r.lab=a.spk.textContent; u.spk.click(); u.playing&&u.togglePlay(); a.rows.sound.fsl.set(40000); r.msg=a.spkMsg.classList.contains('on'); a.rows.sound.fsl.set(440); a.togglePlay(); for(var i=0;i<20;i++) a.step(0.05); r.play=[a.playing,a.rows.sound.pb.textContent]; u.togglePlay(); r.stop=[a.playing,a.rows.sound.pb.textContent]; u.togglePlay(); AUDIO.stop(); return r;})()")
+        # ③-6：ドラッグするまで案内が出る／ドラッグで消える／「すべて最初の設定に戻す」でまた出る。カードは 1 つ
+        pg.evaluate("location.hash='#3-6'"); pg.wait_for_timeout(400)
+        seen = "(()=>{var s=TEST.sims().m3s5; window.__labelLog=[]; s.draw(); var r=window.__labelLog.some(l=>l.text==='ドラッグする'); window.__labelLog=null; return r;})()"
+        call = [pg.evaluate("TEST.sims().m3s5.toDefaults(),0") or pg.evaluate(seen)]
+        pg.evaluate("TEST.sims().m3s5.cv.scrollIntoView({block:'center'})"); pg.wait_for_timeout(200)
+        gp = pg.evaluate("(()=>{var s=TEST.sims().m3s5,r=s.cv.getBoundingClientRect(),g=s._g;return {x:r.left+g.rx,y:r.top+g.rTop+40,L:s.v.Lw};})()")
+        pg.mouse.move(gp['x'], gp['y']); pg.mouse.down(); call.append(pg.evaluate(seen)); pg.mouse.move(gp['x'], gp['y'] + 80, steps=5); pg.mouse.up()
+        call += [pg.evaluate(seen), pg.evaluate("TEST.sims().m3s5.v.Lw") > gp['L']]
+        pg.evaluate("TEST.sims().m3s5.bDef.click()"); call.append(pg.evaluate(seen))
+        m3['s5_call'] = call
+        m3['s5_cards'] = pg.evaluate("[document.querySelectorAll('#m3s5 .qcard').length, document.querySelectorAll('#m3s5 .dxbox').length, document.querySelectorAll('#m3s5 .m3s5figs canvas').length]")
         m3['timebar_hidden'] = pg.evaluate("['m3s1','m3s2'].map(k=>TEST.sims()[k].L.querySelector('.playbar .trow').style.display)")
         res['m3'] = m3
         # ①-2：t = 0 から原点が波源：★（点 E）は波が届くまで 0。①-3：作図中は「次へ」が光る。②-1：形は左右共通・腹節は合成波と一緒に ON

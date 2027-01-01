@@ -64,7 +64,7 @@ function loop(ts) {
 function playT() { return PL ? Math.max(0, Math.min(PL.dur, A.ctx.currentTime - PL.t0)) + PL.tick : null; }
 function render() {
   var F, more = false;
-  if (tab === 1) { calc1(); F = fit($('cvW')); V1.BW = drawWave(F.c, 0, 0, F.w, F.h, TH.screen, S1, V1); F = fit($('cvS')); V1.BS = drawSpec(F.c, 0, 0, F.w, F.h, TH.screen, S1, V1); }
+  if (tab === 1) { calc1(); V1.top = A.frozen && !PL ? 10 : 1; F = fit($('cvW')); V1.BW = drawWave(F.c, 0, 0, F.w, F.h, TH.screen, S1, V1); F = fit($('cvS')); V1.BS = drawSpec(F.c, 0, 0, F.w, F.h, TH.screen, S1, V1); }
   else if (tab === 2) { more = calc2(); F = fit($('cvG')); V2.L = drawGram(F.c, 0, 0, F.w, F.h, TH.screen, S2, V2.G || (V2.G = new Sgram(48000, 2048, 5)), V2.last, playT()); }
   else {
     if (V3.busy && A.rec && V3.G) { V3.recT = A.rec.n / A.fs; var b = A.rec.buf; more = V3.G.fill(function (i) { return b[i] || 0; }, A.rec.n, 0, NCOL - 1, 60, false); }
@@ -75,36 +75,37 @@ function render() {
 function reads() {
   $('pos1').hidden = !recOn(); if (recOn()) { $('aR').value = Math.round(S1.at * 1000); $('aR').style.setProperty('--p', S1.at * 100 + '%'); $('aT').textContent = (Math.max(0, V1.pos - rec0()) / A.fs).toFixed(2) + ' s から表示（録音は ' + ((A.total - rec0()) / A.fs).toFixed(1) + ' s）'; }
   var d = Math.abs(S1.cur[1] - S1.cur[0]); $('rDt').textContent = 'Δt ＝ ' + (d * 1000).toFixed(S1.span > 0.05 ? 0 : 1) + ' ms';
-  $('rF').textContent = S1.sel === null ? '山をクリック' : 'f ＝ ' + fTxt(S1.sel, S1.selD); $('rFs').textContent = S1.sel === null ? '' : '（分解能 ' + S1.selD.toFixed(1) + ' Hz）';
-  $('gT').textContent = S2.t === null ? '図をクリック' : 't ＝ ' + S2.t.toFixed(2) + ' s'; $('gF').textContent = S2.t === null ? '' : 'f ＝ ' + Math.round(S2.f) + ' Hz'; $('gM').hidden = $('gP').hidden = S2.t === null;
+  $('rF').textContent = S1.sel === null ? 'グラフをクリック' : 'f ＝ ' + fTxt(S1.sel, S1.selD); $('rFs').textContent = S1.sel === null ? '' : '（分解能 ' + S1.selD.toFixed(1) + ' Hz）';
+  $('gRead').hidden = S2.t === null; var hi = $('gHint'); hi.hidden = !(tab === 2 && A.frozen && A.total && !PL && S2.t === null && !S2.box); if (!hi.hidden && V2.L) { hi.style.left = V2.L.G.x + V2.L.G.w / 2 + 'px'; hi.style.top = V2.L.G.y + V2.L.G.h * 0.4 + 'px'; }
+  $('gT').textContent = S2.t === null ? '' : 't ＝ ' + S2.t.toFixed(2) + ' s'; $('gF').textContent = S2.t === null ? '' : 'f ＝ ' + Math.round(S2.f) + ' Hz'; $('gM').hidden = $('gP').hidden = S2.t === null;
   $('gBox').hidden = !S2.box; if (S2.box) $('gBox').querySelector('b').textContent = 'Δt ＝ ' + Math.abs(S2.box.t1 - S2.box.t0).toFixed(2) + ' s　Δf ＝ ' + Math.round(Math.abs(S2.box.f1 - S2.box.f0)) + ' Hz';
 }
 function fTxt(f, d) { return (d >= 1 ? Math.round(f) : f.toFixed(1)) + ' Hz'; }
 
 /* ---------- ボタンの状態 ---------- */
 function en(b, ok, why) { b.disabled = !ok; if (ok) delete b.dataset.why; else b.dataset.why = why; }
-var W_MIC = 'さきに［マイクを ON にする］を押す。';
+var W_MIC = '', srcSel = null, recN = 5;      /* srcSel：音の入力（'mic'・'smp'・null）、recN：①② の録音の秒数 */
 function sync() {
-  W_MIC = 'さきに［' + (A.state === 'lost' ? 'マイクを再開する' : 'マイクを ON にする') + '］を押す。';
+  W_MIC = A.state === 'lost' ? 'さきに［マイクを再開する］を押す。' : srcSel === 'smp' ? 'さきに、鳴らすサンプル音を選ぶ。' : 'さきに［マイクの音］か［サンプル音］を選ぶ。';
   var on = A.state === 'on', has = A.total > 0, m = $('bMic'), idle = !V3.busy && regNow < 0;
-  m.textContent = on ? 'マイク ON' : A.state === 'lost' ? 'マイクを再開する' : A.state === 'asking' ? '許可を待っています' : 'マイクを ON にする';
-  m.title = on ? '押すとマイクを切る' : ''; m.classList.toggle('pushme', !on && A.state !== 'asking'); m.disabled = A.state === 'asking'; m.setAttribute('aria-pressed', String(on));
+  var mi = srcSel === 'mic', sm = srcSel === 'smp'; m.textContent = A.state === 'lost' ? 'マイクを再開する' : A.state === 'asking' ? '許可を待っています' : 'マイクの音 ' + (mi && on ? 'ON' : 'OFF');
+  m.classList.toggle('on', mi && on); m.disabled = A.state === 'asking'; m.setAttribute('aria-pressed', String(mi && on)); $('bSmp').textContent = 'サンプル音 ' + (sm ? 'ON' : 'OFF'); $('bSmp').classList.toggle('on', sm); $('bSmp').setAttribute('aria-pressed', String(sm)); smpUI();
   $('bFreeze').hidden = tab !== 1; $('bRec2').hidden = tab === 3; $('bRec5').hidden = tab !== 3;  $('bKeep').hidden = tab !== 1;
   $('bFreeze').textContent = A.frozen ? '画面を再開' : '画面を静止'; var rec = on && !A.frozen && recd; $('bFreeze').classList.toggle('on', A.frozen); en($('bFreeze'), on && !rec, on ? 'さきに［録音を止める］を押す。' : W_MIC);
-  $('bRec2').textContent = rec ? '録音を止める' : '録音する'; $('bRec2').classList.toggle('rec', rec); $('bRec2').classList.toggle('pushme', tab === 2 && on && A.frozen && !has); en($('bRec2'), on, W_MIC);
+  $('bRec2').textContent = rec ? '録音を止める' : (tab === 2 ? S2.span : 5) + ' 秒録音する'; $('bRec2').classList.toggle('rec', rec); $('bRec2').classList.toggle('pushme', tab === 2 && on && A.frozen && !has); en($('bRec2'), on, W_MIC);
   $('bRec5').classList.toggle('rec', V3.busy); $('bRec5').classList.toggle('pushme', on && !V3.buf && !V3.busy && regNow < 0);
   $('bRec5').textContent = V3.busy ? '中止する' : '5 秒録音する'; en($('bRec5'), on && regNow < 0, on ? '声の登録が終わってから押す。' : W_MIC);
   var any = on || has || !!V3.buf; en($('bReset'), any, W_MIC); en($('bSave'), tab === 3 ? !!V3.segs : has, tab === 3 && on ? 'さきに［5 秒録音する］を押す。' : W_MIC);
   $('bKeep').textContent = '画面を記録 ' + S1.recs.length + '/3'; en($('bKeep'), has && S1.recs.length < 3, has ? '記録は 3 つまで。× でどれかを消すと、また記録できる。' : W_MIC);
-  $('bListen').textContent = PL ? '音を止める' : '録音を聞く'; if (tab < 3) en($('bListen'), A.frozen && has && !!A.ctx && (tab === 2 || recd), !on ? W_MIC : rec ? 'さきに［録音を止める］を押す。' : 'さきに［録音する］を押す。'); else en($('bListen'), !!V3.segs && idle, on ? 'さきに［5 秒録音する］を押す。' : W_MIC);
+  $('bListen').textContent = PL ? '再生を止める' : '録音を聞く'; if (tab < 3) en($('bListen'), A.frozen && has && !!A.ctx && (tab === 2 || recd), !on ? W_MIC : rec ? 'さきに［録音を止める］を押す。' : 'さきに［' + $('bRec2').textContent + '］を押す。'); else en($('bListen'), !!V3.segs && idle, on ? 'さきに［5 秒録音する］を押す。' : W_MIC);
   en($('bTo2'), !!V3.segs && idle, 'さきに［5 秒録音する］を押す。');
   en($('bUser'), !V3.busy, '録音が終わってから押す。');
   var n = Object.keys(USER).length; $('vState').textContent = n === 5 ? '登録した声で判定中' : '一般的な値で判定中。声を登録すると当たりやすくなります';
   sets(); note(); recsUI(); regUI(); drawTms(); $('info').textContent = infoTxt();
 }
 function infoTxt() {
-  if (!A.ctx || !A.total && A.state !== 'on') return ''; var a = A.agc, N = tab === 1 ? S1.N : tab === 2 ? S2.N : pow2near(0.04 * A.fs);
-  return '音声記録の回数は 1 秒間に ' + A.fs + ' 回　　スペクトルの振動数分解能 ' + resF(N) + (a ? '　　音の自動調整：' + (a.indexOf(true) >= 0 ? '切れない' : a[0] === false && a[1] === false ? '切れている' : '確かめられない') : '');
+  if (!A.ctx || !A.total && A.state !== 'on') return ''; var N = tab === 1 ? S1.N : tab === 2 ? S2.N : pow2near(0.04 * A.fs);
+  return '音声記録の回数は 1 秒間に ' + A.fs + ' 回　　スペクトルの振動数分解能 ' + resF(N);
 }
 function sets() {
   var v = { span: S1.span, auto: S1.auto ? 1 : 0, fmax: S1.fmax, gspan: S2.span, gf: S2.fmax };
@@ -129,10 +130,10 @@ function note() {
   var s = '', w = false;
   if (A.state === 'on' && performance.now() - A.clipT < 2500) { s = '音が大きすぎます。マイクから離してください'; w = true; }
   else if (A.state === 'lost') { s = '音の入力が止まっています。［マイクを再開する］を押してください。'; w = true; }
-  else if (A.state === 'on' && A.zero > 3) { s = '音がまったく入っていません。マイクの消音を解くか、［マイク ON］を 2 回押して入れ直してください。'; w = true; }
+  else if (A.state === 'on' && A.zero > 3) { s = '音がまったく入っていません。マイクの消音を解くか、［マイクの音］を 2 回押して入れ直してください。'; w = true; }
   else if (A.state === 'on' && A.agc && A.agc.indexOf(true) >= 0) { s = 'この端末では音の自動調整を切れません。振幅の比較は正確でないことがあります'; w = true; }
-  else if (A.state === 'off') s = '［マイクを ON にする］を押し、マイクの使用を許可してください。';
-  else if (A.state === 'on') s = tab === 1 ? (recd && !A.frozen ? '録音中。［録音を止める］を押すと、最後の 10 秒分までが残る。' : A.frozen ? 'オレンジの縦線 2 本を左右に動かして、波の 1 周期の両はしに合わせると、Δt が周期 T になる。' : '波形をタップすると静止する。') : tab === 2 ? !A.total ? '［録音する］を押すと、録音が始まる。' : '図をクリックすると、時刻 t と振動数 f が出る。四角く囲むと Δt と Δf が出る。' : '［5 秒録音する］を押すと、3、2、1 の合図のあとに録音が始まる。';
+  else if (A.state === 'off') s = srcSel === 'smp' ? '鳴らすサンプル音を選んでください。' : '「音の入力」で、［マイクの音］か［サンプル音］を選んでください。マイクは、使用の許可を求める表示が出たら許可してください。';
+  else if (A.state === 'on') s = tab === 1 ? (recd && !A.frozen ? '録音中　あと ' + Math.max(1, Math.ceil(recN - A.total / A.fs)) + ' 秒' : A.frozen ? 'オレンジの縦線 2 本を左右に動かして、波の 1 周期の両はしに合わせると、Δt が周期 T になる。' : 'グラフをクリックすると静止する。') : tab === 2 ? recd && !A.frozen ? '録音中　あと ' + Math.max(1, Math.ceil(recN - A.total / A.fs)) + ' 秒' : !A.total ? '［' + S2.span + ' 秒録音する］を押すと、録音が始まる。' : '' : '［5 秒録音する］を押すと、3、2、1 の合図のあとに録音が始まる。';
   if (s !== noteNow) { noteNow = s; $('note').textContent = s; $('note').classList.toggle('warn', w); }
 }
 A.onstate = function () { if (A.state === 'lost') cancelV(); sync(); kick(); };
@@ -140,6 +141,7 @@ var mt = 0;
 A.onchunk = function () {
   var n = performance.now(); if (n - mt < 60) return; mt = n; var p = Math.max(0, Math.min(1, 1 + dB(A.level) / 60)), m = $('meter');
   m.querySelector('b').style.transform = 'scaleX(' + p.toFixed(3) + ')'; m.querySelector('i').setAttribute('aria-valuenow', Math.round(p * 100)); m.classList.toggle('over', n - A.clipT < 600); note();
+  if (recd && !A.frozen && A.state === 'on' && A.total >= recN * A.fs) { A.total = recN * A.fs; freeze(true); }   /* 決めた秒数で止める */
   S1.recs.forEach(function (r) { if (r.ep === A.epoch && r.n < r.a.length) for (; r.n < r.a.length && r.s + r.n < A.total; r.n++) r.a[r.n] = aget(r.s + r.n); });   /* 記録は、描き始めから 1 秒分になるまで足す */
   if (!hadData && A.total) { hadData = true; sync(); } if (live()) kick();
 };
@@ -150,24 +152,27 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 
 /* ---------- マイク ---------- */
 var ERR = {
-  no: ['マイクの使用が許可されませんでした。', 'ブラウザのアドレス欄のそばにあるマーク（サイトの設定）を開き、マイクを「許可」にしてから、もう一度［マイクを ON にする］を押してください。変わらないときは、端末の設定（Windows は［プライバシーとセキュリティ］の［マイク］）でも許可されているか確かめてください。学校の端末で変えられないときは、先生に知らせてください。'],
-  none: ['マイクが見つかりません。', 'マイクをつなぐか、端末の設定でマイクが有効になっているかを確かめてから、もう一度［マイクを ON にする］を押してください。'],
-  busy: ['マイクを使えません。', 'ほかのアプリ（ビデオ会議など）がマイクを使っていないか確かめ、閉じてから、もう一度［マイクを ON にする］を押してください。'],
+  no: ['マイクの使用が許可されませんでした。', 'ブラウザのアドレス欄のそばにあるマーク（サイトの設定）を開き、マイクを「許可」にしてから、もう一度［マイクの音］を押してください。変わらないときは、端末の設定（Windows は［プライバシーとセキュリティ］の［マイク］）でも許可されているか確かめてください。学校の端末で変えられないときは、先生に知らせてください。'],
+  none: ['マイクが見つかりません。', 'マイクをつなぐか、端末の設定でマイクが有効になっているかを確かめてから、もう一度［マイクの音］を押してください。'],
+  busy: ['マイクを使えません。', 'ほかのアプリ（ビデオ会議など）がマイクを使っていないか確かめ、閉じてから、もう一度［マイクの音］を押してください。'],
   way: ['この開き方ではマイクを使えません。', '公開ページ（https://physics-chiba.github.io/physics-site/experiment/oscilloscope.html）を、Chrome・Edge・Safari で開いてください。']
 };
+/* 入力を止める。取りこんだデータは、静止した画面として残す */
+function srcStop() { cancelV(); astop(); smpQuiet(); aclose(); A.frozen = A.total > 0; setState('off'); $('meter').querySelector('b').style.transform = 'scaleX(0)'; }
 async function micClick() {
-  if (A.state === 'on') { cancelV(); astop(); aclose(); A.frozen = A.total > 0; setState('off'); $('meter').querySelector('b').style.transform = 'scaleX(0)'; return; }
+  if (srcSel === 'mic' && A.state === 'on') { srcSel = null; srcStop(); return; }
+  if (srcSel === 'smp') srcStop(); srcSel = 'mic';
   var keep = A.state === 'lost' && A.frozen; $('err').hidden = true; astop(); A.hold = false; setState('asking');
   try { if (await aopen(keep)) { wasLive = !keep; if (!keep) { recd = false; S1.at = 1; } A.frozen = keep && A.total > 0 || tab === 2; hadData = false; V1.prev = null; setState('on'); } }
   catch (e) {
     var n = e && e.name, k = n === 'NotAllowedError' || n === 'SecurityError' ? 'no' : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'none' : n === 'Unsupported' || n === 'TypeError' ? 'way' : 'busy';
-    aclose(); setState('off'); $('err').innerHTML = '<b></b><span></span>'; $('err').firstChild.textContent = ERR[k][0]; $('err').lastChild.textContent = ERR[k][1]; $('err').hidden = false;
+    srcSel = null; aclose(); setState('off'); $('err').innerHTML = '<b></b><span></span>'; $('err').firstChild.textContent = ERR[k][0]; $('err').lastChild.textContent = ERR[k][1]; $('err').hidden = false;
   }
 }
 function freeze(f, r) {          /* r：［録音する］から呼んだとき */
   if (A.state !== 'on') return; if (f === A.frozen) return; astop();
-  if (f) { render(); A.frozen = true; V1.tk = V1.key = ''; }   /* 止めたら、止めた波形に合わせて縦軸を決め直す */
-  else { aclear(); V1.prev = null; hadData = false; A.frozen = false; recd = !!r; S1.at = 1; if (r) { wasLive = false; S2.t = null; S2.box = null; } } sync(); kick();
+  if (f) { if (recd && tab === 2) { S2.t = null; S2.box = null; } render(); A.frozen = true; V1.tk = V1.key = ''; }   /* 止めたら、止めた波形に合わせて縦軸を決め直す */
+  else { aclear(); V1.prev = null; hadData = false; A.frozen = false; recd = !!r; S1.at = 1; S1.sel = null; recN = tab === 2 ? S2.span : 5; if (r) { wasLive = false; S2.t = null; S2.box = null; } } sync(); kick();
 }
 /* ② は［録音する］を押すまで動かさない。① にもどったら、前に動いていたときは動かす。② で録音したときは、録音を消さないように止めたままにする */
 var wasLive = true;
@@ -205,7 +210,8 @@ $('bLog').onclick = function () { S1.log = !S1.log; sets(); kick(); };
   var cs = $('cvS'); cs.style.cursor = 'pointer';
   cs.addEventListener('click', function (e) {
     var B = V1.BS; if (!B || !V1.has || e.offsetX < B.x - 6 || e.offsetX > B.x + B.w + 6 || e.offsetY < B.y || e.offsetY > B.y + B.h) return;
-    var step = V1.sfs / V1.N, df = step / V1.pad, f = (e.offsetX - B.x) / B.w * S1.fmax, r = 14 / B.w * S1.fmax, k = peakNear(V1.sp, Math.round((f - r) / df), Math.min(Math.round((f + r) / df), Math.floor(S1.fmax / df))); if (k === null) return; S1.sel = topK(V1.sp, k) * df; S1.selD = step; kick();   /* 山の上に書く値と同じにする */
+    if (A.state === 'on' && !A.frozen) { if (recd) { toast('さきに［録音を止める］を押す。'); return; } freeze(true); calc1(); }      /* 動いているときは、まず静止する */
+    var step = V1.sfs / V1.N, df = step / V1.pad, f = Math.max(0, Math.min(1, (e.offsetX - B.x) / B.w)) * S1.fmax, r = 14 / B.w * S1.fmax, k = peakNear(V1.sp, Math.round((f - r) / df), Math.min(Math.round((f + r) / df), Math.floor(S1.fmax / df))); S1.sel = k === null || k < 1 ? f : topK(V1.sp, k) * df; S1.selD = step; kick();   /* 山の上に書く値と同じにする */
   });
 })();
 function atSet(v) { astop(); S1.at = Math.max(0, Math.min(1, v)); S1.sel = null; kick(); }
@@ -267,8 +273,8 @@ function minis() {
 /* 「あいうえお」の見本の形：登録した声が 5 つあればそれを、なければ一般的な値（5 段階のまん中）を出す */
 function tmOf() { var u = userT(); return u ? u.map(function (T) { return T.c; }) : VOWELS.map(function (v, i) { return generalTemplates().filter(function (T) { return T.v === i; })[2].c; }); }
 function drawTms() {
-  if (tab !== 3) return; var h = $('tms'), T = tmOf(); $('tmT').textContent = '「あいうえお」の見本の形（' + (userT() ? '登録した声' : '一般的な値') + '）';
-  VOWELS.forEach(function (v, i) { var cv = h.children[i]; if (!cv) { cv = document.createElement('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', '「' + v + '」の見本の形'); h.appendChild(cv); } var F = fit(cv); drawTm(F.c, 0, 0, F.w, F.h, TH.screen, v, T[i]); });
+  if (tab !== 3) return; var h = $('tms'), T = tmOf(); $('tmT').textContent = '「あいうえお」の見本：縦軸を対数にしたスペクトル（' + (userT() ? '登録した声' : '一般的な声') + '）';
+  VOWELS.forEach(function (v, i) { var cv = h.children[i]; if (!cv) { cv = document.createElement('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', '「' + v + '」の見本のスペクトル。縦軸は対数'); h.appendChild(cv); } var F = fit(cv); drawTm(F.c, 0, 0, F.w, F.h, TH.screen, v, T[i]); });
 }
 function drawMinis() { drawTms(); if (V3.mini && tab === 3) [].forEach.call($('minis').children, function (cv, i) { var F = fit(cv); drawMini(F.c, 0, 0, F.w, F.h, TH.screen, V3.mini[i]); }); }
 window.addEventListener('resize', drawMinis);
@@ -303,7 +309,7 @@ function imageCanvas() {
   var T = function (s, x, yy, o) { txt(c, s, x, yy, 'left', o || { s: 16, w: 700 }); };
   if (tab === 1) {
     T('波形（y-t グラフ）', 20, 32, { s: 18, w: 800 }); T('音響スペクトル', 635, 32, { s: 18, w: 800 }); drawWave(c, 20, 48, 585, 420, th, S1, V1); drawSpec(c, 635, 48, 585, 420, th, S1, V1);
-    T('2 本の縦線の間　' + $('rDt').textContent, 20, 500); T(S1.sel === null ? '' : '選んだ線　' + $('rF').textContent + $('rFs').textContent, 635, 500);
+    T('2 本の縦線の間　' + $('rDt').textContent, 20, 500); T(S1.sel === null ? '' : 'クリックした点　' + $('rF').textContent + $('rFs').textContent, 635, 500);
     var x = 20; S1.recs.filter(function (r) { return r.show; }).forEach(function (r) { c.fillStyle = th.rec[r.col]; c.fillRect(x, 528, 24, 5); T('記録 ' + (r.col + 1), x + 32, 536, { s: 14, w: 600 }); x += 110; });
   } else if (tab === 2) {
     T('スペクトログラム', 20, 32, { s: 18, w: 800 }); drawGram(c, 20, 48, W - 40, 520, th, S2, V2.G, V2.last, null);

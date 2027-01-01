@@ -41,7 +41,7 @@ function m1s3Marks() { var a = []; for (var k = 0; k <= 12; k++) a.push(k * 0.2)
 WCOL.beadHi = '#d1352b';
 DEFS.a1s2 = {
   id: 'a1s2', mode: 'mode1', num: 2,
-  title: '縦波', short: '縦波',
+  title: '縦波（復習）', short: '縦波（復習）',
   desc: '媒質の振動の向きと波の進む向きが同じ波が<b>縦波</b>（疎密波）。<span class="todo">赤い点がその場で左右に振動するだけであることと、横波表示の作図を確かめよう。</span>',
   strobe: false, stepDiv: 16,
   varCols: [['A', 'v', 'f'], ['lam', 'T']],

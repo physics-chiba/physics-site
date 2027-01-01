@@ -316,7 +316,12 @@ DEFS.m3s1 = {
   tInfo: function (s) { return '<span class="tpl">図の振動</span><b>実際の 1/' + Math.round(m3K(s, s.v.f)) + '</b>'; },
   gT: function (s) { return m3K(s, s.v.f) / s.v.f; },
   height: function (s, w) { return Math.round(clamp(w * 0.6, 340, 400)); },
+  belowCanvas: true,                                 /* 図の下：①-4 の音と可聴域（73_m3air.js） */
   afterBuild: function (s) {
+    SIM_BY_ID.m3air = new M3Air(s.below);
+    /* 1 列に並ぶせまい画面では、上の図とそのスライダーが離れないように、右の列のいちばん下へ移す */
+    var mq = window.matchMedia('(max-width:880px)'), put = function () { if (mq.matches) s.R.appendChild(s.below); else s.msg.insertAdjacentElement('beforebegin', s.below); SIM_BY_ID.m3air.lamIcon(); SIM_BY_ID.m3air.draw(); };
+    setTimeout(put, 0); mq.addEventListener('change', put);
     s.R.innerHTML = ''; var sw = el('div', 'row2 sliders inR'); sw.appendChild(s.varbox); s.R.appendChild(sw); s.varbox.classList.add('inR');
     s.scope = new Scope(s.R, 'オシロスコープ（マイクで受けた空気の振動）');
     s.specCv = el('canvas', 'scopecv speccv'); s.scope.cap.insertAdjacentElement('beforebegin', s.specCv);   /* オシロスコープの下にスペクトル */
