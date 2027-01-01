@@ -18,14 +18,14 @@
     const cv = document.querySelector("#hero .stage > canvas"); if(!cv) return;
     const K = 0.3, T = 0.24, BLUE = "79,168,255", PALE = "#9fd0ff", INK = "#f3f6fa";
     let W = 0, H = 0, x = null, t = 0, run = false, raf = 0, last = 0, paused = false, rate = 1;
-    const geo = ()=>{ const lam = clamp(W/24, 19, 42), Vp = lam/T, m = 70; return {lam, Vp, v:K*Vp, xs:-m, xe:W+m, xo:W*0.5, y:H*0.40, dy:Math.min(34, H*0.13), per:(W+2*m)/(K*Vp)}; };
+    const geo = ()=>{ const lam = clamp(W/24, 19, 42), Vp = lam/T, m = 70; return {lam, Vp, v:K*Vp, xs:-m, xe:W+m, xo:W*0.5, y:H*0.31, dy:Math.min(32, H*0.11), per:(W+2*m)/(K*Vp)}; };
     function setup(){ const dpr = Math.min(2, window.devicePixelRatio||1), r = cv.getBoundingClientRect(); W = Math.max(240, Math.round(r.width)); H = Math.max(150, Math.round(r.height));
       cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); x = cv.getContext("2d"); x.setTransform(dpr,0,0,dpr,0,0); }
     const txt = (s, X, Y, sz, col, al)=>{ x.font = "700 "+sz+"px "+JP; x.textAlign = al||"center"; x.textBaseline = "middle"; x.fillStyle = col; x.fillText(s, X, Y); };
     function car(X, Y, k){ x.save(); x.translate(X, Y); x.scale(k, k); x.fillStyle = "#fff"; x.beginPath(); x.roundRect(-28,-28,56,23,4); x.fill(); x.fillStyle = "#d1352b"; x.fillRect(-28,-16,56,4); x.fillRect(-7,-34,11,6);
       x.fillStyle = "#7fb6e0"; x.beginPath(); x.roundRect(13,-25,13,8,2); x.fill(); x.fillStyle = "#d1352b"; x.fillRect(-14,-25,3,8); x.fillRect(-16.5,-22.5,8,3); [-16,16].forEach(a=>{ x.fillStyle = "#0b0e13"; x.beginPath(); x.arc(a,-5,6.5,0,7); x.fill(); x.fillStyle = "#9aa1ab"; x.beginPath(); x.arc(a,-5,3,0,7); x.fill(); }); x.restore(); }
     function man(X, Y, k, col){ x.save(); x.translate(X, Y); x.scale(k, k); x.lineCap = "round"; [["#0b0e13",8],[col,3.6]].forEach(q=>{ x.strokeStyle = q[0]; x.lineWidth = q[1]; x.beginPath(); x.arc(0,-40,7.5,0,7); x.moveTo(0,-32); x.lineTo(0,-14); x.lineTo(-8,0); x.moveTo(0,-14); x.lineTo(8,0); x.moveTo(-10,-25); x.lineTo(10,-25); x.stroke(); }); x.restore(); }
-    function draw(){ if(!x) return; const g = geo(), tt = t % g.per, xc = g.xs + g.v*tt, sm = W < 560, yb = Math.round(H*0.66), k = sm? 0.8 : 1.15;
+    function draw(){ if(!x) return; const g = geo(), tt = t % g.per, xc = g.xs + g.v*tt, sm = W < 560, yb = Math.round(H*0.55), k = sm? 0.8 : 1.15;
       x.clearRect(0,0,W,H);
       /* 波面：図の外を走っていたときに出た音も描く */
       x.save(); x.beginPath(); x.rect(0,0,W,yb); x.clip(); x.lineWidth = 2;
@@ -34,13 +34,16 @@
       x.fillStyle = "rgba(222,232,245,.28)"; x.fillRect(0, g.y+10*k, W, 1.5);
       car(xc, g.y+11*k, k); man(g.xo, g.y+g.dy+22*k, k*0.95, PALE); txt("観測者", g.xo + (sm?30:42), g.y+g.dy+8*k, sm?11:13, PALE);
       /* 聞こえる音の高さ */
-      const y0 = H*0.86, A = H*0.1/0.43, Y = (q)=>y0 - A*(q-1)*1.0, P = (X)=>DOP.ratio(g.xo-X, g.dy, K);
+      const y0 = yb+(H-yb)*0.58, A = (H-yb)*0.27/0.43, x0 = sm? 74 : 104, x1 = W-16, yx = H-(sm?15:17), LT = "rgba(222,232,245,.85)", Y = (q)=>y0 - A*(q-1)*1.0, P = (X)=>DOP.ratio(g.xo-X, g.dy, K);
       x.fillStyle = "rgba(8,11,16,.55)"; x.fillRect(0, yb, W, H-yb); x.fillStyle = "rgba(222,232,245,.16)"; x.fillRect(0, yb, W, 1);
-      x.setLineDash([4,5]); x.strokeStyle = "rgba(222,232,245,.35)"; x.lineWidth = 1; x.beginPath(); x.moveTo(0,y0); x.lineTo(W,y0); x.stroke(); x.setLineDash([]);
+      x.setLineDash([4,5]); x.strokeStyle = "rgba(222,232,245,.35)"; x.lineWidth = 1; x.beginPath(); x.moveTo(x0,y0); x.lineTo(x1,y0); x.stroke(); x.setLineDash([]);
+      /* 縦軸（聞こえる音の高さ）と横軸（時間） */
+      x.strokeStyle = x.fillStyle = INK; x.lineWidth = 1.8; x.beginPath(); x.moveTo(x0,yx); x.lineTo(x0,yb+12); x.moveTo(x0,yx); x.lineTo(x1,yx); x.stroke(); x.beginPath(); x.moveTo(x0,yb+5); x.lineTo(x0-5,yb+15); x.lineTo(x0+5,yb+15); x.fill(); x.beginPath(); x.moveTo(x1+7,yx); x.lineTo(x1-3,yx-5); x.lineTo(x1-3,yx+5); x.fill();
+      [[1/(1-K),"高い"],[1,"もとの高さ"],[1/(1+K),"低い"]].forEach(q=>{ x.fillRect(x0-4, Y(q[0])-0.8, 8, 1.6); txt(q[1], x0-9, Y(q[0]), sm?10.5:13, LT, "right"); });
       const cur = (a, b, col, w)=>{ x.strokeStyle = col; x.lineWidth = w; x.beginPath(); for(let X=a; X<b; X+=3) X===a? x.moveTo(X,Y(P(X))) : x.lineTo(X,Y(P(X))); x.lineTo(b,Y(P(b))); x.stroke(); };
-      cur(0, W, "rgba("+BLUE+",.35)", 1.6); if(xc > 0) cur(0, Math.min(W,xc), "rgb("+BLUE+")", 3);
-      if(xc > 0 && xc < W){ x.fillStyle = INK; x.beginPath(); x.arc(xc, Y(P(xc)), 5, 0, 7); x.fill(); }
-      txt("聞こえる音の高さ", 12, yb+(sm?11:15), sm?10.5:13, "rgba(222,232,245,.85)", "left"); txt("高い", W*0.3, Y(P(W*0.3))+(sm?13:17), sm?11:14, INK); txt("低い", W*0.72, Y(P(W*0.72))-(sm?12:16), sm?11:14, INK);
+      cur(x0, x1, "rgba("+BLUE+",.3)", 1.6); if(xc > x0) cur(x0, Math.min(x1,xc), "rgb("+BLUE+")", 3);
+      if(xc > x0 && xc < x1){ x.fillStyle = INK; x.beginPath(); x.arc(xc, Y(P(xc)), 5, 0, 7); x.fill(); }
+      txt("聞こえる音の高さ", x0+12, yb+(sm?10:12), sm?10.5:13, INK, "left"); txt("時間", x1-2, yx-(sm?11:13), sm?10.5:13, INK, "right");
     }
     function frame(ts){ if(!run) return; const dt = last? Math.min(0.05,(ts-last)/1000) : 0; last = ts; t += dt*rate; draw(); raf = requestAnimationFrame(frame); }
     function start(){ if(run || RM || paused) return; run = true; last = 0; raf = requestAnimationFrame(frame); }

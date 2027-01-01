@@ -14,7 +14,7 @@ var MODES = [
   { id: 'mode3', name: 'ドップラー効果', secs: ['a3s1', 'a3s2', 'a3s3', 'a3s4', 'a3s5'], rotSwitch: false,
     en: 'The Doppler Effect',
     lead: '音源や観測者が動くと、聞こえる音の高さが変わる。音源が動けば波長が、観測者が動けば 1 秒間に受け取る波の数が変わる。速度の正の向きは、いつも「音源 → 観測者」にとる。' },
-  { id: 'mode4', name: 'ドップラー効果の応用', short: 'ドップラーの応用', secs: [], rotSwitch: false,
+  { id: 'mode4', name: 'ドップラー効果の応用', short: 'ドップラーの応用', secs: ['a4s1', 'a4s2', 'a4s3', 'a4s4'], rotSwitch: false,
     en: 'Reflectors, Wind and Angles',
     lead: '動く反射板・風・斜め方向の問題を、同じ 1 つの式で考える。' }
 ];
@@ -44,9 +44,9 @@ function buildPage() {
         '<span class="stagectl" role="group" aria-label="アニメの操作"><button type="button" class="slow" aria-pressed="false" title="ゆっくり再生">🐢 スロー</button><button type="button" class="pp" aria-label="一時停止"><i></i></button></span></figcaption>' +
       '</figure>' +
       '<ol class="ideas">' +
-        '<li><a href="#3-1"><span class="in" aria-label="①"><b>1</b></span><span class="ie">$\\lambda\'=\\dfrac{V-v_\\mathrm{S}}{f}$</span><span class="ij">音源が動くと、波長が変わる</span><span class="ia" aria-hidden="true">→</span></a></li>' +
-        '<li><a href="#3-2"><span class="in" aria-label="②"><b>2</b></span><span class="ie">$f\'=\\dfrac{V-v_\\mathrm{O}}{V}f$</span><span class="ij">観測者が動くと、受け取る波の数が変わる</span><span class="ia" aria-hidden="true">→</span></a></li>' +
-        '<li><a href="#3-3"><span class="in" aria-label="③"><b>3</b></span><span class="ie">$f\'=\\dfrac{V-v_\\mathrm{O}}{V-v_\\mathrm{S}}f$</span><span class="ij">正の向きは、いつも「音源 → 観測者」</span><span class="ia" aria-hidden="true">→</span></a></li>' +
+        '<li><a href="#3-3"><span class="in" aria-label="①"><b>1</b></span><span class="ie">$f\'=\\dfrac{V-v_\\mathrm{O}}{V-v_\\mathrm{S}}f$</span><span class="ij">ドップラー効果の式</span><span class="ia" aria-hidden="true">→</span></a></li>' +
+        '<li><a href="#4-3"><span class="in" aria-label="②"><b>2</b></span><span class="ie">$f\'=\\dfrac{(V+w)-v_\\mathrm{O}}{(V+w)-v_\\mathrm{S}}f$</span><span class="ij">速さ $w$ の風が吹いている場合</span><span class="ia" aria-hidden="true">→</span></a></li>' +
+        '<li><a href="#4-4"><span class="in" aria-label="③"><b>3</b></span><span class="ie">$f\'=\\dfrac{V}{V-v_\\mathrm{S}\\cos\\theta}f$</span><span class="ij">斜め方向のドップラー効果</span><span class="ia" aria-hidden="true">→</span></a></li>' +
       '</ol>' +
     '</div>';
   document.getElementById('tabs').innerHTML = '<div class="tabs-in"><div class="navsite"><a class="navhome" href="' + SITE_HOME + '" aria-label="ホーム（楽楽高校物理のトップページ）" title="ホーム（楽楽高校物理のトップページ）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.8 12 4l8.5 6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></a><button class="navpages" id="bPages" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="siteDrawer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor" opacity=".55"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor" opacity=".55"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor"/></svg><span>ページ一覧</span></button></div>' +
@@ -94,7 +94,7 @@ function buildPage() {
   wrap.querySelectorAll('.purpose,.slownote,.modehead,.secdesc,.sechead h2,.seclinks a,.gnote').forEach(function (e) { e.innerHTML = mathify(e.innerHTML); });
   document.querySelectorAll('#hero .ideas .ie, #hero .ideas .ij, #hero .stagecap .sct').forEach(function (e) { e.innerHTML = mathify(e.innerHTML); });
   if (GLOBAL.rot) MODES.forEach(function (m) { if (m.rotSwitch) modeState(m.id).rot = true; });
-  setupGlobalButtons();
+  setupGlobalButtons(); audioLeave();
   MODES.forEach(function (m) { buildModeBar(m); });
   buildToc();
   document.querySelectorAll('#tabs .tab').forEach(function (b) {
@@ -164,6 +164,12 @@ function syncGlobalRot() {
   if (GLOBAL.rot !== all) { GLOBAL.rot = all; syncGlobalButtons(); }
 }
 function modeHash(mid) { var ms = modeState(mid); return mid + (ms.rot ? '-rot' : ''); }
+/* 音を鳴らしたままほかの節へうつったら、音を止める：ほかの節を押したとき、スクロールで鳴っている節が画面のまん中あたりから外れたとき（2027-01-01） */
+function audioLeave() {
+  var off = function (sec) { if (AUDIO.owner() && sec && sec.id !== AUDIO.owner()) AUDIO.stop(); };
+  document.addEventListener('pointerdown', function (ev) { off(ev.target.closest && ev.target.closest('article.sec')); }, true); document.addEventListener('focusin', function (ev) { off(ev.target.closest && ev.target.closest('article.sec')); });
+  if (window.IntersectionObserver) { var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting && e.target.id === AUDIO.owner()) AUDIO.stop(); }); }, { rootMargin: '-25% 0px -25% 0px' }); document.querySelectorAll('article.sec').forEach(function (a) { io.observe(a); }); }
+}
 function activateMode(id) {
   var m = MODES.find(function (x) { return x.id === id; }); if (!m) return;
   document.querySelectorAll('#tabs .tab').forEach(function (b) { b.classList.toggle('on', b.dataset.mode === id); });

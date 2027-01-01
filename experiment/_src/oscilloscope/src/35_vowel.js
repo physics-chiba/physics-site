@@ -94,6 +94,16 @@ function judgeVowels(get, n, fs, user) {
   var res = []; out.forEach(function (r) { var p = res[res.length - 1]; if (p && p.v === r.v && (r.a - p.b) * VQ.HOP < 0.08) p.b = r.b; else res.push(r); });
   return { segs: res.map(function (r) { return { t0: r.a * VQ.HOP, t1: r.b * VQ.HOP, ch: r.v === 5 ? '？' : VOWELS[r.v] }; }), voiced: lab.filter(function (v) { return v >= 0; }).length * VQ.HOP, dist: dbg };
 }
+/* 特徴 12 個から、なだらかな形にもどす。f〔Hz〕での強さ〔dB〕（平均を 0 とする。高い所を持ち上げた形） */
+function envAt(c, f) { var a = mel(VQ.F0), b = mel(VQ.F1), k = (mel(f) - a) / (b - a) * (VQ.NF + 1) - 0.5, s = 0; for (var n = 1; n <= VQ.NC; n++) s += c[n - 1] * Math.cos(Math.PI * n * Math.max(0, Math.min(VQ.NF, k)) / VQ.NF); return s * 10 / Math.LN10; }
+/* 1 区間の特徴の平均と、いちばん近い見本（「？」は、5 つの中でいちばん近いもの） */
+function segShape(get, s, fs, user) {
+  var tm = user || generalTemplates(), d = (s.t1 - s.t0) * 0.2, sum = null, m = 0, best = null, bd = 9e9, v = VOWELS.indexOf(s.ch);
+  for (var t = s.t0 + d; t <= s.t1 - d + 1e-9; t += VQ.HOP) { var f = vfeature(get, t * fs, fs); if (f) { m++; sum = sum ? sum.map(function (x, i) { return x + f[i]; }) : f.slice(); } }
+  if (!m) return null; sum = sum.map(function (x) { return x / m; });
+  tm.forEach(function (T) { if (v >= 0 && T.v !== v) return; var q = vdist(sum, T.c, user ? null : VQ.WG); if (q < bd) { bd = q; best = T; } });
+  return { c: sum, tm: best.c, v: best.v };
+}
 /* 登録：録音から、声のある所のまん中 6 割の特徴の平均。声が 0.3 秒より短ければ null */
 function vowelTemplate(get, n, fs) {
   var M = Math.floor(n / fs / VQ.HOP), L = Math.round(0.025 * fs), rm = [], mx = 0, i, id = [];

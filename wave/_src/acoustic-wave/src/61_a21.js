@@ -27,12 +27,12 @@ DEFS.a2s1 = {
   strobe: false,
   vars: [
     { k: 'd', label: 'スピーカーの間隔', aria: 'スピーカーの間隔', min: 0.2, max: 0.8, step: 0.05, def: A2.d, tu: 'm', fmt: function (x) { return fmt(x, 2) + ' m'; } },
-    { k: 'f', label: '振動数 $f$', aria: '振動数', min: 850, max: 3400, step: 50, def: 1700, tu: 'Hz', fmt: function (x) { return x + ' Hz'; } }
+    { k: 'f', label: '振動数 $f$', aria: '振動数', min: 850, max: 3400, step: 50, def: 2400, tu: 'Hz', fmt: function (x) { return x + ' Hz'; } }
   ],
   init: function (s) { s.opp = false; s.w1 = s.w2 = true; s.ps = s.pw = s.ov = false; s.dim = 2; s.y = s.lo = s.hi = 0; s.walk = false; s.cam = Object.assign(s.cam || {}, { az: 0, el: 42 }); },
   onDefaults: function (s) { [s.bFull, s.bOv, s.bPs, s.bPw].forEach(function (b) { b.classList.add('pushme'); }); a21Sync(s); s.snd(true); },
   onChanged: function (s, k) { s.lo = s.hi = s.y; s.snd(k === 'f'); return 'keepT'; },
-  tEnd: function () { return 20; }, tFmt: function (t) { return fmt(t / A2.K * 1000, 2) + ' ms'; },
+  tEnd: function () { return 60; }, tFmt: function (t) { return fmt(t / A2.K * 1000, 2) + ' ms'; },
   height: function (s, w) { return s.fs ? Math.max(200, s.fsH) : Math.round(clamp(w * 0.68, 250, window.innerHeight < 560 ? 280 : 450)); },
   buttons: [],
   afterBuild: function (s) {
@@ -117,8 +117,7 @@ function a21Over(s, ctx, q, t, at, me) {
 }
 function rightA21(s, R) {
   var q = a21Q(s), j = a21J(q), am = a21Amp(q, A2.X, q.y), c = function (n, e) { return '<tr><th>' + n + '</th><td class="l">$' + e + '$</td></tr>'; }, e0 = '|l_1-l_2|=m\\lambda', e1 = '|l_1-l_2|=\\left(m+\\dfrac{1}{2}\\right)\\lambda';
-  R.innerHTML = mathify('<div class="qcard"><p class="qt">干渉の条件（' + (q.opp ? '逆位相' : '同位相') + 'の場合）</p><table class="reltab grid1"><tbody>' + c('強めあう（大きい）', q.opp ? e1 : e0) + c('弱めあう（小さい）', q.opp ? e0 : e1) + '</tbody></table><p>$m=0,\\ 1,\\ 2,\\ \\cdots$　$|l_1-l_2|$ を<b>経路差</b>という。' + (q.opp ? '逆位相では、片方の波が半周期ずれて出るので、強めあう条件と弱めあう条件が入れかわる。' : '') + '</p>' +
+  R.innerHTML = mathify('<div class="qcard"><p class="qt">干渉の条件（' + (q.opp ? '逆位相' : '同位相') + 'の場合）</p><table class="reltab a21key"><tbody>' + c('強めあう<small>大きい</small>', q.opp ? e1 : e0) + c('弱めあう<small>小さい</small>', q.opp ? e0 : e1) + '</tbody></table><p>$m=0,\\ 1,\\ 2,\\ \\cdots$　$|l_1-l_2|$ を<b>経路差</b>という。' + (q.opp ? '逆位相では、片方の波が半周期ずれて出るので、強めあう条件と弱めあう条件が入れかわる。' : '') + '</p><p>波長　$\\lambda=\\dfrac{V}{f}=\\dfrac{340}{' + q.f + '}=' + sig(q.lam * (1 + 1e-9), 3) + '$ m</p>' +
     '<p class="qnow"><span class="qtag now">観測者</span><span class="nw">$l_1=' + fmt(j.l1, 2) + '$ m、</span><span class="nw">$l_2=' + fmt(j.l2, 2) + '$ m</span></p><p>$|l_1-l_2|=' + fmt(j.D, 2) + '$ m $=' + fmt(j.n, 2) + '\\lambda$ → ' + (q.w1 && q.w2 ? '<span class="ldtag" style="background:' + (j.on ? loudCol(am) : '#69717d') + '">' + (j.on ? (j.st ? '強めあう' : '弱めあう') : 'その間') + '</span>' : '<b>いまは波が ' + (q.w1 || q.w2 ? '1 つだけ' : 'ない') + '</b>') + '</p></div>');
-  if (s.Rlow) s.Rlow.innerHTML = mathify('<div class="qcard"><p class="qt">中心線の上（P）では</p><p>P は A と B から同じ距離にあるので、経路差は 0。' + (q.opp ? '<b>逆位相</b>では、いつも山と谷が重なり、<b>弱めあう</b>。' : '<b>同位相</b>では、いつも山と山が重なり、<b>強めあう</b>。') + '</p></div>' +
-    '<div class="qcard"><p class="qt">波長</p><p>$\\lambda=\\dfrac{V}{f}=\\dfrac{340}{' + q.f + '}=' + sig(q.lam * (1 + 1e-9), 3) + '$ m</p></div>');
+  if (s.Rlow) s.Rlow.innerHTML = mathify('<div class="qcard"><p class="qt">中心線の上（P）では</p><p>P は A と B から同じ距離にあるので、経路差は 0。' + (q.opp ? '<b>逆位相</b>では、いつも山と谷が重なり、<b>弱めあう</b>。' : '<b>同位相</b>では、いつも山と山が重なり、<b>強めあう</b>。') + '</p></div>');
 }

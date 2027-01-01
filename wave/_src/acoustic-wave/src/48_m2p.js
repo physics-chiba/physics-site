@@ -67,6 +67,6 @@ function fullBtn(s, row) {
     else { if (document.fullscreenElement === sec) document.exitFullscreen(); s.resize(); s.draw(); s.L.scrollIntoView({ block: 'nearest' }); }
   };
   b.addEventListener('click', function () { b.classList.remove('pushme'); s.setFull(!s.fs); });
-  document.addEventListener('fullscreenchange', function () { if (s.fs && !document.fullscreenElement) s.setFull(false); else fit(); });
+  document.addEventListener('fullscreenchange', function () { if (s.fs && !document.fullscreenElement) s.setFull(false); else if (!s.fs && document.fullscreenElement === sec) document.exitFullscreen(); else fit(); });
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && s.fs) s.setFull(false); }); window.addEventListener('resize', function () { setTimeout(fit, 30); });
 }

@@ -2,24 +2,35 @@
 var $ = function (id) { return document.getElementById(id); };
 var tab = 1, S1, S2, V1, V2, V3 = { G: null, segs: null, buf: null, big: '', recT: null, busy: false }, USER = {}, UKEY = 'oscilloscope.vowels.v1', regNow = -1, saveSeq = 0;
 var SCALES = [1, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01];
-function init1() { S1 = { span: 0.02, auto: true, fmax: 3000, N: 8192, log: false, cur: [0.0048, 0.01], recs: [], sel: null, act: 1 }; V1 = { has: false, pos: 0, ymax: 0.1, sp: null, ref: 1, N: 8192, nb: 0, sfs: 48000, prev: null, lowT: 0 }; }
+function init1() { S1 = { span: 0.02, auto: true, fmax: 3000, N: 8192, log: false, at: 1, cur: [0.0048, 0.01], recs: [], sel: null, act: 1 }; V1 = { has: false, pos: 0, ymax: 0.1, sp: null, ref: 1, N: 8192, nb: 0, sfs: 48000, prev: null, lowT: 0 }; }
 function init2() { S2 = { span: 5, fmax: 4000, N: 2048, depth: 50, t: null, f: 0, har: true, box: null }; V2 = { G: null, last: 0 }; }
 init1(); init2();
 
 /* ---------- 計算（画面 1 枚分） ---------- */
+/* ① の録音：recd は「いまのデータは［録音する］で取ったもの」。最後の 10 秒分を使う。画面に出す所の終わりの番号を返す（再生中は音の位置に合わせる） */
+var recd = false;
+function recOn() { return recd && A.frozen && A.total > 0; }
+function rec0() { return Math.max(0, A.total - 10 * A.fs); }
+function viewEnd() {
+  var len = S1.span * A.fs, hi = A.total - Math.max(0, Math.ceil((V1N() - len) / 2)); if (!recOn()) return hi;
+  var lo = Math.min(hi, rec0() + Math.ceil(len + 0.04 * A.fs) + 2);
+  if (PL && hi > lo) S1.at = Math.max(0, Math.min(1, (rec0() + playT() * A.fs + len / 2 - lo) / (hi - lo)));
+  return Math.round(lo + (hi - lo) * S1.at);
+}
 function calc1() {
   if (!A.ring || !A.total) { V1.has = false; return; }
+  V1.e = viewEnd();
   if (!A.frozen || V1.key !== viewKey()) {
     if (!A.frozen || V1.tk !== viewKey()) {
       /* スペクトルは、左の波形のまん中を中心にした N 個から求める（左右が同じ時刻の音になる）。そのため、波形は少し前の音を描く */
-      var T = findTrigger(aget, A.total - Math.max(0, Math.ceil((V1N() - S1.span * A.fs) / 2)), A.fs, S1.span, V1.prev); V1.pos = T.pos; V1.tk = viewKey();
+      var T = findTrigger(aget, V1.e, A.fs, S1.span, V1.prev); V1.pos = T.pos; V1.tk = viewKey();
       var pn = Math.round(Math.min(S1.span, 0.01) * A.fs), i, pv = new Float32Array(pn), mx = 0, n = Math.ceil(S1.span * A.fs), s = Math.floor(T.pos) + 1;
       for (i = 0; i < pn; i++) pv[i] = aget(s + i); V1.prev = T.ok ? pv : null;
       for (i = 0; i < n; i++) mx = Math.max(mx, Math.abs(aget(s + i)));
       S1.recs.forEach(function (r) { if (r.show) for (i = Math.min(r.n, Math.ceil(S1.span * r.fs)) - 1; i >= 0; i--) mx = Math.max(mx, Math.abs(r.a[i])); });   /* 重ねた記録も枠に入れる */
       if (S1.auto) {
         var k = SCALES.length - 1; while (k > 0 && SCALES[k] < mx * 1.05) k--; var now = performance.now();   /* 小さい音は 0.01 より細かくは拡大しない */
-        if (SCALES[k] > V1.ymax || !V1.has) { V1.ymax = SCALES[k]; V1.lowT = now; } else if (SCALES[k] < V1.ymax) { if (now - V1.lowT > 900 || A.frozen) V1.ymax = SCALES[k]; } else V1.lowT = now;
+        if (SCALES[k] > V1.ymax || !V1.has) { V1.ymax = SCALES[k]; V1.lowT = now; } else if (SCALES[k] < V1.ymax) { if (now - V1.lowT > 900 || A.frozen && !PL) V1.ymax = SCALES[k]; } else V1.lowT = now;
       }
     }
     var N = V1N(), tn = performance.now();
@@ -33,7 +44,7 @@ function calc1() {
   V1.ref = specRef(V1, S1.fmax);
 }
 function V1N() { return S1.N; }
-function viewKey() { return [S1.span, S1.N, A.total, A.epoch].join('/'); }
+function viewKey() { return [S1.span, S1.N, A.total, A.epoch, V1.e].join('/'); }
 function calc2() {
   if (!A.ring) return false;
   var N = S2.N;
@@ -62,6 +73,7 @@ function render() {
   reads(); return more;
 }
 function reads() {
+  $('pos1').hidden = !recOn(); if (recOn()) { $('aR').value = Math.round(S1.at * 1000); $('aR').style.setProperty('--p', S1.at * 100 + '%'); $('aT').textContent = (Math.max(0, V1.pos - rec0()) / A.fs).toFixed(2) + ' s から表示（録音は ' + ((A.total - rec0()) / A.fs).toFixed(1) + ' s）'; }
   var d = Math.abs(S1.cur[1] - S1.cur[0]); $('rDt').textContent = 'Δt ＝ ' + (d * 1000).toFixed(S1.span > 0.05 ? 0 : 1) + ' ms';
   $('rF').textContent = S1.sel === null ? '山をクリック' : 'f ＝ ' + fTxt(S1.sel, S1.selD); $('rFs').textContent = S1.sel === null ? '' : '（分解能 ' + S1.selD.toFixed(1) + ' Hz）';
   $('gT').textContent = S2.t === null ? '図をクリック' : 't ＝ ' + S2.t.toFixed(2) + ' s'; $('gF').textContent = S2.t === null ? '' : 'f ＝ ' + Math.round(S2.f) + ' Hz'; $('gM').hidden = $('gP').hidden = S2.t === null;
@@ -77,18 +89,18 @@ function sync() {
   var on = A.state === 'on', has = A.total > 0, m = $('bMic'), idle = !V3.busy && regNow < 0;
   m.textContent = on ? 'マイク ON' : A.state === 'lost' ? 'マイクを再開する' : A.state === 'asking' ? '許可を待っています' : 'マイクを ON にする';
   m.title = on ? '押すとマイクを切る' : ''; m.classList.toggle('pushme', !on && A.state !== 'asking'); m.disabled = A.state === 'asking'; m.setAttribute('aria-pressed', String(on));
-  $('bFreeze').hidden = tab !== 1; $('bRec2').hidden = tab !== 2; $('bRec5').hidden = tab !== 3; $('bListen').hidden = tab === 1; $('bKeep').hidden = tab !== 1;
-  $('bFreeze').textContent = A.frozen ? '画面を再開' : '画面を静止'; $('bFreeze').classList.toggle('on', A.frozen); en($('bFreeze'), on, W_MIC);
-  $('bRec2').textContent = on && !A.frozen ? '録音を止める' : '録音する'; $('bRec2').classList.toggle('rec', on && !A.frozen); $('bRec2').classList.toggle('pushme', on && A.frozen && !has); en($('bRec2'), on, W_MIC);
+  $('bFreeze').hidden = tab !== 1; $('bRec2').hidden = tab === 3; $('bRec5').hidden = tab !== 3;  $('bKeep').hidden = tab !== 1;
+  $('bFreeze').textContent = A.frozen ? '画面を再開' : '画面を静止'; var rec = on && !A.frozen && recd; $('bFreeze').classList.toggle('on', A.frozen); en($('bFreeze'), on && !rec, on ? 'さきに［録音を止める］を押す。' : W_MIC);
+  $('bRec2').textContent = rec ? '録音を止める' : '録音する'; $('bRec2').classList.toggle('rec', rec); $('bRec2').classList.toggle('pushme', tab === 2 && on && A.frozen && !has); en($('bRec2'), on, W_MIC);
   $('bRec5').classList.toggle('rec', V3.busy); $('bRec5').classList.toggle('pushme', on && !V3.buf && !V3.busy && regNow < 0);
   $('bRec5').textContent = V3.busy ? '中止する' : '5 秒録音する'; en($('bRec5'), on && regNow < 0, on ? '声の登録が終わってから押す。' : W_MIC);
   var any = on || has || !!V3.buf; en($('bReset'), any, W_MIC); en($('bSave'), tab === 3 ? !!V3.segs : has, tab === 3 && on ? 'さきに［5 秒録音する］を押す。' : W_MIC);
   $('bKeep').textContent = '画面を記録 ' + S1.recs.length + '/3'; en($('bKeep'), has && S1.recs.length < 3, has ? '記録は 3 つまで。× でどれかを消すと、また記録できる。' : W_MIC);
-  $('bListen').textContent = PL ? '音を止める' : '録音を聞く'; if (tab === 2) en($('bListen'), A.frozen && has && !!A.ctx, !on ? W_MIC : A.frozen ? 'さきに［録音する］を押す。' : 'さきに［録音を止める］を押す。'); else en($('bListen'), !!V3.segs && idle, on ? 'さきに［5 秒録音する］を押す。' : W_MIC);
+  $('bListen').textContent = PL ? '音を止める' : '録音を聞く'; if (tab < 3) en($('bListen'), A.frozen && has && !!A.ctx && (tab === 2 || recd), !on ? W_MIC : rec ? 'さきに［録音を止める］を押す。' : 'さきに［録音する］を押す。'); else en($('bListen'), !!V3.segs && idle, on ? 'さきに［5 秒録音する］を押す。' : W_MIC);
   en($('bTo2'), !!V3.segs && idle, 'さきに［5 秒録音する］を押す。');
   en($('bUser'), !V3.busy, '録音が終わってから押す。');
   var n = Object.keys(USER).length; $('vState').textContent = n === 5 ? '登録した声で判定中' : '一般的な値で判定中。声を登録すると当たりやすくなります';
-  sets(); note(); recsUI(); regUI(); $('info').textContent = infoTxt();
+  sets(); note(); recsUI(); regUI(); drawTms(); $('info').textContent = infoTxt();
 }
 function infoTxt() {
   if (!A.ctx || !A.total && A.state !== 'on') return ''; var a = A.agc, N = tab === 1 ? S1.N : tab === 2 ? S2.N : pow2near(0.04 * A.fs);
@@ -120,7 +132,7 @@ function note() {
   else if (A.state === 'on' && A.zero > 3) { s = '音がまったく入っていません。マイクの消音を解くか、［マイク ON］を 2 回押して入れ直してください。'; w = true; }
   else if (A.state === 'on' && A.agc && A.agc.indexOf(true) >= 0) { s = 'この端末では音の自動調整を切れません。振幅の比較は正確でないことがあります'; w = true; }
   else if (A.state === 'off') s = '［マイクを ON にする］を押し、マイクの使用を許可してください。';
-  else if (A.state === 'on') s = tab === 1 ? (A.frozen ? 'オレンジの縦線 2 本を左右に動かして、波の 1 周期の両はしに合わせると、Δt が周期 T になる。' : '波形をタップすると静止する。') : tab === 2 ? !A.total ? '［録音する］を押すと、録音が始まる。' : '図をクリックすると、時刻 t と振動数 f が出る。四角く囲むと Δt と Δf が出る。' : '［5 秒録音する］を押すと、3、2、1 の合図のあとに録音が始まる。';
+  else if (A.state === 'on') s = tab === 1 ? (recd && !A.frozen ? '録音中。［録音を止める］を押すと、最後の 10 秒分までが残る。' : A.frozen ? 'オレンジの縦線 2 本を左右に動かして、波の 1 周期の両はしに合わせると、Δt が周期 T になる。' : '波形をタップすると静止する。') : tab === 2 ? !A.total ? '［録音する］を押すと、録音が始まる。' : '図をクリックすると、時刻 t と振動数 f が出る。四角く囲むと Δt と Δf が出る。' : '［5 秒録音する］を押すと、3、2、1 の合図のあとに録音が始まる。';
   if (s !== noteNow) { noteNow = s; $('note').textContent = s; $('note').classList.toggle('warn', w); }
 }
 A.onstate = function () { if (A.state === 'lost') cancelV(); sync(); kick(); };
@@ -146,27 +158,28 @@ var ERR = {
 async function micClick() {
   if (A.state === 'on') { cancelV(); astop(); aclose(); A.frozen = A.total > 0; setState('off'); $('meter').querySelector('b').style.transform = 'scaleX(0)'; return; }
   var keep = A.state === 'lost' && A.frozen; $('err').hidden = true; astop(); A.hold = false; setState('asking');
-  try { if (await aopen(keep)) { wasLive = !keep; A.frozen = keep && A.total > 0 || tab === 2; hadData = false; V1.prev = null; setState('on'); } }
+  try { if (await aopen(keep)) { wasLive = !keep; if (!keep) { recd = false; S1.at = 1; } A.frozen = keep && A.total > 0 || tab === 2; hadData = false; V1.prev = null; setState('on'); } }
   catch (e) {
     var n = e && e.name, k = n === 'NotAllowedError' || n === 'SecurityError' ? 'no' : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'none' : n === 'Unsupported' || n === 'TypeError' ? 'way' : 'busy';
     aclose(); setState('off'); $('err').innerHTML = '<b></b><span></span>'; $('err').firstChild.textContent = ERR[k][0]; $('err').lastChild.textContent = ERR[k][1]; $('err').hidden = false;
   }
 }
-function freeze(f) {
+function freeze(f, r) {          /* r：［録音する］から呼んだとき */
   if (A.state !== 'on') return; if (f === A.frozen) return; astop();
   if (f) { render(); A.frozen = true; V1.tk = V1.key = ''; }   /* 止めたら、止めた波形に合わせて縦軸を決め直す */
-  else { aclear(); V1.prev = null; hadData = false; A.frozen = false; if (tab === 2) { wasLive = false; S2.t = null; S2.box = null; } } sync(); kick();
+  else { aclear(); V1.prev = null; hadData = false; A.frozen = false; recd = !!r; S1.at = 1; if (r) { wasLive = false; S2.t = null; S2.box = null; } } sync(); kick();
 }
 /* ② は［録音する］を押すまで動かさない。① にもどったら、前に動いていたときは動かす。② で録音したときは、録音を消さないように止めたままにする */
 var wasLive = true;
 function go(n) {
-  if (n === tab) return; cancelV(); astop(); if (tab === 1) wasLive = !A.frozen; if (tab === 2 || n === 2) A.frozen = true;
-  if (n === 1 && wasLive && A.state === 'on') { aclear(); V1.prev = null; hadData = false; A.frozen = false; }
+  if (n === tab) return; cancelV(); astop(); if (tab === 1) { if (!A.frozen && recd) { render(); A.frozen = true; } wasLive = !A.frozen; } if (tab === 2 || n === 2) A.frozen = true;
+  if (n === 1 && wasLive && A.state === 'on') { aclear(); V1.prev = null; hadData = false; A.frozen = false; recd = false; }
   tab = n; [1, 2, 3].forEach(function (k) { $('p' + k).hidden = k !== n; }); document.querySelectorAll('.tab').forEach(function (b) { var o = +b.dataset.tab === n; b.classList.toggle('on', o); if (o) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); window.scrollTo({ top: 0, behavior: 'auto' }); try { history.replaceState(null, '', '#' + n); } catch (e) { } sync(); kick(); drawMinis(); }
 document.querySelectorAll('.tab').forEach(function (b) { b.addEventListener('click', function () { go(+b.dataset.tab); }); });
-$('bMic').onclick = micClick; $('bFreeze').onclick = $('bRec2').onclick = function () { freeze(!A.frozen); };
+$('bMic').onclick = micClick; $('bFreeze').onclick = function () { freeze(!A.frozen); };
+$('bRec2').onclick = function () { if (!A.frozen && recd) freeze(true); else { if (!A.frozen) freeze(true); freeze(false, true); } };
 $('bReset').onclick = function () {                                    /* いまのタブだけを最初の状態にする。マイクと登録した声はそのまま */
-  cancelV(); astop(); if (tab === 1) init1(); else if (tab === 2) init2(); else { V3 = { G: null, segs: null, buf: null, big: '', recT: null, busy: false }; $('vRes').textContent = ''; $('minis').innerHTML = ''; }
+  cancelV(); astop(); recd = false; if (tab === 1) init1(); else if (tab === 2) init2(); else { V3 = { G: null, segs: null, buf: null, big: '', recT: null, busy: false }; $('vRes').textContent = ''; $('minis').innerHTML = ''; }
   if (A.state === 'on') { A.frozen = tab === 2; aclear(); hadData = false; } else if (tab < 3) { aclear(); A.frozen = false; } sync(); kick();
 };
 
@@ -186,7 +199,7 @@ $('bLog').onclick = function () { S1.log = !S1.log; sets(); kick(); };
     if (Math.hypot(e.offsetX - d.x, e.offsetY - d.y) > (d.k >= 0 ? 3 : 8)) d.mv = true;
     if (d.k >= 0 && d.mv) { var B = V1.BW; S1.cur[d.k] = snap((e.offsetX - d.dx - B.x) / B.w * S1.span); kick(); }
   });
-  cv.addEventListener('pointerup', function (e) { if (d && !d.mv) { var B = V1.BW; if (B && e.offsetX >= B.x && e.offsetX <= B.x + B.w && e.offsetY >= B.y && e.offsetY <= B.y + B.h) freeze(!A.frozen); } d = null; });
+  cv.addEventListener('pointerup', function (e) { if (d && !d.mv) { var B = V1.BW; if (B && e.offsetX >= B.x && e.offsetX <= B.x + B.w && e.offsetY >= B.y && e.offsetY <= B.y + B.h) { if (recd) toast(A.frozen ? '［画面を再開］を押すと、録音を消して動き始める。' : 'さきに［録音を止める］を押す。'); else freeze(!A.frozen); } } d = null; });
   cv.addEventListener('pointercancel', function () { d = null; });
   cv.addEventListener('keydown', function (e) { var s = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (s) { e.preventDefault(); S1.cur[S1.act] = snap(S1.cur[S1.act] + s * S1.span / 50); kick(); } });
   var cs = $('cvS'); cs.style.cursor = 'pointer';
@@ -195,6 +208,8 @@ $('bLog').onclick = function () { S1.log = !S1.log; sets(); kick(); };
     var step = V1.sfs / V1.N, df = step / V1.pad, f = (e.offsetX - B.x) / B.w * S1.fmax, r = 14 / B.w * S1.fmax, k = peakNear(V1.sp, Math.round((f - r) / df), Math.min(Math.round((f + r) / df), Math.floor(S1.fmax / df))); if (k === null) return; S1.sel = topK(V1.sp, k) * df; S1.selD = step; kick();   /* 山の上に書く値と同じにする */
   });
 })();
+function atSet(v) { astop(); S1.at = Math.max(0, Math.min(1, v)); S1.sel = null; kick(); }
+$('aR').oninput = function () { atSet(this.value / 1000); }; $('aM').onclick = function () { atSet(S1.at - 0.01); }; $('aP').onclick = function () { atSet(S1.at + 0.01); };
 $('bKeep').onclick = function () {
   calc1(); var s = Math.floor(V1.pos), a = new Float32Array(Math.ceil(1.01 * A.fs)), n = Math.min(A.total - s, a.length), used = S1.recs.map(function (r) { return r.col; }), col = [0, 1, 2].filter(function (k) { return used.indexOf(k) < 0; })[0]; if (col === undefined) return;
   for (var i = 0; i < n; i++) a[i] = aget(s + i); S1.recs.push({ a: a, n: n, s: s, ep: A.epoch, off: V1.pos - s, fs: A.fs, show: true, col: col, sp: { sp: Float64Array.from(V1.sp), N: V1.N, pad: V1.pad, nb: V1.nb, sfs: V1.sfs } }); S1.recs.sort(function (p, q) { return p.col - q.col; }); sync(); kick();
@@ -226,6 +241,7 @@ function depth(v) { S2.depth = Math.max(0, Math.min(100, v)); sets(); kick(); } 
 })();
 $('bListen').onclick = function () {
   if (PL) { astop(); return; } if (tab === 3) { aplay(V3.buf, 0, function () { sync(); kick(); }); sync(); kick(); return; } calc2(); var h = V2.G.hop, a = Math.round((V2.last - NCOL + 0.5) * h), b = Math.min(A.total, Math.round((V2.last + 0.5) * h)), s = Math.max(0, a, A.total - A.size), x = new Float32Array(Math.max(1, b - s)); for (var i = 0; i < x.length; i++) x[i] = aget(s + i);
+  if (tab === 1) { s = Math.round(rec0()); x = new Float32Array(Math.max(1, A.total - s)); for (i = 0; i < x.length; i++) x[i] = aget(s + i); a = s; }
   aplay(x, (s - a) / A.fs, function () { sync(); kick(); }); sync(); kick();
 };
 
@@ -246,15 +262,21 @@ $('bRec5').onclick = function () {
 };
 /* 1 文字ごとの波形とスペクトル。判定した文字の数だけ並べる（5 秒の録音で、0.1 秒より長い母音だけなので、多くても 50 文字） */
 function minis() {
-  var h = $('minis'); h.innerHTML = ''; V3.mini = V3.segs.map(function (s) { var c = document.createElement('canvas'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', '「' + s.ch + '」の波形とスペクトル'); h.appendChild(c); return miniData(V3.buf, A.fs, s); }); drawMinis();
+  var h = $('minis'); h.innerHTML = ''; V3.mini = V3.segs.map(function (s) { var c = document.createElement('canvas'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', '「' + s.ch + '」の波形とスペクトル'); h.appendChild(c); var d = miniData(V3.buf, A.fs, s); d.shape = segShape(d.get, s, A.fs, userT()); return d; }); drawMinis();
 }
-function drawMinis() { if (V3.mini && tab === 3) [].forEach.call($('minis').children, function (cv, i) { var F = fit(cv); drawMini(F.c, 0, 0, F.w, F.h, TH.screen, V3.mini[i]); }); }
+/* 「あいうえお」の見本の形：登録した声が 5 つあればそれを、なければ一般的な値（5 段階のまん中）を出す */
+function tmOf() { var u = userT(); return u ? u.map(function (T) { return T.c; }) : VOWELS.map(function (v, i) { return generalTemplates().filter(function (T) { return T.v === i; })[2].c; }); }
+function drawTms() {
+  if (tab !== 3) return; var h = $('tms'), T = tmOf(); $('tmT').textContent = '「あいうえお」の見本の形（' + (userT() ? '登録した声' : '一般的な値') + '）';
+  VOWELS.forEach(function (v, i) { var cv = h.children[i]; if (!cv) { cv = document.createElement('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', '「' + v + '」の見本の形'); h.appendChild(cv); } var F = fit(cv); drawTm(F.c, 0, 0, F.w, F.h, TH.screen, v, T[i]); });
+}
+function drawMinis() { drawTms(); if (V3.mini && tab === 3) [].forEach.call($('minis').children, function (cv, i) { var F = fit(cv); drawMini(F.c, 0, 0, F.w, F.h, TH.screen, V3.mini[i]); }); }
 window.addEventListener('resize', drawMinis);
 function judge() {
   var b = V3.buf; if (!b) return; var r = judgeVowels(function (i) { return b[i] || 0; }, b.length, A.fs, userT()); V3.segs = r.segs; minis();
   $('vRes').textContent = r.segs.length ? '判定：' + r.segs.map(function (s) { return s.ch; }).join(' ') : r.voiced > 0.1 ? '母音が見つからなかった。1 つの母音を 0.1 秒より長く、ゆっくり言ってみよう。' : '声が見つからなかった。マイクに近づいて、もう一度録音しよう。';
 }
-$('bTo2').onclick = function () { astop(); wasLive = false; A.frozen = true; aclear(); for (var i = 0; i < V3.buf.length; i++) A.ring[i] = V3.buf[i]; A.total = V3.buf.length; V2.G = null; S2.span = 5; S2.t = null; S2.box = null; go(2); };
+$('bTo2').onclick = function () { astop(); wasLive = false; recd = true; S1.at = 1; A.frozen = true; aclear(); for (var i = 0; i < V3.buf.length; i++) A.ring[i] = V3.buf[i]; A.total = V3.buf.length; V2.G = null; S2.span = 5; S2.t = null; S2.box = null; go(2); };
 /* 声の登録：声そのものではなく、特徴の数値 12 個だけを端末に保存する */
 var REGMSG = '文字を押すと、約 1.5 秒間録音する。すぐに、その音をのばして言う（「あー」）。5 つとも登録すると、判定に使う。声そのものは保存せず、特徴を表す数値だけを、この端末の中に保存する。';
 try { var j = JSON.parse(localStorage.getItem(UKEY) || '{}'); VOWELS.forEach(function (v) { if (Array.isArray(j[v]) && j[v].length === VQ.NC && j[v].every(isFinite)) USER[v] = j[v]; }); } catch (e) { }
@@ -276,7 +298,7 @@ $('bUClr').onclick = function () { USER = {}; try { localStorage.removeItem(UKEY
 
 /* ---------- 画像の保存（白い地） ---------- */
 function imageCanvas() {
-  var W = tab === 1 ? 1240 : 1100, mr = tab === 3 && V3.mini ? Math.ceil(V3.mini.length / 6) : 0, H = (tab === 1 ? 560 : 640) + mr * 262, k = 1.6, cv = document.createElement('canvas'), th = TH.print, c, y; cv.width = W * k; cv.height = H * k; c = cv.getContext('2d'); c.scale(k, k); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+  var W = tab === 1 ? 1240 : 1100, mr = tab === 3 && V3.mini ? Math.ceil(V3.mini.length / 6) : 0, H = (tab === 1 ? 560 : 640) + (tab === 3 ? mr * 372 + 170 : 0), k = 1.6, cv = document.createElement('canvas'), th = TH.print, c, y; cv.width = W * k; cv.height = H * k; c = cv.getContext('2d'); c.scale(k, k); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
   var d = new Date(), z = function (n) { return ('0' + n).slice(-2); }; txt(c, d.getFullYear() + '/' + z(d.getMonth() + 1) + '/' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()), W - 20, 30, 'right', { s: 13 });
   var T = function (s, x, yy, o) { txt(c, s, x, yy, 'left', o || { s: 16, w: 700 }); };
   if (tab === 1) {
@@ -286,7 +308,7 @@ function imageCanvas() {
   } else if (tab === 2) {
     T('スペクトログラム', 20, 32, { s: 18, w: 800 }); drawGram(c, 20, 48, W - 40, 520, th, S2, V2.G, V2.last, null);
     T((S2.t === null ? '' : 'オレンジの線　' + $('gT').textContent + '　' + $('gF').textContent + '　　') + (S2.box ? '囲んだ範囲　' + $('gBox').querySelector('b').textContent : ''), 20, 606);
-  } else { T('母音の判定', 20, 32, { s: 18, w: 800 }); drawVowel(c, 20, 48, W - 40, 530, th, V3, null); T($('vRes').textContent, 20, 612); (V3.mini || []).forEach(function (m, i) { drawMini(c, 20 + i % 6 * 178, 626 + Math.floor(i / 6) * 262, 170, 256, th, m); }); }
+  } else { T('母音の判定', 20, 32, { s: 18, w: 800 }); drawVowel(c, 20, 48, W - 40, 530, th, V3, null); T($('vRes').textContent, 20, 612); (V3.mini || []).forEach(function (m, i) { drawMini(c, 20 + i % 6 * 178, 626 + Math.floor(i / 6) * 372, 170, 366, th, m); }); T($('tmT').textContent, 20, 648 + mr * 372); tmOf().forEach(function (q, i) { drawTm(c, 20 + i * 212, 656 + mr * 372, 204, 130, th, VOWELS[i], q); }); }
   return cv;
 }
 $('bSave').onclick = function () {

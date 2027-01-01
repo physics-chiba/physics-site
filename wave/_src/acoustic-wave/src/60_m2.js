@@ -5,7 +5,7 @@
    ・音の大きさのグラフは、歩いた所・引き出した所だけに出る（答えを最初から見せない）
    ========================================================================= */
 'use strict';
-var A2 = { V: 340, K: 2000, d: 0.5, X: 1.20, Y: 0.56, YM: 0.5, VOL: 0.3 };      /* d：スピーカーの間隔の最初の値、X：歩く線まで〔m〕 */
+var A2 = { V: 340, K: 2000, d: 0.6, X: 1.20, Y: 0.56, YM: 0.5, VOL: 0.3 };      /* d：スピーカーの間隔の最初の値、X：歩く線まで〔m〕 */
 function loudWord(r) { return r > 0.97 ? '最大' : r > 0.7 ? '大きい' : r > 0.3 ? '中くらい' : r > 0.03 ? '小さい' : '最小'; }
 function loudCol(r) { return r > 0.7 ? '#0a8f45' : r > 0.3 ? '#c9670c' : '#d1352b'; }
 /* 音を鳴らす・止めるボタンと音量。vol() は 0〜1、voices() は鳴らす音 */
@@ -36,7 +36,7 @@ function a22Amp(q, x) { return Math.abs(Math.cos(TAU * x / q.lam)); }      /* �
 /* 道の上の点：P からの道のり d。sd：−1 左、1 右。b：まっすぐな部分の長さ。返す値 [x, y, 法線x, 法線y]〔m〕（y は上向き、まん中が 0） */
 function a22Pt(sd, b, d) { var r = A22.r, h = Math.PI * r; if (d <= b) return [sd * d, r, 0, 1]; if (d <= b + h) { var a = Math.PI / 2 - (d - b) / r; return [sd * (b + r * Math.cos(a)), r * Math.sin(a), sd * Math.cos(a), Math.sin(a)]; } return [sd * (2 * b + h - d), -r, 0, -1]; }
 function a22L(b) { return 2 * b + Math.PI * A22.r; }
-function a22Geo(W) { if (window.innerHeight < 560) W = Math.min(W, 440); var S = (W - 20) / (2 * A22.a + A22.xm + 2 * A22.r + 0.09), th = clamp(S * 0.055, 14, 34); return { S: S, th: th, xc: 12 + (A22.a + A22.r + 0.035) * S, yc: 62 + th / 2 + A22.r * S, yb: 62 + th + 2 * A22.r * S + 62 }; }
+function a22Geo(W) { if (window.innerHeight < 560) W = Math.min(W, 440); var S = (W - 20) / (2 * A22.a + A22.xm + 2 * A22.r + 0.09), th = clamp(S * 0.055, 14, 34); return { S: S, th: th, xc: 12 + (A22.a + A22.r + 0.035) * S, yc: 62 + th / 2 + A22.r * S, yb: 62 + th + 2 * A22.r * S + 52 }; }
 DEFS.a2s2 = {
   id: 'a2s2', mode: 'mode2', num: '1-2', title: '音の干渉 〜クインケ管〜', short: '干渉 〜クインケ管〜',
   desc: 'P から入れた音は、左の管（A）と右の管（B）に分かれ、Q で重なって干渉する。このような装置を<b>クインケ管</b>という。<span class="todo">🔊 を押し、右の管をゆっくり引き出して、音が最小になる所を探そう。</span>',
@@ -47,8 +47,8 @@ DEFS.a2s2 = {
   ],
   init: function (s) { s.lo = s.hi = s.v ? s.v.x || 0 : 0; s.rec = false; }, onDefaults: function (s) { s.lo = s.hi = s.v.x; s.rec = false; s._gk = ''; s.snd(true); s.sl.x.row.classList.add('pushrow'); },
   onChanged: function (s, k) { if (k === 'f') { s.lo = s.hi = s.v.x; s.rec = false; } else s.rec = true; s.lo = Math.min(s.lo, s.v.x); s.hi = Math.max(s.hi, s.v.x); if (k === 'x') s.sl.x.row.classList.remove('pushrow'); s.snd(k === 'f'); return 'keepT'; },
-  tEnd: function () { return 20; }, tFmt: function (t) { return fmt(t / A22.K * 1000, 1) + ' ms'; },
-  height: function (s, w) { return Math.round(a22Geo(w).yb + (w < 480 ? 122 : window.innerHeight < 560 ? 124 : 146)); },
+  tEnd: function () { return 40; }, tFmt: function (t) { return fmt(t / A22.K * 1000, 1) + ' ms'; },
+  height: function (s, w) { return Math.round(a22Geo(w).yb); },
   buttons: [],
   afterBuild: function (s) {
     s.R.innerHTML = ''; s.gbox = el('div', 'qcard', '<p class="qt">引き出した長さと音の大きさ</p>'); s.gcv = el('canvas', 'a22g'); s.gcv.setAttribute('aria-label', '引き出した長さと音の大きさのグラフ'); s.gbox.appendChild(s.gcv); s.Rdyn = el('div', 'rdyn'); s.R.appendChild(s.Rdyn); s.R.insertBefore(s.gbox, s.Rdyn);
@@ -65,6 +65,8 @@ function drawA22(s, ctx, W, H) {
   var path = function (sd, b, n) { var L = a22L(b), P = []; for (var i = 0; i <= n; i++) { var p = a22Pt(sd, b, L * i / n); P.push({ x: X(p[0]), y: Y(p[1]), nx: p[2], ny: -p[3] }); } return P; }, tube = function (P, c, e) { ctx.save(); ctx.lineCap = 'butt'; polyLine(ctx, P, c, g.th + 5); polyLine(ctx, P, e, g.th); ctx.restore(); };
   var bB = A22.a + q.x, PA = path(-1, A22.a, 200), PB = path(1, bB, 240);
   tube(PB, '#8a929c', '#eef4fb'); tube(PA, '#5b6470', '#fdf3e6');
+  /* 引き出す前の位置（点線） */
+  if (q.x > 0.004) { ctx.save(); ctx.strokeStyle = '#9aa1ab'; ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(X(A22.a), g.yc, A22.r * g.S + g.th / 2, -Math.PI / 2, Math.PI / 2); ctx.stroke(); ctx.restore(); }
   /* 引き出してのびた所（上と下に x ずつ）を、赤く光らせる */
   if (q.x > 0.002) [A22.r, -A22.r].forEach(function (y) { var x0 = X(A22.a), x1 = X(bB); ctx.save(); ctx.shadowColor = '#ff6a3d'; ctx.shadowBlur = 16; ctx.fillStyle = '#d1352b'; ctx.fillRect(x0, Y(y) - g.th / 2 - 6, x1 - x0, g.th + 12); ctx.shadowBlur = 0; ctx.fillStyle = '#ffd3c7'; ctx.fillRect(x0, Y(y) - g.th / 2, x1 - x0, g.th); ctx.restore(); });
   /* 左の管は、右の管の外がわに 0.10 m かぶさっている */
@@ -79,11 +81,6 @@ function drawA22(s, ctx, W, H) {
   else { var ax = X(bB + A22.r) + g.th / 2 + 10; arrow(ctx, ax, g.yc, ax + 44, g.yc, 'vel', '#e07b18'); m2Pill(ctx, 'ドラッグで引き出す', Math.min(ax + 40, W - 60), g.yc + 22, sm ? 10 : 12, '#a8560a'); }
   /* 音の大きさ */
   var am = a22Amp(q, q.x), ex = g.xc + g.th / 2 + 38, ey = Y(-A22.r) + g.th / 2 + 34, bw = Math.min(170, W - ex - 80); person(ctx, g.xc, ey, 0.42, '#d1352b'); ctx.fillStyle = '#ece8df'; rrect(ctx, ex, ey - 5, bw, 12, 6); ctx.fill(); if (am > 0.02) { ctx.fillStyle = loudCol(am); rrect(ctx, ex, ey - 5, Math.max(6, bw * am), 12, 6); ctx.fill(); } label(ctx, '音の大きさ：' + loudWord(am), ex, ey - 17, { size: sm ? 11 : 13, bold: true, color: loudCol(am), align: 'left' });
-  /* Q での振動（y-t）：いまの時刻が左はし */
-  var gy = g.yb + (sm || H < g.yb + 130 ? 58 : 70), x0 = sm ? 34 : 60, x1 = W - 16, A = sm || H < g.yb + 130 ? 21 : 26, dA = a22L(A22.a), dB = a22L(bB), T = 2.5 / q.f, fn = function (d, u) { return Math.sin(w + TAU * q.f * T * (u - x0) / (x1 - x0) - TAU * d / q.lam); };
-  axisArrow(ctx, x0, gy, x1 + 8, gy); axisArrow(ctx, x0, gy + 2 * A + 6, x0, gy - 2 * A - 12); sym(ctx, 't', x1 + 2, gy + 14, { size: 14 });
-  label(ctx, 'Q での振動', x0 + 8, gy - 2 * A - 8, { size: 12.5, bold: true, align: 'left' }); var lx = x1 - (sm ? 168 : 260); [['A からの波', M2C.a], ['B からの波', M2C.b], ['重なった波', M2C.sum]].forEach(function (p) { label(ctx, sm ? p[0].slice(0, 1) === '重' ? '合成' : p[0].slice(0, 1) : p[0], lx, gy - 2 * A - 8, { size: 11.5, bold: true, color: p[1], align: 'left' }); lx += sm ? 50 : 88; });
-  plotF(ctx, function (u) { return fn(dA, u); }, x0, x1, function (v) { return gy - A * v; }, M2C.a, 2); plotF(ctx, function (u) { return fn(dB, u); }, x0, x1, function (v) { return gy - A * v; }, M2C.b, 2); plotF(ctx, function (u) { return fn(dA, u) + fn(dB, u); }, x0, x1, function (v) { return gy - A * v; }, M2C.sum, 3.4);
   drawA22g(s, q); drawA22p(s, q, w);
 }
 /* 2 つの道をまっすぐにのばして、左はし（P）をそろえて並べる。B の長い分 2x が経路差。半波長ごとに色を変える */

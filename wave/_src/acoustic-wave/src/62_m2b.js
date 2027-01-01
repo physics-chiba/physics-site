@@ -32,7 +32,7 @@ DEFS.a2s3 = {
   height: function (s, w) { return Math.round(clamp(w * 0.56, 230, window.innerHeight < 560 ? 270 : 380)); },
   buttons: [],
   afterBuild: function (s) {
-    s.R.innerHTML = ''; s.Rdyn = el('div', 'rdyn'); s.R.appendChild(s.Rdyn);
+    s.R.innerHTML = ''; s.R.appendChild(el('div', 'qcard', mathify('<p class="qt">屈折の法則</p><canvas class="a23law" role="img" aria-label="速い媒質から遅い媒質へ入る波の波面。遅い媒質では波長が短くなり、進む向きが変わる"></canvas>' + m33Fig(false) + '<div class="qeq key">$$\\frac{\\sin\\theta_1}{\\sin\\theta_2}=\\frac{v_1}{v_2}=\\frac{\\lambda_1}{\\lambda_2}=n_{12}$$</div><p class="qnote">くわしくは → <a class="xlink" href="wave.html#3-4">「波動の基本性質」③-4</a></p>'))); s.lcv = s.R.querySelector('.a23law'); s.Rdyn = el('div', 'rdyn'); s.R.appendChild(s.Rdyn);
     var kr = el('div', 'kindrow'); s.L.insertBefore(kr, s.L.querySelector('.ctrls')); s.dSeg = segBtns(kr, '昼と夜の切りかえ', [[true, '☀ 夏の昼'], [false, '🌙 冬の晴れた夜']], function () { return s.day; }, function (d) { s.day = d; s.dSeg.classList.remove('pushseg'); a23Sync(s); s.snd(); s.draw(); s.renderRight(); }); s.dSeg.classList.add('dim', 'pushseg');
     s.wSeg = segBtns(el('div'), '波面・射線の表示', [['f', '波面'], ['r', '射線'], ['b', '両方']], function () { return s.show; }, function (x) { s.show = x; a23Sync(s); s.draw(); });
     viewPanel(s, [['波面と射線', [s.wSeg]]]).insertAdjacentElement('beforebegin', sndBox(s, 'a2s3', '🔊 聞く人に届く汽笛', function () { return [{ f: 440 }, { f: 554 }]; }, function () { return A23.VOL * (a23To(a23Q(s), s.v.x) === null ? 0.06 : 1); }));
@@ -65,13 +65,32 @@ function drawA23(s, ctx, W, H) {
   m2Pill(ctx, to !== null ? '届く' : '届きにくい（音の陰）', clamp(hx, sm ? 60 : 80, W - (sm ? 64 : 84)), hy - (sm ? 20 : 24), sm ? 11 : 14, to !== null ? '#0a7d46' : '#d1352b');
   /* 気温・音の速さの矢印（向きは「大きい方」） */
   if (q.d > 0) [['気温', '高', '低', '#d1352b', 60], ['音の速さ', '大', '小', '#d9720c', 22]].forEach(function (p) { var x = W - (p[4] === 60 ? (sm ? 74 : 92) : (sm ? 27 : 34)), ya = 44, yb = Math.round(yg * 0.56), up = !q.day; ctx.fillStyle = 'rgba(255,255,255,.86)'; rrect(ctx, x - (p[4] === 60 ? (sm ? 17 : 20) : (sm ? 24 : 29)), ya - 34, p[4] === 60 ? (sm ? 34 : 40) : (sm ? 48 : 58), yb - ya + 52, 7); ctx.fill(); label(ctx, p[0], x, ya - 24, { size: sm ? 10 : 12, bold: true, color: p[3] }); label(ctx, up ? p[1] : p[2], x, ya - 10, { size: 12, bold: true, color: p[3] }); label(ctx, up ? p[2] : p[1], x, yb + 8, { size: 12, bold: true, color: p[3] }); m2VArrow(ctx, x, up ? yb - 2 : ya, up ? ya : yb - 2, p[3], 3.4); });
-  ctx.restore();
+  ctx.restore(); a23Law(s);
+}
+/* 屈折の法則のカード（2027-01-01）：波面の図（動く）と射線の図（wave.html ③-4 と同じ形）。速い → 遅い、θ₁ ＝ 45°・θ₂ ＝ 30° */
+var M3C = { i: '#d1352b', r: '#0a7d46' };
+function m3FigArc(x, y, R, a0, a1, col) { var p = function (a) { return (x + R * Math.sin(a)).toFixed(1) + ' ' + (y - R * Math.cos(a)).toFixed(1); }; return '<path d="M' + p(a0) + 'A' + R + ' ' + R + ' 0 0 1 ' + p(a1) + '" fill="none" stroke="' + col + '" stroke-width="2.2"/>'; }      /* 角は、真上から右回り */
+function m3FigArrow(x, y, a) { return '<path d="M0 -8L5.5 6L-5.5 6Z" transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + (a / RAD).toFixed(1) + ')" fill="#14171c"/>'; }
+function m3FigSym(x, y, s, sub, an, col) { return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" class="fs" text-anchor="' + (an || 'middle') + '"' + (col ? ' style="fill:' + col + '"' : '') + '>' + s + (sub ? '<tspan class="fb" dy="4">' + sub + '</tspan>' : '') + '</text>'; }
+function m33Fig(rev) {      /* 速い → 遅い：θ₁ 45°・θ₂ 30°、逆向き：θ₁ 30°・θ₂ 45° */
+  var x = 150, y = 96, H = 84, a = (rev ? 30 : 45) * RAD, b = (rev ? 45 : 30) * RAD, ta = Math.tan(a), tb = Math.tan(b), q = function (X, Y, an, n) { return '<text x="' + X.toFixed(1) + '" y="' + Y + '" class="fs" text-anchor="' + an + '">v<tspan class="fb" dy="4">' + n + '</tspan><tspan dy="-4">, λ</tspan><tspan class="fb" dy="4">' + n + '</tspan><tspan dy="-4">, f</tspan></text>'; };
+  return '<svg class="lawfig" viewBox="0 -18 300 202" role="img" aria-label="媒質 1 と媒質 2 の境界での屈折。入射波・屈折波・法線、角 θ₁・θ₂ と、それぞれの速さ・波長・振動数"><rect x="0" y="0" width="300" height="' + (rev ? 96 : 184) + '" fill="' + (rev ? '#dfe4ee' : '#f7f7f5') + '"/><rect x="0" y="' + y + '" width="300" height="88" fill="' + (rev ? '#f7f7f5' : '#dfe4ee') + '"/>' +
+    '<path d="M' + x + ' 2V180" stroke="#14171c" stroke-width="1.4" stroke-dasharray="5 4"/><path d="M' + (x - H * ta).toFixed(1) + ' ' + (y - H) + 'L' + x + ' ' + y + 'L' + (x + H * tb).toFixed(1) + ' ' + (y + H) + '" fill="none" stroke="#14171c" stroke-width="2.4"/><path d="M0 ' + y + 'H300" stroke="#14171c" stroke-width="2.2"/>' +
+    m3FigArrow(x - 50 * ta, y - 50, Math.PI - a) + m3FigArrow(x + 56 * tb, y + 56, Math.PI - b) + m3FigArc(x, y, 36, -a, 0, M3C.i) + m3FigArc(x, y, 36, Math.PI - b, Math.PI, M3C.r) +
+    m3FigSym(x - 50 * Math.sin(a / 2) - 1, y - 50 * Math.cos(a / 2) + 5, 'θ', '1', '', M3C.i) + m3FigSym(x + 52 * Math.sin(b / 2) + 1, y + 52 * Math.cos(b / 2) + 5, 'θ', '2', '', M3C.r) +
+    q(x - 57 * ta - 10, 53, 'end', 1) + q(x + 76 * tb + 10, y + 73, 'start', 2) + '<text x="150" y="-4" text-anchor="middle">法線</text><text x="' + (x - 76 * ta - 8).toFixed(1) + '" y="32" text-anchor="end">入射波</text><text x="' + (x + 56 * tb + 14).toFixed(1) + '" y="' + (y + 51) + '">屈折波</text><text x="8" y="' + (y - 8) + '">媒質 1</text><text x="8" y="' + (y + 19) + '">媒質 2</text></svg>';
+}
+function a23Law(s) {
+  var c = s.lcv; if (!c || !c.offsetParent) return; var W = Math.max(200, Math.floor(c.clientWidth)), H = Math.round(W * 0.62), ctx = prep(c, W, H), st = 2, nx = Math.ceil(W / st), ny = Math.ceil(H / st), d = waterBuf(nx, ny), L = waterLUT(), yb = Math.round(H * 0.56), l1 = W * 0.27, k = TAU / l1, a = 45 * RAD, s2 = Math.sin(a) / Math.SQRT2, c2 = Math.sqrt(1 - s2 * s2), w = TAU * s.t / 2.4, n = 0;
+  for (var j = 0; j < ny; j++) { var y = (j + 0.5) * st - yb; for (var i = 0; i < nx; i++) { var x = (i + 0.5) * st, p = y < 0 ? k * (x * Math.sin(a) + y * Math.cos(a)) : k * Math.SQRT2 * (x * s2 + y * c2); d[n++] = L[256.5 + 225 * Math.sin(p - w) | 0]; } }
+  ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, W, H, 10); ctx.clip(); waterPut(ctx, 0, 0, W, H); ctx.fillStyle = 'rgba(20,23,28,.14)'; ctx.fillRect(0, yb, W, H - yb); polyLine(ctx, [{ x: 0, y: yb }, { x: W, y: yb }], '#fff', 5); polyLine(ctx, [{ x: 0, y: yb }, { x: W, y: yb }], '#14171c', 2.6);
+  label(ctx, '速い', W - 36, yb * 0.5, { size: 24, bold: true }); label(ctx, '遅い', W - 36, yb + (H - yb) * 0.66, { size: 24, bold: true }); m2Pill(ctx, '媒質 1：波長が長い', W - 66, yb - 14, 11.5, '#14171c'); m2Pill(ctx, '媒質 2：波長が短い', W - 66, yb + 15, 11.5, '#14171c'); ctx.restore();
 }
 function rightA23(s, R) {
   var q = a23Q(s), T = a23Temp(q), V = T.map(WAVE.V), to = a23To(q, q.x), ed = a23Edge(q);
-  R.innerHTML = mathify('<div class="qcard"><p class="qt">気温と音の速さ（' + (q.day ? '夏の昼' : '冬の晴れた夜') + 'の例）</p><table class="reltab grid1"><thead><tr><th></th><th>気温</th><th>音の速さ</th></tr></thead><tbody><tr><th>上空</th><td>' + T[1] + ' ℃</td><td>' + fmt(V[1], 1) + ' m/s</td></tr><tr><th>地面の近く</th><td>' + T[0] + ' ℃</td><td>' + fmt(V[0], 1) + ' m/s</td></tr></tbody></table><p>$V=331.5+0.6\\,t$ なので、気温が高い所ほど音は速い。' + (q.d === 0 ? '気温の差がなければ、音はまっすぐ進む。' : q.day ? '昼は、日光で地面が熱くなり、地面の近くのほうが速い。' : '晴れた夜は、地面が冷えるので、上空のほうが速い。') + '</p></div>' +
-    '<div class="qcard"><p class="qt">音の曲がり方</p>' + (q.d === 0 ? '<p>どの高さでも速さが同じなので、波面は円（球面）のまま広がり、射線はまっすぐになる。</p>' : '<p class="keybox">音は、<b>遅いほうへ曲がる</b></p><p>波面のうち、速いほうが先に進むので、波面が傾く。射線は波面に垂直なので、<b>' + (q.day ? '上へ曲がる' : '下へ曲がる') + '</b>。</p><p>' + (q.day ? '音は上へにげていくので、遠くの人には届きにくい。' : '上へ出た音も地面にもどってくるので、遠くの人にもよく聞こえる。') + '</p>') +
-    '<p class="qnow"><span class="qtag now">この図</span>聞く人（' + q.x + ' m）に、汽笛は<b>' + (to !== null ? '届く' : '届きにくい') + '</b>。' + (ed < 1e4 ? '図の中で直接届くのは、約 ' + Math.round(ed / 5) * 5 + ' m まで。' : '') + '</p><p class="qnote">屈折の法則は → <a class="xlink" href="wave.html#3-4">「波動の基本性質」③-4</a></p></div>');
+  R.innerHTML = mathify('<div class="qcard"><p class="qt">音の曲がり方</p>' + (q.d === 0 ? '<p>どの高さでも速さが同じなので、波面は円（球面）のまま広がり、射線はまっすぐになる。</p>' : '<p class="keybox">音は、<b>遅いほうへ曲がる</b></p><p>波面のうち、速いほうが先に進むので、波面が傾く。射線は波面に垂直なので、<b>' + (q.day ? '上へ曲がる' : '下へ曲がる') + '</b>。</p><p>' + (q.day ? '音は上へにげていくので、遠くの人には届きにくい。' : '上へ出た音も地面にもどってくるので、遠くの人にもよく聞こえる。') + '</p>') +
+    '<p class="qnow"><span class="qtag now">この図</span>聞く人（' + q.x + ' m）に、汽笛は<b>' + (to !== null ? '届く' : '届きにくい') + '</b>。' + (ed < 1e4 ? '図の中で直接届くのは、約 ' + Math.round(ed / 5) * 5 + ' m まで。' : '') + '</p></div>' +
+    '<div class="qcard"><p class="qt">気温と音の速さ（' + (q.day ? '夏の昼' : '冬の晴れた夜') + 'の例）</p><table class="reltab grid1"><thead><tr><th></th><th>気温</th><th>音の速さ</th></tr></thead><tbody><tr><th>上空</th><td>' + T[1] + ' ℃</td><td>' + fmt(V[1], 1) + ' m/s</td></tr><tr><th>地面の近く</th><td>' + T[0] + ' ℃</td><td>' + fmt(V[0], 1) + ' m/s</td></tr></tbody></table><p>$V=331.5+0.6\\,t$ なので、気温が高い所ほど音は速い。' + (q.d === 0 ? '気温の差がなければ、音はまっすぐ進む。' : q.day ? '昼は、日光で地面が熱くなり、地面の近くのほうが速い。' : '晴れた夜は、地面が冷えるので、上空のほうが速い。') + '</p></div>');
 }
 
 /* =====================================================================
@@ -93,7 +112,7 @@ DEFS.a2s4 = {
   init: function () { }, onChanged: function () { return 'keepT'; },
   tEnd: function () { return 12; }, tFmt: function (t) { return fmt(t, 1) + ' s'; }, height: function () { return 8; }, buttons: [],
   afterBuild: function (s) {
-    document.getElementById('a2s4').classList.add('wide1'); s.cv.style.display = 'none'; s.cw.classList.add('bare'); defAtEnd(s);
+    document.getElementById('a2s4').classList.add('wide1'); s.cv.style.display = 'none'; s.cw.classList.add('bare'); defAtEnd(s); var pb = s.L.querySelector('.playbar'), old = s.varbox.parentNode; pb.insertBefore(s.varbox, s.bDef); pb.classList.add('fbar'); if (!old.children.length) old.style.display = 'none';      /* 振動数は時間バーの右 */
     s.tri = el('div', 'tri3 m24'); s.cw.appendChild(s.tri); s.txt = [];
     s.pcv = ['透過：空気から水へ', '反射：やまびこ', '回折：塀の向こうの声'].map(function (n) { var b = el('div', 'tribox'), c = el('canvas'), p = el('p', 'm24t'); b.appendChild(el('p', 'triname', n)); c.setAttribute('aria-label', n); b.appendChild(c); b.appendChild(p); s.tri.appendChild(b); s.txt.push(p); return c; });
     slowNote(s, '※ 左と右は実際の約 1/' + A24.K + '、まん中は約 1/' + A24.Kr + ' の速さで描いている。水面では、実際にはほとんどの音が反射する（図では、水の中の波も同じ濃さで描いた）。');

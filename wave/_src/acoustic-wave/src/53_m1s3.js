@@ -1,6 +1,6 @@
 /* ===== 53_m1s3.js ===== */
 /* =========================================================================
-   ①-3 復習しよう：カード 3 枚（うなり・音の三要素・弦と気柱の固有振動。3 回目に描き直し）。押すと「波の基礎」の該当する節へ
+   ①-3 うなり・三要素・固有振動：カード 3 枚（うなり・音の三要素・弦と気柱の固有振動。3 回目に描き直し）。押すと「波の基礎」の該当する節へ
    ・小さな絵は 3 枚いっしょにゆっくり動く。画面の外・図の再生中・「動きを減らす」設定では止める（同時に動くのは 1 つ）
    ・REV.frame(t) で決まった瞬間を描ける（テスト用）
    ========================================================================= */
@@ -13,8 +13,8 @@ var REVC = [
 var REV = (function () {
   var cvs = [], t = 0, last = 0, run = false, vis = false, RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function curve(x, f, x0, x1, col, w, dash) { x.save(); x.strokeStyle = col; x.lineWidth = w; x.lineJoin = 'round'; if (dash) x.setLineDash(dash); x.beginPath(); for (var a = x0; a <= x1; a += 1.5) { if (a === x0) x.moveTo(a, f(a)); else x.lineTo(a, f(a)); } x.stroke(); x.restore(); }
-  /* 音の三要素の波形。どれも自作（1 周期ぶんを u ＝ 0〜1 で表す）。フルート・ピアノは、倍音の混ざり方をまねた例 */
-  var FL = [[1, 1, 0], [2, 0.62, 0.9], [3, 0.24, 2.2], [4, 0.1, 0.4]], PI = [[1, 1, 0.4], [2, 0.3, 2.6], [3, 0.34, 1.1], [5, 0.16, 0.2], [7, 0.12, 2.0], [11, 0.07, 1.3], [17, 0.045, 0.6]];
+  /* 音の三要素の波形（1 周期ぶんを u ＝ 0〜1 で表す）。フルート・クラリネットの倍音の表は、wave-basics の M3_INST（④-1）と同じ */
+  var FL = [[1, 1], [2, 0.45], [3, 0.2], [4, 0.08], [5, 0.04]].map(function (p) { return [p[0], p[1], 0]; }), CL = [[1, 1], [3, 0.75], [5, 0.5], [7, 0.32], [9, 0.2], [11, 0.12], [13, 0.06]].map(function (p) { return [p[0], p[1], 0]; });
   function mix(P, u) { var y = 0; P.forEach(function (p) { y += p[1] * Math.sin(TAU * p[0] * u + p[2]); }); return y; }
   function scr(x, X, Y, w, h, name, f) { x.save(); x.beginPath(); x.roundRect(X, Y, w, h, 7); x.clip(); x.fillStyle = '#0d1a14'; x.fillRect(X, Y, w, h); x.strokeStyle = 'rgba(120,220,170,.2)'; x.lineWidth = 1; for (var i = 1; i < 6; i++) { x.beginPath(); x.moveTo(X + w * i / 6, Y); x.lineTo(X + w * i / 6, Y + h); x.stroke(); } x.strokeStyle = 'rgba(120,220,170,.4)'; x.beginPath(); x.moveTo(X, Y + (h - 18) / 2); x.lineTo(X + w, Y + (h - 18) / 2); x.stroke();
     curve(x, function (a) { return Y + (h - 18) / 2 - (h - 26) / 2 * f((a - X) / w); }, X, X + w, '#7dffb4', 2); x.restore(); label(x, name, X + w / 2, Y + h - 10, { size: 12, bold: true, color: '#fff', halo: false }); }
@@ -35,7 +35,7 @@ var REV = (function () {
       dimH(x, x0, x0 + w / 2, 300, '#14171c', '', {}); label(x, 'うなり 1 回：波の数が 1 つちがう', x0 + w / 2, 318, { size: 12, bold: true }); var px = x0 + w * p / 2; polyLine(x, [{ x: px, y: 128 }, { x: px, y: 276 }], '#14171c', 1.6); x.beginPath(); x.arc(px, yy[2] - 2 * A * Math.cos(TAU * n1 * p) * 0.5 - A * Math.cos(TAU * n2 * p), 5, 0, TAU); x.fillStyle = '#14171c'; x.fill(); },
     /* 音の三要素：3 段。それぞれ 2 つの画面を見くらべる */
     function (x, W, H, t) { var g = 8, w = (W - g) / 2, h = 82, ph = t * 0.25, S = function (a, n) { return function (u) { return a * Math.sin(TAU * (n * u - ph * n / 2)); }; }, F = function (P, k) { return function (u) { return k * mix(P, 3 * u - ph * 1.5); }; };
-      [['大きさ', '振幅のちがい', '#d1352b', ['小さな音', S(0.4, 2)], ['大きな音', S(0.95, 2)]], ['高さ', '振動数のちがい', '#1663b5', ['低い音', S(0.8, 2)], ['高い音', S(0.8, 4)]], ['音色', '波形のちがい', '#1c8f4a', ['フルートの音', F(FL, 0.6)], ['ピアノの音', F(PI, 0.62)]]].forEach(function (r, i) { var y = i * 110; label(x, r[0], 2, y + 11, { size: 15, bold: true, color: r[2], align: 'left' }); label(x, '… ' + r[1], 54, y + 11, { size: 12.5, bold: true, color: '#3a414c', align: 'left' }); scr(x, 0, y + 24, w, h, r[3][0], r[3][1]); scr(x, w + g, y + 24, w, h, r[4][0], r[4][1]); }); },
+      [['大きさ', '振幅のちがい', '#d1352b', ['小さな音', S(0.4, 2)], ['大きな音', S(0.95, 2)]], ['高さ', '振動数のちがい', '#1663b5', ['低い音', S(0.8, 2)], ['高い音', S(0.8, 4)]], ['音色', '波形のちがい', '#1c8f4a', ['クラリネット', F(CL, 0.55)], ['フルート', F(FL, 0.72)]]].forEach(function (r, i) { var y = i * 110; label(x, r[0], 2, y + 11, { size: 15, bold: true, color: r[2], align: 'left' }); label(x, '… ' + r[1], 54, y + 11, { size: 12.5, bold: true, color: '#3a414c', align: 'left' }); scr(x, 0, y + 24, w, h, r[3][0], r[3][1]); scr(x, w + g, y + 24, w, h, r[4][0], r[4][1]); }); },
     /* 弦・開管・閉管の固有振動を 3 つずつ。式は EIG（30_physics.js） */
     function (x, W, H, t) { var g = 10, w = (W - 2 * g) / 3, c = Math.cos(TAU * t / 1.8), B = '#1663b5', S = '#7a3b12';
       [['弦', S, EIG.string, [1, 2, 3], 0], ['開管', B, EIG.open, [1, 2, 3], 1], ['閉管', B, EIG.closed, [1, 3, 5], 2]].forEach(function (k, i) { var X0 = i * (w + g) + 5, X1 = X0 + w - 10; label(x, k[0], (X0 + X1) / 2, 12, { size: 15, bold: true, color: k[1] });
@@ -58,7 +58,7 @@ var REV = (function () {
 })();
 DEFS.a1s3 = {
   id: 'a1s3', mode: 'mode1', num: 3, custom: true,
-  title: '復習しよう', short: '復習しよう',
+  title: 'うなり・三要素・固有振動', short: 'うなり・三要素・固有振動',
   html: function () {
     return '<p class="secdesc">どれも物理基礎の内容。忘れていたら復習しよう。</p><div class="revs">' + REVC.map(function (c) {
       return '<a class="revcard" href="wave-basics.html#' + c.to + '"><b class="rvt">' + c.t + '</b><canvas aria-hidden="true"></canvas>' + (c.eq ? '<span class="rveq"><small>1 秒間のうなりの回数</small>' + mathify(c.eq) + '</span>' : '') + '<span class="rvx">' + c.tx + '</span><span class="rvl">「波の基礎」' + CIRC[+c.to[0] - 1] + '-' + c.to[2] + ' を開く →</span></a>'; }).join('') + '</div>';
