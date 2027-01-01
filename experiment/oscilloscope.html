@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="端末のマイクで音の波形・音響スペクトル・スペクトログラムを見る、高校物理の実験用オシロスコープ。母音（あいうえお）の判定もできる。音はどこにも送らない。">
-<meta name="theme-color" content="#0e1115">
+<meta name="theme-color" content="#1663b5">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1115'/%3E%3Cpath d='M8 32 Q16 8 24 32 T40 32 T56 32' fill='none' stroke='%2362b0ff' stroke-width='4'/%3E%3Cpath d='M44 10v44' stroke='%23e07b18' stroke-width='3' stroke-dasharray='5 4'/%3E%3C/svg%3E">
-<title>オシロスコープ</title>
+<title>オシロスコープ・音の分析ツール</title>
 <style>
 :root{
   --paper:#f5f3ee; --paper-2:#ede9e1; --surface:#fff; --ink:#14171c; --ink-2:#3a414c; --ink-3:#5f6773; --ink-4:#9aa1ab;
@@ -22,15 +22,27 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:"Hiragino San
 button{font:inherit;color:inherit}
 :focus-visible{outline:3px solid #3f8fe0;outline-offset:2px}
 
-/* タブの帯（波の基礎と同じ形） */
-.tabs{position:sticky;top:0;z-index:40;background:rgba(245,243,238,.97);border-bottom:1px solid var(--rule)}
-.tabs-in{max-width:1440px;margin:0 auto;padding:0 16px;display:flex;gap:2px;align-items:stretch;min-height:var(--navh)}
-.tab{position:relative;flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;font-family:var(--f-jph);font-size:.88rem;font-weight:700;line-height:1.3;padding:0 13px;border:0;background:none;color:var(--ink-3);cursor:pointer;white-space:nowrap;transition:color .18s}
-.tab .tn{font-size:1.02rem;color:var(--ink-4)}
+/* 一番上の見出しとタブ（動画解析・トラッキングツールと同じ形・色） */
+.apphd{position:sticky;top:0;z-index:41;background:#1663b5;color:#fff;display:flex;align-items:center;gap:7px;padding:6px 9px;min-height:50px}
+.apphd h1{font-size:1.02rem;margin:0;font-weight:700;letter-spacing:.02em;flex:0 1 auto;line-height:1.3;white-space:nowrap}
+.apphd .lead{font-size:.8rem;color:#dbe8f7;line-height:1.35;margin-left:3ch}
+.apphd .sp{flex:1 1 auto}
+.apphd .navsite{border:0;margin:0;padding:0}
+.apphd .navhome,.apphd .navpages{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.55);color:#fff;border-radius:8px;height:38px}
+.apphd .navhome{width:42px}
+.apphd .navpages svg{color:#fff}
+.apphd .navhome:hover,.apphd .navpages:hover{background:rgba(255,255,255,.28);border-color:#fff}
+.tabs{position:sticky;top:50px;z-index:40;background:#e9edf2;border-bottom:1px solid #d9dee4}
+.tabs-in{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px 0;align-items:flex-end}
+.tab{display:inline-flex;align-items:center;gap:5px;font-family:var(--f-jph);font-size:15px;font-weight:700;line-height:1.3;background:#dde3ea;border:1px solid #d9dee4;border-bottom:0;border-radius:9px 9px 0 0;padding:9px 14px;min-height:42px;color:#42505f;cursor:pointer;white-space:nowrap}
 .tab .ts{display:none}
-.tab::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--brand);transform:scaleX(0);transition:transform .28s var(--ease)}
-.tab:hover,.tab.on{color:var(--ink)} .tab:hover .tn,.tab.on .tn{color:var(--brand)} .tab.on::after{transform:scaleX(1)}
+.tab.sub{font-size:.88rem;min-height:38px}
+.tabgap{width:14px;flex:0 0 14px}
+.tab:hover{background:#eef2f6}
+.tab.on{background:#fff;color:#1663b5;box-shadow:0 -2px 0 #1663b5 inset}
 .tab:focus-visible{outline-offset:-4px}
+@media(max-width:1060px){.apphd .lead{display:none}}
+@media(max-height:560px),(max-width:640px){.apphd{position:static}.tabs{top:0}}
 
 .wrap{max-width:1440px;margin:0 auto;padding:8px 16px 28px}
 
@@ -44,6 +56,16 @@ button.b.recb{background:#c0392b;border-color:#c0392b;color:#fff;font-size:1rem;
 button.b.recb::before{content:"";display:inline-block;width:.72em;height:.72em;border-radius:50%;background:#fff;margin-right:.5em;vertical-align:-.02em}
 button.b.recb.rec::before{border-radius:2px}
 button.b.recb:hover:not(:disabled){background:#a93226;border-color:#a93226}
+button.b.recb.pale,button.b.recb.pale:hover:not(:disabled){background:#fbeeeb;border-color:#e6bdb5;color:#a5473b}
+button.b.recb.pale::before{background:#d08a80}
+button.b.hot,button.b.hot:hover:not(:disabled){background:#c0392b;border-color:#c0392b;color:#fff;font-size:1rem;font-weight:800;min-height:44px;padding:.5em 1.3em}
+.zm{margin-left:8px}
+.zm button.b:not(:disabled){border-color:#e07b18;color:#8a4304}
+.wsx{display:none}
+@media(min-width:940px) and (max-width:1240px){.wl{display:none}.wsx{display:inline}.zm{margin-left:0}.two .set button.b{padding:.4em .6em}}
+.reshelp{margin-top:8px;padding:12px 18px;border-radius:var(--r);background:#fff;border-left:5px solid #1663b5;font-size:.9rem;line-height:1.75;max-width:1000px}
+.reshelp p{margin:6px 0} .reshelp ul{margin:6px 0;padding-left:1.3em}
+.reshelp .eq{font-size:1.15rem;font-weight:700;color:#0f4c8f} .reshelp i,.rd i{font-family:var(--f-serif)}
 button.b.recb:disabled{background:#ecd9d3;border-color:#e3c9c1;color:#8f6a62}
 .src{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:8px;font-size:.84rem}
 .src[hidden],.src [hidden]{display:none}
@@ -52,6 +74,21 @@ button.b.recb:disabled{background:#ecd9d3;border-color:#e3c9c1;color:#8f6a62}
 .seg button:hover:not(:disabled):not(.on){background:#fff}
 .seg button.on{background:var(--brand);color:#fff}
 .seg button:disabled{cursor:default;color:#6f7680}
+.michint{margin:0 0 4px 66px;font-size:.84rem;line-height:1.4;color:var(--ink-2)}
+.michint b{color:#b03225;font-size:1rem}
+.michint[hidden]{display:none}
+.srcnote{color:var(--ink-2);font-size:.82rem}
+.seg button.pushme{position:relative;background:#fff;color:var(--ink)}
+.seg button.pushme::after{content:"";position:absolute;inset:-3px;border-radius:999px;box-shadow:0 0 0 4px rgba(224,123,24,.75);pointer-events:none;animation:pushGlow 1.2s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.seg button.pushme::after{animation:none;opacity:.8}}
+.card h2 .hh{margin-left:12px;font-size:.78rem;font-weight:600;color:var(--ink-2)}
+.card h2 .hh[hidden]{display:none}
+.gst{position:absolute;z-index:2;transform:translateX(-100%);padding:.15em .6em;border-radius:7px;background:rgba(14,17,21,.82);color:#ff6a5c;font-size:.86rem;font-weight:800;line-height:1.5;white-space:nowrap;pointer-events:none}
+.gst[hidden]{display:none}
+.t4 .src,.t4 .michint,.t4 .bar,.t4 .note,.t4 .errbox,.t4 .foot{display:none}
+.credits{max-width:980px;margin:8px auto;font-size:.9rem;line-height:1.7}
+.credits a{color:#1663b5;word-break:break-all;margin-left:.4em}
+.credits li{margin:8px 0}
 .smp{background:var(--paper-2);border-radius:14px;padding:7px 12px}
 .smp select{font:700 .84rem var(--f-jph);min-height:36px;border:1px solid var(--rule-2);border-radius:10px;background:#fff;color:var(--ink);padding:0 6px}
 button.b.stopb{border-color:#c0392b;color:#b03225}
@@ -82,7 +119,7 @@ button.b.chkb.on::before{background:radial-gradient(circle,#fff 0 .37em,rgba(255
 canvas{display:block;width:100%}
 .host{position:relative}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.two canvas{height:clamp(230px,calc(100vh - 432px),520px)}
+.two canvas{height:clamp(380px,calc(100vh - 470px),620px)}
 .set{display:flex;align-items:center;gap:6px;height:42px;white-space:nowrap;font-size:.8rem;color:var(--ink-2)}
 .set .lb{flex:0 0 auto;margin-right:2px}
 .set button.b{padding:.4em .8em;min-height:34px;font-size:.8rem}
@@ -102,7 +139,7 @@ canvas{display:block;width:100%}
 .vw .minis.tm canvas{height:130px}
 .minis.tm{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .sub3{font-size:.95rem;margin:14px 0 0}
-.vw .minis:not(.tm) canvas{height:380px}
+.vw .minis:not(.tm) canvas{height:420px}
 .vw .minis canvas{background:var(--paper);border-radius:var(--r)}
 .minis:empty{display:none}
 .recs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:.8rem}
@@ -110,9 +147,9 @@ canvas{display:block;width:100%}
 .recs .sw{width:18px;height:5px;border-radius:3px;margin-right:4px}
 .recs button{border:0;background:none;cursor:pointer;min-height:36px;padding:0 9px;border-radius:999px;font-weight:700}
 .recs button:hover{background:var(--paper)}
-@media(max-width:939px){ .two{grid-template-columns:minmax(0,1fr)} .two canvas{height:clamp(220px,38vh,380px)} }
+@media(max-width:939px){ .two{grid-template-columns:minmax(0,1fr)} .two #cvW{height:clamp(220px,34vh,340px)} .two #cvS{height:clamp(350px,48vh,460px)} }
 @media(max-width:480px){ .set{height:auto;min-height:42px;flex-wrap:wrap;padding:3px 0} .read{height:auto;min-height:32px;flex-wrap:wrap;gap:0 8px} .grp{flex-wrap:wrap} }
-@media(max-width:374px){ .tab .tn{display:none} .tab{font-size:.74rem;padding:0 6px} .navsite{padding-right:6px} .rng input{width:80px} .reads>span{white-space:normal} #gBox b{font-size:.9rem} }
+@media(max-width:374px){ .tab .tn{display:none} .rng input{width:80px} .reads>span{white-space:normal} #gBox b{font-size:.9rem} }
 
 /* ②③ */
 .sg canvas{height:clamp(300px,calc(100vh - 378px),640px)}
@@ -147,10 +184,26 @@ details.how ul{margin:0 0 12px;padding-left:1.3em} details.how li{margin:.25em 0
 .toast{position:fixed;left:50%;top:70px;z-index:80;max-width:min(92vw,560px);padding:.55em 1em;border-radius:12px;background:rgba(20,23,28,.92);color:#fff;font-size:.86rem;font-weight:700;line-height:1.45;text-align:center;pointer-events:none;opacity:0;transform:translate(-50%,-10px);transition:opacity .22s ease,transform .22s ease}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:640px){
-  :root{--navh:50px} .wrap{padding:8px 10px 24px} .tabs-in{padding:0 8px;gap:0} .tab{font-size:.78rem;padding:0 7px;gap:4px} .tab .tl{display:none} .tab .ts{display:inline} .tab::after{left:6px;right:6px}
+  .wrap{padding:8px 10px 24px} .apphd h1{font-size:.95rem} .tabs-in{padding:5px 5px 0;gap:3px} .tab,.tab.sub{font-size:.8rem;padding:7px 8px;min-height:38px;gap:3px} .tab .tl{display:none} .tab .ts{display:inline} .tabgap{display:none}
   .card{padding:10px 10px;border-radius:var(--r)} button.b{font-size:.8rem;padding:.45em .8em} .set button.b{padding:.4em .62em;font-size:.76rem} .bar{gap:6px} .note{min-height:3em}
 }
-@media print{.tabs,.bar,.note,details.how{display:none}}
+@media(min-width:641px) and (max-width:1000px){ .tab .tl{display:none} .tab .ts{display:inline} }
+@media print{.apphd,.tabs,.bar,.note,details.how{display:none}}
+
+/* ④ 読み物 */
+.rd{max-width:1000px;margin:8px auto;font-size:.95rem;line-height:1.85}
+.rd .card{margin-bottom:14px;padding:16px 20px}
+.rd h2{height:auto;white-space:normal;font-size:1.15rem;line-height:1.5;color:#0f4c8f}
+.rd h3{font-size:1.02rem;margin:16px 0 4px}
+.rd p{margin:8px 0}
+.rd .k{display:inline-block;background:#e7f0fa;color:#0f4c8f;border-radius:7px;padding:.1em .6em;font-size:.84rem;font-weight:700}
+.rd canvas{background:#fff;margin:8px 0 2px;border:1px solid #e1e5ea;border-radius:10px}
+.rd figcaption{font-size:.8rem;color:var(--ink-2);line-height:1.6} .rd figure{margin:0}
+.rd .ref{font-size:.78rem;line-height:1.65;color:var(--ink-2);border-top:1px solid var(--rule);margin-top:12px;padding-top:6px}
+.rd .ref a{color:#1663b5;word-break:break-all}
+.rd .ref li{margin:3px 0} .rd .ref ul{margin:0;padding-left:1.2em}
+@media(max-width:640px){.rd .card{padding:12px 12px}}
+@media(max-width:374px){.apphd h1{font-size:.8rem;letter-spacing:0} .apphd{padding:6px} .apphd .navsite{gap:4px} .apphd .navhome,.apphd .navpages{width:36px}}
 
 /* 左から出るページ一覧のパネルとホームのボタン（wave-basics の 10_style.css から写した。直すときは両方） */
 
@@ -208,12 +261,16 @@ html.drawer-open{overflow:hidden}
 </style>
 </head>
 <body id="top">
-<nav class="tabs" id="tabs" aria-label="表示の切りかえ"><div class="tabs-in"><div class="navsite"><a class="navhome" href="https://physics-chiba.github.io/physics-site/" aria-label="ホーム（楽楽高校物理のトップページ）" title="ホーム（楽楽高校物理のトップページ）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.8 12 4l8.5 6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></a><button class="navpages" id="bPages" type="button" aria-label="ページ一覧" aria-haspopup="dialog" aria-expanded="false" aria-controls="siteDrawer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor" opacity=".55"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor" opacity=".55"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor"/></svg><span>ページ一覧</span></button></div>
+<header class="apphd"><h1>オシロスコープ・音の分析ツール</h1><span class="lead">音の正体は、空気の振動です。マイクで音を取りこみ、波形とスペクトルをグラフ化してみよう！</span><span class="sp"></span><div class="navsite"><a class="navhome" href="https://physics-chiba.github.io/physics-site/" aria-label="ホーム（楽楽高校物理のトップページ）" title="ホーム（楽楽高校物理のトップページ）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.8 12 4l8.5 6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></a><button class="navpages" id="bPages" type="button" aria-label="ページ一覧" aria-haspopup="dialog" aria-expanded="false" aria-controls="siteDrawer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor" opacity=".55"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor" opacity=".55"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor"/></svg><span>ページ一覧</span></button></div></header>
+<nav class="tabs" id="tabs" aria-label="表示の切りかえ"><div class="tabs-in">
 <button class="tab on" type="button" data-tab="1" aria-current="page"><span class="tn">①</span><span class="tl">波形とスペクトル</span><span class="ts">波形</span></button>
 <button class="tab" type="button" data-tab="2"><span class="tn">②</span><span class="tl">スペクトログラム</span><span class="ts">スペクトログラム</span></button>
-<button class="tab" type="button" data-tab="3"><span class="tn">③</span><span class="tl">母音の判定</span><span class="ts">母音</span></button></div></nav>
+<button class="tab" type="button" data-tab="3"><span class="tn">③</span><span class="tl">音声認識を試してみよう</span><span class="ts">音声認識</span></button>
+<button class="tab" type="button" data-tab="4"><span class="tn">④</span><span class="tl">学んだことの利用例（読み物）</span><span class="ts">利用例</span></button>
+<span class="tabgap"></span><button class="tab sub" type="button" data-tab="5"><span class="tl">謝意</span><span class="ts">謝意</span></button></div></nav>
 <main class="wrap">
-<div class="src"><b>音の入力</b><div class="seg" role="group" aria-label="音の入力を選ぶ"><button type="button" id="bMic" aria-pressed="false">マイクの音</button><button type="button" id="bSmp" aria-pressed="false">サンプル音</button></div>
+<div class="michint" id="micHint"><b>ここをクリック↓</b>（使用の許可を求める表示が出たら許可してください）</div>
+<div class="src" id="srcRow"><b>音の入力</b><div class="seg" role="group" aria-label="音の入力を選ぶ"><button type="button" id="bMic" aria-pressed="false">マイクの音</button><button type="button" id="bSmp" aria-pressed="false">サンプル音</button></div><span class="srcnote" id="srcNote">［マイクの音］か［サンプル音］を選んでください。</span>
   <div class="meter" id="meter"><span>入力の大きさ</span><i role="meter" aria-label="入力の大きさ" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b></b></i></div></div>
 <div class="src smp" id="smp" hidden><button class="b" type="button" data-k="tone">440 Hz の音叉</button><button class="b" type="button" data-k="sweep">440 Hz → 880 Hz</button><button class="b" type="button" data-k="beat">うなり</button><span class="grp" id="beatF" hidden><select id="f1" aria-label="うなりの 1 つ目の振動数"></select>と<select id="f2" aria-label="うなりの 2 つ目の振動数"></select></span><button class="b" type="button" data-k="voice">声「あ」</button><button class="b" type="button" data-k="aiueo">「あいうえお」</button>
   <span class="grp" id="smpOn" hidden><button class="b stopb" type="button" id="bQuiet">音を止める</button><span class="grp rng"><span class="lb">音量</span><button type="button" id="vM" aria-label="音量を下げる">−</button><input type="range" id="vR" min="0" max="100" value="60" aria-label="音量"><button type="button" id="vP" aria-label="音量を上げる">＋</button></span></span></div>
@@ -231,36 +288,48 @@ html.drawer-open{overflow:hidden}
 
 <section id="p1">
   <div class="two">
-    <div class="card" id="cW"><h2>波形（y-t グラフ）</h2>
-      <div class="host"><canvas id="cvW" tabindex="0" role="img" aria-label="波形のグラフ。横軸は時刻、縦軸は y。左右の矢印キーで縦線を動かせる"></canvas></div>
-      <div class="set" data-set="span"><span class="lb">横軸</span><button class="b" data-v="0.005">5 ms</button><button class="b on" data-v="0.02">20 ms</button><button class="b" data-v="0.1">100 ms</button><button class="b" data-v="1">1 s</button></div>
+    <div class="card" id="cW"><h2>波形（y-t グラフ）<small class="hh" hidden>クリックで画面を静止</small></h2>
+      <div class="host"><div class="gst" id="stW" hidden></div><canvas id="cvW" tabindex="0" role="img" aria-label="波形のグラフ。横軸は時刻、縦軸は y。左右の矢印キーで縦線を動かせる"></canvas></div>
+      <div class="set" data-nset><span class="lb">横軸</span><span class="grp" data-set="span"><button class="b" data-v="0.005">5 ms</button><button class="b on" data-v="0.02">20 ms</button><button class="b" data-v="0.1">100 ms</button><button class="b" data-v="1">1 s</button></span><span class="grp zm"><button class="b" type="button" id="bZoom"><span class="wl">オレンジの範囲を拡大</span><span class="wsx">範囲を拡大</span></button><button class="b" type="button" id="bUnz" hidden>もどす</button></span></div>
       <div class="set" data-set="auto"><span class="lb">縦軸</span><button class="b on" data-v="1">自動</button><button class="b" data-v="0">固定</button></div>
       <div class="read">2 本の縦線の間 <b id="rDt"></b></div></div>
-    <div class="card" id="cS"><h2>音響スペクトル</h2>
-      <div class="host"><canvas id="cvS" role="img" aria-label="音響スペクトルのグラフ。横軸は振動数、縦軸は強さ"></canvas></div>
+    <div class="card" id="cS"><h2>音響スペクトル<small class="hh" hidden>クリックで画面を静止</small></h2>
+      <div class="host"><div class="gst" id="stS" hidden></div><canvas id="cvS" role="img" aria-label="音響スペクトルのグラフ。横軸は振動数、縦軸は強さ"></canvas></div>
       <div class="set"><span class="lb">横軸</span><span class="grp" data-set="fmax"><button class="b" data-v="1000">〜1000 Hz</button><button class="b on" data-v="3000">〜3000 Hz</button><button class="b" data-v="8000">〜8000 Hz</button></span></div>
-      <div class="set"><span class="lb">縦軸</span><button class="b chkb" id="bLog" role="switch" aria-checked="false">対数（dB）にする</button></div>
+      <div class="set"><span class="lb">縦軸</span>上は普通の目盛り、下は対数（dB）</div>
       <div class="read">クリックした点 <b id="rF">−</b><span id="rFs"></span></div></div>
   </div>
+  <div class="recs" id="recs" hidden></div>
   <div class="res pos1" id="pos1" hidden><b>録音の中の時刻</b><span class="grp rng"><button type="button" id="aM" aria-label="前の時刻にする">−</button><input type="range" id="aR" min="0" max="1000" value="1000" aria-label="録音の中の時刻"><button type="button" id="aP" aria-label="後の時刻にする">＋</button></span><span class="val" id="aT"></span></div>
   <div class="res" id="res1"></div>
-  <div class="recs" id="recs" hidden></div>
+  <div class="reshelp" id="resHelp" hidden>
+    <p><b>分解能</b>は、どれだけ細かく見分けられるかを表す。値が小さいほど細かい（分解能が高い）。</p>
+    <ul>
+      <li><b>時間の分解能</b>：スペクトルを求めるのに使う音の長さ。短いほど、音が変わった時刻を細かく見分けられる。</li>
+      <li><b>振動数の分解能</b>：見分けられる振動数の差。小さいほど、近い 2 つの振動数を別々の山として見分けられる。</li>
+    </ul>
+    <p class="eq"><i>T</i> ＝ 1/<i>f</i>　だから、<i>T</i> と <i>f</i> は反比例する</p>
+    <p>時間 <i>T</i> だけ音を取り出したとき、その中にちょうど 1 回分の波が入る振動数は 1/<i>T</i>。振動数の差がこれより小さい 2 つの音は、<i>T</i> の間に波の数の差が 1 回分にもならないので、見分けられない。つまり、時間の分解能を <i>T</i> にすると、振動数の分解能は 1/<i>T</i> になる。いまの設定では、<b id="rhT"></b> と <b id="rhF"></b>。</p>
+    <p>そのため、<b>片方の分解能を高くすると、もう片方は低くなる</b>。左の波形を短い時間に区切って細かく見る（時間の分解能が高い）ときは、右のスペクトルの分解能は低く（粗く）なり、山の幅が広がる。右のスペクトルの分解能を高くする（山を細くする）には、長い時間の波形が必要になる。</p>
+    <p>たとえば、440 Hz と 444 Hz の差は 4 Hz なので、見分けるには少なくとも 1/4 ＝ 0.25 s の音が必要（はっきり 2 つの山に分かれて見えるには、その 2 倍ほど）。［サンプル音］の［うなり］で、分解能を変えて確かめよう。</p>
+    <button class="b" type="button" id="bResX">閉じる</button>
+  </div>
   <details class="how"><summary>使い方</summary><ul>
     <li>「音の入力」で、マイクの音かサンプル音を選ぶ。サンプル音の音量は、スピーカーの音の大きさだけを変える（グラフの振幅は変わらない）。</li>
-    <li>どちらかのグラフをクリックすると静止する。［画面を再開］を押すか、波形をもう一度クリックすると再び動く。</li>
-    <li>波形の上のオレンジの縦線 2 本は、左右に動かせる。波の 1 周期の両はしに合わせると、間の時間 Δt が周期 T になる。縦線は、横軸の 1/50 ずつ動く。何周期分かを測って、周期の数で割ると、T をくわしく求められる。</li>
-    <li>右のグラフでは、動いている間はいちばん大きい山の振動数が出る。静止すると、大きい順に 10 個まで出る（白は強い成分、灰色はいちばん強い成分の 0.3 倍より弱い成分）。左で測った T から求めた f ＝ 1/T と比べよう。</li>
+    <li>どちらかのグラフをクリックすると静止する。［画面を再開］を押すか、波形をもう一度クリックすると再び動く。録音があるときは、録音が消えないように、［画面を再開］だけで動く。</li>
+    <li>波形の上のオレンジの縦線 2 本は、左右に動かせる。波の 1 周期の両はしに合わせると、間の時間 Δt が周期 T になる。縦線は、横軸の 1/50 ずつ動く。［オレンジの範囲を拡大］を押すと、2 本の間だけが画面いっぱいに広がり、縦線をさらに細かく動かせる。何周期分かを測って、周期の数で割ると、T をくわしく求められる。</li>
+    <li>右は、上が普通の縦軸、下が対数の縦軸のスペクトル。対数にすると、弱い成分も見える。動いている間はいちばん大きい山の振動数が出る。静止すると、大きい順に 10 個まで出る（白は強い成分、灰色はいちばん強い成分の 0.3 倍より弱い成分）。左で測った T から求めた f ＝ 1/T と比べよう。</li>
     <li>右のグラフをクリックすると、その点の振動数が大きく出る。山の近くでは、山の頂点に合う。</li>
     <li>縦軸の［自動］は、音の大きさに合わせて目盛りが変わる。音の大きさ（振幅）を比べるときは［固定］にする。押したときの目盛りのまま変わらなくなる。</li>
     <li>分解能の「時間」は、スペクトルを求めるのに使う音の長さ。短くすると音の変化にすぐ反応するが、振動数は粗くなる。長くすると、近い振動数を見分けられる。片方を選ぶと、もう片方も決まる。</li>
-    <li>［5 秒録音する］を押すと録音が始まり、5 秒で止まる。「録音の中の時刻」を動かすと、その時刻の波形とスペクトルが出る。［録音を聞く］を押すと、音に合わせて動く。</li>
-    <li>［画面を記録］で、波形とスペクトルを 3 つまで残して重ねられる。グラフの下の名前を押すと表示・非表示、× で削除。</li>
+    <li>［5 秒録音する］を押すと録音が始まり、5 秒で止まる。「録音の中の時刻」を動かすと、その時刻の波形とスペクトルが出る。［録音を聞く］を押すと、音に合わせて動く。再生中にグラフをクリックすると一時停止し、波形をもう一度クリックするか［続きを聞く］を押すと続く。</li>
+    <li>［画面を記録］で、波形とスペクトルを 3 つまで残して重ねられる。グラフの下の名前を押すと表示・非表示、× で削除。［画像を保存］では、重ねた図のほかに、いまの画面と記録 1・2・3 を 1 つずつ、山の振動数を付けて残す。</li>
   </ul></details>
 </section>
 
 <section id="p2" hidden>
   <div class="card sg"><h2>スペクトログラム</h2>
-    <div class="host"><canvas id="cvG" role="img" aria-label="スペクトログラム。横軸は時刻、縦軸は振動数、色は強さ"></canvas><div class="ghint" id="gHint" hidden>分析したい時間をクリック</div></div>
+    <div class="host"><div class="gst" id="stG" hidden></div><canvas id="cvG" role="img" aria-label="スペクトログラム。横軸は時刻、縦軸は振動数、色は強さ"></canvas><div class="ghint" id="gHint" hidden>分析したい時間をクリック</div></div>
     <div class="set wrapset"><span class="grp" data-set="gspan"><span class="lb">横軸</span><button class="b on" data-v="5">5 s</button><button class="b" data-v="10">10 s</button></span>
       <span class="grp" data-set="gf"><span class="lb">縦軸</span><button class="b" data-v="1000">〜1000 Hz</button><button class="b on" data-v="4000">〜4000 Hz</button><button class="b" data-v="8000">〜8000 Hz</button></span>
       </div>
@@ -275,13 +344,13 @@ html.drawer-open{overflow:hidden}
     <li>いちばん下のしま模様に f を合わせると、2f、3f…の目盛りがほかのしまと重なるか確かめられる。f の横の − ＋ で 1 Hz ずつ動かせる。</li>
     <li>ドラッグで四角く囲むと、囲んだ所の時間の長さ Δt と振動数の幅 Δf が出る。音が続いた時間や、倍音の間隔を測るときに使う。クリックすると囲みは消える。</li>
     <li>分解能は、時間か振動数のどちらかを選ぶと、もう片方も決まる。両方を同時に細かくすることはできない。</li>
-    <li>［録音を聞く］は、聞きやすい大きさにして鳴らす。</li>
+    <li>［録音を聞く］は、聞きやすい大きさにして鳴らす。再生中に図をクリックすると一時停止し、［続きを聞く］で続く。</li>
   </ul></details>
 </section>
 
 <section id="p3" hidden>
   <div class="card vw"><h2>判定の結果</h2>
-    <div class="host"><canvas id="cvV" role="img" aria-label="判定の結果とスペクトログラム"></canvas></div>
+    <div class="host"><div class="gst" id="stV" hidden></div><canvas id="cvV" role="img" aria-label="判定の結果とスペクトログラム"></canvas></div>
     <div class="set wrapset"><button class="b" id="bUser" type="button" disabled>自分の声を登録する</button><button class="b" id="bTo2" type="button" disabled>②で調べる</button><span id="vState"></span></div>
     <p class="vtxt" id="vRes" role="status"></p>
     <div class="minis" id="minis"></div>
@@ -289,9 +358,117 @@ html.drawer-open{overflow:hidden}
     <div class="minis tm" id="tms"></div>
     <div class="reg" id="reg" hidden><p id="regMsg"></p><div class="five" id="five"></div>
       <div class="bar" style="margin-top:10px"><button class="b" id="bUClr" type="button">登録を消す</button><button class="b" id="bUEnd" type="button">閉じる</button></div></div>
-    <p class="vtxt"><b>判定のしくみ</b>　母音がちがうと、同じ高さの声でも、強くなる振動数（スペクトログラムの明るい所）がちがう。アプリは、短い時間ごとにスペクトルを求め、縦軸を対数にしてから、細かい山をならした曲線にする。これを「あ・い・う・え・お」の見本の曲線と比べて、いちばん近いものを選ぶ。［②で調べる］で、明るい所のちがいを確かめよう。</p>
+    <p class="vtxt"><b>判定のしくみ</b>　母音がちがうと、同じ高さの声でも、強くなる振動数（スペクトログラムの明るい所）がちがう。アプリは、短い時間ごとにスペクトルを求め、縦軸を対数にしてから、細かい山をならした曲線（太い青）にする。細い青の線は、ならす前のスペクトル。細かい山の間隔は声の高さで決まり、母音とは関係がないので、わざとならしている。太い曲線を「あ・い・う・え・お」の見本の曲線（オレンジ）と比べて、いちばん近いものを選ぶ。［②で調べる］で、明るい所のちがいを確かめよう。</p>
     <p class="vtxt">子音は判定しない（例：「さくら」は「あうあ」）。まちがえることもある。どれにも近くないときは「？」と出す。1 文字ずつ、ゆっくりはっきり言うと当たりやすい。</p>
   </div>
+</section>
+<section id="p4" hidden><div class="rd">
+  <div class="card"><h2>学んだことの利用例</h2>
+    <p>①〜③で体験したことは、動画の演出、音楽づくり、音声 AI、機械の点検などに、そのまま使われている。まず体験からわかる原理を 4 つにまとめ、次に使われ方を見ていこう。</p>
+    <p>図は、どれも説明のために計算で作ったもの。</p></div>
+
+  <div class="card"><h2>①〜③からわかる 4 つの原理</h2>
+    <h3><span class="k">原理 1</span>　どんな音も、正弦波の足し算で表せる（①）</h3>
+    <p>①の左の波形と右のスペクトルは、同じ音を 2 つの見方で見たもの。波形は「時刻ごとの変位」、スペクトルは「どの振動数の正弦波が、どれだけの強さで入っているか」を表す。</p>
+    <figure><canvas data-fig="sum" role="img" aria-label="3 つの正弦波を足した波形と、そのスペクトル"></canvas><figcaption>220 Hz、440 Hz、660 Hz の正弦波を足すと、「足した波形」の形になる。スペクトルには、足した 3 つの山が出る。</figcaption></figure>
+    <h3><span class="k">原理 2</span>　音の高さは基本振動数、音色は倍音の割合で決まる（①）</h3>
+    <p>同じ高さの音でも、楽器や人によって音色がちがう。波形の周期は同じなので高さは同じだが、2 倍、3 倍…の振動数の音（倍音）の混ざり方がちがうので、波形の形とスペクトルの山の高さが変わる。</p>
+    <figure><canvas data-fig="timbre" role="img" aria-label="高さが同じで音色がちがう 2 つの音の、波形とスペクトル"></canvas><figcaption>どちらも基本振動数は 220 Hz。山の位置は同じで、高さの割合だけがちがう。</figcaption></figure>
+    <h3><span class="k">原理 3</span>　音の変化は、短い時間ごとのスペクトルを並べるとわかる（②）</h3>
+    <p>スペクトログラムは、短い時間ごとに求めたスペクトルの強さを色で表し、時刻の順に並べたもの。時間を細かく区切るほど振動数は粗くなる（①の［分解能の意味］）ので、目的に合わせて長さを決める。</p>
+    <figure><canvas data-fig="gram" role="img" aria-label="ド、ミ、ソと変わる音のスペクトログラム"></canvas><figcaption>ド（262 Hz）→ ミ（330 Hz）→ ソ（392 Hz）と変わる音。いちばん下の線が基本振動数、上の線が倍音。</figcaption></figure>
+    <h3><span class="k">原理 4</span>　口やのどの形で、強くなる振動数が変わる（③）</h3>
+    <p>声は、声帯の振動が作るたくさんの倍音が、のどと口の中で共鳴して出てくる。口の形を変えると共鳴する振動数が変わり、「あ」や「い」になる。共鳴で強くなる所を<b>フォルマント</b>といい、低い方から F1、F2 とよぶ。</p>
+    <figure><canvas data-fig="vowel" role="img" aria-label="「あ」と「い」のスペクトル。縦軸は対数"></canvas><figcaption>声の高さ（倍音の間隔）は同じでも、「あ」と「い」では強くなる所がちがう。オレンジの線は、共鳴による強め方。</figcaption></figure>
+    <div class="ref"><b>出典</b><ul>
+      <li>D. Jurafsky, J. H. Martin, <i>Speech and Language Processing</i>（第 3 版の草稿、2026 年 8 月 19 日）15 章（音声学と音声の特徴の取り出し）<a href="http://web.stanford.edu/~jurafsky/slp3/15.pdf" target="_blank" rel="noopener">http://web.stanford.edu/~jurafsky/slp3/15.pdf</a></li>
+      <li>ヤマハ「楽器解体全書　サクソフォンのマメ知識：倍音って？」<a href="https://www.yamaha.com/ja/musical_instrument_guide/saxophone/trivia/trivia008.html" target="_blank" rel="noopener">https://www.yamaha.com/ja/musical_instrument_guide/saxophone/trivia/trivia008.html</a></li>
+      <li>宇都木昭「共鳴と母音のフォルマント」（発音と音声学の資料室）<a href="https://utsugi-phonetics.com/phonetics_introduction/acoustic_phonetics/formant/" target="_blank" rel="noopener">https://utsugi-phonetics.com/phonetics_introduction/acoustic_phonetics/formant/</a></li></ul></div></div>
+
+  <div class="card"><h2>1. 動画や配信の演出（オーディオスペクトラム）</h2>
+    <p><span class="k">原理 1・3</span></p>
+    <p>音楽に合わせて動くバーや波形は、①のグラフをそのまま絵にしたもの。スペクトルをいくつかの振動数の範囲に分け、それぞれの強さをバーの高さにして、1 秒間に何十回も描き直す。低い音（ドラムやベース）が鳴ると左のバーが、高い音が鳴ると右のバーがのびる。</p>
+    <p>ミュージックビデオ、歌詞を見せる動画、ポッドキャスト、配信の画面などに使われる。背景を緑一色にして作り、緑の所だけを透明にして別の映像に重ねる方法（グリーンバック合成）もよく使われる。</p>
+    <figure><canvas data-fig="bars" role="img" aria-label="音に合わせて動くバーと波形の画面の例"></canvas><figcaption>動画の画面の例。下のバーがスペクトル、上の線が波形。</figcaption></figure>
+    <div class="ref"><b>出典</b><ul><li>Adobe「Generate effects in After Effects」（Audio Spectrum、Audio Waveform の説明）<a href="https://helpx.adobe.com/after-effects/desktop/apply-effects-and-animation-presets/list-of-effects/generate-effects.html" target="_blank" rel="noopener">https://helpx.adobe.com/after-effects/desktop/apply-effects-and-animation-presets/list-of-effects/generate-effects.html</a></li></ul></div></div>
+
+  <div class="card"><h2>2. 音楽づくり（スペクトラムアナライザー）</h2>
+    <p><span class="k">原理 1・2</span></p>
+    <p>曲を仕上げるときは、①の右と同じグラフを見ながら、楽器ごとの音や全体のバランスを確かめる。2 つの楽器が同じ振動数の所で強いと、互いに聞こえにくくなる（かぶり、マスキング）。</p>
+    <p>そこで、イコライザー（EQ）という道具で、片方の楽器のその振動数だけを少し弱め、もう片方を少し強める。音がすっきり分かれて聞こえるようになる。</p>
+    <figure><canvas data-fig="eq" role="img" aria-label="ドラムとベースのスペクトルの重なりを、イコライザーで減らす前と後"></canvas><figcaption>左：ドラム（青）とベース（オレンジ）が同じ所で重なっている。右：EQ で山をずらした後。</figcaption></figure>
+    <div class="ref"><b>出典</b><ul>
+      <li>N. Messitte「What Is Frequency Masking?」iZotope、2024 年 <a href="https://www.izotope.com/en/learn/what-is-frequency-masking" target="_blank" rel="noopener">https://www.izotope.com/en/learn/what-is-frequency-masking</a></li>
+      <li>iZotope「RX 9 Help：Spectrum Analyzer」<a href="https://s3.amazonaws.com/izotopedownloads/docs/rx9/ja/spectrum-analyzer/index.html" target="_blank" rel="noopener">https://s3.amazonaws.com/izotopedownloads/docs/rx9/ja/spectrum-analyzer/index.html</a></li></ul></div></div>
+
+  <div class="card"><h2>3. 音声 AI（音声認識・話者識別・曲の検索）</h2>
+    <p><span class="k">原理 3・4</span></p>
+    <p>音声認識の多くは、波形をそのまま使わず、③と同じように、まずスペクトルに直す。よく使われる手順は次のとおり。</p>
+    <ol><li>音を約 0.025 秒ずつ、0.01 秒おきに取り出し、スペクトルを求める。</li>
+      <li>低い所は細かく、高い所は粗く区切った範囲ごとに、強さをまとめる。人の耳が、低い音の高さのちがいには敏感で、高い音では鈍いことに合わせている（<b>メルスペクトル</b>）。</li>
+      <li>強さを対数にする。ここからさらに、スペクトルのなだらかな形を表す十数個の数値を取り出したものが <b>MFCC</b>。③の判定も、これに近い 12 個の数値を使っている。</li></ol>
+    <figure><canvas data-fig="mel" role="img" aria-label="メルスペクトルの区切り方。低い振動数ほど細かい"></canvas><figcaption>三角形 1 つが、強さをまとめる範囲。右へ行くほど幅が広い。</figcaption></figure>
+    <p>同じような特徴は、だれの声かを当てる話者識別や、声から感情を読み取る研究にも使われる。流れている曲の名前を当てるサービスでは、スペクトログラムの目立つ点の並び方を「曲の指紋」として、大量の曲と照らし合わせる方法が使われた。</p>
+    <p>スペクトログラムは画像と同じ形のデータなので、写真を見分ける AI（CNN：畳み込みニューラルネットワーク）に入れて、音の種類を見分けることもできる。</p>
+    <div class="ref"><b>出典</b><ul>
+      <li>D. Jurafsky, J. H. Martin, <i>Speech and Language Processing</i>（第 3 版の草稿）15 章 <a href="http://web.stanford.edu/~jurafsky/slp3/15.pdf" target="_blank" rel="noopener">http://web.stanford.edu/~jurafsky/slp3/15.pdf</a></li>
+      <li>A. Nagrani ほか「VoxCeleb: a large-scale speaker identification dataset」2017 年（話者識別）<a href="https://arxiv.org/abs/1706.08612" target="_blank" rel="noopener">https://arxiv.org/abs/1706.08612</a></li>
+      <li>M. Chen ほか「3-D Convolutional Recurrent Neural Networks With Attention Model for Speech Emotion Recognition」IEEE、2018 年（感情）<a href="https://ieeexplore.ieee.org/abstract/document/8421023/" target="_blank" rel="noopener">https://ieeexplore.ieee.org/abstract/document/8421023/</a></li>
+      <li>A. Wang「An Industrial-Strength Audio Search Algorithm」ISMIR、2003 年（曲の検索）<a href="https://www.princeton.edu/~cuff/ele201/files/Wang03-shazam.pdf" target="_blank" rel="noopener">https://www.princeton.edu/~cuff/ele201/files/Wang03-shazam.pdf</a></li>
+      <li>S. Hershey ほか「CNN Architectures for Large-Scale Audio Classification」2016 年（音の種類）<a href="https://arxiv.org/abs/1609.09430" target="_blank" rel="noopener">https://arxiv.org/abs/1609.09430</a></li></ul></div></div>
+
+  <div class="card"><h2>4. 機械の異常を音で見つける</h2>
+    <p><span class="k">原理 2・3</span></p>
+    <p>モーターやポンプは、回る速さで決まる振動数とその倍音を出す。部品がすり減ったり傷ついたりすると、ふだんは無い振動数の音や、くり返しの雑音が混ざる。スペクトログラムにすると、いつもとちがう線やしまとして見える。</p>
+    <p>AI に正常な音だけをたくさん覚えさせ、「いつもとちがう」音を見つける研究が進んでいて、ファン、ポンプ、バルブなどの音を使った国際的なコンテストも開かれている。</p>
+    <figure><canvas data-fig="machine" role="img" aria-label="正常な機械と異常のある機械のスペクトログラムの例"></canvas><figcaption>左：正常。右：異常の例（1700 Hz の音と、0.25 秒ごとの「カチッ」という音が加わった）。</figcaption></figure>
+    <div class="ref"><b>出典</b><ul><li>DCASE 2020 Challenge Task 2「Unsupervised Detection of Anomalous Sounds for Machine Condition Monitoring」<a href="https://dcase.community/challenge2020/task-unsupervised-detection-of-anomalous-sounds-results" target="_blank" rel="noopener">https://dcase.community/challenge2020/task-unsupervised-detection-of-anomalous-sounds-results</a></li></ul></div></div>
+
+  <div class="card"><h2>5. 発音や外国語の練習</h2>
+    <p><span class="k">原理 4</span></p>
+    <p>母音の F1 と F2 を測ると、舌や口の形のようすがわかる。口を大きく開けて舌を下げる「あ」は F1 が高い。舌を前に出す「い」「え」は F2 が高く、奥に引く「お」は低い。自分の声と手本の声の位置を比べれば、口をもっと開ける、舌を前に出す、などのめやすになる。F1 と口の開きの関係には個人差もあり、唇の形なども合わせて調べる研究が行われている。</p>
+    <p>子音も見分けられる。「す」の s は、息が狭いすき間を通るときの雑音なので、波形に決まった周期がなく、スペクトログラムでは高い振動数までぼんやり広がる。母音は声帯が規則的に振動するので、横じまが見える。②で「すー」と「あー」を比べてみよう。</p>
+    <figure><canvas data-fig="f1f2" role="img" aria-label="日本語の 5 つの母音の F1 と F2"></canvas><figcaption>日本語の 5 つの母音の F1 と F2（成人男性 4 人の平均）。女性や子どもは、のどと口が短いので、全体に高い方へずれる。</figcaption></figure>
+    <div class="ref"><b>出典</b><ul>
+      <li>K. Nishi ほか「Acoustic and perceptual similarity of Japanese and American English vowels」J. Acoust. Soc. Am. 124、2008 年（図の値）<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2517235" target="_blank" rel="noopener">https://pmc.ncbi.nlm.nih.gov/articles/PMC2517235</a></li>
+      <li>K. Yoshiwara, I. Hanazaki「Construction of Pronunciation Instructions on Tongue and Lips Movements based on Formants of Speech Signal」2019 年 <a href="https://www.jstage.jst.go.jp/article/sss/2019/0/2019_229/_article" target="_blank" rel="noopener">https://www.jstage.jst.go.jp/article/sss/2019/0/2019_229/_article</a></li>
+      <li>D. Jurafsky, J. H. Martin, <i>Speech and Language Processing</i>（第 3 版の草稿）15 章（s などの子音と母音のちがい）</li></ul></div></div>
+
+  <div class="card"><h2>6. 楽器や機器の比較・点検</h2>
+    <p><span class="k">原理 1・2</span></p>
+    <p>弦の種類やメーカーを変えて同じ高さの音を出し、倍音の割合を比べると、音色のちがいをグラフで示せる。同じ高さ・同じ強さで鳴らし、①の［画面を記録］で重ねると比べやすい。ただし、スペクトルだけで音のよしあしが決まるわけではない。</p>
+    <p>電子回路から「キーン」「ジー」という音が聞こえることがある。コイルに流れる電流が、人に聞こえる振動数（約 20 Hz〜20000 Hz）で変化し、部品が振動するためで、スペクトルを見ると原因を探す手がかりになる。</p>
+    <p>人に聞こえないほど高い音（超音波）も、専用のマイクを使えば同じ方法で調べられる。コウモリの超音波は約 45000〜100000 Hz。このアプリの画面に出せるのは 8000 Hz までなので、超音波は測れない。</p>
+    <figure><canvas data-fig="range" role="img" aria-label="人に聞こえる範囲、このアプリの範囲、コウモリの超音波の範囲"></canvas><figcaption>振動数の範囲の比較（横軸は対数）。</figcaption></figure>
+    <div class="ref"><b>出典</b><ul>
+      <li>太田諭之、芦澤雅人「楽器（ヴァイオリン・エレキギター）の音の解析」静岡大学技術部、2024 年 <a href="https://shizuoka.repo.nii.ac.jp/record/2000247/files/29-0059.pdf" target="_blank" rel="noopener">https://shizuoka.repo.nii.ac.jp/record/2000247/files/29-0059.pdf</a></li>
+      <li>TDK「Measures Against Acoustic Noise in Power Inductors」<a href="https://product.tdk.com/en/techlibrary/solutionguide/acoustic-noise.html" target="_blank" rel="noopener">https://product.tdk.com/en/techlibrary/solutionguide/acoustic-noise.html</a></li>
+      <li>科学技術振興機構、同志社大学の共同発表（コウモリの超音波、2018 年 5 月 3 日）<a href="https://www.jst.go.jp/pr/announce/20180503/index.html" target="_blank" rel="noopener">https://www.jst.go.jp/pr/announce/20180503/index.html</a></li></ul></div></div>
+
+  <div class="card"><h2>7. 逆に、音や声を作る（シンセサイザー・人工音声・ボーカロイド）</h2>
+    <p><span class="k">原理 1・2・4</span></p>
+    <p>音を正弦波に分けられるなら、逆に、正弦波を組み合わせて好きな音を作ることもできる。これが<b>シンセサイザー</b>の考え方の 1 つ。倍音の割合と、その時間変化を変えれば、いろいろな楽器に似た音や、どこにもない音を作れる。1 つの波の振動数を別の波で速くゆらして、たくさんの倍音を生み出す方法（FM 音源）もある。</p>
+    <p><b>声</b>も作れる。倍音をたくさん含む「ブー」という音を作り、母音に合う振動数（フォルマント）だけを強めると、「あ」や「い」に聞こえる。このアプリの［サンプル音］の「あいうえお」は、録音ではなく、この方法で計算して作った音。①や③で確かめてみよう。</p>
+    <figure><canvas data-fig="synth" role="img" aria-label="声帯の音のスペクトルに共鳴の強め方をかけると、母音のスペクトルになる"></canvas><figcaption>声の作り方。縦軸は対数なので、左とまん中を足すと右になる（もとの強さではかけ算）。</figcaption></figure>
+    <p><b>歌声合成</b>の VOCALOID は、はじめ、実際の人の声を録音した短い部品をつなぎ合わせ、高さを楽譜に合わせて歌わせる方法で作られた。最近の VOCALOID:AI では、歌手の録音から声の音色や歌い方を AI に学ばせ、楽譜に合う音を一瞬ごとに決めていく。人工音声の読み上げも、同じように発展してきた。</p>
+    <p>分けて調べること（①〜③）と、組み合わせて作ることは、表と裏の関係になっている。</p>
+    <div class="ref"><b>出典</b><ul>
+      <li>ヤマハ「FM 音源の原理」<a href="https://jp.yamaha.com/products/contents/music_production/synth_50th/anecdotes/004.html" target="_blank" rel="noopener">https://jp.yamaha.com/products/contents/music_production/synth_50th/anecdotes/004.html</a></li>
+      <li>H. Kenmochi, H. Ohshita「VOCALOID - commercial singing synthesizer based on sample concatenation」Interspeech 2007 <a href="https://www.isca-archive.org/interspeech_2007/kenmochi07_interspeech.html" target="_blank" rel="noopener">https://www.isca-archive.org/interspeech_2007/kenmochi07_interspeech.html</a></li>
+      <li>ヤマハ「AI 音源技術」<a href="https://www.yamaha.com/ja/tech-design/research/technologies/aisynth/" target="_blank" rel="noopener">https://www.yamaha.com/ja/tech-design/research/technologies/aisynth/</a></li></ul></div></div>
+</div></section>
+<section id="p5" hidden>
+  <div class="card credits"><h2>謝意</h2>
+    <p>このページは、次のサイトやソフトを参考にして作成しました。大変ありがとうございました。</p>
+    <ul>
+      <li>「動画解析・トラッキングツール」（楽楽高校物理）<a href="https://physics-chiba.github.io/physics-site/experiment/motion-analysis.html" target="_blank" rel="noopener">https://physics-chiba.github.io/physics-site/experiment/motion-analysis.html</a><br>上の見出しとタブの形</li>
+      <li>「マイク入力 波形＋音響スペクトル」<a href="https://shin-phys.github.io/Audio-Spectrum/" target="_blank" rel="noopener">https://shin-phys.github.io/Audio-Spectrum/</a><br>波形とスペクトルを左右に並べる画面、2 点の差を読む操作</li>
+      <li>「音叉の波形を見てみよう」（オシロスコープ）<a href="https://xn--sim-5t0h90w.jp/simulations/115.html" target="_blank" rel="noopener">https://xn--sim-5t0h90w.jp/simulations/115.html</a><br>波形をクリックして静止・再開する操作、波形を記録して重ねる機能</li>
+      <li>「音の波形とスペクトル解析 web アプリ」<a href="https://hs-physics.com/1.29_audio_analyzer/1.29_audio_analyzer.html" target="_blank" rel="noopener">https://hs-physics.com/1.29_audio_analyzer/1.29_audio_analyzer.html</a><br>選んだ振動数を数値で示す見せ方</li>
+      <li>プチモンテ「波形データと周波数スペクトル」<a href="https://www.petitmonte.com/labo/waveform-spectrum/" target="_blank" rel="noopener">https://www.petitmonte.com/labo/waveform-spectrum/</a><br>黒い地のグラフ、dB の目盛り線</li>
+      <li>Sonic Visualiser（音の分析ソフト）<a href="https://sonicvisualiser.org/" target="_blank" rel="noopener">https://sonicvisualiser.org/</a><br>波形とスペクトログラムを上下に並べる画面、倍音の目盛り、囲んで測る操作</li>
+      <li>藤本健「無料ソフトでオーディオ分析。『Sonic Visualiser』で何ができる?」AV Watch、2018 年 7 月 23 日 <a href="https://av.watch.impress.co.jp/docs/series/dal/1134161.html" target="_blank" rel="noopener">https://av.watch.impress.co.jp/docs/series/dal/1134161.html</a><br>Sonic Visualiser の使い方</li>
+    </ul></div>
 </section>
 <p class="foot" id="info"></p>
 </main>
@@ -384,7 +561,7 @@ function vbank(fs) {
   return (VBANK[fs] = { N: N, L: Math.round(VQ.WIN * fs), fl: fl, amp: new Float64Array(N / 2) });
 }
 /* get(i) の中心 c のまわりの特徴（12 個） */
-function vfeature(get, c, fs) {
+function vfeature(get, c, fs, ns) {
   var B = vbank(fs), p = fftPlan(B.N), i, k, n, s = Math.round(c - B.L / 2);
   for (i = 0; i < B.N; i++) { p.re[i] = i < B.L ? get(s + i) * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / B.L)) : 0; p.im[i] = 0; }
   fftRun(p);
@@ -393,14 +570,15 @@ function vfeature(get, c, fs) {
     var sum = 0; for (var q = 0; q < F.w.length; q++) { var b = F.i0 + q, f = b * fs / B.N, pw = p.re[b] * p.re[b] + p.im[b] * p.im[b]; sum += F.w[q] * pw * (1 + f * f / 250000); }   /* 高い所を持ち上げる */
     e.push(sum); if (sum > mx) mx = sum;
   });
-  if (mx <= 0) return null;
+  if (mx <= 0) return null; var raw = e;
+  if (ns) e = e.map(function (x, q) { return Math.max(x - ns[q], x * 0.1); });      /* 声のない所の強さ（雑音）を引く */
   /* 音叉や口笛のように成分が 1 つだけの音は、声ではない（いちばん強い成分のまわり以外が、全体の 0.6 % より少ない） */
   var P = 0, pk = 0, pi = 0, near = 0, hz = fs / B.N; for (i = 2; i * hz < 5000; i++) { var q2 = (p.re[i] * p.re[i] + p.im[i] * p.im[i]) * (1 + i * hz * i * hz / 250000); P += q2; if (q2 > pk) { pk = q2; pi = i; } }
   for (i = Math.max(2, pi - Math.ceil(90 / hz)); i <= pi + Math.ceil(90 / hz); i++) near += (p.re[i] * p.re[i] + p.im[i] * p.im[i]) * (1 + i * hz * i * hz / 250000);
   e = e.map(function (x) { return Math.log(Math.max(x, mx * 1e-5)); });
   var out = [];
   for (n = 1; n <= VQ.NC; n++) { var v = 0; for (k = 0; k < VQ.NF; k++) v += e[k] * Math.cos(Math.PI * n * (k + 0.5) / VQ.NF); out.push(v * 2 / VQ.NF); }
-  out.pure = 1 - near / P < 0.006;
+  out.pure = 1 - near / P < 0.006; out.e = raw;
   return out;
 }
 /* 声かどうか：くり返しの強さ（自己相関。70〜500 Hz）。1 に近いほど、はっきりくり返している */
@@ -414,40 +592,38 @@ function voicing(get, c, fs) {
   return best;
 }
 function rmsAt(get, c, L) { var s = Math.round(c - L / 2), a = 0; for (var i = 0; i < L; i++) { var v = get(s + i); a += v * v; } return Math.sqrt(a / L); }
-/* 一般的な声の見本：共鳴の振動数（男声・女声の代表的な値）から、計算で作る。声道の長さのちがいを 5 段階とる */
+/* サンプル音の「あいうえお」に使う、共鳴の振動数（男声・女声の代表的な値） */
 var FORM = {   /* [男声, 女声] の F1・F2・F3〔Hz〕 */
   'あ': [[730, 1180, 2550], [900, 1450, 2950]], 'い': [[290, 2250, 3050], [340, 2800, 3500]], 'う': [[330, 1250, 2300], [390, 1500, 2800]],
   'え': [[480, 1880, 2550], [580, 2300, 3000]], 'お': [[470, 800, 2550], [560, 950, 2950]]
 };
+/* 一般的な声の見本：声の高さ・体格・声の質・マイク・雑音を変えた 520 人分の声を計算で作り、その特徴の平均をとったもの（男声 5 つ、女声 5 つ）。
+   作り方は _src/oscilloscope/vowel_model/ にある */
+var GENM = [[1.7,-2.142,-1.53,-1.126,0.615,0.181,-0.253,0.045,0.338,-0.256,-0.082,-0.04],[-0.556,0.968,1.48,-0.826,0.572,-0.222,0.021,-0.326,0.055,-0.05,-0.237,0.184],[1.846,-0.316,0.283,0.315,0.033,-0.359,-0.597,-0.179,0.294,-0.193,-0.189,0.129],[0.976,-0.784,1.085,-0.58,-0.956,-0.54,-0.06,-0.177,-0.058,-0.158,0.186,-0.049],[2.909,0.051,-1.237,-1.699,-0.389,0.099,-0.139,-0.163,-0.095,-0.173,0.154,0.097],[0.538,-2.142,-1.651,-0.173,0.747,-0.252,-0.112,0.364,-0.234,-0.189,0.051,-0.054],[-1.341,2.074,0.409,-0.679,0.521,-0.522,-0.06,-0.124,0.031,-0.184,0.181,-0.121],[0.925,0.036,0.702,0.062,-0.463,-0.624,-0.074,0.101,-0.428,0.025,0.235,-0.229],[-0.49,0.63,0.854,-1.558,-0.442,-0.18,-0.559,-0.002,0.076,-0.045,0.015,-0.072],[2.725,0.435,-1.183,-1.095,-0.068,-0.138,-0.335,-0.238,-0.294,0.054,0.138,-0.091]];
+/* 同じ母音でも人やマイクでばらつきやすい数値は軽く、ばらつきにくい数値は重く見て距離を出すための表（ばらつきの逆数にあたる） */
+var VW = [[1.365,0.132,0.374,0.277,0.517,0.108,0.79,0.517,0.058,0.481,0.439,-0.091],[0,1.675,-0.056,0.323,-0.059,0.642,-0.139,0.296,0.201,0.005,0.061,0.272],[0,0,1.999,0.088,0.253,0.04,0.199,0.356,-0.047,0.506,-0.004,0.073],[0,0,0,2.359,-0.049,0.027,-0.075,0.167,0.296,0.001,0.198,-0.577],[0,0,0,0,2.747,-0.053,0.357,-0.117,0.364,0.088,-0.295,0.106],[0,0,0,0,0,3.01,-0.011,0.432,-0.351,0.103,-0.136,0.344],[0,0,0,0,0,0,3.46,0.052,0.341,-0.249,0.55,-0.33],[0,0,0,0,0,0,0,3.526,0.535,0.64,-0.586,0.213],[0,0,0,0,0,0,0,0,3.862,0.69,0.317,-0.279],[0,0,0,0,0,0,0,0,0,3.866,1.339,0.784],[0,0,0,0,0,0,0,0,0,0,4.215,1.087],[0,0,0,0,0,0,0,0,0,0,0,4.274]];
 var GEN = null;
-function generalTemplates() {
-  if (GEN) return GEN; GEN = [];
-  var fs = 16000, bw = [80, 100, 140, 220];
-  [[-0.25, 105], [0.1, 130], [0.5, 180], [0.9, 230], [1.2, 280]].forEach(function (g) {
-    VOWELS.forEach(function (v, vi) {
-      var A = FORM[v][0], B = FORM[v][1], F = [0, 1, 2].map(function (i) { return A[i] + (B[i] - A[i]) * g[0]; }); F.push(3600 + 500 * g[0]);
-      var hs = []; for (var h = 1; h * g[1] < 6500; h++) { var f = h * g[1], a = 1 / h;   /* 声帯の音の傾き（口から出るときの分をふくむ） */
-        F.forEach(function (fc, i) { var x = fc * fc - f * f, y = bw[i] * f; a *= fc * fc / Math.sqrt(x * x + y * y); }); hs.push([2 * Math.PI * f / fs, a, h * h * 0.7]); }
-      var x = new Float64Array(1200); for (var i = 0; i < 1200; i++) { var s = 0; for (var q = 0; q < hs.length; q++) s += hs[q][1] * Math.cos(hs[q][0] * i + hs[q][2]); x[i] = s; }
-      var c = vfeature(function (k) { return x[k] || 0; }, 600, fs); c[0] += VQ.OFF1; c[1] += VQ.OFF2; GEN.push({ v: vi, c: c });
-    });
-  });
-  return GEN;
-}
-/* 1 番目・2 番目の数値はマイクの性質で変わりやすいので、一般的な値とくらべるときは軽く見る（w） */
-function vdist(a, b, w) { var s = 0; for (var i = 0; i < a.length; i++) { var d = (a[i] - b[i]) * (w ? w[i] : 1); s += d * d; } return Math.sqrt(s); }
+function generalTemplates() { return GEN || (GEN = GENM.map(function (c, i) { return { v: i % 5, g: i < 5 ? 0 : 1, c: c }; })); }
+function vwhite(a) { return VW.map(function (r, i) { var s = 0; for (var j = i; j < r.length; j++) s += r[j] * a[j]; return s; }); }
+function wdist(p, q) { var s = 0; for (var i = 0; i < p.length; i++) s += (p[i] - q[i]) * (p[i] - q[i]); return Math.sqrt(s); }
+function vdist(a, b) { return wdist(vwhite(a), vwhite(b)); }
 /* 録音全体を見て { segs:[{t0,t1,ch}], voiced } を返す。user＝登録した声（5 つそろったときだけ使う） */
 function judgeVowels(get, n, fs, user) {
-  var tm = user || generalTemplates(), rej = user ? VQ.REJU : VQ.REJG, M = Math.floor(n / fs / VQ.HOP), L = Math.round(0.025 * fs), i, j, rm = [], mx = 0;
+  var tm = (user || generalTemplates()).map(function (T) { return { v: T.v, g: T.g || 0, w: vwhite(T.c) }; }), M = Math.floor(n / fs / VQ.HOP), L = Math.round(0.025 * fs), i, j, rm = [], mx = 0;
   for (i = 0; i < M; i++) { rm.push(rmsAt(get, (i + 0.5) * VQ.HOP * fs, L)); if (rm[i] > mx) mx = rm[i]; }
-  var srt = rm.slice().sort(function (a, b) { return a - b; }), noise = srt[Math.floor(M * 0.1)] || 0, th = Math.max(0.0012, mx * 0.07, Math.min(noise * 2.5, mx * 0.3)), lab = [], dbg = [];
+  var srt = rm.slice().sort(function (a, b) { return a - b; }), noise = srt[Math.floor(M * 0.1)] || 0, th = Math.max(0.0012, mx * 0.03, Math.min(noise * 1.4, mx * 0.3)), lab = [], dbg = [], ft = [], ns = null, nq = 0;
+  /* 雑音：声がいちばん小さい 1 割の所の強さの平均。声がずっと続いているときは引かない */
+  if (noise < mx * 0.25) for (i = 0; i < M; i++) if (rm[i] <= noise && rm[i] > 0) { var z = vfeature(get, (i + 0.5) * VQ.HOP * fs, fs); if (z) { nq++; ns = ns ? ns.map(function (x, k) { return x + z.e[k]; }) : z.e.slice(); } }
+  if (ns) ns = ns.map(function (x) { return x / nq; });
+  for (i = 0; i < M; i++) { var c = (i + 0.5) * VQ.HOP * fs, f = rm[i] < th || voicing(get, c, fs) < 0.4 ? null : vfeature(get, c, fs, ns); ft.push(f ? { w: vwhite(f), pure: f.pure } : null); }
+  /* 男声の見本と女声の見本のうち、録音全体で合う方だけを使う（1 回の録音は 1 人の声とみる） */
+  var sum = [0, 0]; ft.forEach(function (f) { if (f && !f.pure) [0, 1].forEach(function (g) { var b = 9; tm.forEach(function (T) { if (T.g === g) b = Math.min(b, wdist(f.w, T.w)); }); sum[g] += b * b; }); }); var gr = user || sum[0] <= sum[1] ? 0 : 1;
   for (i = 0; i < M; i++) {
-    var c = (i + 0.5) * VQ.HOP * fs;
-    if (rm[i] < th || voicing(get, c, fs) < 0.55) { lab.push(-1); continue; }          /* −1：声がない */
-    var ft = vfeature(get, c, fs), d = [9e9, 9e9, 9e9, 9e9, 9e9]; if (!ft) { lab.push(-1); continue; }
-    tm.forEach(function (T) { var q = vdist(ft, T.c, user ? null : VQ.WG); if (q < d[T.v]) d[T.v] = q; });
+    if (!ft[i]) { lab.push(-1); continue; }                                            /* −1：声がない */
+    var d = [9e9, 9e9, 9e9, 9e9, 9e9]; tm.forEach(function (T) { if (T.g === gr) d[T.v] = Math.min(d[T.v], wdist(ft[i].w, T.w)); });
     var b = 0; for (j = 1; j < 5; j++) if (d[j] < d[b]) b = j;
-    dbg.push(d[b]); lab.push(d[b] > rej || ft.pure ? 5 : b);                                        /* 5：どれにも近くない */
+    var p3 = ft[i - 3], n3 = ft[i + 3], mv = p3 && n3 ? wdist(p3.w, n3.w) : 0;
+    dbg.push(d[b]); lab.push(ft[i].pure || d[b] > VQ.REJ ? 5 : mv > VQ.MOVE ? -2 : b);  /* 5：どれにも近くない、−2：となりの母音へ移っているとちゅう（0.06 秒の間に大きく変わる） */
   }
   /* 前後 0.03 秒の多数決で、1 コマだけのまちがいを消す */
   var sm = lab.map(function (v, i) { if (v < 0) return -1; var ct = [0, 0, 0, 0, 0, 0]; for (var k = -3; k <= 3; k++) { var u = lab[i + k]; if (u >= 0) ct[u]++; } var b = v; for (var q = 0; q < 6; q++) if (ct[q] > ct[b]) b = q; return b; });
@@ -467,7 +643,7 @@ function segShape(get, s, fs, user) {
   var tm = user || generalTemplates(), d = (s.t1 - s.t0) * 0.2, sum = null, m = 0, best = null, bd = 9e9, v = VOWELS.indexOf(s.ch);
   for (var t = s.t0 + d; t <= s.t1 - d + 1e-9; t += VQ.HOP) { var f = vfeature(get, t * fs, fs); if (f) { m++; sum = sum ? sum.map(function (x, i) { return x + f[i]; }) : f.slice(); } }
   if (!m) return null; sum = sum.map(function (x) { return x / m; });
-  tm.forEach(function (T) { if (v >= 0 && T.v !== v) return; var q = vdist(sum, T.c, user ? null : VQ.WG); if (q < bd) { bd = q; best = T; } });
+  tm.forEach(function (T) { if (v >= 0 && T.v !== v) return; var q = vdist(sum, T.c, 0); if (q < bd) { bd = q; best = T; } });
   return { c: sum, tm: best.c, v: best.v };
 }
 /* 登録：録音から、声のある所のまん中 6 割の特徴の平均。声が 0.3 秒より短ければ null */
@@ -475,15 +651,13 @@ function vowelTemplate(get, n, fs) {
   var M = Math.floor(n / fs / VQ.HOP), L = Math.round(0.025 * fs), rm = [], mx = 0, i, id = [];
   for (i = 0; i < M; i++) { rm.push(rmsAt(get, (i + 0.5) * VQ.HOP * fs, L)); mx = Math.max(mx, rm[i]); }
   if (mx < 0.0015) return null;
-  for (i = 0; i < M; i++) if (rm[i] > mx * 0.2 && voicing(get, (i + 0.5) * VQ.HOP * fs, fs) > 0.6) id.push(i);
+  for (i = 0; i < M; i++) if (rm[i] > mx * 0.2 && voicing(get, (i + 0.5) * VQ.HOP * fs, fs) > 0.45) id.push(i);
   if (id.length * VQ.HOP < 0.3) return null;
   id = id.slice(Math.floor(id.length * 0.2), Math.ceil(id.length * 0.8));
   var s = null; id.forEach(function (i) { var f = vfeature(get, (i + 0.5) * VQ.HOP * fs, fs); s = s ? s.map(function (x, k) { return x + f[k]; }) : f; });
   return s.map(function (x) { return +(x / id.length).toFixed(4); });
 }
-VQ.OFF1 = -2.5; VQ.OFF2 = 1.2;                    /* 計算の見本と声とのちがいの補正（合成音声の平均から決めた） */
-VQ.WG = [0.6, 0.8, 1, 1, 0.8, 0.8, 0.6, 0.6, 0.5, 0.5, 0.4, 0.4];
-VQ.REJG = 3.2; VQ.REJU = 3.0;
+VQ.REJ = 7.5; VQ.MOVE = 7;
 
 /* ===== 40_audio.js … マイクの入力。音は端末の中のメモリにだけ置く（12 秒分を順に上書き） ===== */
 var A = { ctx: null, stream: null, node: null, src: null, fs: 48000, ring: null, size: 0, total: 0, state: 'off', frozen: false, hold: false, last: 0, level: 0, clipT: -1e9, rec: null, agc: null, x1: 0, y1: 0, sess: 0, onchunk: null, onstate: null, epoch: 0, zero: 0 };
@@ -546,22 +720,25 @@ async function aopen(keep) {   /* keep：静止中のデータを残す */
 /* 録音：sec 秒分たまったら done(buf) */
 function arecord(sec, done) { A.rec = { buf: new Float32Array(Math.round(sec * A.fs)), n: 0, done: done }; return A.rec; }
 /* 再生：鳴っている間は入力を取り込まない。tick(秒)、end() */
-var PL = null;
-function aplay(buf, tick, end) {
+var PL = null, PAU = null;      /* PAU：一時停止した所（pos 秒） */
+function aplay(buf, tick, end, from) {
+  from = from || 0;
   astop();
   var mx = 0; for (var i = 0; i < buf.length; i++) mx = Math.max(mx, Math.abs(buf[i]));
   var b = A.ctx.createBuffer(1, buf.length, A.fs); b.getChannelData(0).set(buf);
   var s = A.ctx.createBufferSource(), g = A.ctx.createGain(); s.buffer = b; g.gain.value = mx > 0 ? Math.min(30, 0.7 / mx) : 0; s.connect(g); g.connect(A.ctx.destination);
   if (A.ctx.state !== 'running') A.ctx.resume();
-  var P = PL = { s: s, t0: A.ctx.currentTime + 0.05, end: end, tick: tick, dur: buf.length / A.fs }; A.hold = true; s.start(P.t0);
+  var P = PL = { s: s, t0: A.ctx.currentTime + 0.05 - from, end: end, tick: tick, dur: buf.length / A.fs, buf: buf }; A.hold = true; s.start(P.t0 + from, from);
   s.onended = function () { if (PL === P) astop(); };
 }
 function astop() {
-  if (!PL) return; var P = PL; PL = null; P.s.onended = null; try { P.s.stop(); } catch (e) { }
-  /* 鳴り終わりの響きを拾わないよう、少し待ってから入力を取り込む */
-  setTimeout(function () { if (!PL) { A.hold = false; if (!A.frozen) aclear(); } }, 250);
-  if (P.end) P.end();
+  var had = PAU; PAU = null; if (!PL) { if (had) unhold(); return; } var P = PL; PL = null; P.s.onended = null; try { P.s.stop(); } catch (e) { }
+  unhold(); if (P.end) P.end();
 }
+/* 鳴り終わりの響きを拾わないよう、少し待ってから入力を取り込む */
+function unhold() { setTimeout(function () { if (!PL && !PAU) { A.hold = false; if (!A.frozen) aclear(); } }, 250); }
+function apause() { if (!PL) return; var P = PL, t = Math.max(0, Math.min(P.dur, A.ctx.currentTime - P.t0)); astop(); PAU = { buf: P.buf, tick: P.tick, end: P.end, pos: t, hide: false }; if (P.end) P.end(); }
+function aresume() { var Q = PAU; if (Q) { aplay(Q.buf, Q.tick, Q.end, Math.min(Q.pos, Q.buf.length / A.fs - 0.01)); if (Q.end) Q.end(); } }
 
 /* ===== 50_draw.js … 描画。screen＝画面（黒い地）、print＝保存する画像（白い地） ===== */
 var FONT = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP","Noto Sans CJK JP",Meiryo,sans-serif';
@@ -597,15 +774,22 @@ function lineOf(c, B, get, fs, pos, span, ymax, n0) {
   c.stroke();
 }
 function clipBox(c, B) { c.save(); c.beginPath(); c.rect(B.x, B.y, B.w, B.h); c.clip(); }
+/* いま見えている横軸：はじめの時刻 a と幅 sp〔s〕。［オレンジの範囲を拡大］のときは S.z＝[はじめ, おわり] */
+function wv(S) { return S.z ? { a: S.z[0], sp: S.z[1] - S.z[0] } : { a: 0, sp: S.span }; }
+function tticks(S) {
+  var o = [], i, q = wv(S), a = q.a * 1000, w = q.sp * 1000; if (!S.z) { var k = S.span === 0.02 ? 4 : 5; for (i = 0; i <= k; i++) o.push([i / k, num(w * i / k)]); return o; }
+  var st = Math.pow(10, Math.floor(Math.log10(w / 2))); [1, 2, 5, 10].some(function (m) { if (w / (st * m) <= 6) { st *= m; return true; } });
+  for (i = Math.ceil(a / st - 1e-6); i * st <= a + w + 1e-9; i++) o.push([(i * st - a) / w, num(+(i * st).toPrecision(6))]); return o;
+}
+/* V.get・V.fs・V.tot・V.col があるとき（記録した画面を 1 つだけかくとき）は、いまの音の代わりにそれを使う */
 function drawWave(c, x, y, w, h, th, S, V) {
-  var B = box1(x, y, w, h), sp = S.span, m = V.ymax, xt = [], i, tot = sp * 1000;
-  for (i = 0; i <= (sp === 0.005 || sp === 0.1 || sp === 1 ? 5 : 4); i++) { var q = i / (sp === 0.005 || sp === 0.1 || sp === 1 ? 5 : 4); xt.push([q, num(tot * q)]); }
-  frame(c, B, th, xt, [[1, num(m)], [0.75, num(m / 2)], [0.5, '0'], [0.25, num(-m / 2)], [0, num(-m)]], '時刻 t〔ms〕', 'y（相対値）', { ynx: x });
+  var B = box1(x, y, w, h), q = wv(S), sp = q.sp, m = V.ymax, fs = V.fs || A.fs, wx = function (t) { return B.x + (t - q.a) / sp * B.w; };
+  frame(c, B, th, tticks(S), [[1, num(m)], [0.75, num(m / 2)], [0.5, '0'], [0.25, num(-m / 2)], [0, num(-m)]], '時刻 t〔ms〕', 'y（相対値）', { ynx: x });
   clipBox(c, B); c.lineJoin = 'round';
-  S.recs.forEach(function (r) { if (!r.show) return; c.strokeStyle = th.rec[r.col]; c.lineWidth = 1.6; lineOf(c, B, function (k) { return r.a[k] || 0; }, r.fs, r.off, sp, m, r.n); });
-  if (V.has) { c.strokeStyle = th.wave; c.lineWidth = 2; lineOf(c, B, aget, A.fs, V.pos, sp, m, A.total); }
-  c.setLineDash([5, 4]); c.lineWidth = 2; c.strokeStyle = th.cur; S.cur.forEach(function (t) { var X = B.x + t / sp * B.w; c.beginPath(); c.moveTo(X, B.y); c.lineTo(X, B.y + B.h); c.stroke(); }); c.setLineDash([]);
-  if (th === TH.screen) S.cur.forEach(function (t) { var X = B.x + t / sp * B.w; c.fillStyle = th.cur; c.beginPath(); c.moveTo(X - 9, B.y + B.h); c.lineTo(X + 9, B.y + B.h); c.lineTo(X + 9, B.y + B.h - 10); c.lineTo(X, B.y + B.h - 19); c.lineTo(X - 9, B.y + B.h - 10); c.fill(); });
+  S.recs.forEach(function (r) { if (!r.show) return; c.strokeStyle = th.rec[r.col]; c.lineWidth = 1.6; lineOf(c, B, function (k) { return r.a[k] || 0; }, r.fs, r.off + q.a * r.fs, sp, m, r.n); });
+  if (V.has) { c.strokeStyle = V.col === undefined ? th.wave : th.rec[V.col]; c.lineWidth = 2; lineOf(c, B, V.get || aget, fs, V.pos + q.a * fs, sp, m, V.tot || A.total); }
+  c.setLineDash([5, 4]); c.lineWidth = 2; c.strokeStyle = th.cur; S.cur.forEach(function (t) { var X = wx(t); c.beginPath(); c.moveTo(X, B.y); c.lineTo(X, B.y + B.h); c.stroke(); }); c.setLineDash([]);
+  if (th === TH.screen) S.cur.forEach(function (t) { var X = wx(t); c.fillStyle = th.cur; c.beginPath(); c.moveTo(X - 9, B.y + B.h); c.lineTo(X + 9, B.y + B.h); c.lineTo(X + 9, B.y + B.h - 10); c.lineTo(X, B.y + B.h - 19); c.lineTo(X - 9, B.y + B.h - 10); c.fill(); });
   c.restore(); return B;
 }
 /* 強さ：V.sp（振幅）を V.ref で割った値。対数は 20 log10。山の上に「〇 Hz」を書くので、枠の上に少し余白をとる */
@@ -628,21 +812,27 @@ function peaksOf(V, S) {
 }
 /* となりの 2 点を使って、山の頂点の位置をくわしく求める（放物線） */
 function topK(s, k) { var a = s[k - 1], b = s[k], c = s[k + 1], d = a - 2 * b + c; return k + (d < 0 ? Math.max(-0.5, Math.min(0.5, (a - c) / 2 / d)) : 0); }
+/* 上が普通の縦軸、下が対数の縦軸。2 つの枠を合わせた高さは、左の波形の枠と同じ */
 function drawSpec(c, x, y, w, h, th, S, V) {
-  var B = box1(x, y, w, h), fm = S.fmax, st = fm === 1000 ? 200 : fm === 3000 ? 500 : 2000, xt = [], i;
+  var B = box1(x, y, w, h), g = 44, k = (B.h - g) / 2, L = Object.assign({}, S, { log: true }), P = Object.assign({}, S, { log: false }), r = V.rsv, top = { x: B.x, y: B.y, w: B.w, h: k }, low = { x: B.x, y: B.y + k + g, w: B.w, h: k };
+  V.rsv = 0; spec1(c, x, low, th, L, V, true); V.rsv = r; spec1(c, x, top, th, P, V, false); V.BL = low; return top;
+}
+function spec1(c, x, B, th, S, V, last) {
+  var fm = S.fmax, st = fm === 1000 ? 200 : fm === 3000 ? 500 : 2000, xt = [], i, yt = S.log ? [[80 / 95, '0'], [60 / 95, '−20'], [40 / 95, '−40'], [20 / 95, '−60'], [0, '−80']] : [[1 / 1.2, '1'], [0.75 / 1.2, '0.75'], [0.5 / 1.2, '0.5'], [0.25 / 1.2, '0.25'], [0, '0']];
+  if (B.h < 84) yt = yt.map(function (t, i) { return [t[0], i % 2 ? '' : t[1]]; });
   for (i = 0; i <= fm; i += st) xt.push([i / fm, String(i)]);
-  frame(c, B, th, xt, S.log ? [[80 / 95, '0'], [60 / 95, '−20'], [40 / 95, '−40'], [20 / 95, '−60'], [0, '−80']] : [[1 / 1.2, '1'], [0.75 / 1.2, '0.75'], [0.5 / 1.2, '0.5'], [0.25 / 1.2, '0.25'], [0, '0']], '振動数 f〔Hz〕', S.log ? '強さ〔dB〕（最大を 0 とする）' : '強さ（相対値）', { ynx: x });
+  frame(c, B, th, xt, yt, last ? '振動数 f〔Hz〕' : '', S.log ? '対数：強さ〔dB〕（最大を 0 とする）' : '強さ（相対値）', { ynx: x });
   clipBox(c, B);
   S.recs.forEach(function (r) { if (!r.show || !r.sp) return; c.strokeStyle = th.rec[r.col]; c.lineWidth = 1.5; specLine(c, B, r.sp, S, specRef(r.sp, fm)); });
   if (V.has && V.sp) {
-    c.strokeStyle = th.wave; c.lineWidth = 1.7; c.lineJoin = 'round'; var Y = specLine(c, B, V, S, V.ref); c.lineTo(B.x + B.w, B.y + B.h); c.closePath(); c.globalAlpha = 0.25; c.fillStyle = th.wave; c.fill(); c.globalAlpha = 1;
-    c.globalAlpha = 1; specMarks(c, B, th, S, V, Y);
+    var col = V.col === undefined ? th.wave : th.rec[V.col]; c.strokeStyle = col; c.lineWidth = 1.7; c.lineJoin = 'round'; var Y = specLine(c, B, V, S, V.ref); c.lineTo(B.x + B.w, B.y + B.h); c.closePath(); c.globalAlpha = 0.25; c.fillStyle = col; c.fill(); c.globalAlpha = 1;
+    if (!V.nomark) specMarks(c, B, th, S, V, Y);
   }
-  c.restore(); return B;
+  c.restore();
 }
 /* 山の振動数と、クリックした点の振動数（大きく）。山は強い順に V.top 個（動いている間は 1、静止したら 10）。文字は重ならない所に置き、離れたら細い線でつなぐ */
 function specMarks(c, B, th, S, V, Y) {
-  var fm = S.fmax, df = V.sfs / V.N / V.pad, put = [], hit = function (r) { return put.some(function (q) { return r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]; }); }, sx = null, pk = peaksOf(V, S).slice(0, V.top || 1);
+  var fm = S.fmax, df = V.sfs / V.N / V.pad, put = V.rsv ? [[B.x + B.w - V.rsv, B.y, B.x + B.w, B.y + 30]] : [], hit = function (r) { return put.some(function (q) { return r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]; }); }, sx = null, pk = peaksOf(V, S).slice(0, V.top || 1);
   if (S.sel !== null && S.sel <= fm) {
     var k = S.sel / df, k0 = Math.min(V.nb - 2, Math.floor(k)), am = Math.max(V.sp[k0] * (1 - k + k0) + V.sp[k0 + 1] * (k - k0), Math.abs(k - Math.round(k)) < 0.51 ? V.sp[Math.min(V.nb - 1, Math.round(k))] : 0), X = B.x + S.sel / fm * B.w, yy = Math.max(B.y, Math.min(B.y + B.h, Y(am))), rt = X < B.x + B.w - 110;
     sx = S.sel; c.fillStyle = th.sel; c.beginPath(); c.arc(X, yy, 4.5, 0, 7); c.fill();
@@ -748,7 +938,7 @@ function drawVowel(c, x, y, w, h, th, V, playT) {
   }
   if (V.recT !== null && V.recT !== undefined) { c.strokeStyle = th.cur; c.lineWidth = 2; var rx = B.x + V.recT / 5 * B.w; c.beginPath(); c.moveTo(rx, B.y); c.lineTo(rx, B.y + B.h); c.stroke(); }
   if (playT !== null && playT !== undefined) { c.strokeStyle = th.play; c.lineWidth = 2; var px = B.x + playT / 5 * B.w; c.beginPath(); c.moveTo(px, B.y); c.lineTo(px, B.y + B.h); c.stroke(); }
-  if (V.big) txt(c, V.big, x + w / 2, y + top * 0.5, 'center', { s: Math.min(top * 0.8, w / (V.big.length * 1.1)), w: 800, b: 'middle', c: '#9c4e06' });
+  if (V.big) txt(c, V.big, x + w / 2, y + top * 0.5, 'center', { s: Math.min(top * 0.8, w / (V.big.length * 1.1)), w: 800, b: 'middle', c: V.big === '録音中' ? '#c0392b' : '#9c4e06' });
 }
 
 /* ③ の 1 文字分：上に波形（20 ms）、まん中に文字、下にスペクトル（0〜4000 Hz、最大を 1 とする） */
@@ -762,25 +952,87 @@ function drawMini(c, x, y, w, h, th, V) {
   txt(c, V.t.toFixed(1) + ' s のころの波形', x + 10, y + 16, 'left', { s: 11, w: 600, c: th.text });
   frame(c, W, th, [[0.5, '']], [[0.5, '']], '', '', {}); clipBox(c, W); c.strokeStyle = th.zero; c.lineWidth = 1; c.beginPath(); c.moveTo(W.x, W.y + gh / 2); c.lineTo(W.x + W.w, W.y + gh / 2); c.stroke(); c.strokeStyle = th.wave; c.lineWidth = 1.6; c.lineJoin = 'round'; c.beginPath(); for (var i = 0, n = Math.ceil(0.02 * V.sfs); i <= n; i++) c.lineTo(W.x + (Math.floor(V.pos) + i - V.pos) / (0.02 * V.sfs) * W.w, W.y + gh / 2 * (1 - V.get(Math.floor(V.pos) + i) / V.m)); c.stroke(); c.restore();
   txt(c, '0', W.x, W.y + gh + 13, 'left', { s: 11, c: th.text }); txt(c, '20 ms', W.x + W.w, W.y + gh + 13, 'right', { s: 11, c: th.text });
-  txt(c, V.ch, x + w / 2, W.y + gh + 38, 'center', { s: 38, w: 800, b: 'middle', c: th.text });
+  txt(c, '判定', x + w / 2 - 30, W.y + gh + 38, 'right', { s: 13, w: 600, b: 'middle', c: th.text }); txt(c, V.ch, x + w / 2, W.y + gh + 38, 'center', { s: 38, w: 800, b: 'middle', c: th.text });
   txt(c, 'スペクトル', x + 10, R.y - 6, 'left', { s: 11, w: 600, c: th.text });
   frame(c, R, th, [[0.25, ''], [0.5, ''], [0.75, '']], [], '', '', {}); clipBox(c, R); c.strokeStyle = th.wave; c.lineWidth = 1.5; specLine(c, R, V, { fmax: 4000, log: false }, V.ref); c.restore();
   txt(c, '0', R.x, R.y + gh + 13, 'left', { s: 11, c: th.text }); txt(c, '2000', R.x + R.w / 2, R.y + gh + 13, 'center', { s: 11, c: th.text }); txt(c, '4000 Hz', R.x + R.w, R.y + gh + 13, 'right', { s: 11, c: th.text });
-  if (V.shape) { var E = { x: R.x, y: R.y + gh + 56, w: R.w, h: gh }; txt(c, '縦軸を対数にしたスペクトル', E.x, E.y - 22, 'left', { s: 11, w: 600, c: th.text }); c.lineWidth = 2.4; c.strokeStyle = th.wave; c.beginPath(); c.moveTo(E.x, E.y - 10); c.lineTo(E.x + 18, E.y - 10); c.stroke(); txt(c, '録音した声', E.x + 22, E.y - 6, 'left', { s: 11, c: th.text }); c.strokeStyle = th.cur; c.setLineDash([5, 3]); c.beginPath(); c.moveTo(E.x + 86, E.y - 10); c.lineTo(E.x + 106, E.y - 10); c.stroke(); c.setLineDash([]); txt(c, '「' + VOWELS[V.shape.v] + '」の見本', E.x + 108, E.y - 6, 'left', { s: 11, c: th.text }); drawShape(c, E, th, V.shape.tm, V.shape.c); }
+  if (V.shape) { var E = { x: R.x, y: R.y + gh + 56, w: R.w, h: gh }; txt(c, '縦軸を対数にしたスペクトル', E.x, E.y - 22, 'left', { s: 11, w: 600, c: th.text }); c.lineWidth = 2.4; c.strokeStyle = th.wave; c.beginPath(); c.moveTo(E.x, E.y - 10); c.lineTo(E.x + 18, E.y - 10); c.stroke(); txt(c, '録音した声', E.x + 22, E.y - 6, 'left', { s: 11, c: th.text }); c.strokeStyle = th.cur; c.setLineDash([5, 3]); c.beginPath(); c.moveTo(E.x + 80, E.y - 10); c.lineTo(E.x + 96, E.y - 10); c.stroke(); c.setLineDash([]); txt(c, '「' + VOWELS[V.shape.v] + '」の見本', E.x + 96, E.y - 6, 'left', { s: 11, c: th.text }); drawShape(c, E, th, V.shape.tm, V.shape.c, V); }
 }
 /* 縦軸を対数にして、細かい山をならしたスペクトル：見本＝オレンジ、声＝青。横軸はスペクトルと同じ 0〜4000 Hz、縦は 72 dB 分（目盛り線は 20 dB ごと） */
-function drawShape(c, E, th, tm, voice) {
+function drawShape(c, E, th, tm, voice, V) {
+  var fine = function () {      /* そのままのスペクトル。上下の位置は、ならした曲線に平均をそろえる */
+    var df = V.sfs / V.N / V.pad, r = Math.round(70 / df), s = 0, n = 0, i; for (var f = 200; f < 3900; f += 50) { var k = Math.round(f / df), m = 0; for (i = Math.max(1, k - r); i <= k + r; i++) m = Math.max(m, V.sp[i]); s += dB(m) - envAt(voice, f); n++; } s /= n;
+    c.strokeStyle = th.wave; c.globalAlpha = 0.6; c.lineWidth = 1; c.beginPath(); for (i = Math.ceil(60 / df); i * df <= 4000; i++) c.lineTo(E.x + i * df / 4000 * E.w, E.y + E.h * (0.5 - (dB(V.sp[i]) - s) / 72)); c.stroke(); c.globalAlpha = 1; };
   var L = function (q) { c.beginPath(); for (var f = 120; f <= 4000; f += 20) c.lineTo(E.x + f / 4000 * E.w, E.y + E.h * (0.5 - envAt(q, f) / 72)); c.stroke(); };
-  frame(c, E, th, [[0.25, ''], [0.5, ''], [0.75, '']], [[0.5 - 20 / 72, ''], [0.5, ''], [0.5 + 20 / 72, '']], '', '', {}); clipBox(c, E); c.lineJoin = 'round'; if (voice) { c.strokeStyle = th.wave; c.lineWidth = 2; L(voice); c.setLineDash([5, 3]); } c.strokeStyle = th.cur; c.lineWidth = 2.2; L(tm); c.restore();
+  frame(c, E, th, [[0.25, ''], [0.5, ''], [0.75, '']], [[0.5 - 20 / 72, ''], [0.5, ''], [0.5 + 20 / 72, '']], '', '', {}); clipBox(c, E); c.lineJoin = 'round'; if (voice && V) fine(); if (voice) { c.strokeStyle = th.wave; c.lineWidth = 2; L(voice); c.setLineDash([5, 3]); } c.strokeStyle = th.cur; c.lineWidth = 2.2; L(tm); c.restore();
   txt(c, '0', E.x, E.y + E.h + 13, 'left', { s: 11, c: th.text }); txt(c, '2000', E.x + E.w / 2, E.y + E.h + 13, 'center', { s: 11, c: th.text }); txt(c, '4000 Hz', E.x + E.w, E.y + E.h + 13, 'right', { s: 11, c: th.text });
 }
 function drawTm(c, x, y, w, h, th, ch, tm) { txt(c, ch, x + 10, y + 24, 'left', { s: 22, w: 800, c: th.text }); drawShape(c, { x: x + 10, y: y + 32, w: w - 20, h: h - 52 }, th, tm, null); }
+
+/* ===== 60_read.js … ④ 読み物の図。どれも説明のために計算で作る（④ を開いたときだけかく） ===== */
+var FG = { b: '#1f6fc0', o: '#d06a10', g: '#5f6773', l: '#d5d9de', H: { sum: 250, timbre: 300, gram: 240, vowel: 230, bars: 230, eq: 220, mel: 190, machine: 240, f1f2: 330, range: 190, synth: 220 } };
+function fgBox(c, B, xs, ys, xn, t) {      /* 枠・目盛り・題 */
+  c.strokeStyle = FG.l; c.lineWidth = 1; xs.forEach(function (q) { var x = B.x + q[0] * B.w; c.beginPath(); c.moveTo(x, B.y); c.lineTo(x, B.y + B.h); c.stroke(); if (q[1] !== '') txt(c, q[1], x, B.y + B.h + 14, 'center', { s: 11 }); });
+  (ys || []).forEach(function (q) { var y = B.y + B.h * (1 - q[0]); c.beginPath(); c.moveTo(B.x, y); c.lineTo(B.x + B.w, y); c.stroke(); txt(c, q[1], B.x - 5, y, 'right', { s: 11, b: 'middle' }); });
+  c.strokeStyle = '#6b737d'; c.beginPath(); c.moveTo(B.x, B.y); c.lineTo(B.x, B.y + B.h); c.lineTo(B.x + B.w, B.y + B.h); c.stroke();
+  if (xn) txt(c, xn, B.x + B.w, B.y + B.h + 29, 'right', { s: 11, w: 600 }); if (t) txt(c, t, B.x, B.y - 7, 'left', { s: 12.5, w: 700 });
+}
+function fgLine(c, B, f, col, w) { c.save(); c.beginPath(); c.rect(B.x - 1, B.y - 3, B.w + 2, B.h + 5); c.clip(); c.strokeStyle = col; c.lineWidth = w || 1.8; c.lineJoin = 'round'; c.beginPath(); for (var i = 0; i <= B.w; i++) c.lineTo(B.x + i, B.y + B.h * (1 - f(i / B.w))); c.stroke(); c.restore(); }
+function fgStem(c, B, hs, fm, col) { hs.forEach(function (h) { var x = B.x + h[0] / fm * B.w, y = B.y + B.h * (1 - Math.max(0, Math.min(1, h[1]))); c.strokeStyle = col; c.lineWidth = Math.max(1.6, Math.min(5, B.w / 70)); c.beginPath(); c.moveTo(x, B.y + B.h); c.lineTo(x, y); c.stroke(); }); }
+function fgHz(fm, st) { var o = []; for (var f = 0; f <= fm; f += st) o.push([f / fm, String(f)]); return o; }
+/* 共鳴による強め方〔dB〕（母音 v） */
+function fgRes(v, f) { var s = 0; FORM[v][0].concat(3600).forEach(function (F, j) { var b = [80, 100, 140, 220][j]; s += dB(F * F / Math.hypot(F * F - f * f, b * f)); }); return s; }
+/* 短い音のスペクトログラム（絵をかくだけ） */
+function fgGram(c, B, gen, dur, fm, N) {
+  var fs = 16000, n = Math.round(dur * fs), x = new Float32Array(n), i, j; for (i = 0; i < n; i++) x[i] = gen(i / fs); var cv = document.createElement('canvas'), W = 240, H = 160, g, im, sp = new Float64Array(N / 2); cv.width = W; cv.height = H; g = cv.getContext('2d'); im = g.createImageData(W, H);
+  for (i = 0; i < W; i++) { ampSpectrum(function (k) { return x[k] || 0; }, Math.round((i + 0.5) / W * n - N / 2), N, sp, N / 2); for (j = 0; j < H; j++) { var k = (H - 1 - j) / H * fm * N / fs, a = Math.floor(k), v = dB(sp[a] * (1 - k + a) + sp[a + 1] * (k - a)), q = Math.max(0, Math.min(255, Math.round((v + 62) / 50 * 255))) * 3, p = (j * W + i) * 4; for (var z = 0; z < 3; z++) im.data[p + z] = CMAP.screen[q + z]; im.data[p + 3] = 255; } }
+  g.putImageData(im, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(cv, B.x, B.y, B.w, B.h);
+}
+var FIGS = {
+  sum: function (c, w, h) {
+    var A = [[220, 1], [440, 0.6], [660, 0.4]], g = 46, cw = (w - 30 - g * 2) / 3, sm = w < 560, k = (h - 62) / 3, P = 2 * Math.PI, T = 0.01; if (sm) cw = (w - 30 - 24) / 2;
+    A.forEach(function (a, i) { var B = { x: 12, y: 24 + i * k, w: cw - (sm ? 0 : 10), h: k - 18 }; txt(c, a[0] + ' Hz', B.x, B.y - 4, 'left', { s: 12, w: 700 }); fgLine(c, B, function (u) { return 0.5 + 0.48 * a[1] * Math.sin(P * a[0] * u * T); }, FG.b); });
+    txt(c, '→', 12 + cw + (sm ? 12 : 12), h / 2 - 20, 'center', { s: 22, w: 800, c: FG.o });
+    var x0 = 12 + cw + (sm ? 28 : g - 10), W1 = { x: x0, y: 26, w: sm ? cw - 8 : cw, h: sm ? (h - 110) / 2 : h - 74 }; fgBox(c, W1, [[0, ''], [1, '']], null, '', '足した波形'); fgLine(c, W1, function (u) { var s = 0; A.forEach(function (a) { s += a[1] * Math.sin(P * a[0] * u * T); }); return 0.5 + s * 0.28; }, FG.b, 2);
+    var S = sm ? { x: x0, y: W1.y + W1.h + 34, w: W1.w, h: W1.h } : { x: x0 + cw + g - 6, y: 26, w: w - (x0 + cw + g - 6) - 16, h: h - 74 }; fgBox(c, S, [[0, '0'], [0.275, '220'], [0.55, '440'], [0.825, '660']], null, '振動数 f〔Hz〕', 'スペクトル'); fgStem(c, S, A.map(function (a) { return [a[0], a[1] * 0.92]; }), 800, FG.b);
+  },
+  timbre: function (c, w, h) {
+    var X = [[1, 0.15, 0.08, 0.03, 0, 0, 0], [0.7, 1, 0.55, 0.75, 0.3, 0.45, 0.2]], k = (h - 20) / 2, P = 2 * Math.PI;
+    X.forEach(function (a, i) { var y = 24 + i * k, cw = w * 0.5 - 30, W1 = { x: 14, y: y, w: cw, h: k - 50 }, S = { x: w * 0.5 + 10, y: y, w: w * 0.5 - 30, h: k - 50 }, n = 0; for (var z = 0; z < 200; z++) { var t = 0; a.forEach(function (q, j) { t += q * Math.sin(P * (j + 1) * z / 200 + j * 0.6); }); n = Math.max(n, Math.abs(t)); } n = 0.47 / n;
+      fgBox(c, W1, [[0, '0'], [0.5, '5'], [1, '10 ms']], null, '', i ? '音 B（倍音が多い）' : '音 A（倍音が少ない）'); fgLine(c, W1, function (u) { var s = 0; a.forEach(function (q, j) { s += q * Math.sin(P * 220 * (j + 1) * u * 0.01 + j * 0.6); }); return 0.5 + s * n; }, i ? FG.o : FG.b, 2);
+      fgBox(c, S, fgHz(1800, 600), null, i ? '振動数 f〔Hz〕' : '', 'スペクトル'); fgStem(c, S, a.map(function (q, j) { return [220 * (j + 1), q * 0.95]; }), 1800, i ? FG.o : FG.b); });
+  },
+  gram: function (c, w, h) { var B = { x: 46, y: 24, w: w - 62, h: h - 62 }, ph = 0; fgGram(c, B, function (t) { var f = t < 1 ? 261.6 : t < 2 ? 329.6 : 392, s = 0, e = Math.exp(-2.2 * (t % 1)) * Math.min(1, (t % 1) / 0.01); ph += f / 16000; for (var j = 1; j < 7; j++) s += Math.sin(2 * Math.PI * ph * j) / j; return 0.3 * e * s; }, 3, 2000, 1024); fgBox(c, B, [[0, '0'], [1 / 3, '1'], [2 / 3, '2'], [1, '3']], [[0, '0'], [0.5, '1000'], [1, '2000']], '時刻 t〔s〕', '振動数 f〔Hz〕'); ['ド', 'ミ', 'ソ'].forEach(function (s, i) { txt(c, s, B.x + B.w * (i + 0.5) / 3, B.y + 24, 'center', { s: 18, w: 800, c: '#fff', halo: 'rgba(14,17,21,.7)' }); }); },
+  vowel: function (c, w, h) { ['あ', 'い'].forEach(function (v, i) { var B = { x: 14 + i * w / 2, y: 30, w: w / 2 - 30, h: h - 70 }, q = function (f) { return (fgRes(v, f) - 14 * Math.log2(Math.max(f, 130) / 130) * 0.5 + 58) / 100; }, hs = []; for (var f = 130; f < 4000; f += 130) hs.push([f, q(f)]); fgBox(c, B, fgHz(4000, 1000), null, '振動数 f〔Hz〕', '「' + v + '」（対数）'); fgStem(c, B, hs, 4000, FG.b); fgLine(c, B, function (u) { return q(Math.max(60, u * 4000)) + 0.03; }, FG.o, 2); FORM[v][0].slice(0, 2).forEach(function (F, j) { txt(c, 'F' + (j + 1), B.x + F / 4000 * B.w + (v === 'あ' && !j ? -8 : 2), Math.max(B.y + 12, B.y + B.h * (1 - q(F)) - 12), 'center', { s: 12, w: 800, c: FG.o, halo: '#fff' }); }); }); },
+  bars: function (c, w, h) {
+    c.fillStyle = '#10182b'; c.fillRect(0, 0, w, h); var n = Math.min(48, Math.floor((w - 40) / 12)), bw = (w - 40) / n, i, r = function (k) { var s = Math.sin(k * 127.1) * 43758.5; return s - Math.floor(s); };
+    c.strokeStyle = '#7fd6ff'; c.lineWidth = 2; c.beginPath(); for (i = 0; i <= w - 40; i++) { var u = i / (w - 40); c.lineTo(20 + i, h * 0.27 + h * 0.15 * Math.sin(Math.PI * u) * (Math.sin(u * 60) * 0.6 + Math.sin(u * 131 + 1) * 0.35 + Math.sin(u * 23) * 0.3)); } c.stroke();
+    for (i = 0; i < n; i++) { var p = i / n, a = (0.85 * Math.exp(-p * 2.1) + 0.25 * Math.exp(-Math.pow((p - 0.45) / 0.1, 2))) * (0.55 + 0.45 * r(i + 3)), H = Math.max(3, a * h * 0.42); c.fillStyle = 'hsl(' + (200 + 120 * p) + ',85%,62%)'; c.fillRect(20 + i * bw + 1, h - 34 - H, bw - 3, H); }
+    txt(c, '低い音', 20, h - 14, 'left', { s: 12, c: '#cfe3ff' }); txt(c, '高い音', w - 20, h - 14, 'right', { s: 12, c: '#cfe3ff' });
+  },
+  eq: function (c, w, h) {
+    var G = function (x, m, s, a) { return a * Math.exp(-Math.pow((x - m) / s, 2)); }; [0, 1].forEach(function (i) { var B = { x: 14 + i * w / 2, y: 28, w: w / 2 - 30, h: h - 66 }, d = function (u) { return G(u, 0.27, 0.1, i ? 0.85 : 0.8) + G(u, 0.78, 0.14, 0.3) + 0.02; }, b = function (u) { return G(u, 0.31, 0.11, i ? 0.25 : 0.75) + G(u, 0.5, 0.11, i ? 0.72 : 0.42) + 0.02; };
+      c.fillStyle = 'rgba(192,57,43,.22)'; c.beginPath(); c.moveTo(B.x, B.y + B.h); for (var k = 0; k <= B.w; k++) c.lineTo(B.x + k, B.y + B.h * (1 - Math.min(d(k / B.w), b(k / B.w)))); c.lineTo(B.x + B.w, B.y + B.h); c.fill();
+      fgBox(c, B, [[0.1, '50'], [0.35, '100'], [0.6, '200'], [0.85, '400']], null, '振動数 f〔Hz〕', i ? 'EQ で直した後' : '直す前'); fgLine(c, B, d, FG.b, 2.2); fgLine(c, B, b, FG.o, 2.2); if (!i) txt(c, '重なり', B.x + B.w * 0.29, B.y + B.h * 0.62, 'center', { s: 12, w: 800, c: '#a93226' }); });
+  },
+  mel: function (c, w, h) { var B = { x: 14, y: 26, w: w - 34, h: h - 66 }, n = 16, a = mel(0), b = mel(8000), X = function (k) { return B.x + imel(a + (b - a) * k / (n + 1)) / 8000 * B.w; }; fgBox(c, B, fgHz(8000, 2000), null, '振動数 f〔Hz〕', '強さをまとめる範囲'); c.lineWidth = 1.8; for (var k = 0; k < n; k++) { c.strokeStyle = k % 2 ? FG.o : FG.b; c.beginPath(); c.moveTo(X(k), B.y + B.h); c.lineTo(X(k + 1), B.y + 6); c.lineTo(X(k + 2), B.y + B.h); c.stroke(); } },
+  machine: function (c, w, h) { [0, 1].forEach(function (i) { var B = { x: 46 + i * w / 2, y: 26, w: w / 2 - 62, h: h - 64 }, sd = 7, r = function () { sd = sd * 16807 % 2147483647; return sd / 2147483647 - 0.5; }, p = 2 * Math.PI; fgGram(c, B, function (t) { var s = 0; for (var j = 1; j < 9; j++) s += 0.09 / j * Math.sin(p * 120 * j * t + j); s += 0.02 * r(); if (i) { s += 0.035 * Math.sin(p * 1700 * t + 2 * Math.sin(p * 3 * t)); s += 1.1 * r() * Math.exp(-(t % 0.25) * 400); } return s; }, 1.5, 3000, 512); fgBox(c, B, [[0, '0'], [1 / 3, '0.5'], [2 / 3, '1'], [1, '1.5']], [[0, '0'], [1 / 3, '1000'], [2 / 3, '2000'], [1, '3000']], '時刻 t〔s〕', (i ? '異常' : '正常') + '：f〔Hz〕'); }); },
+  f1f2: function (c, w, h) {
+    var D = { 'あ': [615, 1182], 'い': [317, 2077], 'う': [349, 1171], 'え': [437, 1785], 'お': [430, 805] }, B = { x: 56, y: 30, w: Math.min(w - 76, 620), h: h - 74 }, X = function (f) { return (f - 600) / 1800; }, Y = function (f) { return (750 - f) / 550; };
+    fgBox(c, B, [600, 1200, 1800, 2400].map(function (f) { return [X(f), String(f)]; }), [200, 300, 400, 500, 600, 700].map(function (f) { return [Y(f), String(f)]; }), 'F2〔Hz〕', 'F1〔Hz〕（下ほど高い）');
+    VOWELS.forEach(function (v) { var x = B.x + X(D[v][1]) * B.w, y = B.y + B.h * (1 - Y(D[v][0])); c.fillStyle = FG.b; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill(); txt(c, v, x + 12, y + 7, 'left', { s: 20, w: 800 }); });
+    txt(c, '舌が前 →', B.x + B.w - 6, B.y + B.h - 10, 'right', { s: 12, w: 700, c: FG.o }); txt(c, '← 舌が奥', B.x + 8, B.y + B.h - 10, 'left', { s: 12, w: 700, c: FG.o }); txt(c, '↓ 口を大きく開ける', B.x + B.w - 6, B.y + B.h * 0.6, 'right', { s: 12, w: 700, c: FG.o });
+  },
+  range: function (c, w, h) { var B = { x: 14, y: 14, w: w - 34, h: h - 48 }, X = function (f) { return Math.log10(f / 10) / 4.1; }; fgBox(c, B, [[X(10), ''], [X(100), '100'], [X(1000), '1000'], [X(10000), '1万'], [X(100000), '10万']], null, '振動数 f〔Hz〕', ''); [['人に聞こえる（約 20〜20000 Hz）', 20, 20000, '#2f9a54'], ['このアプリの画面（〜8000 Hz）', 20, 8000, FG.b], ['コウモリの超音波（約 45000〜100000 Hz）', 45000, 100000, FG.o]].forEach(function (q, i) { var y = B.y + 6 + i * (B.h - 6) / 3, a = B.x + X(q[1]) * B.w, b = B.x + X(q[2]) * B.w; c.fillStyle = q[3]; c.fillRect(a, y + 18, b - a, (B.h - 6) / 3 - 26); txt(c, q[0], i === 2 ? b : a, y + 13, i === 2 ? 'right' : 'left', { s: 12, w: 700, halo: '#fff' }); }); },
+  synth: function (c, w, h) { var g = 26, cw = (w - 20 - g * 2) / 3, v = 'あ', src = function (f) { return -12 * Math.log2(f / 130) * 0.55; }, n = ['声帯の音', '共鳴の強め方', '「あ」の音']; if (w < 560) n = ['声帯', '共鳴', '「あ」']; [0, 1, 2].forEach(function (i) { var B = { x: 10 + i * (cw + g), y: 28, w: cw, h: h - 68 }, hs = []; fgBox(c, B, cw < 150 ? fgHz(4000, 2000) : fgHz(4000, 1000), null, 'f〔Hz〕', n[i]); for (var f = 130; f < 4000; f += 130) hs.push([f, i ? (src(f) + fgRes(v, f) + 44) / 84 : (src(f) + 44) / 60]); if (i !== 1) fgStem(c, B, hs, 4000, FG.b); else fgLine(c, B, function (u) { return (fgRes(v, Math.max(40, u * 4000)) + 24) / 60; }, FG.o, 2.4); if (i) txt(c, i === 1 ? '＋' : '＝', B.x - g / 2, B.y + B.h / 2, 'center', { s: 20, w: 800, b: 'middle', c: FG.g }); }); }
+};
+function drawFigs() { if (tab !== 4) return; document.querySelectorAll('#p4 canvas[data-fig]').forEach(function (cv) { var k = cv.dataset.fig; cv.style.height = FG.H[k] + 'px'; if (cv.dataset.w === String(cv.clientWidth)) return; cv.dataset.w = cv.clientWidth; var F = fit(cv); FIGS[k](F.c, F.w, F.h); }); }
 
 /* ===== 70_ui.js … 状態と操作 ===== */
 var $ = function (id) { return document.getElementById(id); };
 var tab = 1, S1, S2, V1, V2, V3 = { G: null, segs: null, buf: null, big: '', recT: null, busy: false }, USER = {}, UKEY = 'oscilloscope.vowels.v1', regNow = -1, saveSeq = 0;
 var SCALES = [1, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01];
-function init1() { S1 = { span: 0.02, auto: true, fmax: 3000, N: 8192, log: false, at: 1, cur: [0.0048, 0.01], recs: [], sel: null, act: 1 }; V1 = { has: false, pos: 0, ymax: 0.1, sp: null, ref: 1, N: 8192, nb: 0, sfs: 48000, prev: null, lowT: 0 }; }
+function init1() { S1 = { span: 0.02, auto: true, fmax: 3000, N: 8192, at: 1, z: null, cur: [0.005, 0.015], recs: [], sel: null, act: 1 }; V1 = { has: false, pos: 0, ymax: 0.1, sp: null, ref: 1, N: 8192, nb: 0, sfs: 48000, prev: null, lowT: 0 }; }
 function init2() { S2 = { span: 5, fmax: 4000, N: 2048, depth: 50, t: null, f: 0, har: true, box: null }; V2 = { G: null, last: 0 }; }
 init1(); init2();
 
@@ -840,21 +1092,29 @@ function loop(ts) {
   lastDraw = ts; var more = render(); if (more || live()) kick();
 }
 function playT() { return PL ? Math.max(0, Math.min(PL.dur, A.ctx.currentTime - PL.t0)) + PL.tick : null; }
+function playP() { return PL ? playT() : PAU && !PAU.hide ? PAU.pos + PAU.tick : null; }      /* 図にかく再生の線（一時停止中もかく） */
 function render() {
-  var F, more = false;
+  var F, more = false; if (tab > 3) return false; if (tab === 1) status();
   if (tab === 1) { calc1(); V1.top = A.frozen && !PL ? 10 : 1; F = fit($('cvW')); V1.BW = drawWave(F.c, 0, 0, F.w, F.h, TH.screen, S1, V1); F = fit($('cvS')); V1.BS = drawSpec(F.c, 0, 0, F.w, F.h, TH.screen, S1, V1); }
-  else if (tab === 2) { more = calc2(); F = fit($('cvG')); V2.L = drawGram(F.c, 0, 0, F.w, F.h, TH.screen, S2, V2.G || (V2.G = new Sgram(48000, 2048, 5)), V2.last, playT()); }
+  else if (tab === 2) { more = calc2(); F = fit($('cvG')); V2.L = drawGram(F.c, 0, 0, F.w, F.h, TH.screen, S2, V2.G || (V2.G = new Sgram(48000, 2048, 5)), V2.last, playP()); }
   else {
     if (V3.busy && A.rec && V3.G) { V3.recT = A.rec.n / A.fs; var b = A.rec.buf; more = V3.G.fill(function (i) { return b[i] || 0; }, A.rec.n, 0, NCOL - 1, 60, false); }
-    F = fit($('cvV')); drawVowel(F.c, 0, 0, F.w, F.h, TH.screen, V3, playT());
+    F = fit($('cvV')); drawVowel(F.c, 0, 0, F.w, F.h, TH.screen, V3, playP());
   }
-  reads(); return more;
+  reads(); if (tab > 1) status(); return more;
+}
+/* グラフの中の赤い字。右上に出す */
+function status() {
+  var on = A.state === 'on', s = PL ? '録音再生中' : PAU ? '一時停止中' : tab === 3 ? '' : on && recd && !A.frozen ? '録音中' : tab === 1 && A.frozen && A.total ? '画面静止中' : '';
+  var put = function (id, t, B) { var e = $(id); if (e.textContent !== t) e.textContent = t; e.hidden = !t || !B; if (!e.hidden) { e.style.left = B.x + B.w - 4 + 'px'; e.style.top = B.y + 4 + 'px'; } return e.hidden ? 0 : e.offsetWidth + 8; };
+  if (tab === 1) { put('stW', PAU ? s + '（クリックで再開）' : s === '画面静止中' && on && !recd ? '画面静止中（クリックで再開）' : s, V1.BW || box1(0, 0, $('cvW').clientWidth, $('cvW').clientHeight)); V1.rsv = put('stS', s, V1.BS || box1(0, 0, $('cvS').clientWidth, $('cvS').clientHeight)); var h = !(on && !A.frozen && !recd); document.querySelectorAll('.hh').forEach(function (e) { e.hidden = h; }); }
+  else if (tab === 2) put('stG', s, V2.L && V2.L.G); else { if (PAU) s += '（クリックで再開）'; var w = $('cvV').clientWidth, k = $('cvV').clientHeight, tp = Math.max(70, Math.min(120, k * 0.24)); put('stV', s, { x: 46, y: tp + 28, w: w - 62 }); }
 }
 function reads() {
   $('pos1').hidden = !recOn(); if (recOn()) { $('aR').value = Math.round(S1.at * 1000); $('aR').style.setProperty('--p', S1.at * 100 + '%'); $('aT').textContent = (Math.max(0, V1.pos - rec0()) / A.fs).toFixed(2) + ' s から表示（録音は ' + ((A.total - rec0()) / A.fs).toFixed(1) + ' s）'; }
-  var d = Math.abs(S1.cur[1] - S1.cur[0]); $('rDt').textContent = 'Δt ＝ ' + (d * 1000).toFixed(S1.span > 0.05 ? 0 : 1) + ' ms';
+  var d = Math.abs(S1.cur[1] - S1.cur[0]); $('rDt').textContent = 'Δt ＝ ' + (d * 1000).toFixed(wv(S1).sp > 0.05 ? 0 : wv(S1).sp > 0.004 ? 1 : 2) + ' ms';
   $('rF').textContent = S1.sel === null ? 'グラフをクリック' : 'f ＝ ' + fTxt(S1.sel, S1.selD); $('rFs').textContent = S1.sel === null ? '' : '（分解能 ' + S1.selD.toFixed(1) + ' Hz）';
-  $('gRead').hidden = S2.t === null; var hi = $('gHint'); hi.hidden = !(tab === 2 && A.frozen && A.total && !PL && S2.t === null && !S2.box); if (!hi.hidden && V2.L) { hi.style.left = V2.L.G.x + V2.L.G.w / 2 + 'px'; hi.style.top = V2.L.G.y + V2.L.G.h * 0.4 + 'px'; }
+  $('gRead').hidden = S2.t === null; var hi = $('gHint'); hi.hidden = !(tab === 2 && A.frozen && A.total && !PL && !PAU && S2.t === null && !S2.box); if (!hi.hidden && V2.L) { hi.style.left = V2.L.G.x + V2.L.G.w / 2 + 'px'; hi.style.top = V2.L.G.y + V2.L.G.h * 0.4 + 'px'; }
   $('gT').textContent = S2.t === null ? '' : 't ＝ ' + S2.t.toFixed(2) + ' s'; $('gF').textContent = S2.t === null ? '' : 'f ＝ ' + Math.round(S2.f) + ' Hz'; $('gM').hidden = $('gP').hidden = S2.t === null;
   $('gBox').hidden = !S2.box; if (S2.box) $('gBox').querySelector('b').textContent = 'Δt ＝ ' + Math.abs(S2.box.t1 - S2.box.t0).toFixed(2) + ' s　Δf ＝ ' + Math.round(Math.abs(S2.box.f1 - S2.box.f0)) + ' Hz';
 }
@@ -862,12 +1122,13 @@ function fTxt(f, d) { return (d >= 1 ? Math.round(f) : f.toFixed(1)) + ' Hz'; }
 
 /* ---------- ボタンの状態 ---------- */
 function en(b, ok, why) { b.disabled = !ok; if (ok) delete b.dataset.why; else b.dataset.why = why; }
-var W_MIC = '', srcSel = null, recN = 5;      /* srcSel：音の入力（'mic'・'smp'・null）、recN：①② の録音の秒数 */
+var W_MIC = '', srcSel = null, recN = 5, first = true;      /* srcSel：音の入力（'mic'・'smp'・null）、recN：①② の録音の秒数 */
 function sync() {
   W_MIC = A.state === 'lost' ? 'さきに［マイクを再開する］を押す。' : srcSel === 'smp' ? 'さきに、鳴らすサンプル音を選ぶ。' : 'さきに［マイクの音］か［サンプル音］を選ぶ。';
   var on = A.state === 'on', has = A.total > 0, m = $('bMic'), idle = !V3.busy && regNow < 0;
   var mi = srcSel === 'mic', sm = srcSel === 'smp'; m.textContent = A.state === 'lost' ? 'マイクを再開する' : A.state === 'asking' ? '許可を待っています' : 'マイクの音 ' + (mi && on ? 'ON' : 'OFF');
   m.classList.toggle('on', mi && on); m.disabled = A.state === 'asking'; m.setAttribute('aria-pressed', String(mi && on)); $('bSmp').textContent = 'サンプル音 ' + (sm ? 'ON' : 'OFF'); $('bSmp').classList.toggle('on', sm); $('bSmp').setAttribute('aria-pressed', String(sm)); smpUI();
+  if (srcSel) first = false; $('micHint').hidden = !first; m.classList.toggle('pushme', first); $('srcNote').hidden = !!srcSel || A.state !== 'off'; document.body.classList.toggle('t4', tab > 3);
   $('bFreeze').hidden = tab !== 1; $('bRec2').hidden = tab === 3; $('bRec5').hidden = tab !== 3;  $('bKeep').hidden = tab !== 1;
   $('bFreeze').textContent = A.frozen ? '画面を再開' : '画面を静止'; var rec = on && !A.frozen && recd; $('bFreeze').classList.toggle('on', A.frozen); en($('bFreeze'), on && !rec, on ? 'さきに［録音を止める］を押す。' : W_MIC);
   $('bRec2').textContent = rec ? '録音を止める' : (tab === 2 ? S2.span : 5) + ' 秒録音する'; $('bRec2').classList.toggle('rec', rec); $('bRec2').classList.toggle('pushme', tab === 2 && on && A.frozen && !has); en($('bRec2'), on, W_MIC);
@@ -875,7 +1136,8 @@ function sync() {
   $('bRec5').textContent = V3.busy ? '中止する' : '5 秒録音する'; en($('bRec5'), on && regNow < 0, on ? '声の登録が終わってから押す。' : W_MIC);
   var any = on || has || !!V3.buf; en($('bReset'), any, W_MIC); en($('bSave'), tab === 3 ? !!V3.segs : has, tab === 3 && on ? 'さきに［5 秒録音する］を押す。' : W_MIC);
   $('bKeep').textContent = '画面を記録 ' + S1.recs.length + '/3'; en($('bKeep'), has && S1.recs.length < 3, has ? '記録は 3 つまで。× でどれかを消すと、また記録できる。' : W_MIC);
-  $('bListen').textContent = PL ? '再生を止める' : '録音を聞く'; if (tab < 3) en($('bListen'), A.frozen && has && !!A.ctx && (tab === 2 || recd), !on ? W_MIC : rec ? 'さきに［録音を止める］を押す。' : 'さきに［' + $('bRec2').textContent + '］を押す。'); else en($('bListen'), !!V3.segs && idle, on ? 'さきに［5 秒録音する］を押す。' : W_MIC);
+  $('bListen').textContent = PL ? '再生を止める' : PAU ? '続きを聞く' : '録音を聞く'; if (tab < 3) en($('bListen'), A.frozen && has && !!A.ctx && (tab === 2 || recd), !on ? W_MIC : rec ? 'さきに［録音を止める］を押す。' : 'さきに［' + $('bRec2').textContent + '］を押す。'); else en($('bListen'), !!V3.segs && idle, on ? 'さきに［5 秒録音する］を押す。' : W_MIC);
+  var got = tab < 3 ? !rec && recd && A.frozen && has : tab === 3 && !!V3.segs && !V3.busy; $('bRec2').classList.toggle('pale', got); $('bRec5').classList.toggle('pale', got); $('bListen').classList.toggle('hot', got && !$('bListen').disabled);
   en($('bTo2'), !!V3.segs && idle, 'さきに［5 秒録音する］を押す。');
   en($('bUser'), !V3.busy, '録音が終わってから押す。');
   var n = Object.keys(USER).length; $('vState').textContent = n === 5 ? '登録した声で判定中' : '一般的な値で判定中。声を登録すると当たりやすくなります';
@@ -889,7 +1151,8 @@ function sets() {
   var v = { span: S1.span, auto: S1.auto ? 1 : 0, fmax: S1.fmax, gspan: S2.span, gf: S2.fmax };
   Object.keys(v).forEach(function (k) { document.querySelectorAll('[data-set="' + k + '"] button').forEach(function (b) { var o = b.dataset.v === String(v[k]); b.classList.toggle('on', o); b.setAttribute('aria-pressed', String(o)); }); });
   resUI($('res1'), 'スペクトルの分解能', [2048, 4096, 8192, 16384, 32768], S1); resUI($('res2'), '分解能', [1024, 2048, 4096, 8192, 16384], S2);
-  $('bLog').classList.toggle('on', S1.log); $('bLog').setAttribute('aria-checked', String(S1.log)); $('bHar').classList.toggle('on', S2.har); $('bHar').setAttribute('aria-checked', String(S2.har));
+  var full = S1.cur.slice().sort(function (a, b) { return a - b; }), q = wv(S1); $('bUnz').hidden = !S1.z;
+  en($('bZoom'), full[1] - full[0] > 0.0004 && full[1] - full[0] < q.sp * 0.985, S1.z && full[1] - full[0] >= q.sp * 0.985 ? 'オレンジの線を内側に動かすと、さらに拡大できる。' : 'オレンジの線 2 本の間を、広げるか、せまくしてから押す。'); $('bHar').classList.toggle('on', S2.har); $('bHar').setAttribute('aria-checked', String(S2.har));
   $('kR').value = S2.depth; $('kR').style.setProperty('--p', S2.depth + '%');
 }
 /* 分解能：使うデータの数 N で、時間（N/fs）と振動数（fs/N）が同時に決まる。どちらのボタンを選んでも、もう片方が合わせて変わる */
@@ -899,8 +1162,10 @@ function resUI(h, name, Ns, S) {
   if (!h.firstChild) {
     h.innerHTML = '<b></b><span class="grp"><span class="lb">時間</span></span><span class="grp"><span class="lb">振動数</span></span>'; h.firstChild.textContent = name;
     [1, 2].forEach(function (g) { Ns.forEach(function (N) { var b = document.createElement('button'); b.className = 'b'; b.type = 'button'; b.dataset.n = N; b.onclick = function () { if (S === S1) { S1.N = N; S1.sel = null; } else { astop(); S2.N = N; } sync(); kick(); }; h.children[g].appendChild(b); }); });
+    if (S === S1) { var q = document.createElement('button'); q.className = 'b'; q.type = 'button'; q.id = 'bRes'; q.textContent = '分解能の意味'; q.setAttribute('aria-expanded', 'false'); q.setAttribute('aria-controls', 'resHelp'); q.onclick = function () { var e = $('resHelp'); e.hidden = !e.hidden; q.setAttribute('aria-expanded', String(!e.hidden)); q.classList.toggle('on', !e.hidden); }; h.appendChild(q); $('bResX').onclick = q.onclick; }
   }
-  h.querySelectorAll('button').forEach(function (b) { var N = +b.dataset.n, o = N === S.N; b.textContent = b.parentNode === h.children[1] ? resT(N) : resF(N); b.classList.toggle('on', o); b.setAttribute('aria-pressed', String(o)); });
+  if (S === S1) { $('rhT').textContent = resT(S.N); $('rhF').textContent = resF(S.N); }
+  h.querySelectorAll('button[data-n]').forEach(function (b) { var N = +b.dataset.n, o = N === S.N; b.textContent = b.parentNode === h.children[1] ? resT(N) : resF(N); b.classList.toggle('on', o); b.setAttribute('aria-pressed', String(o)); });
 }
 /* 1 行の案内。注意があるときは注意を優先する */
 var noteNow = '';
@@ -910,8 +1175,8 @@ function note() {
   else if (A.state === 'lost') { s = '音の入力が止まっています。［マイクを再開する］を押してください。'; w = true; }
   else if (A.state === 'on' && A.zero > 3) { s = '音がまったく入っていません。マイクの消音を解くか、［マイクの音］を 2 回押して入れ直してください。'; w = true; }
   else if (A.state === 'on' && A.agc && A.agc.indexOf(true) >= 0) { s = 'この端末では音の自動調整を切れません。振幅の比較は正確でないことがあります'; w = true; }
-  else if (A.state === 'off') s = srcSel === 'smp' ? '鳴らすサンプル音を選んでください。' : '「音の入力」で、［マイクの音］か［サンプル音］を選んでください。マイクは、使用の許可を求める表示が出たら許可してください。';
-  else if (A.state === 'on') s = tab === 1 ? (recd && !A.frozen ? '録音中　あと ' + Math.max(1, Math.ceil(recN - A.total / A.fs)) + ' 秒' : A.frozen ? 'オレンジの縦線 2 本を左右に動かして、波の 1 周期の両はしに合わせると、Δt が周期 T になる。' : 'グラフをクリックすると静止する。') : tab === 2 ? recd && !A.frozen ? '録音中　あと ' + Math.max(1, Math.ceil(recN - A.total / A.fs)) + ' 秒' : !A.total ? '［' + S2.span + ' 秒録音する］を押すと、録音が始まる。' : '' : '［5 秒録音する］を押すと、3、2、1 の合図のあとに録音が始まる。';
+  else if (A.state === 'off') s = srcSel === 'smp' ? '鳴らすサンプル音を選んでください。' : '';
+  else if (A.state === 'on') s = tab === 1 ? (recd && !A.frozen ? '録音中　あと ' + Math.max(1, Math.ceil(recN - A.total / A.fs)) + ' 秒' : A.frozen ? 'オレンジの縦線 2 本を左右に動かして、波の 1 周期の両はしに合わせると、Δt が周期 T を表すことになるので、周期を読み取れる。' : '') : tab === 2 ? recd && !A.frozen ? '録音中　あと ' + Math.max(1, Math.ceil(recN - A.total / A.fs)) + ' 秒' : !A.total ? '［' + S2.span + ' 秒録音する］を押すと、録音が始まる。' : '' : '［5 秒録音する］を押すと、3、2、1 の合図のあとに録音が始まる。';
   if (s !== noteNow) { noteNow = s; $('note').textContent = s; $('note').classList.toggle('warn', w); }
 }
 A.onstate = function () { if (A.state === 'lost') cancelV(); sync(); kick(); };
@@ -955,9 +1220,9 @@ function freeze(f, r) {          /* r：［録音する］から呼んだとき 
 /* ② は［録音する］を押すまで動かさない。① にもどったら、前に動いていたときは動かす。② で録音したときは、録音を消さないように止めたままにする */
 var wasLive = true;
 function go(n) {
-  if (n === tab) return; cancelV(); astop(); if (tab === 1) { if (!A.frozen && recd) { render(); A.frozen = true; } wasLive = !A.frozen; } if (tab === 2 || n === 2) A.frozen = true;
+  if (n === tab) return; cancelV(); astop(); if (tab === 1) { if (!A.frozen && recd) { render(); A.frozen = true; } wasLive = !A.frozen; } if (tab === 2 || n === 2) A.frozen = true; if (n > 3 && srcSel === 'smp' && SMP.k) srcStop();
   if (n === 1 && wasLive && A.state === 'on') { aclear(); V1.prev = null; hadData = false; A.frozen = false; recd = false; }
-  tab = n; [1, 2, 3].forEach(function (k) { $('p' + k).hidden = k !== n; }); document.querySelectorAll('.tab').forEach(function (b) { var o = +b.dataset.tab === n; b.classList.toggle('on', o); if (o) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); window.scrollTo({ top: 0, behavior: 'auto' }); try { history.replaceState(null, '', '#' + n); } catch (e) { } sync(); kick(); drawMinis(); }
+  tab = n; [1, 2, 3, 4, 5].forEach(function (k) { $('p' + k).hidden = k !== n; }); document.querySelectorAll('.tab').forEach(function (b) { var o = +b.dataset.tab === n; b.classList.toggle('on', o); if (o) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); window.scrollTo({ top: 0, behavior: 'auto' }); try { history.replaceState(null, '', '#' + n); } catch (e) { } sync(); kick(); drawMinis(); drawFigs(); }
 document.querySelectorAll('.tab').forEach(function (b) { b.addEventListener('click', function () { go(+b.dataset.tab); }); });
 $('bMic').onclick = micClick; $('bFreeze').onclick = function () { freeze(!A.frozen); };
 $('bRec2').onclick = function () { if (!A.frozen && recd) freeze(true); else { if (!A.frozen) freeze(true); freeze(false, true); } };
@@ -968,27 +1233,28 @@ $('bReset').onclick = function () {                                    /* いま
 
 /* ---------- ① ---------- */
 function onSet(k, f) { document.querySelectorAll('[data-set="' + k + '"] button').forEach(function (b) { b.addEventListener('click', function () { f(isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v); sets(); kick(); }); }); }
-onSet('span', function (v) { S1.span = v; var d = Math.abs(S1.cur[1] - S1.cur[0]); if (Math.max(S1.cur[0], S1.cur[1]) > v || d < v * 0.03) S1.cur = [v * 0.24, v * 0.5]; S1.cur = S1.cur.map(snap); });
+onSet('span', function (v) { var d = Math.abs(S1.cur[1] - S1.cur[0]); S1.span = v; S1.z = null; if (Math.max(S1.cur[0], S1.cur[1]) > v || d < v * 0.03) S1.cur = [v / 4, v * 3 / 4]; });      /* はじめは、横軸の 1/4 と 3/4 の所（20 ms なら 5 と 15） */
 /* 縦線は、横軸の 1/50 ずつ動く */
-function snap(t) { var q = S1.span / 50; return Math.max(0, Math.min(50, Math.round(t / q))) * q; }
+function snap(t) { var w = wv(S1), q = w.sp / 50; return w.a + Math.max(0, Math.min(50, Math.round((t - w.a) / q))) * q; }
+function cx(t) { var w = wv(S1); return V1.BW.x + (t - w.a) / w.sp * V1.BW.w; }
 onSet('auto', function (v) { S1.auto = !!v; V1.tk = V1.key = ''; }); onSet('fmax', function (v) { S1.fmax = v; if (S1.sel > v) S1.sel = null; });
-$('bLog').onclick = function () { S1.log = !S1.log; sets(); kick(); };
+$('bZoom').onclick = function () { S1.z = S1.cur.slice().sort(function (a, b) { return a - b; }); sets(); kick(); }; $('bUnz').onclick = function () { S1.z = null; sets(); kick(); };
 (function () {
-  var cv = $('cvW'), d = null, near = function (x, r) { var B = V1.BW; if (!B) return -1; var a = S1.cur.map(function (t) { return Math.abs(B.x + t / S1.span * B.w - x); }), k = a[0] === a[1] ? S1.act : a[0] < a[1] ? 0 : 1; return a[k] <= r ? k : -1; };
+  var cv = $('cvW'), d = null, near = function (x, r) { var B = V1.BW; if (!B) return -1; var a = S1.cur.map(function (t) { return Math.abs(cx(t) - x); }), k = a[0] === a[1] ? S1.act : a[0] < a[1] ? 0 : 1; return a[k] <= r ? k : -1; };
   cv.style.touchAction = 'pan-y';
-  cv.addEventListener('pointerdown', function (e) { if (e.button) return; var x = e.offsetX; d = { x: x, y: e.offsetY, k: near(x, e.pointerType === 'mouse' ? 9 : 24), mv: false, id: e.pointerId }; if (d.k >= 0) { d.dx = x - (V1.BW.x + S1.cur[d.k] / S1.span * V1.BW.w); S1.act = d.k; cv.setPointerCapture(e.pointerId); } });
+  cv.addEventListener('pointerdown', function (e) { if (e.button) return; var x = e.offsetX; d = { x: x, y: e.offsetY, k: near(x, e.pointerType === 'mouse' ? 9 : 24), mv: false, id: e.pointerId }; if (d.k >= 0) { d.dx = x - cx(S1.cur[d.k]); S1.act = d.k; cv.setPointerCapture(e.pointerId); } });
   cv.addEventListener('pointermove', function (e) {
     if (!d) { cv.style.cursor = near(e.offsetX, 9) >= 0 ? 'ew-resize' : A.state === 'on' ? 'pointer' : 'default'; return; }
     if (Math.hypot(e.offsetX - d.x, e.offsetY - d.y) > (d.k >= 0 ? 3 : 8)) d.mv = true;
-    if (d.k >= 0 && d.mv) { var B = V1.BW; S1.cur[d.k] = snap((e.offsetX - d.dx - B.x) / B.w * S1.span); kick(); }
+    if (d.k >= 0 && d.mv) { var B = V1.BW; var w = wv(S1); S1.cur[d.k] = snap(w.a + (e.offsetX - d.dx - B.x) / B.w * w.sp); sets(); kick(); }
   });
-  cv.addEventListener('pointerup', function (e) { if (d && !d.mv) { var B = V1.BW; if (B && e.offsetX >= B.x && e.offsetX <= B.x + B.w && e.offsetY >= B.y && e.offsetY <= B.y + B.h) { if (recd) toast(A.frozen ? '［画面を再開］を押すと、録音を消して動き始める。' : 'さきに［録音を止める］を押す。'); else freeze(!A.frozen); } } d = null; });
+  cv.addEventListener('pointerup', function (e) { if (d && !d.mv) { var B = V1.BW; if (B && e.offsetX >= B.x && e.offsetX <= B.x + B.w && e.offsetY >= B.y && e.offsetY <= B.y + B.h) { if (PL) apause(); else if (PAU) aresume(); else if (recd) toast(A.frozen ? '［画面を再開］を押すと、録音を消して動き始める。' : 'さきに［録音を止める］を押す。'); else freeze(!A.frozen); } } d = null; });
   cv.addEventListener('pointercancel', function () { d = null; });
-  cv.addEventListener('keydown', function (e) { var s = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (s) { e.preventDefault(); S1.cur[S1.act] = snap(S1.cur[S1.act] + s * S1.span / 50); kick(); } });
+  cv.addEventListener('keydown', function (e) { var s = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (s) { e.preventDefault(); S1.cur[S1.act] = snap(S1.cur[S1.act] + s * wv(S1).sp / 50); sets(); kick(); } });
   var cs = $('cvS'); cs.style.cursor = 'pointer';
   cs.addEventListener('click', function (e) {
-    var B = V1.BS; if (!B || !V1.has || e.offsetX < B.x - 6 || e.offsetX > B.x + B.w + 6 || e.offsetY < B.y || e.offsetY > B.y + B.h) return;
-    if (A.state === 'on' && !A.frozen) { if (recd) { toast('さきに［録音を止める］を押す。'); return; } freeze(true); calc1(); }      /* 動いているときは、まず静止する */
+    var B = V1.BS, L = V1.BL, iny = function (b) { return e.offsetY >= b.y && e.offsetY <= b.y + b.h; }; if (!B || !V1.has || e.offsetX < B.x - 6 || e.offsetX > B.x + B.w + 6 || !iny(B) && !iny(L)) return;
+    if (PL) { apause(); return; } if (A.state === 'on' && !A.frozen) { if (recd) { toast('さきに［録音を止める］を押す。'); return; } freeze(true); calc1(); }      /* 動いているときは、まず静止する */
     var step = V1.sfs / V1.N, df = step / V1.pad, f = Math.max(0, Math.min(1, (e.offsetX - B.x) / B.w)) * S1.fmax, r = 14 / B.w * S1.fmax, k = peakNear(V1.sp, Math.round((f - r) / df), Math.min(Math.round((f + r) / df), Math.floor(S1.fmax / df))); S1.sel = k === null || k < 1 ? f : topK(V1.sp, k) * df; S1.selD = step; kick();   /* 山の上に書く値と同じにする */
   });
 })();
@@ -1019,17 +1285,18 @@ function depth(v) { S2.depth = Math.max(0, Math.min(100, v)); sets(); kick(); } 
   cv.style.touchAction = 'pan-y';
   cv.addEventListener('pointerdown', function (e) { if (e.button || !inB(e) || !A.total) return; d = { x: e.offsetX, y: e.offsetY, p: at(e), mv: false }; cv.setPointerCapture(e.pointerId); });
   cv.addEventListener('pointermove', function (e) { if (!d) { cv.style.cursor = inB(e) ? 'crosshair' : 'default'; return; } if (Math.hypot(e.offsetX - d.x, e.offsetY - d.y) > 8) d.mv = true; if (d.mv) { var q = at(e); S2.box = { t0: d.p.t, f0: d.p.f, t1: q.t, f1: q.f }; kick(); } });
-  cv.addEventListener('pointerup', function () { if (d && !d.mv) { S2.t = d.p.t; S2.f = Math.max(10, d.p.f); S2.box = null; kick(); } d = null; });
+  cv.addEventListener('pointerup', function () { if (d && !d.mv && PL) apause(); else if (d && !d.mv) { if (PAU) PAU.hide = true; S2.t = d.p.t; S2.f = Math.max(10, d.p.f); S2.box = null; kick(); } d = null; });
   cv.addEventListener('pointercancel', function () { d = null; });
   cv.addEventListener('touchstart', function (e) { var r = cv.getBoundingClientRect(), t = e.touches[0]; if (e.touches.length === 1 && inB({ offsetX: t.clientX - r.left, offsetY: t.clientY - r.top })) e.preventDefault(); }, { passive: false });   /* 図の中のドラッグは、ページを動かさずに囲みに使う */
 })();
 $('bListen').onclick = function () {
-  if (PL) { astop(); return; } if (tab === 3) { aplay(V3.buf, 0, function () { sync(); kick(); }); sync(); kick(); return; } calc2(); var h = V2.G.hop, a = Math.round((V2.last - NCOL + 0.5) * h), b = Math.min(A.total, Math.round((V2.last + 0.5) * h)), s = Math.max(0, a, A.total - A.size), x = new Float32Array(Math.max(1, b - s)); for (var i = 0; i < x.length; i++) x[i] = aget(s + i);
+  if (PL) { astop(); return; } if (PAU) { aresume(); return; } if (tab === 3) { aplay(V3.buf, 0, function () { sync(); kick(); }); sync(); kick(); return; } calc2(); var h = V2.G.hop, a = Math.round((V2.last - NCOL + 0.5) * h), b = Math.min(A.total, Math.round((V2.last + 0.5) * h)), s = Math.max(0, a, A.total - A.size), x = new Float32Array(Math.max(1, b - s)); for (var i = 0; i < x.length; i++) x[i] = aget(s + i);
   if (tab === 1) { s = Math.round(rec0()); x = new Float32Array(Math.max(1, A.total - s)); for (i = 0; i < x.length; i++) x[i] = aget(s + i); a = s; }
   aplay(x, (s - a) / A.fs, function () { sync(); kick(); }); sync(); kick();
 };
 
 /* ---------- ③ ---------- */
+$('cvV').onclick = function () { if (PL) apause(); else if (PAU) aresume(); };
 var cdT = 0;
 function cancelV() { clearTimeout(cdT); if (V3.busy) { V3.busy = false; V3.big = ''; V3.recT = null; V3.G = null; A.rec = null; } if (regNow >= 0) { regNow = -1; A.rec = null; $('regMsg').textContent = REGMSG; } }
 function userT() { return Object.keys(USER).length === 5 ? VOWELS.map(function (v, i) { return { v: i, c: USER[v] }; }) : null; }
@@ -1048,14 +1315,14 @@ $('bRec5').onclick = function () {
 function minis() {
   var h = $('minis'); h.innerHTML = ''; V3.mini = V3.segs.map(function (s) { var c = document.createElement('canvas'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', '「' + s.ch + '」の波形とスペクトル'); h.appendChild(c); var d = miniData(V3.buf, A.fs, s); d.shape = segShape(d.get, s, A.fs, userT()); return d; }); drawMinis();
 }
-/* 「あいうえお」の見本の形：登録した声が 5 つあればそれを、なければ一般的な値（5 段階のまん中）を出す */
-function tmOf() { var u = userT(); return u ? u.map(function (T) { return T.c; }) : VOWELS.map(function (v, i) { return generalTemplates().filter(function (T) { return T.v === i; })[2].c; }); }
+/* 「あいうえお」の見本の形：登録した声が 5 つあればそれを、なければ一般的な値（男声と女声の平均）を出す */
+function tmOf() { var u = userT(); return u ? u.map(function (T) { return T.c; }) : VOWELS.map(function (v, i) { var q = generalTemplates().filter(function (T) { return T.v === i; }); return q[0].c.map(function (x, k) { return (x + q[1].c[k]) / 2; }); }); }
 function drawTms() {
   if (tab !== 3) return; var h = $('tms'), T = tmOf(); $('tmT').textContent = '「あいうえお」の見本：縦軸を対数にしたスペクトル（' + (userT() ? '登録した声' : '一般的な声') + '）';
   VOWELS.forEach(function (v, i) { var cv = h.children[i]; if (!cv) { cv = document.createElement('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', '「' + v + '」の見本のスペクトル。縦軸は対数'); h.appendChild(cv); } var F = fit(cv); drawTm(F.c, 0, 0, F.w, F.h, TH.screen, v, T[i]); });
 }
 function drawMinis() { drawTms(); if (V3.mini && tab === 3) [].forEach.call($('minis').children, function (cv, i) { var F = fit(cv); drawMini(F.c, 0, 0, F.w, F.h, TH.screen, V3.mini[i]); }); }
-window.addEventListener('resize', drawMinis);
+window.addEventListener('resize', function () { drawMinis(); drawFigs(); });
 function judge() {
   var b = V3.buf; if (!b) return; var r = judgeVowels(function (i) { return b[i] || 0; }, b.length, A.fs, userT()); V3.segs = r.segs; minis();
   $('vRes').textContent = r.segs.length ? '判定：' + r.segs.map(function (s) { return s.ch; }).join(' ') : r.voiced > 0.1 ? '母音が見つからなかった。1 つの母音を 0.1 秒より長く、ゆっくり言ってみよう。' : '声が見つからなかった。マイクに近づいて、もう一度録音しよう。';
@@ -1081,18 +1348,34 @@ $('bUser').onclick = function () { $('reg').hidden = !$('reg').hidden; sync(); }
 $('bUClr').onclick = function () { USER = {}; try { localStorage.removeItem(UKEY); } catch (e) { } $('regMsg').textContent = '登録を消した。' + REGMSG; judge(); sync(); kick(); };
 
 /* ---------- 画像の保存（白い地） ---------- */
+/* ① の画像の中身：記録があるときは、重ねた図 → いまの画面 → 記録 1・2・3 の順に、たてに並べる。山の値は、重ねた図のほかに書く */
+function pages1() {
+  var now = Object.assign({}, V1, { rsv: 0, top: 10 }), own = Object.assign({}, S1, { recs: [] }), o = [], sh = S1.recs.some(function (r) { return r.show; });
+  if (sh) o.push({ t: '重ねた図', S: S1, V: Object.assign({}, now, { nomark: true }), all: true });
+  o.push({ t: S1.recs.length ? 'いまの画面' : '', S: own, V: now, now: true });
+  S1.recs.forEach(function (r) {
+    var n = Math.min(r.n, Math.ceil(S1.span * r.fs)), mx = 0, k = SCALES.length - 1; for (var i = 0; i < n; i++) mx = Math.max(mx, Math.abs(r.a[i])); while (k > 0 && SCALES[k] < mx * 1.05) k--;
+    o.push({ t: '記録 ' + (r.col + 1), S: Object.assign({}, own, { cur: [], sel: null }), V: Object.assign({ has: true, pos: r.off, ymax: S1.auto ? SCALES[k] : V1.ymax, get: function (j) { return r.a[j] || 0; }, fs: r.fs, tot: r.n, top: 10, col: r.col, ref: specRef(r.sp, S1.fmax) }, r.sp) });
+  }); return o;
+}
 function imageCanvas() {
-  var W = tab === 1 ? 1240 : 1100, mr = tab === 3 && V3.mini ? Math.ceil(V3.mini.length / 6) : 0, H = (tab === 1 ? 560 : 640) + (tab === 3 ? mr * 372 + 170 : 0), k = 1.6, cv = document.createElement('canvas'), th = TH.print, c, y; cv.width = W * k; cv.height = H * k; c = cv.getContext('2d'); c.scale(k, k); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+  var pg = tab === 1 ? pages1() : [], W = tab === 1 ? 1240 : 1100, mr = tab === 3 && V3.mini ? Math.ceil(V3.mini.length / 6) : 0, H = (tab === 1 ? 20 + 620 * pg.length : 640) + (tab === 3 ? mr * 412 + 170 : 0), k = 1.6, cv = document.createElement('canvas'), th = TH.print, c, y; cv.width = W * k; cv.height = H * k; c = cv.getContext('2d'); c.scale(k, k); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
   var d = new Date(), z = function (n) { return ('0' + n).slice(-2); }; txt(c, d.getFullYear() + '/' + z(d.getMonth() + 1) + '/' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()), W - 20, 30, 'right', { s: 13 });
   var T = function (s, x, yy, o) { txt(c, s, x, yy, 'left', o || { s: 16, w: 700 }); };
   if (tab === 1) {
-    T('波形（y-t グラフ）', 20, 32, { s: 18, w: 800 }); T('音響スペクトル', 635, 32, { s: 18, w: 800 }); drawWave(c, 20, 48, 585, 420, th, S1, V1); drawSpec(c, 635, 48, 585, 420, th, S1, V1);
-    T('2 本の縦線の間　' + $('rDt').textContent, 20, 500); T(S1.sel === null ? '' : 'クリックした点　' + $('rF').textContent + $('rFs').textContent, 635, 500);
-    var x = 20; S1.recs.filter(function (r) { return r.show; }).forEach(function (r) { c.fillStyle = th.rec[r.col]; c.fillRect(x, 528, 24, 5); T('記録 ' + (r.col + 1), x + 32, 536, { s: 14, w: 600 }); x += 110; });
+    pg.forEach(function (p, i) {
+      var y = i * 620, h = { s: 18, w: 800 }, nm = p.t ? p.t + '　' : ''; if (i) { c.fillStyle = '#c9ced5'; c.fillRect(20, y + 2, W - 40, 1); }
+      T(nm + '波形（y-t グラフ）', 20, y + 32, h); T('音響スペクトル', 635, y + 32, h); drawWave(c, 20, y + 48, 585, 460, th, p.S, p.V); drawSpec(c, 635, y + 48, 585, 460, th, p.S, p.V);
+      if (!p.V.col && p.V.col !== 0) T('2 本の縦線の間　' + $('rDt').textContent, 20, y + 536);
+      if (p.all) { var x = 20; S1.recs.forEach(function (r) { if (!r.show) return; c.fillStyle = th.rec[r.col]; c.fillRect(x, y + 560, 24, 5); T('記録 ' + (r.col + 1), x + 32, y + 568, { s: 14, w: 600 }); x += 110; }); c.fillStyle = th.wave; c.fillRect(x, y + 560, 24, 5); T('いまの画面', x + 32, y + 568, { s: 14, w: 600 }); return; }
+      if (p.S.sel !== null) T('クリックした点　' + $('rF').textContent + $('rFs').textContent, 20, y + 562);
+      var pk = peaksOf(p.V, p.S).slice(0, 10); T(pk.length ? '山の振動数（強い順。かっこの中は、いちばん強い山を 1 とした強さ）' : '目立つ山はない', 635, y + 534, { s: 13, w: 700 });
+      pk.forEach(function (q, j) { T(fTxt(q.f, p.V.sfs / p.V.N) + '（' + (q.a / p.V.ref).toFixed(2) + '）', 635 + j % 5 * 117, y + 558 + Math.floor(j / 5) * 22, { s: 14, w: 600 }); });
+    });
   } else if (tab === 2) {
     T('スペクトログラム', 20, 32, { s: 18, w: 800 }); drawGram(c, 20, 48, W - 40, 520, th, S2, V2.G, V2.last, null);
     T((S2.t === null ? '' : 'オレンジの線　' + $('gT').textContent + '　' + $('gF').textContent + '　　') + (S2.box ? '囲んだ範囲　' + $('gBox').querySelector('b').textContent : ''), 20, 606);
-  } else { T('母音の判定', 20, 32, { s: 18, w: 800 }); drawVowel(c, 20, 48, W - 40, 530, th, V3, null); T($('vRes').textContent, 20, 612); (V3.mini || []).forEach(function (m, i) { drawMini(c, 20 + i % 6 * 178, 626 + Math.floor(i / 6) * 372, 170, 366, th, m); }); T($('tmT').textContent, 20, 648 + mr * 372); tmOf().forEach(function (q, i) { drawTm(c, 20 + i * 212, 656 + mr * 372, 204, 130, th, VOWELS[i], q); }); }
+  } else { T('音声認識を試してみよう', 20, 32, { s: 18, w: 800 }); drawVowel(c, 20, 48, W - 40, 530, th, V3, null); T($('vRes').textContent, 20, 612); (V3.mini || []).forEach(function (m, i) { drawMini(c, 20 + i % 6 * 178, 626 + Math.floor(i / 6) * 412, 170, 406, th, m); }); T($('tmT').textContent, 20, 648 + mr * 412); tmOf().forEach(function (q, i) { drawTm(c, 20 + i * 212, 656 + mr * 412, 204, 130, th, VOWELS[i], q); }); }
   return cv;
 }
 $('bSave').onclick = function () {
@@ -1214,7 +1497,7 @@ function buildSiteDrawer(){
   const render = (data)=>{
     let h = '<div class="dr-head"><a class="dr-brand" href="'+SITE_HOME+'">'+(document.querySelector("#hero .atom")? document.querySelector("#hero .atom").outerHTML : "")+
       '<span>楽楽（らくらく）高校物理</span></a><button type="button" class="dr-x" aria-label="閉じる">×</button></div>'+
-      '<a class="dr-home" href="'+SITE_HOME+'"><span class="dr-hi" aria-hidden="true">'+(nav.querySelector(".navhome svg")||{outerHTML:""}).outerHTML+'</span>'+
+      '<a class="dr-home" href="'+SITE_HOME+'"><span class="dr-hi" aria-hidden="true">'+(document.querySelector(".navhome svg")||{outerHTML:""}).outerHTML+'</span>'+
       '<span><b>ホーム</b><small>トップページ（分野ごとの一覧・検索・更新履歴）</small></span><span class="dr-go" aria-hidden="true">→</span></a>';
     let lastG = "";
     data.forEach(sec=>{
@@ -1264,7 +1547,7 @@ function buildSiteDrawer(){
 /* ===== 90_boot.js ===== */
 window.addEventListener('resize', kick);
 buildSiteDrawer();
-(function () { var h = +location.hash.slice(1).split('-')[0]; if (h === 2 || h === 3) go(h); })();
+(function () { var h = +location.hash.slice(1).split('-')[0]; if (h > 1 && h < 6) go(h); })();
 sync(); kick();
 </script>
 <!-- ============ 公開用の共通フッター（全ページ同じ・ここから） ============ -->

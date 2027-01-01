@@ -32,15 +32,22 @@ function lineOf(c, B, get, fs, pos, span, ymax, n0) {
   c.stroke();
 }
 function clipBox(c, B) { c.save(); c.beginPath(); c.rect(B.x, B.y, B.w, B.h); c.clip(); }
+/* いま見えている横軸：はじめの時刻 a と幅 sp〔s〕。［オレンジの範囲を拡大］のときは S.z＝[はじめ, おわり] */
+function wv(S) { return S.z ? { a: S.z[0], sp: S.z[1] - S.z[0] } : { a: 0, sp: S.span }; }
+function tticks(S) {
+  var o = [], i, q = wv(S), a = q.a * 1000, w = q.sp * 1000; if (!S.z) { var k = S.span === 0.02 ? 4 : 5; for (i = 0; i <= k; i++) o.push([i / k, num(w * i / k)]); return o; }
+  var st = Math.pow(10, Math.floor(Math.log10(w / 2))); [1, 2, 5, 10].some(function (m) { if (w / (st * m) <= 6) { st *= m; return true; } });
+  for (i = Math.ceil(a / st - 1e-6); i * st <= a + w + 1e-9; i++) o.push([(i * st - a) / w, num(+(i * st).toPrecision(6))]); return o;
+}
+/* V.get・V.fs・V.tot・V.col があるとき（記録した画面を 1 つだけかくとき）は、いまの音の代わりにそれを使う */
 function drawWave(c, x, y, w, h, th, S, V) {
-  var B = box1(x, y, w, h), sp = S.span, m = V.ymax, xt = [], i, tot = sp * 1000;
-  for (i = 0; i <= (sp === 0.005 || sp === 0.1 || sp === 1 ? 5 : 4); i++) { var q = i / (sp === 0.005 || sp === 0.1 || sp === 1 ? 5 : 4); xt.push([q, num(tot * q)]); }
-  frame(c, B, th, xt, [[1, num(m)], [0.75, num(m / 2)], [0.5, '0'], [0.25, num(-m / 2)], [0, num(-m)]], '時刻 t〔ms〕', 'y（相対値）', { ynx: x });
+  var B = box1(x, y, w, h), q = wv(S), sp = q.sp, m = V.ymax, fs = V.fs || A.fs, wx = function (t) { return B.x + (t - q.a) / sp * B.w; };
+  frame(c, B, th, tticks(S), [[1, num(m)], [0.75, num(m / 2)], [0.5, '0'], [0.25, num(-m / 2)], [0, num(-m)]], '時刻 t〔ms〕', 'y（相対値）', { ynx: x });
   clipBox(c, B); c.lineJoin = 'round';
-  S.recs.forEach(function (r) { if (!r.show) return; c.strokeStyle = th.rec[r.col]; c.lineWidth = 1.6; lineOf(c, B, function (k) { return r.a[k] || 0; }, r.fs, r.off, sp, m, r.n); });
-  if (V.has) { c.strokeStyle = th.wave; c.lineWidth = 2; lineOf(c, B, aget, A.fs, V.pos, sp, m, A.total); }
-  c.setLineDash([5, 4]); c.lineWidth = 2; c.strokeStyle = th.cur; S.cur.forEach(function (t) { var X = B.x + t / sp * B.w; c.beginPath(); c.moveTo(X, B.y); c.lineTo(X, B.y + B.h); c.stroke(); }); c.setLineDash([]);
-  if (th === TH.screen) S.cur.forEach(function (t) { var X = B.x + t / sp * B.w; c.fillStyle = th.cur; c.beginPath(); c.moveTo(X - 9, B.y + B.h); c.lineTo(X + 9, B.y + B.h); c.lineTo(X + 9, B.y + B.h - 10); c.lineTo(X, B.y + B.h - 19); c.lineTo(X - 9, B.y + B.h - 10); c.fill(); });
+  S.recs.forEach(function (r) { if (!r.show) return; c.strokeStyle = th.rec[r.col]; c.lineWidth = 1.6; lineOf(c, B, function (k) { return r.a[k] || 0; }, r.fs, r.off + q.a * r.fs, sp, m, r.n); });
+  if (V.has) { c.strokeStyle = V.col === undefined ? th.wave : th.rec[V.col]; c.lineWidth = 2; lineOf(c, B, V.get || aget, fs, V.pos + q.a * fs, sp, m, V.tot || A.total); }
+  c.setLineDash([5, 4]); c.lineWidth = 2; c.strokeStyle = th.cur; S.cur.forEach(function (t) { var X = wx(t); c.beginPath(); c.moveTo(X, B.y); c.lineTo(X, B.y + B.h); c.stroke(); }); c.setLineDash([]);
+  if (th === TH.screen) S.cur.forEach(function (t) { var X = wx(t); c.fillStyle = th.cur; c.beginPath(); c.moveTo(X - 9, B.y + B.h); c.lineTo(X + 9, B.y + B.h); c.lineTo(X + 9, B.y + B.h - 10); c.lineTo(X, B.y + B.h - 19); c.lineTo(X - 9, B.y + B.h - 10); c.fill(); });
   c.restore(); return B;
 }
 /* 強さ：V.sp（振幅）を V.ref で割った値。対数は 20 log10。山の上に「〇 Hz」を書くので、枠の上に少し余白をとる */
@@ -63,21 +70,27 @@ function peaksOf(V, S) {
 }
 /* となりの 2 点を使って、山の頂点の位置をくわしく求める（放物線） */
 function topK(s, k) { var a = s[k - 1], b = s[k], c = s[k + 1], d = a - 2 * b + c; return k + (d < 0 ? Math.max(-0.5, Math.min(0.5, (a - c) / 2 / d)) : 0); }
+/* 上が普通の縦軸、下が対数の縦軸。2 つの枠を合わせた高さは、左の波形の枠と同じ */
 function drawSpec(c, x, y, w, h, th, S, V) {
-  var B = box1(x, y, w, h), fm = S.fmax, st = fm === 1000 ? 200 : fm === 3000 ? 500 : 2000, xt = [], i;
+  var B = box1(x, y, w, h), g = 44, k = (B.h - g) / 2, L = Object.assign({}, S, { log: true }), P = Object.assign({}, S, { log: false }), r = V.rsv, top = { x: B.x, y: B.y, w: B.w, h: k }, low = { x: B.x, y: B.y + k + g, w: B.w, h: k };
+  V.rsv = 0; spec1(c, x, low, th, L, V, true); V.rsv = r; spec1(c, x, top, th, P, V, false); V.BL = low; return top;
+}
+function spec1(c, x, B, th, S, V, last) {
+  var fm = S.fmax, st = fm === 1000 ? 200 : fm === 3000 ? 500 : 2000, xt = [], i, yt = S.log ? [[80 / 95, '0'], [60 / 95, '−20'], [40 / 95, '−40'], [20 / 95, '−60'], [0, '−80']] : [[1 / 1.2, '1'], [0.75 / 1.2, '0.75'], [0.5 / 1.2, '0.5'], [0.25 / 1.2, '0.25'], [0, '0']];
+  if (B.h < 84) yt = yt.map(function (t, i) { return [t[0], i % 2 ? '' : t[1]]; });
   for (i = 0; i <= fm; i += st) xt.push([i / fm, String(i)]);
-  frame(c, B, th, xt, S.log ? [[80 / 95, '0'], [60 / 95, '−20'], [40 / 95, '−40'], [20 / 95, '−60'], [0, '−80']] : [[1 / 1.2, '1'], [0.75 / 1.2, '0.75'], [0.5 / 1.2, '0.5'], [0.25 / 1.2, '0.25'], [0, '0']], '振動数 f〔Hz〕', S.log ? '強さ〔dB〕（最大を 0 とする）' : '強さ（相対値）', { ynx: x });
+  frame(c, B, th, xt, yt, last ? '振動数 f〔Hz〕' : '', S.log ? '対数：強さ〔dB〕（最大を 0 とする）' : '強さ（相対値）', { ynx: x });
   clipBox(c, B);
   S.recs.forEach(function (r) { if (!r.show || !r.sp) return; c.strokeStyle = th.rec[r.col]; c.lineWidth = 1.5; specLine(c, B, r.sp, S, specRef(r.sp, fm)); });
   if (V.has && V.sp) {
-    c.strokeStyle = th.wave; c.lineWidth = 1.7; c.lineJoin = 'round'; var Y = specLine(c, B, V, S, V.ref); c.lineTo(B.x + B.w, B.y + B.h); c.closePath(); c.globalAlpha = 0.25; c.fillStyle = th.wave; c.fill(); c.globalAlpha = 1;
-    c.globalAlpha = 1; specMarks(c, B, th, S, V, Y);
+    var col = V.col === undefined ? th.wave : th.rec[V.col]; c.strokeStyle = col; c.lineWidth = 1.7; c.lineJoin = 'round'; var Y = specLine(c, B, V, S, V.ref); c.lineTo(B.x + B.w, B.y + B.h); c.closePath(); c.globalAlpha = 0.25; c.fillStyle = col; c.fill(); c.globalAlpha = 1;
+    if (!V.nomark) specMarks(c, B, th, S, V, Y);
   }
-  c.restore(); return B;
+  c.restore();
 }
 /* 山の振動数と、クリックした点の振動数（大きく）。山は強い順に V.top 個（動いている間は 1、静止したら 10）。文字は重ならない所に置き、離れたら細い線でつなぐ */
 function specMarks(c, B, th, S, V, Y) {
-  var fm = S.fmax, df = V.sfs / V.N / V.pad, put = [], hit = function (r) { return put.some(function (q) { return r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]; }); }, sx = null, pk = peaksOf(V, S).slice(0, V.top || 1);
+  var fm = S.fmax, df = V.sfs / V.N / V.pad, put = V.rsv ? [[B.x + B.w - V.rsv, B.y, B.x + B.w, B.y + 30]] : [], hit = function (r) { return put.some(function (q) { return r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]; }); }, sx = null, pk = peaksOf(V, S).slice(0, V.top || 1);
   if (S.sel !== null && S.sel <= fm) {
     var k = S.sel / df, k0 = Math.min(V.nb - 2, Math.floor(k)), am = Math.max(V.sp[k0] * (1 - k + k0) + V.sp[k0 + 1] * (k - k0), Math.abs(k - Math.round(k)) < 0.51 ? V.sp[Math.min(V.nb - 1, Math.round(k))] : 0), X = B.x + S.sel / fm * B.w, yy = Math.max(B.y, Math.min(B.y + B.h, Y(am))), rt = X < B.x + B.w - 110;
     sx = S.sel; c.fillStyle = th.sel; c.beginPath(); c.arc(X, yy, 4.5, 0, 7); c.fill();
@@ -183,7 +196,7 @@ function drawVowel(c, x, y, w, h, th, V, playT) {
   }
   if (V.recT !== null && V.recT !== undefined) { c.strokeStyle = th.cur; c.lineWidth = 2; var rx = B.x + V.recT / 5 * B.w; c.beginPath(); c.moveTo(rx, B.y); c.lineTo(rx, B.y + B.h); c.stroke(); }
   if (playT !== null && playT !== undefined) { c.strokeStyle = th.play; c.lineWidth = 2; var px = B.x + playT / 5 * B.w; c.beginPath(); c.moveTo(px, B.y); c.lineTo(px, B.y + B.h); c.stroke(); }
-  if (V.big) txt(c, V.big, x + w / 2, y + top * 0.5, 'center', { s: Math.min(top * 0.8, w / (V.big.length * 1.1)), w: 800, b: 'middle', c: '#9c4e06' });
+  if (V.big) txt(c, V.big, x + w / 2, y + top * 0.5, 'center', { s: Math.min(top * 0.8, w / (V.big.length * 1.1)), w: 800, b: 'middle', c: V.big === '録音中' ? '#c0392b' : '#9c4e06' });
 }
 
 /* ③ の 1 文字分：上に波形（20 ms）、まん中に文字、下にスペクトル（0〜4000 Hz、最大を 1 とする） */
@@ -197,16 +210,19 @@ function drawMini(c, x, y, w, h, th, V) {
   txt(c, V.t.toFixed(1) + ' s のころの波形', x + 10, y + 16, 'left', { s: 11, w: 600, c: th.text });
   frame(c, W, th, [[0.5, '']], [[0.5, '']], '', '', {}); clipBox(c, W); c.strokeStyle = th.zero; c.lineWidth = 1; c.beginPath(); c.moveTo(W.x, W.y + gh / 2); c.lineTo(W.x + W.w, W.y + gh / 2); c.stroke(); c.strokeStyle = th.wave; c.lineWidth = 1.6; c.lineJoin = 'round'; c.beginPath(); for (var i = 0, n = Math.ceil(0.02 * V.sfs); i <= n; i++) c.lineTo(W.x + (Math.floor(V.pos) + i - V.pos) / (0.02 * V.sfs) * W.w, W.y + gh / 2 * (1 - V.get(Math.floor(V.pos) + i) / V.m)); c.stroke(); c.restore();
   txt(c, '0', W.x, W.y + gh + 13, 'left', { s: 11, c: th.text }); txt(c, '20 ms', W.x + W.w, W.y + gh + 13, 'right', { s: 11, c: th.text });
-  txt(c, V.ch, x + w / 2, W.y + gh + 38, 'center', { s: 38, w: 800, b: 'middle', c: th.text });
+  txt(c, '判定', x + w / 2 - 30, W.y + gh + 38, 'right', { s: 13, w: 600, b: 'middle', c: th.text }); txt(c, V.ch, x + w / 2, W.y + gh + 38, 'center', { s: 38, w: 800, b: 'middle', c: th.text });
   txt(c, 'スペクトル', x + 10, R.y - 6, 'left', { s: 11, w: 600, c: th.text });
   frame(c, R, th, [[0.25, ''], [0.5, ''], [0.75, '']], [], '', '', {}); clipBox(c, R); c.strokeStyle = th.wave; c.lineWidth = 1.5; specLine(c, R, V, { fmax: 4000, log: false }, V.ref); c.restore();
   txt(c, '0', R.x, R.y + gh + 13, 'left', { s: 11, c: th.text }); txt(c, '2000', R.x + R.w / 2, R.y + gh + 13, 'center', { s: 11, c: th.text }); txt(c, '4000 Hz', R.x + R.w, R.y + gh + 13, 'right', { s: 11, c: th.text });
-  if (V.shape) { var E = { x: R.x, y: R.y + gh + 56, w: R.w, h: gh }; txt(c, '縦軸を対数にしたスペクトル', E.x, E.y - 22, 'left', { s: 11, w: 600, c: th.text }); c.lineWidth = 2.4; c.strokeStyle = th.wave; c.beginPath(); c.moveTo(E.x, E.y - 10); c.lineTo(E.x + 18, E.y - 10); c.stroke(); txt(c, '録音した声', E.x + 22, E.y - 6, 'left', { s: 11, c: th.text }); c.strokeStyle = th.cur; c.setLineDash([5, 3]); c.beginPath(); c.moveTo(E.x + 86, E.y - 10); c.lineTo(E.x + 106, E.y - 10); c.stroke(); c.setLineDash([]); txt(c, '「' + VOWELS[V.shape.v] + '」の見本', E.x + 108, E.y - 6, 'left', { s: 11, c: th.text }); drawShape(c, E, th, V.shape.tm, V.shape.c); }
+  if (V.shape) { var E = { x: R.x, y: R.y + gh + 56, w: R.w, h: gh }; txt(c, '縦軸を対数にしたスペクトル', E.x, E.y - 22, 'left', { s: 11, w: 600, c: th.text }); c.lineWidth = 2.4; c.strokeStyle = th.wave; c.beginPath(); c.moveTo(E.x, E.y - 10); c.lineTo(E.x + 18, E.y - 10); c.stroke(); txt(c, '録音した声', E.x + 22, E.y - 6, 'left', { s: 11, c: th.text }); c.strokeStyle = th.cur; c.setLineDash([5, 3]); c.beginPath(); c.moveTo(E.x + 80, E.y - 10); c.lineTo(E.x + 96, E.y - 10); c.stroke(); c.setLineDash([]); txt(c, '「' + VOWELS[V.shape.v] + '」の見本', E.x + 96, E.y - 6, 'left', { s: 11, c: th.text }); drawShape(c, E, th, V.shape.tm, V.shape.c, V); }
 }
 /* 縦軸を対数にして、細かい山をならしたスペクトル：見本＝オレンジ、声＝青。横軸はスペクトルと同じ 0〜4000 Hz、縦は 72 dB 分（目盛り線は 20 dB ごと） */
-function drawShape(c, E, th, tm, voice) {
+function drawShape(c, E, th, tm, voice, V) {
+  var fine = function () {      /* そのままのスペクトル。上下の位置は、ならした曲線に平均をそろえる */
+    var df = V.sfs / V.N / V.pad, r = Math.round(70 / df), s = 0, n = 0, i; for (var f = 200; f < 3900; f += 50) { var k = Math.round(f / df), m = 0; for (i = Math.max(1, k - r); i <= k + r; i++) m = Math.max(m, V.sp[i]); s += dB(m) - envAt(voice, f); n++; } s /= n;
+    c.strokeStyle = th.wave; c.globalAlpha = 0.6; c.lineWidth = 1; c.beginPath(); for (i = Math.ceil(60 / df); i * df <= 4000; i++) c.lineTo(E.x + i * df / 4000 * E.w, E.y + E.h * (0.5 - (dB(V.sp[i]) - s) / 72)); c.stroke(); c.globalAlpha = 1; };
   var L = function (q) { c.beginPath(); for (var f = 120; f <= 4000; f += 20) c.lineTo(E.x + f / 4000 * E.w, E.y + E.h * (0.5 - envAt(q, f) / 72)); c.stroke(); };
-  frame(c, E, th, [[0.25, ''], [0.5, ''], [0.75, '']], [[0.5 - 20 / 72, ''], [0.5, ''], [0.5 + 20 / 72, '']], '', '', {}); clipBox(c, E); c.lineJoin = 'round'; if (voice) { c.strokeStyle = th.wave; c.lineWidth = 2; L(voice); c.setLineDash([5, 3]); } c.strokeStyle = th.cur; c.lineWidth = 2.2; L(tm); c.restore();
+  frame(c, E, th, [[0.25, ''], [0.5, ''], [0.75, '']], [[0.5 - 20 / 72, ''], [0.5, ''], [0.5 + 20 / 72, '']], '', '', {}); clipBox(c, E); c.lineJoin = 'round'; if (voice && V) fine(); if (voice) { c.strokeStyle = th.wave; c.lineWidth = 2; L(voice); c.setLineDash([5, 3]); } c.strokeStyle = th.cur; c.lineWidth = 2.2; L(tm); c.restore();
   txt(c, '0', E.x, E.y + E.h + 13, 'left', { s: 11, c: th.text }); txt(c, '2000', E.x + E.w / 2, E.y + E.h + 13, 'center', { s: 11, c: th.text }); txt(c, '4000 Hz', E.x + E.w, E.y + E.h + 13, 'right', { s: 11, c: th.text });
 }
 function drawTm(c, x, y, w, h, th, ch, tm) { txt(c, ch, x + 10, y + 24, 'left', { s: 22, w: 800, c: th.text }); drawShape(c, { x: x + 10, y: y + 32, w: w - 20, h: h - 52 }, th, tm, null); }

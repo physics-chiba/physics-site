@@ -183,3 +183,21 @@ function spkVol(btn, owner) {
   btn.insertAdjacentElement('afterend', w); sync();
   return w;
 }
+
+/* 水に浮かぶカモ（wave.html ①-5 と同じ絵。2027-01-01 千葉さん）。(x, y)：水面の点（体の下の方がここに来る）、k：大きさ（1 で幅 44 px） */
+function duck(ctx, x, y, k) {
+  ctx.save(); ctx.translate(x, y - 7 * k); ctx.scale(k, k); ctx.lineJoin = 'round'; ctx.lineWidth = 1.3; ctx.strokeStyle = '#3b2a1c';
+  var shape = function (col, f) { ctx.beginPath(); f(); ctx.fillStyle = col; ctx.fill(); ctx.stroke(); };
+  shape('#b98a5c', function () { ctx.moveTo(-23, -8); ctx.quadraticCurveTo(-18, -3, -11, -6); ctx.quadraticCurveTo(-2, -10, 6, -7); ctx.quadraticCurveTo(17, -5, 15, 4); ctx.quadraticCurveTo(12, 12, -3, 12); ctx.quadraticCurveTo(-19, 12, -23, -8); ctx.closePath(); });      /* 体 */
+  shape('#8a5f3a', function () { ctx.moveTo(-14, -1); ctx.quadraticCurveTo(-4, -8, 6, -1); ctx.quadraticCurveTo(1, 8, -8, 6); ctx.quadraticCurveTo(-13, 4, -14, -1); ctx.closePath(); });      /* 羽 */
+  shape('#fff', function () { ctx.moveTo(5, -8); ctx.quadraticCurveTo(11, -4, 17, -7); ctx.lineTo(16, -11); ctx.lineTo(6, -11); ctx.closePath(); });      /* 首の白い輪 */
+  shape('#f3b01c', function () { ctx.moveTo(19, -19); ctx.quadraticCurveTo(29, -19, 28, -14.5); ctx.quadraticCurveTo(22, -12, 18, -13.5); ctx.closePath(); });      /* くちばし */
+  shape('#1f8a5b', function () { ctx.arc(11.5, -18, 9.2, 0, TAU); });      /* 頭 */
+  ctx.beginPath(); ctx.arc(14.5, -20, 2.5, 0, TAU); ctx.fillStyle = '#14171c'; ctx.fill(); ctx.beginPath(); ctx.arc(15.4, -20.9, 0.95, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill();
+  ctx.beginPath(); ctx.arc(10, -14.5, 2, 0, TAU); ctx.fillStyle = 'rgba(255,150,150,.7)'; ctx.fill();
+  ctx.restore();
+}
+/* カモを玉（半径 r）の上に乗せる。玉はカモのあとに描けば、足もとに見える。頭のてっぺんの高さを返す */
+function duckOn(ctx, x, y, r, k) { var yd = y - r - 4 * k; duck(ctx, x, yd, k); return yd - 35 * k; }
+/* スタートを押す前の案内「カモの人形を置く」（目立つ吹き出し） */
+function duckCall(ctx, text, x, yTop, size, dx) { bubble(ctx, text, x, yTop - 2, { size: size, dx: dx || 0, bg: '#fff6dc', border: '#e07b18', color: '#c9670c' }); }

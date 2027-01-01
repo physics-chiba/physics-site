@@ -1,5 +1,5 @@
 /* ===== 90_boot.js ===== */
 window.addEventListener('resize', kick);
 buildSiteDrawer();
-(function () { var h = +location.hash.slice(1).split('-')[0]; if (h === 2 || h === 3) go(h); })();
+(function () { var h = +location.hash.slice(1).split('-')[0]; if (h > 1 && h < 6) go(h); })();
 sync(); kick();

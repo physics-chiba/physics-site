@@ -93,6 +93,10 @@ function check() {
     for (var x6 = 0; x6 <= L1; x6 += 0.37) eS = Math.max(eS, Math.abs(yS(x6, t6) - (M2.right('sin', A1, f1, v1, x6, t6) + M2.left('sin', A1, f1, v1, L1, x6, t6))));
   }
   out.m2s1_node_max = +eN.toExponential(2); out.m2s1_node_spacing = ns.length > 1 ? +(ns[1].x - ns[0].x).toFixed(6) : null; out.m2s1_anti_amp = +ampA.toFixed(4); out.m2s1_sum_err = eS;
+  /* ②-1 逆位相：中点が節。節の位置で全時刻 0、腹の振幅 2A */
+  var ndO = M2.nodes(L1, lam1, true), eNO = 0, ampO = 0, yO = function (x, t) { return M2.right('sin', A1, f1, v1, x, t) - M2.left('sin', A1, f1, v1, L1, x, t); };
+  for (var tO = L1 / v1; tO < L1 / v1 + 8; tO += 0.0173) ndO.forEach(function (n) { if (n.k === 'node') eNO = Math.max(eNO, Math.abs(yO(n.x, tO))); else ampO = Math.max(ampO, Math.abs(yO(n.x, tO))); });
+  out.m2s1_opp = { node_max: +eNO.toExponential(2), anti_amp: +ampO.toFixed(4), mid: ndO.filter(function (n) { return Math.abs(n.x - L1 / 2) < 1e-9; })[0].k };
   /* ②-2：固定端では端の変位が全時刻 0。自由端ではパルスが重なった瞬間に端の変位が入射の 2 倍 */
   var qf = { L: M2.s2.L, v: M2.s2.v, A: M2.s2.A, f: M2.s2.f, sh: 'pulse', fixed: true }, qr = { L: M2.s2.L, v: M2.s2.v, A: M2.s2.A, f: M2.s2.f, sh: 'pulse', fixed: false }, eF = 0, mxFree = 0, mxInc = 0;
   for (var t7 = 0; t7 < 10; t7 += 0.001) {
@@ -106,7 +110,7 @@ function check() {
   for (var t9 = 0; t9 < 3; t9 += 0.0071) { eE = Math.max(eE, Math.abs(M2.dal(q3, 0, t9, 1) + M2.dal(q3, 0, t9, -1)), Math.abs(M2.dal(q3, 1, t9, 1) + M2.dal(q3, 1, t9, -1)), Math.abs(M2.modal(q3, 1, t9, 0.25))); }
   for (var x9 = 0; x9 <= 1; x9 += 0.01) { e0 = Math.max(e0, Math.abs(M2.dal(q3, x9, 0, 1) + M2.dal(q3, x9, 0, -1) - M2.pluckShape(q3, x9))); eMd = Math.max(eMd, Math.abs(M2.modal(q3, x9, 0.2, 0) - (M2.dal(q3, x9, 0.2, 1) + M2.dal(q3, x9, 0.2, -1)))); }
   out.m2s3_ends = +eE.toExponential(2); out.m2s3_t0_shape = e0; out.m2s3_modal_vs_dal = +(eMd / q3.h0).toFixed(4);
-  out.m2_ok = eN < 1e-9 && Math.abs(out.m2s1_node_spacing - lam1 / 2) < 1e-9 && Math.abs(ampA - 2 * A1) < 2e-3 && eS < 1e-12 && eF < 1e-12 && Math.abs(out.m2s2_free_ratio - 2) < 1e-9 && eE < 1e-12 && e0 < 1e-12 && out.m2s3_modal_vs_dal < 0.03;
+  out.m2_ok = eN < 1e-9 && eNO < 1e-9 && Math.abs(ampO - 2 * A1) < 2e-3 && out.m2s1_opp.mid === 'node' && Math.abs(out.m2s1_node_spacing - lam1 / 2) < 1e-9 && Math.abs(ampA - 2 * A1) < 2e-3 && eS < 1e-12 && eF < 1e-12 && Math.abs(out.m2s2_free_ratio - 2) < 1e-9 && eE < 1e-12 && e0 < 1e-12 && out.m2s3_modal_vs_dal < 0.03;
   /* ②-3 糸に連続波：右端（固定端）はいつも 0。f₁ で揺すると 1.5f₁ より大きく振動する（共振） */
   var qd = { l: 1, v: 2 }, eD = 0, amp1 = 0, amp15 = 0;
   for (var td = 0; td < 24; td += 0.0137) { eD = Math.max(eD, Math.abs(M2.drive(qd, 1, td, 1, 0.0025, 0.9))); if (td > 16) { amp1 = Math.max(amp1, Math.abs(M2.drive(qd, 0.5, td, 1, 0.0025, 0.9))); amp15 = Math.max(amp15, Math.abs(M2.drive(qd, 0.5, td, 1.5, 0.0025, 0.9)), Math.abs(M2.drive(qd, 0.33, td, 1.5, 0.0025, 0.9))); } }

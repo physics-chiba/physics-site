@@ -41,6 +41,9 @@ function m2Sync(s, map) {
   map.forEach(function (p) { var b = s.extra[p[0]]; if (b) { var on = !!p[1]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } });
 }
 var M2_SHAPES = [['sin', '連続波'], ['pulse', 'パルス波'], ['tri', '三角波']];
+/* ②-1 の波の形：連続波は、左右の波源が同位相・逆位相で振動する 2 つに分ける（2027-01-01 千葉さん） */
+var M2S1_SHAPES = [['sin', '連続波<br>（同位相で振動）', false], ['sin', '連続波<br>（逆位相で振動）', true], ['pulse', 'パルス波', false], ['tri', '三角波', false]];
+function m2s1Key(p) { return 'S_' + p[0] + (p[2] ? 'O' : ''); }
 /* ウェーブマシンの玉（①-1 と同じ形）。玉は媒質そのものなので、位置は合成した変位 y(x)。玉どうしは線で結ばない（2026-11-05 千葉さん 8 回目：一度ためしに） */
 function m2Beads(ctx, f, L, X, Y, SX) {
   var dx = SX < 34 ? 0.4 : 0.2, n = Math.round(L / dx);
@@ -55,7 +58,7 @@ function m2Beads(ctx, f, L, X, Y, SX) {
    ===================================================================== */
 function m2s1Q(s) {
   var v = s.v.v;
-  return { L: M2.s1.L, v: v, A: [s.v.AL, s.v.AR], f: [s.v.fL, s.v.fR], sh: [s.shL, s.shR], lam: [v / s.v.fL, v / s.v.fR], T: [1 / s.v.fL, 1 / s.v.fR] };
+  return { L: M2.s1.L, v: v, A: [s.v.AL, s.v.AR], f: [s.v.fL, s.v.fR], sh: [s.shL, s.shR], lam: [v / s.v.fL, v / s.v.fR], T: [1 / s.v.fL, 1 / s.v.fR], opp: !!s.opp, sgR: s.opp ? -1 : 1 };
 }
 function m2s1Geo(W, H) {
   var x0 = W < 520 ? 26 : 40, x1 = W - (W < 520 ? 22 : 34), SX = (x1 - x0) / M2.s1.L;
@@ -75,11 +78,11 @@ DEFS.m2s1 = {
     { k: 'fR', label: '振動数 $f$', aria: '右の波源の振動数', stops: M2.s1.f, prop: true, stopLabels: ['0.25', '0.50', '0.75', '1.00 Hz'], def: 0.5, fmt: function (x) { return fmt(x, 2) + ' Hz'; } },
     { k: 'v', label: '速さ $v$（左右共通：同じ媒質）', aria: '速さ', stops: M2.s1.v, prop: true, stopLabels: ['1', '2', '3', '4 m/s'], def: 2.0, fmt: function (x) { return fmt(x, 1) + ' m/s'; } }
   ],
-  init: function (s) { s.shL = 'sin'; s.shR = 'sin'; s.showComp = true; s.showNodes = false; s.showDisp = false; s.showSum = false; s._nodeLink = false; s.showBead = true; },   /* 腹・節は既定 OFF。合成波を初めて ON にしたとき一緒に ON（2026-11-04 千葉さん 6 回目） */
+  init: function (s) { s.shL = 'sin'; s.shR = 'sin'; s.opp = false; s.showComp = true; s.showNodes = false; s.showDisp = false; s.showSum = false; s._nodeLink = false; s.showBead = true; },   /* 腹・節は既定 OFF。合成波を初めて ON にしたとき一緒に ON（2026-11-04 千葉さん 6 回目） */
   onDefaults: function (s) { m2s1Sync(s); },
   onChanged: function () { return 'stop'; },
   /* 波の形は左右まとめて 1 つ（2026-11-04 千葉さん 6 回目） */
-  buttons: M2_SHAPES.map(function (p) { return { k: 'S_' + p[0], label: p[1], seg: 'wsh', segLabel: '波の形（左右とも）', onClick: function (s) { s.shL = p[0]; s.shR = p[0]; m2s1Sync(s); s.resetT(); } }; })
+  buttons: M2S1_SHAPES.map(function (p) { return { k: m2s1Key(p), label: p[1], cls: p[0] === 'sin' ? 'two' : '', seg: 'wsh', segLabel: '波の形（左右とも）', onClick: function (s) { s.shL = p[0]; s.shR = p[0]; s.opp = p[2]; m2s1Sync(s); s.resetT(); } }; })
     .concat([
       /* 合成波を表示：いちばん左。既定は OFF で、押されるまで光らせる（2026-11-03 千葉さん 5 回目） */
       { k: 'sum', label: '合成波を表示', cls: 'chkb', onClick: function (s) { s.showSum = !s.showSum; s._sumT = true; if (s.showSum && !s._nodeLink) { s.showNodes = true; s._nodeLink = true; } m2s1Sync(s); s.draw(); } },
@@ -110,7 +113,7 @@ DEFS.m2s1 = {
   right: function (s, R) { rightM2S1(s, R); }
 };
 function m2s1Sync(s) {
-  var a = M2_SHAPES.map(function (p) { return ['S_' + p[0], s.shL === p[0]]; });
+  var a = M2S1_SHAPES.map(function (p) { return [m2s1Key(p), s.shL === p[0] && !!s.opp === p[2]]; });
   m2Sync(s, a.concat([['sum', s.showSum], ['comp', s.showComp], ['node', s.showNodes], ['disp', s.showDisp], ['bead', s.showBead]]));
   if (s.extra.sum) s.extra.sum.classList.toggle('fglow', !s._sumT && !s.showSum);
   if (s.Rdyn) s.renderRight();
@@ -120,17 +123,17 @@ function m2s1Standing(q) { return q.sh[0] === 'sin' && q.sh[1] === 'sin' && Math
 function drawM2S1(s, ctx, W, H) {
   var g = m2s1Geo(W, H), q = m2s1Q(s), t = s.t;
   var X = function (x) { return g.x0 + x * g.SX; }, Y = function (y) { return g.cy - y * g.SY; };
-  var yR = function (x) { return M2.right(q.sh[0], q.A[0], q.f[0], q.v, x, t); }, yL = function (x) { return M2.left(q.sh[1], q.A[1], q.f[1], q.v, q.L, x, t); };
+  var yR = function (x) { return M2.right(q.sh[0], q.A[0], q.f[0], q.v, x, t); }, yL = function (x) { return q.sgR * M2.left(q.sh[1], q.A[1], q.f[1], q.v, q.L, x, t); };      /* 逆位相なら、右の波源の変位は上下が逆 */
   gridPaper(ctx, g.x0, m2Top(W), g.x1, H - 6, g.SX, g.x0, g.cy);
   ctx.save(); ctx.strokeStyle = '#9aa1ab'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(g.x0, g.cy); ctx.lineTo(g.x1, g.cy); ctx.stroke(); ctx.restore();
   /* 腹・節（定在波のとき、2 つの波がどちらも届いている所だけ） */
-  var both0 = Math.max(0, q.L - q.v * t), both1 = Math.min(q.L, q.v * t), st = m2s1Standing(q);
+  var both0 = Math.max(0, q.L - q.v * t), both1 = Math.min(q.L, q.v * t), st = m2s1Standing(q), dkK = W < 520 ? 0.6 : 0.85;
   if (s.showNodes && st && both1 > both0) {
-    M2.nodes(q.L, q.lam[0]).forEach(function (n) {
+    M2.nodes(q.L, q.lam[0], q.opp).forEach(function (n) {
       if (n.x < both0 - 1e-9 || n.x > both1 + 1e-9) return;
       var px = X(n.x);
       if (n.k === 'node') { ctx.save(); ctx.strokeStyle = '#7a4fb8'; ctx.lineWidth = 2; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px, g.cy, 5, 0, TAU); ctx.fill(); ctx.stroke(); ctx.restore(); label(ctx, '節', px, g.cy + 2 * q.A[0] * g.SY + 16, { size: 12, bold: true, color: '#5a2f99' }); }
-      else { dotted(ctx, px, Y(2 * q.A[0]) - 4, px, Y(-2 * q.A[0]) + 4, 'rgba(28,143,74,.45)', [3, 3]); label(ctx, '腹', px, Y(2 * q.A[0]) - 14, { size: 12, bold: true, color: '#14653a' }); }
+      else { dotted(ctx, px, Y(2 * q.A[0]) - 4, px, Y(-2 * q.A[0]) + 4, 'rgba(28,143,74,.45)', [3, 3]); var ya = Y(2 * q.A[0]) - 14, mid = Math.abs(n.x - q.L / 2) < 1e-9, up = ya - 38 * dkK, room = up > (W < 400 ? 60 : (W < 560 ? 42 : 14)) + 13; label(ctx, '腹', px - (mid && !room ? 23 * dkK + 7 : 0), mid && room ? up : ya, { size: 12, bold: true, color: '#14653a' }); }      /* 中点の「腹」は、いちばん高く上がったカモの上に書く。上に場所がなければ左へ */
     });
   }
   /* 元の 2 つの波（届いている所だけ）と合成波 */
@@ -139,6 +142,8 @@ function drawM2S1(s, ctx, W, H) {
     plotF(ctx, yL, Math.max(0, q.L - q.v * t), q.L, X, Y, M2C.L, 2, [7, 4]);
   }
   if (s.showSum) plotF(ctx, function (x) { return yR(x) + yL(x); }, 0, q.L, X, Y, M2C.S, 3.2);
+  /* 中点（同位相なら腹の位置）にカモを置く。合成した変位で上下する（2027-01-01 千葉さん） */
+  var dkTop = duckOn(ctx, X(q.L / 2), Y(yR(q.L / 2) + yL(q.L / 2)), 4.2, dkK);
   if (s.showBead) m2Beads(ctx, function (x) { return yR(x) + yL(x); }, q.L, X, Y, g.SX);
   /* 変位を表示：1 m ごとに、右向きの波（橙）・左向きの波（青）・合成波（緑）の変位を矢印で（②-2 と同じ。少しずつ横にずらす） */
   if (s.showDisp) for (var xd = 1; xd <= q.L - 0.5; xd += 1) {
@@ -148,7 +153,7 @@ function drawM2S1(s, ctx, W, H) {
     if (s.showSum && Math.abs(dc) > 0.02) vArrow2(ctx, pxd, g.cy, Y(dc), M2C.S, 2.4);
   }
   /* 左右の波源（上下に動く板） */
-  [[0, M2.right(q.sh[0], q.A[0], q.f[0], q.v, 0, t) + yL(0)], [q.L, yR(q.L) + M2.left(q.sh[1], q.A[1], q.f[1], q.v, q.L, q.L, t)]].forEach(function (p, i) {
+  [[0, M2.right(q.sh[0], q.A[0], q.f[0], q.v, 0, t) + yL(0)], [q.L, yR(q.L) + yL(q.L)]].forEach(function (p, i) {
     var px = X(p[0]), py = Y(p[1]);
     ctx.save(); ctx.fillStyle = i ? M2C.L : M2C.R; rrect(ctx, px - 6, py - 10, 12, 20, 3); ctx.fill(); ctx.restore();   /* 波源も色分け（左＝橙・右＝青） */
     label(ctx, i ? '右の波源' : '左の波源', px, H - 12, { size: 11, bold: true, color: i ? M2C.L : M2C.R });
@@ -158,6 +163,7 @@ function drawM2S1(s, ctx, W, H) {
   label(ctx, '1 目盛り 1 m', (g.x0 + g.x1) / 2, H - 12, { size: 10.5, color: COL.sub });
   if (s.showNodes && !st && both1 > both0 + 0.5 && q.sh[0] === 'sin' && q.sh[1] === 'sin')
     bubble(ctx, '振幅か振動数が違うと、止まったままの点（節）はできない', X(q.L / 2), Y(-(q.A[0] + q.A[1])) + 8, { size: 11.5, side: 'up' });
+  if (!s.playing && t === 0) duckCall(ctx, 'カモの人形を中点に置く', X(q.L / 2), dkTop, W < 520 ? 14 : 17);      /* スタート前だけ */
 }
 function rightM2S1(s, R) {
   var q = m2s1Q(s), st = m2s1Standing(q);
@@ -168,7 +174,7 @@ function rightM2S1(s, R) {
     '<tr><th>節</th><td class="l">まったく振動しない点。となりの節との間隔は $\\dfrac{\\lambda}{2}$</td></tr>' +
     '<tr><th>腹</th><td class="l">最も大きく振動する点。振幅は $2A$</td></tr></tbody></table>' +
     '<p>定在波に対して、ふつうに進む波を<b>進行波</b>という。</p>';
-  if (st) h += '<p class="qnow"><span class="qtag now">いま</span>$\\lambda = \\dfrac{v}{f} = \\dfrac{' + fmt(q.v, 1) + '}{' + fmt(q.f[0], 2) + '} = ' + sig(q.lam[0], 2) + '$ m なので、節の間隔 $\\dfrac{\\lambda}{2} = ' + sig(q.lam[0] / 2, 2) + '$ m、腹の振幅 $2A = ' + fmt(2 * q.A[0], 1) + '$ m</p>';
+  if (st) h += '<p class="qnow"><span class="qtag now">いま</span>$\\lambda = \\dfrac{v}{f} = \\dfrac{' + fmt(q.v, 1) + '}{' + fmt(q.f[0], 2) + '} = ' + sig(q.lam[0], 2) + '$ m なので、節の間隔 $\\dfrac{\\lambda}{2} = ' + sig(q.lam[0] / 2, 2) + '$ m、腹の振幅 $2A = ' + fmt(2 * q.A[0], 1) + '$ m。左右の波源が<b>' + (q.opp ? '逆位相</b>なので、中点は<b>節</b>' : '同位相</b>なので、中点は<b>腹</b>') + 'になる。</p>';
   else h += '<p class="qnow"><span class="qtag now">いま</span>左右の波の形・振幅・振動数のどれかが違うので、きれいな定在波にはならない。</p>';
   h += '</div>';
   R.innerHTML = mathify(h);

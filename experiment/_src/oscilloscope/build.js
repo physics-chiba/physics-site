@@ -6,7 +6,8 @@ const files = fs.readdirSync(path.join(__dirname, 'src')).sort(), of = e => file
 const out = S('00_head.html').replace('</head>', () => '<style>\n' + of('.css') + '</style>\n</head>') + S('20_body.html')
   + '<script>\n' + of('.js') + '</script>\n' + S('99_footer.html') + '</body>\n</html>\n';
 for (const t of ['physics-chiba.goatcounter.com', 'sg-glow']) if (!out.includes(t)) { console.error('共通フッターがありません:', t); process.exit(1); }
-if (out.includes('周波数')) { console.error('「周波数」が残っています（用語は「振動数」）'); process.exit(1); }
+if (out.replace('「波形データと周波数スペクトル」', '').includes('周波数'))      /* 参考にしたページの題名だけは、もとのまま書く */
+  { console.error('「周波数」が残っています（用語は「振動数」）'); process.exit(1); }
 const f = path.join(__dirname, '..', '..', 'oscilloscope.html');
 fs.writeFileSync(f, out);
 console.log(f, (Buffer.byteLength(out) / 1024).toFixed(0) + ' KB');

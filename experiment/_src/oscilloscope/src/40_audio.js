@@ -59,19 +59,22 @@ async function aopen(keep) {   /* keep：静止中のデータを残す */
 /* 録音：sec 秒分たまったら done(buf) */
 function arecord(sec, done) { A.rec = { buf: new Float32Array(Math.round(sec * A.fs)), n: 0, done: done }; return A.rec; }
 /* 再生：鳴っている間は入力を取り込まない。tick(秒)、end() */
-var PL = null;
-function aplay(buf, tick, end) {
+var PL = null, PAU = null;      /* PAU：一時停止した所（pos 秒） */
+function aplay(buf, tick, end, from) {
+  from = from || 0;
   astop();
   var mx = 0; for (var i = 0; i < buf.length; i++) mx = Math.max(mx, Math.abs(buf[i]));
   var b = A.ctx.createBuffer(1, buf.length, A.fs); b.getChannelData(0).set(buf);
   var s = A.ctx.createBufferSource(), g = A.ctx.createGain(); s.buffer = b; g.gain.value = mx > 0 ? Math.min(30, 0.7 / mx) : 0; s.connect(g); g.connect(A.ctx.destination);
   if (A.ctx.state !== 'running') A.ctx.resume();
-  var P = PL = { s: s, t0: A.ctx.currentTime + 0.05, end: end, tick: tick, dur: buf.length / A.fs }; A.hold = true; s.start(P.t0);
+  var P = PL = { s: s, t0: A.ctx.currentTime + 0.05 - from, end: end, tick: tick, dur: buf.length / A.fs, buf: buf }; A.hold = true; s.start(P.t0 + from, from);
   s.onended = function () { if (PL === P) astop(); };
 }
 function astop() {
-  if (!PL) return; var P = PL; PL = null; P.s.onended = null; try { P.s.stop(); } catch (e) { }
-  /* 鳴り終わりの響きを拾わないよう、少し待ってから入力を取り込む */
-  setTimeout(function () { if (!PL) { A.hold = false; if (!A.frozen) aclear(); } }, 250);
-  if (P.end) P.end();
+  var had = PAU; PAU = null; if (!PL) { if (had) unhold(); return; } var P = PL; PL = null; P.s.onended = null; try { P.s.stop(); } catch (e) { }
+  unhold(); if (P.end) P.end();
 }
+/* 鳴り終わりの響きを拾わないよう、少し待ってから入力を取り込む */
+function unhold() { setTimeout(function () { if (!PL && !PAU) { A.hold = false; if (!A.frozen) aclear(); } }, 250); }
+function apause() { if (!PL) return; var P = PL, t = Math.max(0, Math.min(P.dur, A.ctx.currentTime - P.t0)); astop(); PAU = { buf: P.buf, tick: P.tick, end: P.end, pos: t, hide: false }; if (P.end) P.end(); }
+function aresume() { var Q = PAU; if (Q) { aplay(Q.buf, Q.tick, Q.end, Math.min(Q.pos, Q.buf.length / A.fs - 0.01)); if (Q.end) Q.end(); } }

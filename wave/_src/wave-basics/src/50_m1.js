@@ -329,18 +329,19 @@ function m1s1Periods(s, n) {
 function m1s1PhaseMarks(s, ctx, g, q, yAt, xr, X, Yv) {
   var front = Math.min(q.L, q.v * s.t);
   if (xr > front) return;
+  var dk = s.W < 520 ? 0.7 : 0.9, yUp = Yv(0.32) - 12 - 39 * dk;      /* カモのそばの文字は、カモの頭より上に書く */
   var mark = function (x, col, txt) {
     if (x < 0.05 || x > front || x > q.L - 0.05) return;
     var px = X(x), py = Yv(yAt(x));
     ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(px, py, 9, 0, TAU); ctx.stroke(); ctx.restore();
-    label(ctx, txt, px, Yv(0.32) - 12, { size: 11, bold: true, color: col });
+    label(ctx, txt, px, Math.abs(px - X(xr)) < 29 * dk + 20 ? yUp : Yv(0.32) - 12, { size: 11, bold: true, color: col });
     dotted(ctx, px, Yv(0.32) - 4, px, Yv(-0.32), col, [2, 3]);
   };
   for (var n = -6; n <= 6; n++) {
     if (s.showSame && n !== 0) mark(xr + n * q.lam, '#1c8f4a', '同位相');
     if (s.showOpp) mark(xr + (n + 0.5) * q.lam, '#7a4fb8', '逆位相');
   }
-  label(ctx, '基準', X(xr), Yv(0.32) - 12, { size: 11, bold: true, color: '#9b2418' });
+  label(ctx, '基準', X(xr), yUp, { size: 11, bold: true, color: '#9b2418' });
 }
 function drawM1S1(s, ctx, W, H) {
   var g = m1s1Geo(W, H), q = m1s1Q(s), t = s.t, src = s.src;
@@ -355,17 +356,21 @@ function drawM1S1(s, ctx, W, H) {
   /* 媒質の点（0.2 m ごと）。点どうしを線で結ばない（ウェーブマシンらしく。2026-11-05 千葉さん 7 回目） */
   var dxB = g.SX < 34 ? 0.4 : 0.2, nB = Math.round(q.L / dxB), kHi = Math.round(3.0 / dxB);   /* 注目する点：x = 3.0 m（せまい画面では点を 0.4 m ごとに） */
   var xHi = X(kHi * dxB);
-  if (s.srcMode !== 'one') { ctx.save(); ctx.strokeStyle = 'rgba(209,53,43,.45)'; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(xHi, Yv(0.32)); ctx.lineTo(xHi, Yv(-0.32)); ctx.stroke(); ctx.restore(); }
+  if (s.srcMode !== 'one') { ctx.save(); ctx.strokeStyle = 'rgba(209,53,43,.45)'; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(xHi, Yv(0.32)); ctx.lineTo(xHi, Yv(-0.32) + 17); ctx.stroke(); ctx.restore(); }
   var hiOn = s.srcMode !== 'one';                                 /* 1・2 周期分振動させるときは、注目する点を出さない */
+  /* 注目する点の上にカモを置く。スタート前だけ「カモの人形を置く」（2027-01-01 千葉さん） */
+  var dkK = W < 520 ? 0.7 : 0.9, dkTop = hiOn ? duckOn(ctx, xHi, Yv(yAt(kHi * dxB)), 5.4, dkK) : 0;
   for (var k = 1; k <= nB; k++) { var xb = k * dxB, hk = hiOn && k === kHi; bead(ctx, X(xb), Yv(yAt(xb)), hk ? 5.4 : 4.2, hk ? WCOL.beadHi : WCOL.bead); }
-  if (hiOn) label(ctx, '注目する点', xHi, Yv(-0.32) + 12, { size: 11, color: '#9b2418' });
+  if (hiOn) label(ctx, '注目する点', xHi, Yv(-0.32) + 27, { size: 11, color: '#9b2418' });
   /* 同位相の点（注目する点から λ の整数倍）・逆位相の点（λ/2 の奇数倍）。波が届いている所だけ */
   if (hiOn && s.srcMode === 'cont' && (s.showSame || s.showOpp)) m1s1PhaseMarks(s, ctx, g, q, yAt, kHi * dxB, X, Yv);   /* 連続波のときだけ */
   /* 一時停止中だけ：A・λ・山（波）の進む向き */
-  var front = q.v * t, yTop = g.cy - g.amp - 26;
+  var front = q.v * t, yTop0 = g.cy - g.amp - 26;
+  var dkW = 29 * dkK, dkOver = function (a, b, y) { return hiOn && b > xHi - dkW && a < xHi + dkW && dkTop < y + 10; };      /* 横 a〜b・高さ y の線や文字が、カモに重なるか */
   var vArrow = function (xm, txt) {
-    var px0 = X(xm);
+    var px0 = X(xm), yTop = yTop0;
     if (px0 < g.x0 + 4 || px0 > g.x1 - 40) return;
+    if (dkOver(px0 - 84, px0 + 64, yTop)) yTop = Math.min(yTop, dkTop - 12);
     arrow(ctx, px0, yTop, px0 + 44, yTop, 'vel', COL.vel, { lw: 2.4 });
     sym(ctx, 'v', px0 + 54, yTop, { size: 15, color: COL.vel, align: 'left' });
     label(ctx, txt, px0 - 6, yTop, { size: 11, color: COL.vel, align: 'right' });
@@ -374,13 +379,16 @@ function drawM1S1(s, ctx, W, H) {
     var xe = Math.min(q.L, front) - 0.02;
     var crs = crestsOf(yAt, 0.02, xe, 0.005, q.A * 0.9), trs = crestsOf(function (x) { return -yAt(x); }, 0.02, xe, 0.005, q.A * 0.9);
     var useT = crs.length < 2 && trs.length >= 2, P2 = useT ? trs : crs;          /* 山が 2 つないときは谷と谷で λ */
+    var hit = P2.length >= 2 && !useT && dkOver(X(P2[0]), X(P2[P2.length - 1]), Yv(q.A) - 16);
+    if (hit && trs.length >= 2) { useT = true; P2 = trs; hit = false; }              /* カモが山の上にいて λ の線に重なるときは、谷と谷で λ */
+    var yLam = hit ? Math.min(Yv(q.A) - 16, dkTop - 8) : Yv(q.A) - 16; if (hit) yTop0 = Math.min(yTop0, yLam - 30);
     if (P2.length >= 2) {
       var c1 = P2[P2.length - 2], c2 = P2[P2.length - 1];
       if (front >= q.L && P2.length >= 3) { c1 = P2[Math.floor(P2.length / 2) - 1]; c2 = P2[Math.floor(P2.length / 2)]; }
       if (useT) dimH(ctx, X(c1), X(c2), Yv(-q.A) + 16, '#c9670c', 'λ', { y2: Yv(-q.A) + 6 });
-      else dimH(ctx, X(c1), X(c2), Yv(q.A) - 16, '#c9670c', 'λ', { y2: Yv(q.A) - 6 });
+      else dimH(ctx, X(c1), X(c2), yLam, '#c9670c', 'λ', { y2: Yv(q.A) - 6 });
     }
-    if (crs.length) { var ca = crs[0]; dimV(ctx, X(ca), g.cy, Yv(yAt(ca)), '#1c8f4a', 'A', -1); vArrow(crs[crs.length - 1] + 0.05, '山の進む向き'); }   /* 山の真下から山の頂点まで */
+    if (crs.length) { var ca = crs[0]; dimV(ctx, X(ca), g.cy, Yv(yAt(ca)), '#1c8f4a', 'A', X(ca) > xHi && X(ca) < xHi + 2.6 * dkW ? 1 : -1); vArrow(crs[crs.length - 1] + 0.05, '山の進む向き'); }   /* 山の真下から山の頂点まで */
     else if (front < q.L) vArrow(front, '波の先頭');
   } else if (paused && s.srcMode === 'pulse') {
     var pc = q.v * (t - q.T / 4);
@@ -402,6 +410,7 @@ function drawM1S1(s, ctx, W, H) {
   srcHand(ctx, hp.x, hp.y, s._hot, s.grabbing);
   label(ctx, '波源', hp.x - 44, Math.min(H - 12, g.cy + 92), { size: 12, color: COL.ink2, bold: true });
   if (s.srcMode === 'pulse' && !s.playing && t === 0) bubble(ctx, '手をつかんで上下に動かせる', hp.x + 14, hp.y - 12, { size: 12 });
+  if (hiOn && !s.playing && t === 0) duckCall(ctx, 'カモの人形を置く', xHi, dkTop, W < 520 ? 14 : 17, W < 520 ? 16 : 0);
   (function () {                                                         /* 左上に大きく「y-x グラフ」（y・x は斜体。2026-11-07 千葉さん 15 回目） */
     var fs = W < 520 ? 17 : 21, x = 14, y = 24; ctx.save(); ctx.fillStyle = COL.ink; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
     [['y', 'italic 600 ' + (fs + 1) + 'px "Times New Roman", serif'], ['-', '700 ' + fs + 'px ' + FONT], ['x', 'italic 600 ' + (fs + 1) + 'px "Times New Roman", serif'], [' グラフ', '800 ' + fs + 'px ' + FONT]].forEach(function (p) { ctx.font = p[1]; ctx.fillText(p[0], x, y); x += ctx.measureText(p[0]).width + (p[0] === '-' ? 1 : 0.5); });

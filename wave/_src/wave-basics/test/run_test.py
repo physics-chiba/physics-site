@@ -197,6 +197,11 @@ def run_once():
         # ②-1：変位を表示／②-2：既定は連続波・変位を表示は下の段
         res['m2_disp'] = pg.evaluate("(()=>{document.querySelector('#tabs .tab[data-mode=mode2]').click(); var a=TEST.sims().m2s1, b=TEST.sims().m2s2; a.extra.disp.click(); var on=a.showDisp; a.extra.disp.click(); return {m2s1_disp:on, m2s2_sh:b.sh, m2s2_lbl:b.extra.S_sin.textContent, disp_below:b.extra.disp.getBoundingClientRect().top>b.extra.fix.getBoundingClientRect().top+5};})()")
         ends = {}
+        # カモ：スタート前だけ案内が出る。②-1 の中点は、同位相なら腹（2A）・逆位相なら節（0）（2027-01-01）
+        res['duck'] = pg.evaluate("""(()=>{const S=TEST.sims(), out={}; const call=s=>{window.__labelLog=[]; s.draw(); const r=window.__labelLog.some(l=>l.text.indexOf('カモの人形を')===0); window.__labelLog=null; return r;};
+          [['mode1','m1s1'],['mode2','m2s1']].forEach(([m,id])=>{document.querySelector('#tabs .tab[data-mode='+m+']').click(); const s=S[id]; s.resetT(); const a=call(s); s.togglePlay(); const b=call(s); s.togglePlay(); s.resetT(); out[id]=[a,b,call(s)];});
+          const s=S.m2s1, amp=k=>{s.extra[k].click(); const q=m2s1Q(s); let m=0; for(let t=q.L/q.v;t<q.L/q.v+4;t+=0.01) m=Math.max(m,Math.abs(M2.right('sin',q.A[0],q.f[0],q.v,6,t)+q.sgR*M2.left('sin',q.A[1],q.f[1],q.v,q.L,6,t))); return +m.toFixed(3);};
+          out.mid=[amp('S_sin'),amp('S_sinO')]; s.extra.S_sin.click(); out.opp=s.opp; document.querySelector('#tabs .tab[data-mode=mode1]').click(); return out;})()""")
         for sid in ['m1s1', 'm1s2', 'm1s3', 'm1s4', 'm2s1', 'm2s2', 'm2s3', 'm3s1', 'm3s2', 'm3s3', 'm3r']:
             ends[sid] = pg.evaluate(f"(()=>{{var s=TEST.sims().{sid}; if(s.toDefaults) s.toDefaults(); else {{s.t=0;s.ended=false;}} s.playing=true; for(var i=0;i<4000 && s.playing;i++) s.step(0.05); return s.bPlay.textContent;}})()")
         res['play_to_end'] = ends

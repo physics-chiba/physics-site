@@ -208,13 +208,14 @@ var M2 = {
   /* ②-1：左の波源から右向きに進む波／右の波源（x = L）から左向きに進む波 */
   right: function (sh, A, f, v, x, t) { return M2.src(sh, A, f, t - x / v); },
   left: function (sh, A, f, v, L, x, t) { return M2.src(sh, A, f, t - (L - x) / v); },
-  /* 左右とも同じ連続波のときの節と腹：y = 2A sin ω(t − L/2v) cos k(x − L/2) → 節 x = L/2 ± (2n+1)λ/4、腹 x = L/2 ± nλ/2 */
-  nodes: function (L, lam) {
+  /* 左右とも同じ連続波のときの節と腹：y = 2A sin ω(t − L/2v) cos k(x − L/2) → 節 x = L/2 ± (2n+1)λ/4、腹 x = L/2 ± nλ/2
+     opp（逆位相で振動）：右の波源の変位が −1 倍 → y = 2A cos ω(t − L/2v) sin k(L/2 − x) で、節と腹が入れかわる（中点は節） */
+  nodes: function (L, lam, opp) {
     var out = [];
     for (var n = -40; n <= 40; n++) {
       var xn = L / 2 + (2 * n + 1) * lam / 4, xa = L / 2 + n * lam / 2;
-      if (xn >= -1e-9 && xn <= L + 1e-9) out.push({ x: xn, k: 'node' });
-      if (xa >= -1e-9 && xa <= L + 1e-9) out.push({ x: xa, k: 'anti' });
+      if (xn >= -1e-9 && xn <= L + 1e-9) out.push({ x: xn, k: opp ? 'anti' : 'node' });
+      if (xa >= -1e-9 && xa <= L + 1e-9) out.push({ x: xa, k: opp ? 'node' : 'anti' });
     }
     return out.sort(function (a, b) { return a.x - b.x; });
   },

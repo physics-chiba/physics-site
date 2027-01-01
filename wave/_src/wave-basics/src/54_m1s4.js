@@ -326,7 +326,7 @@ M4Sec.prototype.drawChirp = function (lam) {
 M4Sec.prototype.buildSurf = function (host) {
   var box = host.querySelector('.m4ref'), cvw = el('div', 'm4refcv'), cv = el('canvas'), tx = el('div', 'm4reftx');
   cvw.appendChild(cv); box.appendChild(cvw); box.appendChild(tx);
-  tx.innerHTML = mathify('<p>水面を伝わる波は、横波でも縦波でもない。水面近くの水の粒は、その場で<b>円を描くように</b>回っている（赤い粒に注目）。</p>' +
+  tx.innerHTML = mathify('<p>水面を伝わる波は、横波でも縦波でもない。水面近くの水の粒は、その場で<b>円を描くように</b>回っている（カモを置いた赤い粒に注目）。</p>' +
     '<p class="m4cond"><b>この図のような動きになる条件</b>　波長が水深に比べて十分に短いとき（水が深いとき）。円の半径は深くなるほど急激に小さくなり、水底の水はほとんど動かない（表面だけの波なので<b>表面波</b>という）。</p>' +
     '');
   this.rows.surf = { row: box, cv: cv, side: tx, tl: 0, on: false };
@@ -398,7 +398,7 @@ M4Sec.prototype.draw = function () {
   var self = this;
   Object.keys(this.rows).forEach(function (k) {
     var r = self.rows[k]; if (!r.cv.offsetParent) return;
-    var W = Math.max(240, Math.floor(r.cv.clientWidth || 500)), H = k === 'quake' ? Math.round(clamp(W * 0.52, 230, 330)) : k === 'surf' ? Math.round(W < 520 ? clamp(W * 0.42, 120, 160) : clamp(W * 0.2, 124, 160)) : (k === 'sound' ? 250 : (k === 'light' ? 168 : (k === 'water' ? 150 : 132)));   /* 表面波は前の 60%。音は下に横波表示 */
+    var W = Math.max(240, Math.floor(r.cv.clientWidth || 500)), H = k === 'quake' ? Math.round(clamp(W * 0.52, 230, 330)) : k === 'surf' ? Math.round(W < 520 ? clamp(W * 0.42, 120, 160) + 16 : clamp(W * 0.2, 124, 160) + 24) : (k === 'sound' ? 250 : (k === 'light' ? 168 : (k === 'water' ? 150 : 132)));   /* 表面波は前の 60%＋カモの分。音は下に横波表示 */
     var ctx = prep(r.cv, W, H);
     var tl = r.tl;                                                  /* その波の時刻（波ごと。スライダーで変えた波は 0 から） */
     if (k === 'quake') drawQuake(ctx, W, H, tl, self.rows.quake); else if (k === 'surf') drawSurf(ctx, W, H, tl); else drawM4(ctx, W, H, m4Q(self.st, k), tl, !r.on && tl > 0, self.st, k === 'sound' ? self.soundL() : null);
@@ -524,7 +524,7 @@ function speakerShape(ctx, x, cy, h) {
    2026-11-05 千葉さん 8 回目：水そう（枠）は動かさない。円は決まった位置に並べ、白い粒がその上を回る。水面はその粒を通る線。左右は枠で切る */
 function drawSurf(ctx, W, H, t) {
   var X0 = 12, X1 = W - 12, top = 24, bot = H - 6, lamPx = Math.min((X1 - X0) * 0.5, 320), a = lamPx * 0.05, f = 0.5;
-  var yEq = top + a + 8, gap = lamPx / 8;                          /* 静かな水面の高さ・円の間かく */
+  var dkK = W < 520 ? 0.65 : 0.85, yEq = top + a + 38 * dkK, gap = lamPx / 8;                          /* 静かな水面の高さ・円の間かく */
   var Y = function (z) { return yEq - z; };
   /* 水（枠の中だけ） */
   ctx.save(); ctx.beginPath(); ctx.rect(X0, top - 4, X1 - X0, bot - top + 4); ctx.clip();
@@ -549,6 +549,9 @@ function drawSurf(ctx, W, H, t) {
       ctx.strokeStyle = 'rgba(20,40,60,.6)'; ctx.lineWidth = 0.8; ctx.stroke();
     }
   }
+  /* 赤い粒の位置にカモを浮かべる（粒と同じ円運動。2027-01-01 千葉さん）。赤い粒はカモの手前に描き直す */
+  var qd = SURF.pos(a, lamPx, f, xs + hiI * gap, 0, t); duck(ctx, qd.x, Y(qd.z), dkK);
+  ctx.beginPath(); ctx.arc(qd.x, Y(qd.z), 4, 0, TAU); ctx.fillStyle = '#d1352b'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
   ctx.restore();
   /* 枠（動かない） */
   ctx.save(); ctx.strokeStyle = '#3a414c'; ctx.lineWidth = 1.6; ctx.strokeRect(X0, top - 4, X1 - X0, bot - top + 4); ctx.restore();
