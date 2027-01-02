@@ -76,7 +76,7 @@ DEFS.m2s1 = {
     { k: 'fL', label: '振動数 $f$', aria: '左の波源の振動数', stops: M2.s1.f, prop: true, stopLabels: ['0.25', '0.50', '0.75', '1.00 Hz'], def: 0.5, fmt: function (x) { return fmt(x, 2) + ' Hz'; } },
     { k: 'AR', label: '振幅 $A$', aria: '右の波源の振幅', stops: M2.s1.A, prop: true, stopLabels: ['0.5', '1.0', '1.5 m'], def: 1.0, fmt: function (x) { return fmt(x, 1) + ' m'; } },
     { k: 'fR', label: '振動数 $f$', aria: '右の波源の振動数', stops: M2.s1.f, prop: true, stopLabels: ['0.25', '0.50', '0.75', '1.00 Hz'], def: 0.5, fmt: function (x) { return fmt(x, 2) + ' Hz'; } },
-    { k: 'v', label: '速さ $v$（左右共通：同じ媒質）', aria: '速さ', stops: M2.s1.v, prop: true, stopLabels: ['1', '2', '3', '4 m/s'], def: 2.0, fmt: function (x) { return fmt(x, 1) + ' m/s'; } }
+    { k: 'v', label: '速さ $v$', aria: '速さ', stops: M2.s1.v, prop: true, stopLabels: ['1', '2', '3', '4 m/s'], def: 2.0, fmt: function (x) { return fmt(x, 1) + ' m/s'; } }
   ],
   init: function (s) { s.shL = 'sin'; s.shR = 'sin'; s.opp = false; s.showComp = true; s.showNodes = false; s.showDisp = false; s.showSum = false; s._nodeLink = false; s.showBead = true; },   /* 腹・節は既定 OFF。合成波を初めて ON にしたとき一緒に ON（2026-11-04 千葉さん 6 回目） */
   onDefaults: function (s) { m2s1Sync(s); },

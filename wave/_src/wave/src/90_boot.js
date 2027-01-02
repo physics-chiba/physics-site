@@ -62,6 +62,8 @@ function check() {
   out.m2s1 = +a0.toFixed(3); out.m2s1_ok = near(a0, 2, 1e-3);
   /* 両方届いた所だけの節：x の節に 2 つの波が着くのは t = max(x, 12 − x)/2 */
   var n1 = 0; for (t = 6; t <= 10; t += 0.01) [1, 3, 5, 7, 9, 11].forEach(function (x) { if (t * 2 >= Math.max(x, 12 - x)) n1 = Math.max(n1, Math.abs(m2s1R(x, t) + m2s1L(x, t))); }); out.m2s1_node = +n1.toExponential(1); out.m2s1_ok = out.m2s1_ok && n1 < 1e-9;
+  /* ②-1 の逆位相：中点は節、腹（奇数 m）は 2A、止まる時刻 10 s で腹がいちばん大きい */
+  var o0 = 0, o1 = 0; for (t = 6; t <= 10; t += 0.01) { o0 = Math.max(o0, Math.abs(m2s1R(6, t) - m2s1L(6, t))); o1 = Math.max(o1, Math.abs(m2s1R(7, t) - m2s1L(7, t))); } out.m2s1_opp = o0 < 1e-9 && near(o1, 2, 1e-3) && near(Math.abs(m2s1R(7, 10) - m2s1L(7, 10)), 2, 1e-9) && near(Math.abs(m2s1R(6, 9.5) + m2s1L(6, 9.5)), 2, 1e-9); out.m2s1_ok = out.m2s1_ok && out.m2s1_opp;
   /* ②-2：強めあう線の上は振幅 2、弱めあう線・節の上は 0（間隔・周期・同位相／逆位相の全部の組）。線の本数。外側の振幅 */
   var bs = 0, bw = 0, bn = 0, bo = 0; [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6].forEach(function (d) { [0.03, 0.04, 0.05, 0.06, 0.08].forEach(function (T) { [false, true].forEach(function (op) {
     var q = { d: d, T: T, lam: +(20 * T).toFixed(6), opp: op }, amp = function (x, y) { var a = m2Y(q, 1, 1, x, y, 0), b = m2Y(q, 1, 1, x, y, T / 4); return Math.hypot(a, b); };

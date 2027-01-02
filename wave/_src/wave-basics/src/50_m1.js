@@ -304,13 +304,14 @@ function mathStr(ctx, str, x, y, size, col, measure) {
 /* 「1T（周期）で 1λ（波長）進んだので v = 1λ/1T = λ/T」（図の右上。1 周期分振動させたとき） */
 function m1s1OneNote(ctx, W, n) {
   n = n || 1;
-  var y0 = 8, col = '#14171c';
+  var y0 = W < 400 ? 38 : 8, col = '#14171c';      /* せまい画面では「y-x グラフ」の下に */
   ctx.save(); ctx.font = '700 13px ' + FONT;
   var t1 = n === 1 ? '1T（周期）で 1λ（波長）進んだので' : n + 'T（' + n + ' 周期）で ' + n + 'λ（' + n + ' 波長）進んだので', w1 = ctx.measureText(t1).width;
   ctx.restore();
-  var bw = Math.max(w1, 150) + 24, bx = W - 12 - bw, bh = 70;   /* 図の右上（千葉さん指定）。波はその下を通るように図を高くしてある */
+  var fs = Math.min(13, 13 * (W - 34) / w1); w1 *= fs / 13;      /* とてもせまい画面では文字を少し小さく */
+  var bw = Math.max(w1, 150) + 24, bx = Math.max(5, W - 12 - bw), bh = 70;   /* 図の右上（千葉さん指定）。波はその下を通るように図を高くしてある */
   ctx.save(); ctx.fillStyle = '#fff6dc'; ctx.strokeStyle = '#e07b18'; ctx.lineWidth = 1.5; rrect(ctx, bx, y0, bw, bh, 10); ctx.fill(); ctx.stroke(); ctx.restore();
-  label(ctx, t1, bx + 12, y0 + 15, { size: 13, bold: true, color: '#6b3a0a', align: 'left', halo: false, clamp: false });
+  label(ctx, t1, bx + 12, y0 + 15, { size: fs, bold: true, color: '#6b3a0a', align: 'left', halo: false, clamp: false });
   /* v = 1λ / 1T = λ / T */
   var yl = y0 + 47, x = bx + 16;
   ctx.save(); ctx.font = 'italic 18px ' + MATH; ctx.fillStyle = col; ctx.textBaseline = 'middle'; ctx.fillText('v', x, yl); x += ctx.measureText('v').width + 6;
@@ -325,24 +326,32 @@ function m1s1Periods(s, n) {
   s.stopAt = n * m1s1Q(s).T; s.stopCb = null; s.inWindow = true;   /* Sim の「決めた時刻で止める」しくみ。▶ スタート・リセットで解除 */
   s.togglePlay();
 }
-/* 同位相・逆位相の点の印（注目する点 xr が基準） */
-function m1s1PhaseMarks(s, ctx, g, q, yAt, xr, X, Yv) {
+/* 同位相・逆位相の点の印（注目する点 xr が基準）。同位相の文字は波の上、逆位相の文字は波の下に書く。
+   ほかの文字に重なるときは 1 段ずらし、それでも重なるとき（波長が短いとき）は文字だけ省く（輪と点線は残す）（2027-01-02 千葉さん） */
+function m1s1PhaseMarks(s, ctx, g, q, yAt, xr, X, Yv, hiBox) {
   var front = Math.min(q.L, q.v * s.t);
   if (xr > front) return;
-  var dk = s.W < 520 ? 0.7 : 0.9, yUp = Yv(0.32) - 12 - 39 * dk;      /* カモのそばの文字は、カモの頭より上に書く */
-  var mark = function (x, col, txt) {
-    if (x < 0.05 || x > front || x > q.L - 0.05) return;
-    var px = X(x), py = Yv(yAt(x));
-    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(px, py, 9, 0, TAU); ctx.stroke(); ctx.restore();
-    label(ctx, txt, px, Math.abs(px - X(xr)) < 29 * dk + 20 ? yUp : Yv(0.32) - 12, { size: 11, bold: true, color: col });
-    dotted(ctx, px, Yv(0.32) - 4, px, Yv(-0.32), col, [2, 3]);
-  };
-  for (var n = -6; n <= 6; n++) {
-    if (s.showSame && n !== 0) mark(xr + n * q.lam, '#1c8f4a', '同位相');
-    if (s.showOpp) mark(xr + (n + 0.5) * q.lam, '#7a4fb8', '逆位相');
+  var dk = s.W < 520 ? 0.7 : 0.9, yUp = m1s1YUp(g, dk), yHi = Yv(0.32) - 12, yLo = Yv(-0.32) + 27, used = [hiBox], list = [];      /* カモのそばの文字は、カモの頭より上に書く */
+  used.push(label(ctx, '基準', X(xr), yUp, { size: 11, bold: true, color: '#9b2418' }));
+  for (var n = -24; n <= 24; n++) {
+    if (s.showSame && n !== 0) list.push({ d: n * q.lam, col: '#1c8f4a', txt: '同位相', up: true });
+    if (s.showOpp) list.push({ d: (n + 0.5) * q.lam, col: '#7a4fb8', txt: '逆位相', up: false });
   }
-  label(ctx, '基準', X(xr), yUp, { size: 11, bold: true, color: '#9b2418' });
+  list = list.filter(function (m) { var x = xr + m.d; return x >= 0.05 && x <= front && x <= q.L - 0.05; }).sort(function (a, b) { return Math.abs(a.d) - Math.abs(b.d) || b.d - a.d; });
+  ctx.save(); ctx.font = '700 11px ' + FONT; var w = ctx.measureText('同位相').width; ctx.restore();
+  list.forEach(function (m) {
+    var px = X(xr + m.d), py = Yv(yAt(xr + m.d)), near = Math.abs(px - X(xr)) < 29 * dk + 20;
+    ctx.save(); ctx.strokeStyle = m.col; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(px, py, 9, 0, TAU); ctx.stroke(); ctx.restore();
+    dotted(ctx, px, Yv(0.32) - (m.up ? 4 : 0), px, Yv(-0.32) + (m.up ? 0 : 17), m.col, [2, 3]);
+    var lx = clamp(px, w / 2 + 4, CVW - w / 2 - 4);
+    (m.up ? (near ? [yUp] : [yHi, yUp]) : [yLo, yLo + 16]).some(function (y) {
+      if (used.some(function (b) { return lx + w / 2 + 3 > b.x && lx - w / 2 - 3 < b.x + b.w && y + 7 > b.y && y - 7 < b.y + b.h; })) return false;
+      used.push(label(ctx, m.txt, px, y, { size: 11, bold: true, color: m.col })); return true;
+    });
+  });
 }
+/* カモがいちばん高く上がっても重ならない高さ（「基準」を書く段） */
+function m1s1YUp(g, dk) { return g.cy - 0.32 * g.SY - 12 - 39 * dk; }
 function drawM1S1(s, ctx, W, H) {
   var g = m1s1Geo(W, H), q = m1s1Q(s), t = s.t, src = s.src;
   var X = function (x) { return g.x0 + x * g.SX; }, Yv = function (y) { return g.cy - y * g.SY; };
@@ -361,16 +370,17 @@ function drawM1S1(s, ctx, W, H) {
   /* 注目する点の上にカモを置く。スタート前だけ「カモの人形を置く」（2027-01-01 千葉さん） */
   var dkK = W < 520 ? 0.7 : 0.9, dkTop = hiOn ? duckOn(ctx, xHi, Yv(yAt(kHi * dxB)), 5.4, dkK) : 0;
   for (var k = 1; k <= nB; k++) { var xb = k * dxB, hk = hiOn && k === kHi; bead(ctx, X(xb), Yv(yAt(xb)), hk ? 5.4 : 4.2, hk ? WCOL.beadHi : WCOL.bead); }
-  if (hiOn) label(ctx, '注目する点', xHi, Yv(-0.32) + 27, { size: 11, color: '#9b2418' });
+  var hiBox = hiOn ? label(ctx, '注目する点', xHi, Yv(-0.32) + 27, { size: 11, color: '#9b2418' }) : null;
   /* 同位相の点（注目する点から λ の整数倍）・逆位相の点（λ/2 の奇数倍）。波が届いている所だけ */
-  if (hiOn && s.srcMode === 'cont' && (s.showSame || s.showOpp)) m1s1PhaseMarks(s, ctx, g, q, yAt, kHi * dxB, X, Yv);   /* 連続波のときだけ */
+  if (hiOn && s.srcMode === 'cont' && (s.showSame || s.showOpp)) m1s1PhaseMarks(s, ctx, g, q, yAt, kHi * dxB, X, Yv, hiBox);   /* 連続波のときだけ */
   /* 一時停止中だけ：A・λ・山（波）の進む向き */
-  var front = q.v * t, yTop0 = g.cy - g.amp - 26;
+  var front = q.v * t, phOn = hiOn && s.srcMode === 'cont' && (s.showSame || s.showOpp), nar1 = s.srcMode === 'one' && (W < 400 || g.cy - g.amp - 45 < 92);
+  /* 「山の進む向き」の段：カモ・λ・同位相などの文字より上。1 周期分の説明の箱と重なるせまい画面では、波の下 */
+  var yUp = m1s1YUp(g, dkK), yTop0 = nar1 ? g.cy + (W < 400 ? g.amp + 44 : 112) : (phOn ? yUp - 46 : (hiOn ? g.cy - g.amp - 35 * dkK - 20 : g.cy - g.amp - 45));
   var dkW = 29 * dkK, dkOver = function (a, b, y) { return hiOn && b > xHi - dkW && a < xHi + dkW && dkTop < y + 10; };      /* 横 a〜b・高さ y の線や文字が、カモに重なるか */
   var vArrow = function (xm, txt) {
     var px0 = X(xm), yTop = yTop0;
     if (px0 < g.x0 + 4 || px0 > g.x1 - 40) return;
-    if (dkOver(px0 - 84, px0 + 64, yTop)) yTop = Math.min(yTop, dkTop - 12);
     arrow(ctx, px0, yTop, px0 + 44, yTop, 'vel', COL.vel, { lw: 2.4 });
     sym(ctx, 'v', px0 + 54, yTop, { size: 15, color: COL.vel, align: 'left' });
     label(ctx, txt, px0 - 6, yTop, { size: 11, color: COL.vel, align: 'right' });
@@ -380,15 +390,16 @@ function drawM1S1(s, ctx, W, H) {
     var crs = crestsOf(yAt, 0.02, xe, 0.005, q.A * 0.9), trs = crestsOf(function (x) { return -yAt(x); }, 0.02, xe, 0.005, q.A * 0.9);
     var useT = crs.length < 2 && trs.length >= 2, P2 = useT ? trs : crs;          /* 山が 2 つないときは谷と谷で λ */
     var hit = P2.length >= 2 && !useT && dkOver(X(P2[0]), X(P2[P2.length - 1]), Yv(q.A) - 16);
-    if (hit && trs.length >= 2) { useT = true; P2 = trs; hit = false; }              /* カモが山の上にいて λ の線に重なるときは、谷と谷で λ */
+    if ((hit || phOn) && trs.length >= 2) { useT = true; P2 = trs; hit = false; }              /* カモが山の上にいて λ の線に重なるときや、同位相の文字があるときは、谷と谷で λ */
     var yLam = hit ? Math.min(Yv(q.A) - 16, dkTop - 8) : Yv(q.A) - 16; if (hit) yTop0 = Math.min(yTop0, yLam - 30);
+    if (phOn && !useT) yLam = yUp - 16;
     if (P2.length >= 2) {
       var c1 = P2[P2.length - 2], c2 = P2[P2.length - 1];
       if (front >= q.L && P2.length >= 3) { c1 = P2[Math.floor(P2.length / 2) - 1]; c2 = P2[Math.floor(P2.length / 2)]; }
       if (useT) dimH(ctx, X(c1), X(c2), Yv(-q.A) + 16, '#c9670c', 'λ', { y2: Yv(-q.A) + 6 });
       else dimH(ctx, X(c1), X(c2), yLam, '#c9670c', 'λ', { y2: Yv(q.A) - 6 });
     }
-    if (crs.length) { var ca = crs[0]; dimV(ctx, X(ca), g.cy, Yv(yAt(ca)), '#1c8f4a', 'A', X(ca) > xHi && X(ca) < xHi + 2.6 * dkW ? 1 : -1); vArrow(crs[crs.length - 1] + 0.05, '山の進む向き'); }   /* 山の真下から山の頂点まで */
+    if (crs.length) { var ca = crs[0]; dimV(ctx, X(ca), g.cy, Yv(yAt(ca)), '#1c8f4a', 'A', X(ca) > xHi && X(ca) < xHi + 3.2 * dkW ? 1 : -1); vArrow(crs[crs.length - 1] + 0.05, '山の進む向き'); }   /* 山の真下から山の頂点まで */
     else if (front < q.L) vArrow(front, '波の先頭');
   } else if (paused && s.srcMode === 'pulse') {
     var pc = q.v * (t - q.T / 4);
@@ -409,7 +420,7 @@ function drawM1S1(s, ctx, W, H) {
   /* 波源と手 */
   srcHand(ctx, hp.x, hp.y, s._hot, s.grabbing);
   label(ctx, '波源', hp.x - 44, Math.min(H - 12, g.cy + 92), { size: 12, color: COL.ink2, bold: true });
-  if (s.srcMode === 'pulse' && !s.playing && t === 0) bubble(ctx, '手をつかんで上下に動かせる', hp.x + 14, hp.y - 12, { size: 12 });
+  if (s.srcMode === 'pulse' && !s.playing && t === 0) bubble(ctx, '手をつかんで上下に動かせる', hp.x + 12, hp.y + 16, { size: 12, side: 'up', dx: 74 });      /* カモの案内と重ならないよう、手の右下に */
   if (hiOn && !s.playing && t === 0) duckCall(ctx, 'カモの人形を置く', xHi, dkTop, W < 520 ? 14 : 17, W < 520 ? 16 : 0);
   (function () {                                                         /* 左上に大きく「y-x グラフ」（y・x は斜体。2026-11-07 千葉さん 15 回目） */
     var fs = W < 520 ? 17 : 21, x = 14, y = 24; ctx.save(); ctx.fillStyle = COL.ink; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';

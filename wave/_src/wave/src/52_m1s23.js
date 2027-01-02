@@ -159,6 +159,10 @@ function duck(ctx, x, y, k) {
   ctx.beginPath(); ctx.arc(10, -14.5, 2, 0, TAU); ctx.fillStyle = 'rgba(255,150,150,.7)'; ctx.fill();
   ctx.restore();
 }
+/* カモを玉（半径 r）の上に乗せる。玉はカモのあとに描けば、足もとに見える。頭のてっぺんの高さを返す（「波の基礎」と同じ。②-1） */
+function duckOn(ctx, x, y, r, k) { var yd = y - r - 4 * k; duck(ctx, x, yd, k); return yd - 35 * k; }
+/* スタートを押す前の案内（目立つ吹き出し） */
+function duckCall(ctx, text, x, yTop, size, dx) { bubble(ctx, text, x, yTop - 2, { size: size, dx: dx || 0, bg: '#fff6dc', border: '#e07b18', color: '#c9670c' }); }
 /* 白地の名札（枠からはみ出さない） */
 function tagAt(ctx, tx, x, y, sz, col, W, H, right) {      /* right：0 なら x が中央、正なら x からその分右に左はしをそろえる */
   ctx.save(); ctx.font = '700 ' + sz + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

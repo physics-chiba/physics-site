@@ -81,6 +81,9 @@ def main(r, page):
         r['s3'] = st3
         r['phi_eq'] = J("(()=>{const s=TEST.sims().m1s2p;const o=M1PH.map(p=>{s.v.ph=p[0]*Math.PI;s.changed('ph');const a=s.Rdyn.querySelectorAll('.stpc .katex-display annotation');return [1,3,5].map(i=>a[i].textContent);});s.toDefaults();return o;})()")
         r['kind'] = J("(()=>{const S=TEST.sims();return [S.m1s2.kind,!!S.m1s2.sl.ph,S.m1s2p.kind,!!S.m1s2p.sl.ph,S.m1s2.wg0===undefined,S.m1s4.wgO!==undefined,document.querySelectorAll('.ufe .phtip a').length];})()")
+        # 25 回目（2027-01-02）：②-1 の同位相・逆位相のスイッチ、カモの案内、右の説明
+        r['v25'] = J("""()=>{activateMode('mode2');const s=TEST.sims().m2s1;s.toDefaults();const b=s.oSeg.querySelectorAll('button'),o=[],on=()=>s.R.querySelector('.m21tab tr.on th').textContent,im=()=>s.cv.toDataURL();
+          o.push(b.length,s.opp,on());s.setT(99);o.push(s.t);const a=im();b[1].click();o.push(s.opp,on(),s.t,s.ended,im()!==a);b[0].click();o.push(s.t);b[1].click();s.toDefaults();o.push(s.opp,b[0].classList.contains('on'),s.t,!!s.R.querySelector('a[href="#2-2"]'));return o;}""")
         # 17 回目（2026-12-29）：クイズの 2 つの図、φ のスライダーの光、カモと注目する点、コマ送り、④-4 の人数とボタン、⑤-1 の初めの 4 周期、文
         r['v17'] = J("""()=>{const S=TEST.sims(),o={};['mode1','mode2','mode4','mode5','mode6','mode3','mode1'].forEach(m=>activateMode(m));let s=S.m1s4;const T=document.body.textContent;
           s.toDefaults();const a=s.gh.offsetHeight,vz=()=>getComputedStyle(s.eqb).visibility,h0=s.g2.offsetHeight,v0=vz();s.pred={dir:1,T:1,lam:.8};s.togglePlay();s.togglePlay();o.quiz=[a===0,s.gh.offsetHeight>200,v0==='hidden',vz()==='visible',h0===s.g2.offsetHeight,s.eqb.scrollWidth<=s.eqb.clientWidth];s.toDefaults();o.quiz.push(s.gh.offsetHeight===0,vz()==='hidden');
